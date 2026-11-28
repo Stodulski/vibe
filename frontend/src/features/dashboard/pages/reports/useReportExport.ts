@@ -5,6 +5,7 @@ import { dashboardApi } from '@/features/dashboard';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getApiError, getHttpErrorMessage } from '@/shared/lib/utils';
+import { reportServerFailure } from '@/shared/lib/errorReporting';
 import type { PaymentsExport } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -163,6 +164,7 @@ export function useReportExport(complexId: string, month: number, year: number) 
       const blob = await dashboardApi.exportPaymentsExcel(complexId, month, year);
       downloadExcelBlob(blob, month, year);
     } catch (error) {
+      reportServerFailure(error, 'report_export');
       // `.blob()` still throws a `ky` HTTPError on a non-2xx response, and
       // its body must be read through `getHttpErrorMessage`, not discarded,
       // or a real server code (too large, timed out) reads as a generic
@@ -189,6 +191,9 @@ export function useReportExport(complexId: string, month: number, year: number) 
       if (isLegacyExportRoute(error)) {
         await runSyncFallback();
       } else {
+        // Outside TanStack Query, so no cache reports it: a broken backend
+        // here only ever set a message on screen.
+        reportServerFailure(error, 'report_export');
         setManualError(getHttpErrorMessage(error, t.dashboard.exportGenericError));
       }
     } finally {

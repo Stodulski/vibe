@@ -8,6 +8,9 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 
 const t = ES_AR;
 
+const captureException = vi.hoisted(() => vi.fn<(...args: unknown[]) => void>());
+vi.mock('@/shared/lib/observability', () => ({ captureException, setUser: vi.fn() }));
+
 /**
  * Every scenario below drives the real `ky` client through MSW (see
  * `src/test/msw/handlers.ts`'s JOB-06 defaults) rather than mocking
@@ -311,5 +314,69 @@ describe('useReportExport — sync fallback maps report_export_* codes instead o
       expect(result.current.exportError).not.toBeNull();
     });
     expect(result.current.exportError).toBe(t.dashboard.exportGenericError);
+  });
+});
+
+// The export runs outside TanStack Query, so nothing else would report a
+// broken backend behind it: the person only ever saw a message on screen.
+describe("useReportExport — reporting a failure that is not the person's", () => {
+  beforeEach(() => {
+    captureException.mockClear();
+  });
+
+  async function exportOnce() {
+    const { useReportExport } = await import('./useReportExport');
+    const { result } = renderHook(() => useReportExport('c1', 3, 2026), { wrapper: createQueryWrapper() });
+    await act(async () => {
+      await result.current.handleExport();
+    });
+    await waitFor(() => {
+      expect(result.current.exportError).not.toBeNull();
+    });
+    return result;
+  }
+
+  it('reports a 5xx on the export request and still shows the message', async () => {
+    server.use(http.post('*/complexes/:complexId/reports/exports', () => HttpResponse.json({}, { status: 500 })));
+
+    const result = await exportOnce();
+
+    expect(result.current.exportError).toBe(t.dashboard.exportGenericError);
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { flow: 'report_export', status: 500 } });
+  });
+
+  it('reports a 5xx from the synchronous fallback download', async () => {
+    server.use(
+      http.post('*/complexes/:complexId/reports/exports', () => new HttpResponse(null, { status: 501 })),
+      http.get('*/complexes/:complexId/reports/export', () => HttpResponse.json({}, { status: 500 })),
+    );
+
+    await exportOnce();
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { flow: 'report_export', status: 500 } });
+  });
+
+  it('reports an export request that got no response at all', async () => {
+    server.use(http.post('*/complexes/:complexId/reports/exports', () => HttpResponse.error()));
+
+    await exportOnce();
+
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException.mock.calls[0]?.[1]).toMatchObject({ tags: { flow: 'report_export' } });
+  });
+
+  it('does not report a refusal the screen explains (422 too large)', async () => {
+    server.use(
+      http.post('*/complexes/:complexId/reports/exports', () => new HttpResponse(null, { status: 501 })),
+      http.get('*/complexes/:complexId/reports/export', () =>
+        HttpResponse.json({ title: 'Unprocessable Entity', detail: 'report_export_too_large' }, { status: 422 }),
+      ),
+    );
+
+    await exportOnce();
+
+    expect(captureException).not.toHaveBeenCalled();
   });
 });
