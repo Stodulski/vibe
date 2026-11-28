@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
+	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
 	datatest "github.com/stodulski/vibe-server/internal/data/datatest"
 	"github.com/stodulski/vibe-server/internal/db"
 	"github.com/stodulski/vibe-server/internal/lifecycle"
@@ -68,6 +69,30 @@ func candidateIDs(cs []lifecycle.Candidate) map[uuid.UUID]lifecycle.Candidate {
 		out[c.UserID] = c
 	}
 	return out
+}
+
+// insertCourt adds a live court to complexID and, when priced, one price row,
+// which is what makes it bookable.
+func insertCourt(t *testing.T, f *datatest.Fixture, complexID uuid.UUID, priced bool) uuid.UUID {
+	t.Helper()
+	var id uuid.UUID
+	if err := f.DB.QueryRow(context.Background(),
+		`INSERT INTO courts (complex_id, name) VALUES ($1, 'Cancha 1') RETURNING id`, complexID).Scan(&id); err != nil {
+		t.Fatalf("inserting court: %v", err)
+	}
+	if priced {
+		priceCourt(t, f, id)
+	}
+	return id
+}
+
+// priceCourt gives courtID one price row.
+func priceCourt(t *testing.T, f *datatest.Fixture, courtID uuid.UUID) {
+	t.Helper()
+	if _, err := f.DB.Exec(context.Background(),
+		`INSERT INTO court_prices (court_id, price, day_type) VALUES ($1, 2000000, 'monday')`, courtID); err != nil {
+		t.Fatalf("pricing court: %v", err)
+	}
 }
 
 func listFor(t *testing.T, st *store.Store, ctx context.Context, kind lifecycle.Kind) map[uuid.UUID]lifecycle.Candidate {
@@ -153,9 +178,19 @@ func TestAddCourtsIsDueForAComplexWithNoLiveCourtAfter48Hours(t *testing.T) {
 		t.Fatalf("complex name = %q, want the complex's name for the email", c.ComplexName)
 	}
 
-	// The fixture complex has a court, so its owner is not due.
-	if _, ok := listFor(t, st, ctx, lifecycle.KindAddCourts)[f.UserID]; ok {
-		t.Error("the fixture owner, whose complex has a court, was listed for add_courts")
+	// A court without any price cannot be booked either, so it still counts as
+	// missing.
+	unpriced := insertUser(t, f, true, 50*time.Hour)
+	insertCourt(t, f, insertComplex(t, f, unpriced, "Sin Precios", 49*time.Hour), false)
+	if _, ok := listFor(t, st, ctx, lifecycle.KindAddCourts)[unpriced]; !ok {
+		t.Error("a complex whose only court has no price was not due add_courts")
+	}
+
+	// A complex with a priced court is not due.
+	priced := insertUser(t, f, true, 50*time.Hour)
+	insertCourt(t, f, insertComplex(t, f, priced, "Con Precios", 49*time.Hour), true)
+	if _, ok := listFor(t, st, ctx, lifecycle.KindAddCourts)[priced]; ok {
+		t.Error("a complex with a priced court was listed for add_courts")
 	}
 }
 
@@ -366,13 +401,21 @@ func TestConnectMPIsDueForAComplexWithCourtsAndNoMercadoPagoAfterADay(t *testing
 	st := newLifecycleStore(f)
 	ctx := f.Scoped(context.Background())
 
-	// The fixture complex has a court and no MercadoPago account.
+	// The fixture complex has a court and no MercadoPago account. With two
+	// bookings it has barely used the agenda, and a cancelled one does not count.
 	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET created_at = NOW() - interval '25 hours' WHERE id = $1`, f.ComplexID); err != nil {
 		t.Fatalf("setup: ageing the fixture complex: %v", err)
 	}
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "10:00", EndTime: "11:00"})
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "12:00", EndTime: "13:00"})
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "14:00", EndTime: "15:00", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
+	if _, ok := listFor(t, st, ctx, lifecycle.KindConnectMP)[f.UserID]; ok {
+		t.Fatal("a complex with two live bookings was listed for connect_mp before using the agenda")
+	}
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "16:00", EndTime: "17:00"})
 	c, ok := listFor(t, st, ctx, lifecycle.KindConnectMP)[f.UserID]
 	if !ok {
-		t.Fatal("a complex a day old with a court and no MercadoPago was not due connect_mp")
+		t.Fatal("a complex with three live bookings and no MercadoPago was not due connect_mp")
 	}
 	var name string
 	if err := f.DB.QueryRow(ctx, `SELECT name FROM complexes WHERE id = $1`, f.ComplexID).Scan(&name); err != nil {
@@ -382,17 +425,11 @@ func TestConnectMPIsDueForAComplexWithCourtsAndNoMercadoPagoAfterADay(t *testing
 		t.Errorf("complex name = %q, want %q for the email", c.ComplexName, name)
 	}
 
-	// A newer complex is not due yet, and one with no court gets add_courts instead.
-	young := insertUser(t, f, true, 30*time.Hour)
-	insertComplex(t, f, young, "Recién Creado", 2*time.Hour)
-	noCourts := insertUser(t, f, true, 50*time.Hour)
-	insertComplex(t, f, noCourts, "Sin Canchas", 49*time.Hour)
-	due := listFor(t, st, ctx, lifecycle.KindConnectMP)
-	if _, ok := due[young]; ok {
-		t.Error("a complex created two hours ago was listed for connect_mp")
-	}
-	if _, ok := due[noCourts]; ok {
-		t.Error("a complex with no court was listed for connect_mp")
+	// A complex with no booking at all gets first_bookings instead.
+	noBookings := insertUser(t, f, true, 50*time.Hour)
+	insertCourt(t, f, insertComplex(t, f, noBookings, "Sin Reservas", 49*time.Hour), true)
+	if _, ok := listFor(t, st, ctx, lifecycle.KindConnectMP)[noBookings]; ok {
+		t.Error("a complex with no booking was listed for connect_mp")
 	}
 
 	// Connecting MercadoPago takes the complex off the list.
@@ -401,5 +438,52 @@ func TestConnectMPIsDueForAComplexWithCourtsAndNoMercadoPagoAfterADay(t *testing
 	}
 	if _, ok := listFor(t, st, ctx, lifecycle.KindConnectMP)[f.UserID]; ok {
 		t.Error("a complex with MercadoPago connected was listed for connect_mp")
+	}
+}
+
+// first_bookings is due a day after the complex was created when it can be
+// booked (a live court with a price) and has no booking that was not cancelled:
+// the step 12 of 17 complexes stopped at in production.
+func TestFirstBookingsIsDueForABookableComplexWithNoBookingAfterADay(t *testing.T) {
+	f := datatest.Isolated(t)
+	st := newLifecycleStore(f)
+	ctx := f.Scoped(context.Background())
+
+	owner := insertUser(t, f, true, 30*time.Hour)
+	complexID := insertComplex(t, f, owner, "Padel Sur", 25*time.Hour)
+	insertCourt(t, f, complexID, true)
+	c, ok := listFor(t, st, ctx, lifecycle.KindFirstBookings)[owner]
+	if !ok {
+		t.Fatal("a bookable complex a day old with no booking was not due first_bookings")
+	}
+	if c.ComplexName != "Padel Sur" {
+		t.Errorf("complex name = %q, want the complex's name for the email", c.ComplexName)
+	}
+
+	young := insertUser(t, f, true, 30*time.Hour)
+	insertCourt(t, f, insertComplex(t, f, young, "Recién Creado", 2*time.Hour), true)
+	unpriced := insertUser(t, f, true, 30*time.Hour)
+	insertCourt(t, f, insertComplex(t, f, unpriced, "Sin Precios", 25*time.Hour), false)
+	due := listFor(t, st, ctx, lifecycle.KindFirstBookings)
+	if _, ok := due[young]; ok {
+		t.Error("a complex created two hours ago was listed for first_bookings")
+	}
+	if _, ok := due[unpriced]; ok {
+		t.Error("a complex with no priced court was listed for first_bookings (it is due add_courts)")
+	}
+
+	// The fixture complex, aged a day and priced: a cancelled booking does not
+	// count as using the agenda, a live one does.
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET created_at = NOW() - interval '25 hours' WHERE id = $1`, f.ComplexID); err != nil {
+		t.Fatalf("setup: ageing the fixture complex: %v", err)
+	}
+	priceCourt(t, f, f.CourtID)
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "10:00", EndTime: "11:00", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
+	if _, ok := listFor(t, st, ctx, lifecycle.KindFirstBookings)[f.UserID]; !ok {
+		t.Error("a complex whose only booking was cancelled was not due first_bookings")
+	}
+	f.CreateBooking(t, datatest.BookingOptions{StartTime: "12:00", EndTime: "13:00"})
+	if _, ok := listFor(t, st, ctx, lifecycle.KindFirstBookings)[f.UserID]; ok {
+		t.Error("a complex with a live booking was listed for first_bookings")
 	}
 }

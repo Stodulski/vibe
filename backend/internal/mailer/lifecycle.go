@@ -28,32 +28,29 @@ type nudgeCopy struct {
 // the HTML body verbatim.
 func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 	hi := nudgeGreeting(firstName)
+	if c, ok := accountNudgeCopy(kind, hi); ok {
+		return c, true
+	}
 	venue := html.EscapeString(strings.TrimSpace(complexName))
 	if venue == "" {
 		venue = "tu complejo"
 	}
 
 	switch kind {
-	case "verify_email":
-		return nudgeCopy{
-			subject:   "Te falta confirmar tu email en Vibe",
-			preheader: "Te falta confirmar tu email para entrar a Vibe.",
-			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Tocá el botón y seguís donde quedaste.",
-			cta:       "Confirmar mi email",
-		}, true
-	case "create_complex":
-		return nudgeCopy{
-			subject:   "Tu complejo te espera en Vibe",
-			preheader: "Te falta cargar tu complejo. Te lleva unos minutos.",
-			body:      hi + " Ya tenés tu cuenta. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
-			cta:       "Cargar mi complejo",
-		}, true
 	case "add_courts":
 		return nudgeCopy{
 			subject:   "Cargá tus canchas en Vibe",
 			preheader: "Cargá tus canchas para empezar a tomar reservas.",
 			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Cargá tus canchas y precios para empezar a usar el turnero y tomar reservas.",
 			cta:       "Cargar mis canchas",
+		}, true
+	case "first_bookings":
+		return nudgeCopy{
+			subject:   "Cargá tus primeros turnos en Vibe",
+			preheader: "Tu complejo ya está listo para tomar reservas.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene canchas y precios en Vibe. Cargá los turnos de esta semana en el turnero " +
+				"y compartí tu link de reservas para que tus clientes reserven solos. Si algo te frenó, respondé este mail.",
+			cta: "Cargar mis turnos",
 		}, true
 	case "connect_mp":
 		return nudgeCopy{
@@ -70,6 +67,29 @@ func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 			body: hi + " Vi que hace unos días no entrás a Vibe. Si algo te frenó, respondé este mail y te ayudo a dejar " +
 				venue + " andando. Mientras tanto, podés cargar tus turnos de la semana en el turnero.",
 			cta: "Ir a mi panel",
+		}, true
+	}
+	return nudgeCopy{}, false
+}
+
+// accountNudgeCopy returns the copy for the nudges about the account itself,
+// which name no complex: confirming the email, creating the complex, and the
+// lead who never finished signing up.
+func accountNudgeCopy(kind, hi string) (nudgeCopy, bool) {
+	switch kind {
+	case "verify_email":
+		return nudgeCopy{
+			subject:   "Te falta confirmar tu email en Vibe",
+			preheader: "Te falta confirmar tu email para entrar a Vibe.",
+			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Tocá el botón y seguís donde quedaste.",
+			cta:       "Confirmar mi email",
+		}, true
+	case "create_complex":
+		return nudgeCopy{
+			subject:   "Tu complejo te espera en Vibe",
+			preheader: "Te falta cargar tu complejo. Te lleva unos minutos.",
+			body:      hi + " Ya tenés tu cuenta. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
+			cta:       "Cargar mi complejo",
 		}, true
 	case "finish_signup":
 		return nudgeCopy{

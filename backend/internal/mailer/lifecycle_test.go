@@ -90,7 +90,7 @@ func TestLifecycleNudgeFooterLinksTheOptOutPage(t *testing.T) {
 }
 
 func TestLifecycleNudgeCopyUsesNoForbiddenPunctuation(t *testing.T) {
-	for _, kind := range []string{"verify_email", "create_complex", "add_courts", "connect_mp", "inactive", "finish_signup"} {
+	for _, kind := range []string{"verify_email", "create_complex", "add_courts", "first_bookings", "connect_mp", "inactive", "finish_signup"} {
 		c, ok := nudgeCopyFor(kind, "Ana", "Padel Norte")
 		if !ok {
 			t.Fatalf("no copy for %s", kind)
