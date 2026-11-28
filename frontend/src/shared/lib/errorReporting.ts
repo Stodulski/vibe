@@ -23,7 +23,7 @@ export function isAbortError(error: unknown): boolean {
 }
 
 /** The request never got a response: a timeout or a dropped connection. */
-export function isNoResponseError(error: unknown): boolean {
+function isNoResponseError(error: unknown): boolean {
   return error instanceof TimeoutError || error instanceof NetworkError;
 }
 
