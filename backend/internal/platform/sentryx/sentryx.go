@@ -327,3 +327,19 @@ func valueString(v slog.Value) string {
 	}
 	return v.String()
 }
+
+// flushOnCrash bounds how long a crashing goroutine waits for its report.
+const flushOnCrash = 2 * time.Second
+
+// RepanicAfterReport is for a goroutine with no recover of its own: deferred
+// directly, it reports a panic with its stack, flushes, and panics again with
+// the same value, so the process still crashes the way it did before.
+func RepanicAfterReport(name string) {
+	r := recover()
+	if r == nil {
+		return
+	}
+	ReportPanic(context.Background(), name, r)
+	sentry.Flush(flushOnCrash)
+	panic(r)
+}

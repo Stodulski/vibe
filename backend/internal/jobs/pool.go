@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Config configures a Pool. Every zero value gets a production default.
@@ -281,6 +283,9 @@ func (p *Pool) handle(job *Job) {
 func (p *Pool) run(job *Job, handler Handler) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			// Reported here, inside the recover, because this is the only
+			// place the panicking goroutine's stack still exists.
+			sentryx.ReportPanic(context.Background(), "job:"+job.Type, r)
 			err = fmt.Errorf("jobs: handler panicked: %v", r)
 		}
 	}()
@@ -409,7 +414,20 @@ func (p *Pool) log(job *Job, result string, cause, settleErr error, start time.T
 		p.cfg.Logger.Info("jobs: job finished", args...)
 		return
 	}
+	if kind, ok := terminalAlerts[result]; ok {
+		// A job that will never run again is a message nobody received. One
+		// issue per job type: the type, not the job id, is the kind of failure.
+		sentryx.Alert(context.Background(), p.cfg.Logger, "jobs: job will not run again",
+			kind+": "+job.Type, append(args, "job_type", job.Type)...)
+		return
+	}
 	p.cfg.Logger.Warn("jobs: job did not finish", args...)
+}
+
+// terminalAlerts names the outcomes after which a job never runs again.
+var terminalAlerts = map[string]string{
+	"dead_lettered": "JOB DEAD-LETTERED",
+	"expired":       "JOB EXPIRED",
 }
 
 // reclaimLoop hands claims whose lease lapsed back to the queue.

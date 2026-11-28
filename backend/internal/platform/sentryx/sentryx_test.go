@@ -361,3 +361,27 @@ func TestARefusalIsGroupedByKindAndStatus(t *testing.T) {
 		t.Errorf("event = %q %q, want an error naming the status and kind", events[0].Level, events[0].Message)
 	}
 }
+
+// A goroutine with no recover of its own takes the process down on a panic,
+// and the stack used to go to stderr only. RepanicAfterReport reports it,
+// flushes, and lets the crash carry on.
+func TestRepanicAfterReportSendsThePanicAndKeepsCrashing(t *testing.T) {
+	tr := bindGlobal(t)
+
+	var repanicked any
+	func() {
+		defer func() { repanicked = recover() }()
+		func() {
+			defer sentryx.RepanicAfterReport("ratelimit:evict")
+			panic("evict: nil bucket")
+		}()
+	}()
+
+	if repanicked != "evict: nil bucket" {
+		t.Fatalf("recovered %v, want the original panic to continue", repanicked)
+	}
+	events := tr.sent()
+	if len(events) != 1 || events[0].Tags["goroutine"] != "ratelimit:evict" {
+		t.Fatalf("events = %+v, want one report tagged with the goroutine", events)
+	}
+}

@@ -87,3 +87,58 @@ func TestASocialFailureIsReportedOnceThroughTheProcessLogger(t *testing.T) {
 		t.Errorf("message = %q, want the social report", got)
 	}
 }
+
+// app.background recovered a panic and logged one anonymous line: no stack
+// reached anyone who is paged.
+func TestABackgroundPanicIsReportedOnceWithItsStack(t *testing.T) {
+	transport := bindProcessHub(t)
+	var out bytes.Buffer
+	app := &application{logger: baseLogger(config.Config{Env: "production"}, &out)}
+
+	app.background(func() { panic("audit write: nil store") })
+	app.wg.Wait()
+
+	events := transport.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want the panic once (not again through the log bridge)", len(events))
+	}
+	ev := events[0]
+	if ev.Tags["goroutine"] != "background" || ev.Level != sentry.LevelFatal {
+		t.Errorf("event = level %q tags %v, want a fatal report tagged background", ev.Level, ev.Tags)
+	}
+	if len(ev.Exception) == 0 || ev.Exception[len(ev.Exception)-1].Stacktrace == nil {
+		t.Errorf("exception = %+v, want the stack", ev.Exception)
+	}
+	if !strings.Contains(out.String(), "background task panic") {
+		t.Error("the panic is still logged")
+	}
+}
+
+// A boot that dies after sentry.Init used to log, flush an empty queue and
+// exit: a deploy that never came up left nothing in Sentry.
+func TestABootFailureIsCapturedAndFlushedBeforeTheExit(t *testing.T) {
+	transport := bindProcessHub(t)
+	var out bytes.Buffer
+	logger := baseLogger(config.Config{Env: "production"}, &out)
+
+	var code = -1
+	sentBeforeExit := 0
+	previous := exitProcess
+	exitProcess = func(c int) {
+		code = c
+		sentBeforeExit = len(eventsTitled(transport, "redis is required"))
+	}
+	t.Cleanup(func() { exitProcess = previous })
+
+	bootFailed(logger, "redis is required", "error", "dial tcp: connection refused")
+
+	if code != 1 {
+		t.Fatalf("exit code = %d, want 1", code)
+	}
+	if sentBeforeExit != 1 {
+		t.Fatalf("events before exit = %d, want the failure captured before the process exits", sentBeforeExit)
+	}
+	if !strings.Contains(out.String(), "redis is required") {
+		t.Error("the failure must still be logged")
+	}
+}
