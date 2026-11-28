@@ -12,7 +12,16 @@ import (
 // route, sends at most one event. A Redis or database outage writes the same
 // line for every request; without this it would spend the event quota in
 // minutes and crowd out the alerts a person has to act on.
+//
+// A line that keeps coming back window after window is a standing condition
+// (exhausted queue rows reported by a cron every five minutes): its window
+// doubles each time it is sent again, up to maxThrottleWindow, and starts over
+// once the line has been quiet for a whole window.
 const throttleWindow = 5 * time.Minute
+
+// maxThrottleWindow caps the backoff: a standing condition still reminds once
+// an hour.
+const maxThrottleWindow = time.Hour
 
 // maxThrottleKeys bounds the throttle's memory. When it is full, windows that
 // have already ended are dropped first, and if none have, the table starts
@@ -24,6 +33,8 @@ var now = time.Now
 
 type throttleState struct {
 	windowStart time.Time
+	window      time.Duration
+	lastSeen    time.Time
 	suppressed  int
 }
 
@@ -53,25 +64,33 @@ func (t *throttle) allow(key string) (suppressed int, ok bool) {
 	defer t.mu.Unlock()
 	at := now()
 	st, seen := t.keys[key]
-	if seen && at.Sub(st.windowStart) < throttleWindow {
+	if seen && at.Sub(st.windowStart) < st.window {
 		st.suppressed++
+		st.lastSeen = at
 		return 0, false
 	}
 	if seen {
+		// Still coming back within the window just ended: back off. Quiet for
+		// a whole window: start over.
+		if at.Sub(st.lastSeen) <= st.window {
+			st.window = min(2*st.window, maxThrottleWindow)
+		} else {
+			st.window = throttleWindow
+		}
 		suppressed = st.suppressed
-		st.windowStart, st.suppressed = at, 0
+		st.windowStart, st.lastSeen, st.suppressed = at, at, 0
 		return suppressed, true
 	}
 	if len(t.keys) >= maxThrottleKeys {
 		t.evict(at)
 	}
-	t.keys[key] = &throttleState{windowStart: at}
+	t.keys[key] = &throttleState{windowStart: at, lastSeen: at, window: throttleWindow}
 	return 0, true
 }
 
 func (t *throttle) evict(at time.Time) {
 	for k, st := range t.keys {
-		if at.Sub(st.windowStart) >= throttleWindow {
+		if at.Sub(st.lastSeen) >= st.window {
 			delete(t.keys, k)
 		}
 	}

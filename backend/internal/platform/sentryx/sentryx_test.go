@@ -583,3 +583,31 @@ func TestAnAlreadyAlertedErrorIsNotSentAgainDownstream(t *testing.T) {
 		t.Errorf("err = %q, want the chain and the text unchanged", err)
 	}
 }
+
+// A standing condition (exhausted queue rows, reported by a cron every five
+// minutes) is the same line forever. The window doubles while the line keeps
+// coming back, up to an hour, so it reminds without flooding; once the line
+// has been quiet for a full window it starts over.
+func TestAStandingConditionBacksOffToHourlyReminders(t *testing.T) {
+	tr := bindGlobal(t)
+	clock := time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
+	logger, _ := newLogger(sentry.CurrentHub())
+
+	for range 12 * 6 { // every five minutes for six hours
+		logger.Error("cron_report_queue_depth: items have exhausted their retries and need a human")
+		clock = clock.Add(5 * time.Minute)
+	}
+	sent := len(tr.sent())
+	if sent > 10 || sent < 5 {
+		t.Fatalf("events in six hours = %d, want a backing-off handful (first, then 10m, 20m, 40m, hourly)", sent)
+	}
+
+	clock = clock.Add(2 * time.Hour) // the condition cleared, then came back
+	logger.Error("cron_report_queue_depth: items have exhausted their retries and need a human")
+	clock = clock.Add(6 * time.Minute)
+	logger.Error("cron_report_queue_depth: items have exhausted their retries and need a human")
+	if got := len(tr.sent()) - sent; got != 2 {
+		t.Errorf("after a quiet spell the window must start over at five minutes; got %d new events, want 2", got)
+	}
+}
