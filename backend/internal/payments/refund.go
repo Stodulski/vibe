@@ -1589,7 +1589,9 @@ func (s *Service) refuseForCredential(ctx context.Context, claim paymentstore.Re
 		"attempt_id", claim.AttemptID,
 	)
 
-	return s.recordRefundFailure(ctx, claim, errors.New(cause))
+	// Alerted above as SELLER CREDENTIAL; the retry bookkeeping that logs it
+	// again is not a second event. REFUND EXHAUSTED still alerts on its own.
+	return s.recordRefundFailure(ctx, claim, sentryx.AlreadyReported(errors.New(cause)))
 }
 
 // RetryFailedRefunds works the queue of refunds still owed to a client.
@@ -1773,7 +1775,9 @@ func (s *Service) SweepOrphanedRefundIntents(ctx context.Context) {
 			"amount", outcome.AmountCentavos,
 		)
 		if outcome.NeedsAHuman() {
-			s.logger.Error("refund-intent-sweep: a refund is owed that must be returned by hand",
+			// Already alerted where the outcome was decided (owedManually,
+			// the exhausted path): not a second event for the same refund.
+			s.logger.ErrorContext(sentryx.MarkReported(ctx), "refund-intent-sweep: a refund is owed that must be returned by hand",
 				"booking_id", b.ID, "amount", outcome.AmountCentavos, "reason", outcome.Reason)
 		}
 	}

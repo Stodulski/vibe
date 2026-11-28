@@ -310,7 +310,9 @@ func (s *Service) closeCheckoutReporting(ctx context.Context, booking *bookingst
 	if expErr == nil {
 		return nil
 	}
-	s.logger.Error("cancel: first attempt to expire the MercadoPago preference failed, retrying",
+	// A first failure that is retried at once is not an incident: the retry
+	// below alerts when it fails too.
+	s.logger.Warn("cancel: first attempt to expire the MercadoPago preference failed, retrying",
 		"error", expErr, "booking_id", booking.ID, "preference_id", preferenceID)
 
 	if retryErr := s.checkout.UpdatePreferenceExpired(ctx, preferenceID, caller); retryErr != nil {

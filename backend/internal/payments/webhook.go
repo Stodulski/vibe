@@ -79,7 +79,8 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		h.logger.Error("mp webhook: failed to read the body, refusing delivery so MercadoPago retries", "error", err)
+		// The cause of the 500 below: one event for this failure, not two.
+		h.logger.ErrorContext(sentryx.CausesResponse(r.Context()), "mp webhook: failed to read the body, refusing delivery so MercadoPago retries", "error", err)
 		h.respond.ServerError(w, r, err)
 		return
 	}
@@ -176,7 +177,7 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	// The event is recorded and committed while MercadoPago is still waiting for
 	// its answer. If this fails we must not claim to have it.
 	if err := h.svc.RecordWebhookEvent(r.Context(), event); err != nil {
-		sentryx.Alert(r.Context(), h.logger,
+		sentryx.Alert(sentryx.CausesResponse(r.Context()), h.logger,
 			"mp webhook: failed to record the event, refusing delivery so MercadoPago retries",
 			"MP WEBHOOK NOT RECORDED (answered 5xx, awaiting redelivery)",
 			"error", err,

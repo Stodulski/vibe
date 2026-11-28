@@ -19,6 +19,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/httpx"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/slots"
 	"github.com/stodulski/vibe-server/internal/timezone"
@@ -955,7 +956,11 @@ func (s *Service) Cancel(ctx context.Context, complex *complexstore.Complex, act
 	if outcome.NeedsAHuman() {
 		// The owner is the person who has to hand the money back, and this
 		// response is the only moment they are looking.
-		s.logger.Error("cancel booking: a refund is owed that must be returned by hand",
+		//
+		// Every manual outcome was already alerted where payments decided it
+		// (MANUAL REFUND OWED, REFUND EXHAUSTED), so this line is marked as
+		// reported: the same refund is not a second event.
+		s.logger.ErrorContext(sentryx.MarkReported(ctx), "cancel booking: a refund is owed that must be returned by hand",
 			"booking_id", booking.ID, "complex_id", complex.ID,
 			"amount", outcome.AmountCentavos, "reason", outcome.Reason)
 	}

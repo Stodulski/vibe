@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"sort"
 	"strings"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // refreshWorld is the state the refresh routine reads and writes: one venue's
@@ -624,4 +626,24 @@ func renderEvent(e *sentry.Event) string {
 		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
 	}
 	return strings.Join(parts, " ")
+}
+
+// MercadoPago being down during connect answers 502: one event for it, not
+// the log line plus the refusal.
+func TestAMercadoPagoOutageOnConnectIsOneEvent(t *testing.T) {
+	f := newFixture(t)
+	f.payments.err = fmt.Errorf("%w: status 503", mp.ErrOAuthUnavailable)
+	complex := &complexstore.Complex{ID: uuid.New()}
+	messages := sentryMessages(t)
+
+	w := httptest.NewRecorder()
+	r := sentryx.WithRequestScope(ownerRequest(t, http.MethodPost, "/", uuid.New(), complex, nil, connectBody), "req-connect")
+	f.handler.ConnectMercadoPago(w, r)
+
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("want 502; got %d", w.Code)
+	}
+	if got := messages(); len(got) != 1 {
+		t.Fatalf("want one event; captured %q", got)
+	}
 }

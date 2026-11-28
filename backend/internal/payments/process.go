@@ -423,7 +423,8 @@ func (s *Service) refundSettledBookingPayment(ctx context.Context, booking *book
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		return fmt.Errorf("record the duplicate payment for settled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record the duplicate payment for settled booking %s: %w", booking.ID, err))
 	}
 
 	// The row is committed with its claim, so the replay of this event returns at
@@ -687,7 +688,8 @@ func (s *Service) refundCancelledBookingPayment(ctx context.Context, booking *bo
 		)
 		// Nothing was written and no money moved, so the retry replays this whole
 		// path cleanly.
-		return fmt.Errorf("record the payment owed a refund for booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record the payment owed a refund for booking %s: %w", booking.ID, err))
 	}
 
 	// From here the refund-intent marker is committed on the booking, and the
@@ -761,7 +763,8 @@ func (s *Service) refundAnotherPaymentOnCancelledBooking(ctx context.Context, bo
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		return fmt.Errorf("record another payment on cancelled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record another payment on cancelled booking %s: %w", booking.ID, err))
 	}
 	s.settleRefundClaim(ctx, booking, claim, mpPaymentID, "cancelled")
 	return nil
@@ -788,7 +791,8 @@ func (s *Service) refundRecordedPayment(ctx context.Context, booking *bookingsto
 			// Another claim owns this refund, or it is already back. Not ours to retry.
 			return nil
 		}
-		return fmt.Errorf("claim the refund for cancelled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("claim the refund for cancelled booking %s: %w", booking.ID, err))
 	}
 	// The claim committed and already cleared the marker in its own transaction.
 	*committed = true
@@ -968,7 +972,8 @@ func (s *Service) collectorMatches(ctx context.Context, complexID uuid.UUID, sub
 			subjectKey, subjectID,
 			"complex_id", complexID,
 		)
-		return false, fmt.Errorf("verify the collector of payment %s: %w", mpPaymentID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return false, sentryx.AlreadyReported(fmt.Errorf("verify the collector of payment %s: %w", mpPaymentID, err))
 	}
 
 	sellerID := knownSellerID(complex)

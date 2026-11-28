@@ -15,6 +15,11 @@ import (
 
 	"github.com/getsentry/sentry-go"
 
+	"github.com/google/uuid"
+	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
+	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
+	courtstore "github.com/stodulski/vibe-server/internal/courts/store"
+	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
 	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
@@ -184,4 +189,53 @@ func renderEvent(e *sentry.Event) string {
 		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
 	}
 	return strings.Join(parts, " ")
+}
+
+// MercadoPago refusing the checkout answers 503: one event for that failure,
+// not the log line plus the refusal.
+func TestACheckoutThatCannotBeCreatedIsOneEvent(t *testing.T) {
+	f := newFixture(t)
+	complexID, courtID := preparePublicBooking(f)
+	f.checkout.err = errCheckoutUnavailable
+	tr := withCapturedSentryEvents(t)
+
+	w := httptest.NewRecorder()
+	req := scopedPublicRequest(t, http.MethodPost, "/", publicBookBody(complexID, courtID, 90))
+	f.handler.PublicBook(w, req)
+
+	if w.Code != http.StatusServiceUnavailable {
+		t.Fatalf("want 503; got %d (%s)", w.Code, w.Body.String())
+	}
+	if tr.count() != 1 {
+		t.Fatalf("want one event for the refused checkout; got %d: %v", tr.count(), tr.messages())
+	}
+}
+
+// A refund owed by hand is alerted where it is decided (payments,
+// MANUAL REFUND OWED); the cancel path's own line about the same refund is not
+// a second event.
+func TestARefundOwedByHandIsNotReportedAgainByTheCancel(t *testing.T) {
+	f := newFixture(t)
+	complexID := uuid.New()
+	booking := futureBooking(complexID)
+	f.store.booking = booking
+	f.linkResolver.booking = booking
+	f.complexes.complex = &complexstore.Complex{ID: complexID, Name: "Vibe", CancellationHours: 24}
+	f.clients.client = &clientstore.Client{ID: booking.ClientID}
+	f.courts.court = &courtstore.Court{ID: booking.CourtID, Name: "Court 1"}
+	f.refunds.outcome = paymentstore.RefundOutcome{
+		Result: paymentstore.RefundManual, AmountCentavos: 150_000, Reason: "paid in cash",
+	}
+	tr := withCapturedSentryEvents(t)
+
+	w := httptest.NewRecorder()
+	f.handler.Cancel(w, ownerRequest(t, http.MethodPost, "/", complexID,
+		map[string]string{"bookingID": booking.ID.String()}, `{}`))
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("want 200; got %d", w.Code)
+	}
+	if tr.count() != 0 {
+		t.Fatalf("the refund was alerted by payments; the cancel sent %v", tr.messages())
+	}
 }

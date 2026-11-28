@@ -784,7 +784,8 @@ func (s *Service) ConnectMercadoPago(ctx context.Context, complexID uuid.UUID, a
 		if errors.Is(err, mp.ErrOAuthRejected) {
 			s.logger.Warn("mp connect: oauth code rejected", "error", err, "complex_id", complexID)
 		} else {
-			s.logger.Error("mp connect: oauth exchange failed", "error", err, "complex_id", complexID)
+			// The cause of the 502 or 500 the handler answers: one event for it.
+			s.logger.ErrorContext(sentryx.CausesResponse(ctx), "mp connect: oauth exchange failed", "error", err, "complex_id", complexID)
 		}
 		if errors.Is(err, mp.ErrOAuthUnavailable) && spent != nil {
 			s.restoreMPOAuthAttempt(ctx, complexID, spent)
@@ -793,7 +794,7 @@ func (s *Service) ConnectMercadoPago(ctx context.Context, complexID uuid.UUID, a
 	}
 
 	if tokens.UserID <= 0 {
-		sentryx.Alert(ctx, s.logger, "mp connect: MercadoPago answered without user_id; nothing was stored",
+		sentryx.Alert(sentryx.CausesResponse(ctx), s.logger, "mp connect: MercadoPago answered without user_id; nothing was stored",
 			"MP OAuth connect answered without user_id, connect refused",
 			"complex_id", complexID)
 		return "", ErrMPConnectWithoutUserID

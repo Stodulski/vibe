@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/stodulski/vibe-server/internal/audit"
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
 	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
@@ -22,6 +23,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/waitlist"
 )
@@ -984,7 +986,9 @@ func newFixture(t *testing.T) *fixture {
 		trace:         trace,
 		logs:          logs,
 	}
-	logger := slog.New(slog.NewTextHandler(logs, nil))
+	// The production log bridge, so a test that binds a Sentry client sees
+	// every event a failure produces: the alert and any bridged log line.
+	logger := slog.New(sentryx.NewHandler(slog.NewTextHandler(logs, nil), sentry.CurrentHub()))
 	f.service = NewService(Dependencies{
 		Payments:      f.payments,
 		Bookings:      f.bookings,

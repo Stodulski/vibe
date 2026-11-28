@@ -20,6 +20,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/mp"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/slots"
 	"github.com/stodulski/vibe-server/internal/timezone"
@@ -357,9 +358,11 @@ func (s *Service) openCheckout(ctx context.Context, req checkoutRequest) (Public
 
 	pref, err := s.createMPPreferenceWithRetry(ctx, prefInput, complex)
 	if err != nil {
-		s.logger.Error("public booking: failed to create MP preference",
+		// The cause of the 503 the handler answers: one event for it. The
+		// booking id stays in the log, as on every public path.
+		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "public booking: failed to create MP preference",
 			"error", err,
-			"booking_id", booking.ID,
+			sentryx.LogOnly("booking_id", booking.ID),
 		)
 		// Cancel the booking so the slot is freed immediately instead of
 		// blocking it for the whole payment window until the expiration sweep runs.

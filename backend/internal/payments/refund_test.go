@@ -55,6 +55,19 @@ func (c *captureTransport) messages() []string {
 	return out
 }
 
+// alerts renders the captured events raised by sentryx.Alert only.
+func (c *captureTransport) alerts() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []string
+	for _, e := range c.events {
+		if e.Tags["alert"] == "true" {
+			out = append(out, renderEvent(e))
+		}
+	}
+	return out
+}
+
 // titled returns the events whose title starts with prefix.
 func (c *captureTransport) titled(prefix string) []*sentry.Event {
 	c.mu.Lock()

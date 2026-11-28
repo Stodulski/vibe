@@ -276,7 +276,8 @@ func (s *Service) claimAndRefundRegistrationPayment(ctx context.Context, reg *ev
 			"registration_id", reg.ID,
 			"error", err,
 		)
-		return paymentstore.RefundOutcome{}, fmt.Errorf("claim the refund for registration %s: %w", reg.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return paymentstore.RefundOutcome{}, sentryx.AlreadyReported(fmt.Errorf("claim the refund for registration %s: %w", reg.ID, err))
 	}
 	return s.settleRegistrationClaim(ctx, claim), nil
 }
