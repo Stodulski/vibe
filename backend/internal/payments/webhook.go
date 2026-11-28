@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/mp"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // mercadoPagoProvider names the provider column of the events this handler records.
@@ -74,12 +74,15 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			h.logger.Error("mp webhook: body over the size limit, dropping the delivery",
+			// Anyone can post an oversized body; MercadoPago never does. Not an
+			// incident: a warning in the log, nothing in Sentry.
+			h.logger.Warn("mp webhook: body over the size limit, dropping the delivery",
 				"error", err, "limit_bytes", webhookBodyLimit, "remote_addr", r.RemoteAddr)
 			w.WriteHeader(http.StatusOK)
 			return
 		}
-		h.logger.Error("mp webhook: failed to read the body, refusing delivery so MercadoPago retries", "error", err)
+		// The cause of the 500 below: one event for this failure, not two.
+		h.logger.ErrorContext(sentryx.CausesResponse(r.Context()), "mp webhook: failed to read the body, refusing delivery so MercadoPago retries", "error", err)
 		h.respond.ServerError(w, r, err)
 		return
 	}
@@ -118,15 +121,18 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	// MercadoPago did not sign, and every request reaches this line — there is no
 	// earlier exit that decides an unverified request on its content.
 	if err := h.provider.VerifyWebhookSignature(r, dataID); err != nil {
-		h.logger.Error("mp webhook: signature verification failed",
+		// A wrong webhook secret drops every payment notification with a 200, so the
+		// log line alone hides an outage. Only the reason and the payment id go to
+		// Sentry: never the secret or the request headers.
+		//
+		// It is a bridged error line rather than an alert: anyone can post here,
+		// so it goes through the bridge's throttle — one event per window with
+		// the count it held back, not one per forged request.
+		h.logger.ErrorContext(r.Context(), "MP WEBHOOK SIGNATURE REJECTED: signature verification failed",
 			"error", err,
 			"remote_addr", r.RemoteAddr,
 			"data_id", dataID,
 		)
-		// A wrong webhook secret drops every payment notification with a 200, so the
-		// log line alone hides an outage. Only the reason and the payment id go to
-		// Sentry: never the secret or the request headers.
-		sentry.CaptureMessage(fmt.Sprintf("MP WEBHOOK SIGNATURE REJECTED: data_id=%s error=%v", dataID, err))
 		// Respond 200 to prevent MP from retrying invalid requests. Nothing was
 		// written, so this 200 acknowledges a request we are deliberately dropping
 		// rather than one we have taken responsibility for.
@@ -175,12 +181,13 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	// The event is recorded and committed while MercadoPago is still waiting for
 	// its answer. If this fails we must not claim to have it.
 	if err := h.svc.RecordWebhookEvent(r.Context(), event); err != nil {
-		h.logger.Error("mp webhook: failed to record the event, refusing delivery so MercadoPago retries",
+		sentryx.Alert(sentryx.CausesResponse(r.Context()), h.logger,
+			"mp webhook: failed to record the event, refusing delivery so MercadoPago retries",
+			"MP WEBHOOK NOT RECORDED (answered 5xx, awaiting redelivery)",
 			"error", err,
 			"type", webhook.Type,
 			"data_id", dataID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("MP WEBHOOK NOT RECORDED (answered 5xx, awaiting redelivery): type=%s data_id=%s error=%v", webhook.Type, dataID, err))
 		h.respond.ServerError(w, r, err)
 		return
 	}
@@ -339,13 +346,15 @@ func (s *Service) requeueWebhookEvent(ctx context.Context, event *paymentstore.W
 		return
 	}
 	if exhausted {
-		s.logger.Error("mp webhook: EXHAUSTED all retries, manual intervention required",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: EXHAUSTED all retries, manual intervention required",
+			"MP WEBHOOK EXHAUSTED (payment may be captured with no confirmed booking)",
 			"event_id", event.ID,
 			"type", event.EventType,
 			"data_id", event.ExternalID,
 			"last_error", cause,
+			"error", cause,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("MP WEBHOOK EXHAUSTED (payment may be captured with no confirmed booking): type=%s data_id=%s event_id=%s error=%v", event.EventType, event.ExternalID, event.ID, cause))
 	}
 }
 
@@ -363,18 +372,18 @@ func (s *Service) dispatchWebhookEvent(ctx context.Context, event *paymentstore.
 	case "chargebacks":
 		// Chargebacks are handled through payment status changes (charged_back).
 		// Alert via Sentry so the team is notified immediately.
-		s.logger.Error("mp webhook: CHARGEBACK received — review required",
+		sentryx.Alert(ctx, s.logger, "mp webhook: CHARGEBACK received — review required", "MercadoPago CHARGEBACK",
 			"action", webhookAction(event.Payload),
 			"data_id", event.ExternalID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("MercadoPago CHARGEBACK: action=%s data_id=%s", webhookAction(event.Payload), event.ExternalID))
 	case "topic_claims_integration_wh":
 		// Claims/disputes — alert via Sentry for immediate attention.
-		s.logger.Error("mp webhook: CLAIM/DISPUTE received — review required",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: CLAIM/DISPUTE received — review required",
+			"MercadoPago CLAIM/DISPUTE",
 			"action", webhookAction(event.Payload),
 			"data_id", event.ExternalID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("MercadoPago CLAIM/DISPUTE: action=%s data_id=%s", webhookAction(event.Payload), event.ExternalID))
 	case "mp-connect":
 		// OAuth connection/disconnection events.
 		s.logger.Info("mp webhook: mp-connect event received",
@@ -494,13 +503,16 @@ func (s *Service) processPaymentWebhook(ctx context.Context, mpPaymentID string)
 	if bookingIDStr == "" {
 		// Not retryable: MercadoPago's own copy of the payment carries no booking,
 		// and it will not grow one. The event stands as the record that it arrived.
-		s.logger.Error("mp webhook: no booking_id found in payment", "mp_payment_id", mpPaymentID)
+		// Expected: the seller's MercadoPago account also receives payments
+		// that did not come from a Vibe checkout. A warning, not an incident.
+		s.logger.Warn("mp webhook: no booking_id found in payment", "mp_payment_id", mpPaymentID)
 		return nil
 	}
 
 	bookingID, err := uuid.Parse(bookingIDStr)
 	if err != nil {
-		s.logger.Error("mp webhook: invalid booking_id", "booking_id", bookingIDStr, "error", err)
+		// Expected for the same reason: another integration's external_reference.
+		s.logger.Warn("mp webhook: invalid booking_id", "booking_id", bookingIDStr, "error", err)
 		return nil
 	}
 

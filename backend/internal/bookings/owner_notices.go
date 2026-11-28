@@ -3,9 +3,7 @@ package bookings
 import (
 	"context"
 	"errors"
-	"fmt"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -14,6 +12,7 @@ import (
 	courtstore "github.com/stodulski/vibe-server/internal/courts/store"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/timezone"
 )
 
@@ -47,9 +46,13 @@ func (s *Service) readNoticeSubject(ctx context.Context, complexID uuid.UUID, bo
 	court, courterr := s.courts.GetByID(ctx, booking.CourtID)
 	contact, contacterr := bookingstore.ContactOf(ctx, s.clients, booking)
 	if err := errors.Join(cerr, courterr, contacterr); err != nil {
-		s.logger.Error(op+": the client notice was not sent, a read failed",
-			"error", err, "booking_id", booking.ID, "complex_id", complexID)
-		sentry.CaptureMessage(fmt.Sprintf("%s NOTICE NOT SENT (a read failed, client not told): complex_id=%s", op, complexID))
+		sentryx.Alert(ctx, s.logger,
+			op+": the client notice was not sent, a read failed",
+			op+" NOTICE NOT SENT (a read failed, client not told)",
+			"error", err,
+			sentryx.LogOnly("booking_id", booking.ID),
+			"complex_id", complexID,
+		)
 		return noticeSubject{}, false
 	}
 	return noticeSubject{complex: complex, court: court, contact: contact}, true
@@ -86,9 +89,13 @@ func editCancelOutcome(booking *bookingstore.Booking) paymentstore.RefundOutcome
 func (s *Service) finishEditCancel(ctx context.Context, complexID uuid.UUID, booking *bookingstore.Booking, previousStatus bookingstore.BookingStatus) {
 	complex, err := s.complexes.GetByID(ctx, complexID)
 	if err != nil {
-		s.logger.Error("update booking: the cancellation was saved but its notice and release did not run, the complex could not be read",
-			"error", err, "booking_id", booking.ID, "complex_id", complexID)
-		sentry.CaptureMessage(fmt.Sprintf("CANCELLATION NOTICE NOT SENT (a read failed, client not told): complex_id=%s", complexID))
+		sentryx.Alert(ctx, s.logger,
+			"update booking: the cancellation was saved but its notice and release did not run, the complex could not be read",
+			"CANCELLATION NOTICE NOT SENT (a read failed, client not told)",
+			"error", err,
+			sentryx.LogOnly("booking_id", booking.ID),
+			"complex_id", complexID,
+		)
 		return
 	}
 	outcome := editCancelOutcome(booking)
@@ -168,8 +175,12 @@ func (s *Service) notifyManualRefund(ctx context.Context, complexID uuid.UUID, b
 		BookingID:    booking.ID.String(),
 		RefundID:     manualRefundSubject,
 	}); err != nil {
-		s.logger.Error("manual refund: the client's notice was not queued",
-			"error", err, "booking_id", booking.ID, "complex_id", complexID)
-		sentry.CaptureMessage(fmt.Sprintf("MANUAL REFUND NOTICE NOT QUEUED (client not told): complex_id=%s", complexID))
+		sentryx.Alert(ctx, s.logger,
+			"manual refund: the client's notice was not queued",
+			"MANUAL REFUND NOTICE NOT QUEUED (client not told)",
+			"error", err,
+			sentryx.LogOnly("booking_id", booking.ID),
+			"complex_id", complexID,
+		)
 	}
 }

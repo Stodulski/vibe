@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/stodulski/vibe-server/internal/audit"
 	authstore "github.com/stodulski/vibe-server/internal/auth/store"
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -26,6 +27,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/slots"
 	"github.com/stodulski/vibe-server/internal/timezone"
 	"github.com/stodulski/vibe-server/internal/waitlist"
@@ -1330,7 +1332,9 @@ func newFixture(t *testing.T) *fixture {
 		linkResolver: &stubLinkResolver{}, linkTokens: &stubLinkTokens{},
 		notify: &stubNotifier{}, waitlist: &stubWaitlist{}, freedSlots: &stubFreedSlots{}, realtime: &stubBroadcaster{}, audit: &stubRecorder{},
 	}
-	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	// The production log bridge, so a test that binds a Sentry client sees
+	// every event a failure produces: the alert and any bridged log line.
+	logger := slog.New(sentryx.NewHandler(slog.NewTextHandler(&bytes.Buffer{}, nil), sentry.CurrentHub()))
 	f.service = NewService(Dependencies{
 		Facade: NewFacade(f.store),
 		Store:  f.store, Clients: f.clients, Complexes: f.complexes, Courts: f.courts,

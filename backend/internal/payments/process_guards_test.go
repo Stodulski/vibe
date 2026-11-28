@@ -93,8 +93,10 @@ func TestASecondApprovedPaymentOnASettledBookingIsRefundedAndTheBookingStaysPut(
 			if len(f.notify.ownerRefunds) != 0 || len(f.waitlist.freed) != 0 {
 				t.Error("nothing cancelled the booking, so the owner is not told it was refunded and no slot goes to the waitlist")
 			}
-			if len(sentryEvents.messages()) != 0 {
-				t.Errorf("a refund that went through needs no alert; captured %q", sentryEvents.messages())
+			// The fixture holds no client or court, so the notices log their
+			// own side failures; only an alert would say the money needs a person.
+			if alerts := sentryEvents.alerts(); len(alerts) != 0 {
+				t.Errorf("a refund that went through needs no alert; captured %q", alerts)
 			}
 		})
 	}

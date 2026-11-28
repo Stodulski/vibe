@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 
 	authstore "github.com/stodulski/vibe-server/internal/auth/store"
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
@@ -102,8 +102,14 @@ func (t *responseTracker) Unwrap() http.ResponseWriter { return t.ResponseWriter
 // stapled to the end. Re-panicking with ErrAbortHandler is what forces net/http
 // to close the connection, which is the only signal left that tells the client
 // the response it received is incomplete.
+//
+// It is also where the request's Sentry scope begins (sentryx.WithRequestScope):
+// a hub cloned for this request alone, carrying the request and its id, that
+// every capture made with the request's context goes through — the panic
+// report here, a 500 from the Responder, an error logged with r.Context().
 func (m *Middleware) RecoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = sentryx.WithRequestScope(r, httpx.ContextGetRequestID(r))
 		tracked := &responseTracker{ResponseWriter: w}
 
 		defer func() {
@@ -131,28 +137,19 @@ func (m *Middleware) RecoverPanic(next http.Handler) http.Handler {
 	})
 }
 
-// reportPanic sends the recovered value to Sentry, tagged with the request id
-// the client was given.
+// reportPanic sends the recovered value to Sentry with its stack, on the
+// request's own hub, so the event carries the request id the client was given.
 //
 // The log line carries that id because RecoverPanic sits inside RequestID —
-// see Wrap. The Sentry event is the other half of the same problem and was
-// still missing it: an operator is paged on the event, not on the log, and a
-// client quoting the id from their X-Request-ID header had nothing to quote it
-// at. The tag is what makes a panic report searchable by the one string the
-// person reporting it actually holds.
+// see Wrap. The event is the other half: an operator is paged on the event,
+// and a client quoting the id from their X-Request-ID header needs it there.
 //
-// The hub is cloned rather than tagged in place. sentry.CurrentHub is
-// process-global and shared by every request in flight, so configuring its
-// scope would stamp one request's id onto another request's event — a
-// correlation id that points at the wrong request is worse than none, because
-// it is believed. A clone carries the same client and a copy of the scope, so
-// the tag lives exactly as long as this event.
+// The hub is the request's clone (sentryx.WithRequestScope), never the
+// process-global one: tagging sentry.CurrentHub would stamp one request's id
+// onto another request's event. Reporting marks the request as reported, so
+// the 500 written next does not send a second event for the same panic.
 func reportPanic(r *http.Request, recovered any) {
-	hub := sentry.CurrentHub().Clone()
-	if scope := hub.Scope(); scope != nil {
-		scope.SetTag("request_id", httpx.ContextGetRequestID(r))
-	}
-	hub.Recover(recovered)
+	sentryx.ReportPanic(r.Context(), "http", recovered)
 }
 
 // SecurityHeaders sets the response headers that constrain what a browser will

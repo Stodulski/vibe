@@ -3,6 +3,8 @@ package payments
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -39,16 +41,58 @@ func (c *captureTransport) SendEvent(event *sentry.Event) {
 	c.events = append(c.events, event)
 }
 
-// messages returns the message of every captured event, so a test can assert
-// on what an operator would actually read rather than on a bare count.
+// messages renders every captured event as its title followed by its data
+// (sentryx.ContextKey), sorted by key, so a test can assert on what an
+// operator would actually read — the kind of failure and the ids it names —
+// rather than on a bare count.
 func (c *captureTransport) messages() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out := make([]string, 0, len(c.events))
 	for _, e := range c.events {
-		out = append(out, e.Message)
+		out = append(out, renderEvent(e))
 	}
 	return out
+}
+
+// alerts renders the captured events raised by sentryx.Alert only.
+func (c *captureTransport) alerts() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []string
+	for _, e := range c.events {
+		if e.Tags["alert"] == "true" {
+			out = append(out, renderEvent(e))
+		}
+	}
+	return out
+}
+
+// titled returns the events whose title starts with prefix.
+func (c *captureTransport) titled(prefix string) []*sentry.Event {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var out []*sentry.Event
+	for _, e := range c.events {
+		if strings.HasPrefix(e.Message, prefix) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
 }
 
 // withCapturedSentryEvents binds a client backed by captureTransport to the

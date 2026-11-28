@@ -18,6 +18,7 @@ import (
 
 	"github.com/stodulski/vibe-server/internal/httpx"
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // ---------------------------------------------------------------------------
@@ -502,6 +503,10 @@ func (b *localBuckets) get(ip string) *clientBuckets {
 
 // evict drops addresses that have gone quiet, until shutdown.
 func (b *localBuckets) evict(shutdown <-chan struct{}) {
+	// A bare goroutine: a panic here still crashes the process, but is
+	// reported with its stack first.
+	defer sentryx.RepanicAfterReport("ratelimit:evict")
+
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 

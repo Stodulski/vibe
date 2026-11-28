@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -27,6 +26,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mpcred"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/timezone"
 	"github.com/stodulski/vibe-server/internal/waitlist"
 )
@@ -295,11 +295,13 @@ func (s *Service) closeCheckoutReporting(ctx context.Context, booking *bookingst
 	if credErr != nil {
 		// Calling as the platform here would send the request as the wrong
 		// party. Refuse, and say so loudly: the link is still live.
-		s.logger.Error("cancel: the seller credential could not be read, so the checkout link was left open",
-			"error", credErr, "booking_id", booking.ID, "complex_id", booking.ComplexID, "preference_id", preferenceID)
+		args := []any{"error", credErr, sentryx.LogOnly("booking_id", booking.ID), "complex_id", booking.ComplexID, "preference_id", preferenceID}
 		if alert {
-			sentry.CaptureMessage(fmt.Sprintf("PREFERENCE EXPIRATION SKIPPED, CREDENTIAL UNREADABLE (client may still pay): complex_id=%s preference_id=%s",
-				booking.ComplexID, preferenceID))
+			sentryx.Alert(ctx, s.logger, "cancel: the seller credential could not be read, so the checkout link was left open",
+				"PREFERENCE EXPIRATION SKIPPED, CREDENTIAL UNREADABLE (client may still pay)", args...)
+		} else {
+			// The quiet caller raises its own alert when it gives up.
+			s.logger.ErrorContext(sentryx.MarkReported(ctx), "cancel: the seller credential could not be read, so the checkout link was left open", args...)
 		}
 		return ErrCheckoutStillOpen
 	}
@@ -308,15 +310,19 @@ func (s *Service) closeCheckoutReporting(ctx context.Context, booking *bookingst
 	if expErr == nil {
 		return nil
 	}
-	s.logger.Error("cancel: first attempt to expire the MercadoPago preference failed, retrying",
+	// A first failure that is retried at once is not an incident: the retry
+	// below alerts when it fails too.
+	s.logger.Warn("cancel: first attempt to expire the MercadoPago preference failed, retrying",
 		"error", expErr, "booking_id", booking.ID, "preference_id", preferenceID)
 
 	if retryErr := s.checkout.UpdatePreferenceExpired(ctx, preferenceID, caller); retryErr != nil {
-		s.logger.Error("cancel: retry failed to expire the MercadoPago preference",
-			"error", retryErr, "booking_id", booking.ID, "complex_id", booking.ComplexID, "preference_id", preferenceID)
+		args := []any{"error", retryErr, sentryx.LogOnly("booking_id", booking.ID), "complex_id", booking.ComplexID, "preference_id", preferenceID}
 		if alert {
-			sentry.CaptureMessage(fmt.Sprintf("PREFERENCE EXPIRATION FAILED (client may still pay): complex_id=%s preference_id=%s",
-				booking.ComplexID, preferenceID))
+			sentryx.Alert(ctx, s.logger, "cancel: retry failed to expire the MercadoPago preference",
+				"PREFERENCE EXPIRATION FAILED (client may still pay)", args...)
+		} else {
+			// The quiet caller raises its own alert when it gives up.
+			s.logger.ErrorContext(sentryx.MarkReported(ctx), "cancel: retry failed to expire the MercadoPago preference", args...)
 		}
 		return ErrCheckoutStillOpen
 	}
@@ -462,9 +468,13 @@ func (s *Service) notifyCancelledAndRelease(ctx context.Context, booking *bookin
 		}); err != nil {
 			// Committed already, so it must not fail the cancellation; it is
 			// reported with the booking so the notice can be resent.
-			s.logger.Error("cancel: the cancellation notice was not queued",
-				"error", err, "booking_id", booking.ID, "complex_id", complex.ID)
-			sentry.CaptureMessage(fmt.Sprintf("CANCELLATION NOTICE NOT QUEUED (client not told): complex_id=%s", complex.ID))
+			sentryx.Alert(ctx, s.logger,
+				"cancel: the cancellation notice was not queued",
+				"CANCELLATION NOTICE NOT QUEUED (client not told)",
+				"error", err,
+				sentryx.LogOnly("booking_id", booking.ID),
+				"complex_id", complex.ID,
+			)
 		}
 	} else {
 		// The cancellation is already committed, so a failed read must not fail it.
@@ -473,9 +483,13 @@ func (s *Service) notifyCancelledAndRelease(ctx context.Context, booking *bookin
 		// captured message names the complex alone, the rule expireCheckoutPreference
 		// follows on this same public path.
 		readErr := errors.Join(courterr, cerr)
-		s.logger.Error("cancel: the cancellation notice was not sent, a read failed",
-			"error", readErr, "booking_id", booking.ID, "complex_id", complex.ID)
-		sentry.CaptureMessage(fmt.Sprintf("CANCELLATION NOTICE NOT SENT (a read failed, client not told): complex_id=%s", complex.ID))
+		sentryx.Alert(ctx, s.logger,
+			"cancel: the cancellation notice was not sent, a read failed",
+			"CANCELLATION NOTICE NOT SENT (a read failed, client not told)",
+			"error", readErr,
+			sentryx.LogOnly("booking_id", booking.ID),
+			"complex_id", complex.ID,
+		)
 	}
 
 	// The slot is free now; the checkout lock that was holding it is not.

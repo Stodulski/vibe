@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Responder writes the API's error responses. Every error the client sees goes
@@ -54,8 +56,53 @@ func (rs *Responder) JSON(w http.ResponseWriter, r *http.Request, status int, da
 //
 // The access log already logs r.URL.Path alone (internal/middleware/logging.go),
 // so nothing here loses information that log still had.
+//
+// The error is also captured to Sentry with the request attached, once per
+// request: when something on the same request already reported the failure
+// (an alert, an error logged with the request's context, the panic report),
+// the capture is skipped. The log line itself is marked as reported so the
+// log bridge does not send it a second time under the generic "error" title.
+//
+// A client that went away (a cancelled request, or any failure after the
+// request's context ended) is not a server fault: it is logged as a warning
+// and never captured.
 func (rs *Responder) LogError(r *http.Request, err error) {
-	rs.logger.Error("error",
+	level := slog.LevelError
+	if sentryx.ClientGone(r.Context(), err) {
+		level = slog.LevelWarn
+	} else {
+		sentryx.CaptureRequestError(r.Context(), err)
+	}
+	rs.logger.Log(sentryx.MarkReported(r.Context()), level, "error",
+		"error", err.Error(),
+		"method", r.Method,
+		"path", r.URL.Path,
+		"query", redactedQuery(r.URL),
+		"request_id", ContextGetRequestID(r),
+	)
+}
+
+// LogSideFailure records err like LogError for a failure the request survives
+// (an optional store that is down, the request carries on without it). It is
+// reported on its own through the log bridge but does not claim the request, so
+// a 500 the request later fails with is still captured.
+//
+// msg must be constant: it is the title the failure is grouped under.
+func (rs *Responder) LogSideFailure(r *http.Request, msg string, err error) {
+	rs.logger.ErrorContext(r.Context(), msg,
+		"error", err.Error(),
+		"method", r.Method,
+		"path", r.URL.Path,
+		"query", redactedQuery(r.URL),
+		"request_id", ContextGetRequestID(r),
+	)
+}
+
+// LogWarning records err like LogError, at warning level and without a Sentry
+// capture: for a failure that is an expected answer (an upstream quota, a
+// caller's unknown id) rather than an incident.
+func (rs *Responder) LogWarning(r *http.Request, err error) {
+	rs.logger.WarnContext(r.Context(), "error",
 		"error", err.Error(),
 		"method", r.Method,
 		"path", r.URL.Path,

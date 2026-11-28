@@ -39,6 +39,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/platform/config"
 	platformdb "github.com/stodulski/vibe-server/internal/platform/db"
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/products"
 	"github.com/stodulski/vibe-server/internal/publicsite"
 	"github.com/stodulski/vibe-server/internal/realtime"
@@ -198,8 +199,11 @@ func baseLogger(cfg config.Config, w io.Writer) *slog.Logger {
 	} else {
 		handler = slog.NewTextHandler(w, nil)
 	}
-	// The one record a failed social post writes also becomes a Sentry error
-	// (see social_sentry.go). Every other record is unaffected.
+	// Every record at error level becomes a Sentry error grouped by its
+	// message (sentryx.NewHandler). The one record a failed social post writes
+	// is reported by social_sentry.go instead, grouped by post, and marked so
+	// the bridge does not send it twice.
+	handler = sentryx.NewHandler(handler, sentry.CurrentHub())
 	handler = socialFailureReporting(handler, sentry.CurrentHub())
 	return slog.New(handler).With(
 		"service", serviceName,
@@ -248,6 +252,9 @@ func main() {
 			// Everything below leaves the building. See scrubEvent.
 			BeforeSend:       scrubEvent,
 			BeforeBreadcrumb: scrubBreadcrumb,
+			// A message event (a bridged log line, an alert) carries the stack
+			// it was raised from, so an issue says where, not only what.
+			AttachStacktrace: true,
 		})
 		if err != nil {
 			logger.Error("sentry initialization failed", "error", err)
@@ -272,9 +279,7 @@ func main() {
 			os.Exit(1)
 		}
 		if err := logMigrationStatus(cfg, logger); err != nil {
-			logger.Error("failed to read migration status", "error", err)
-			sentry.Flush(2 * time.Second)
-			os.Exit(1)
+			bootFailed(logger, "failed to read migration status", "error", err)
 		}
 		sentry.Flush(2 * time.Second)
 		os.Exit(0)
@@ -290,10 +295,7 @@ func main() {
 	// domain types.
 	trustedProxySet, err := httpx.ParseTrustedProxies(cfg.TrustedProxiesSpec)
 	if err != nil {
-		logger.Error("invalid trusted-proxies setting", "error", err)
-		sentry.Flush(2 * time.Second)
-		//nolint:gocritic // exitAfterDefer: the deferred sentry.Flush is replicated above.
-		os.Exit(1)
+		bootFailed(logger, "invalid trusted-proxies setting", "error", err)
 	}
 	logger.Info("trusted proxies", "set", trustedProxySet.String())
 
@@ -302,20 +304,11 @@ func main() {
 	}
 
 	if cfg.JWT.Secret == "" {
-		logger.Error("jwt-secret flag or JWT_SECRET env var must be set")
-		// os.Exit bypasses the deferred sentry.Flush above; flush explicitly
-		// so a captured init/config error is not lost on process exit. Safe
-		// to call even when sentry was never initialized (no-op then).
-		sentry.Flush(2 * time.Second)
-		//nolint:gocritic // exitAfterDefer: the deferred sentry.Flush is already replicated
-		// explicitly on the line above, so this os.Exit does not actually skip it.
-		os.Exit(1)
+		bootFailed(logger, "jwt-secret flag or JWT_SECRET env var must be set")
 	}
 	if len(cfg.JWT.Secret) < 32 {
 		if cfg.Env == "production" {
-			logger.Error("JWT_SECRET must be at least 32 random bytes in production")
-			sentry.Flush(2 * time.Second)
-			os.Exit(1)
+			bootFailed(logger, "JWT_SECRET must be at least 32 random bytes in production")
 		}
 		logger.Warn("JWT_SECRET is too short, use at least 32 random bytes in production")
 	}
@@ -323,8 +316,7 @@ func main() {
 		strings.Contains(strings.ToLower(cfg.JWT.Secret), "change") ||
 		strings.Contains(strings.ToLower(cfg.JWT.Secret), "test") {
 		if cfg.Env == "production" {
-			logger.Error("JWT_SECRET appears to be a placeholder, refusing to start in production")
-			os.Exit(1)
+			bootFailed(logger, "JWT_SECRET appears to be a placeholder, refusing to start in production")
 		}
 		logger.Warn("JWT_SECRET appears to be a placeholder, rotate it before going to production")
 	}
@@ -352,9 +344,7 @@ func main() {
 	// exists to remove. Refusing to boot is the loud alternative to both.
 	mpKeyring, err := crypto.ParseKeyring(cfg.MP.CredentialKeys)
 	if err != nil {
-		logger.Error("mp-credential-keys flag or MP_CREDENTIAL_KEYS env var is invalid", "error", err)
-		sentry.Flush(2 * time.Second)
-		os.Exit(1)
+		bootFailed(logger, "mp-credential-keys flag or MP_CREDENTIAL_KEYS env var is invalid", "error", err)
 	}
 
 	// Production only: outside it, a localhost database is the point.
@@ -365,14 +355,14 @@ func main() {
 			// log exactly once and this one describes a standing condition
 			// rather than a moment. The message carries the host and nothing
 			// else — see publicNetworkWarnings.
-			sentry.CaptureMessage(warning)
+			warnHub := sentry.CurrentHub().Clone()
+			warnHub.Scope().SetLevel(sentry.LevelWarning)
+			warnHub.CaptureMessage(warning)
 		}
 	}
 
 	if err := validateBootConfig(cfg, logger); err != nil {
-		logger.Error("boot configuration check failed", "error", err)
-		sentry.Flush(2 * time.Second)
-		os.Exit(1)
+		bootFailed(logger, "boot configuration check failed", "error", err)
 	}
 
 	// After the boot checks and before the pool: migrating a database and then
@@ -401,8 +391,7 @@ func main() {
 		Logger:                   logger,
 	})
 	if err != nil {
-		logger.Error("failed to open database connection", "error", err)
-		os.Exit(1)
+		bootFailed(logger, "failed to open database connection", "error", err)
 	}
 	defer db.Close()
 
@@ -432,13 +421,10 @@ func main() {
 	// state that looks healthy and is not.
 	rdb, err := platformredis.Open(context.Background(), platformredis.Config{URL: cfg.Redis.URL})
 	if err != nil {
-		logger.Error("redis is required: the token blacklist, the user cache, distributed rate limiting, "+
+		bootFailed(logger, "redis is required: the token blacklist, the user cache, distributed rate limiting, "+
 			"slot locking and the SSE relay all fall back to per-instance state without it, which is "+
 			"silently wrong the moment a second instance is running. Set REDIS_URL to a reachable instance.",
 			"error", err)
-		sentry.Flush(2 * time.Second)
-		//nolint:gocritic // exitAfterDefer: the deferred sentry.Flush is replicated on the line above.
-		os.Exit(1)
 	}
 	defer func() { _ = rdb.Close() }() //nolint:errcheck // the process is exiting; a failed close reaches nobody
 	logger.Info("redis connected")
@@ -451,8 +437,7 @@ func main() {
 		r2Client, err := storage.NewR2Client(cfg.R2.AccountID, cfg.R2.AccessKey, cfg.R2.SecretKey,
 			cfg.R2.BucketName, cfg.R2.PublicURL)
 		if err != nil {
-			logger.Error("failed to initialize R2 storage", "error", err)
-			os.Exit(1)
+			bootFailed(logger, "failed to initialize R2 storage", "error", err)
 		}
 		objectStorage = r2Client
 		socialMedia = r2Client
@@ -473,8 +458,7 @@ func main() {
 		privateClient, err := storage.NewR2Client(cfg.R2.AccountID, cfg.R2.AccessKey, cfg.R2.SecretKey,
 			cfg.R2.PrivateBucketName, "")
 		if err != nil {
-			logger.Error("failed to initialize the private R2 bucket", "error", err)
-			os.Exit(1)
+			bootFailed(logger, "failed to initialize the private R2 bucket", "error", err)
 		}
 		privateStorage = privateClient
 		logger.Info("R2 private storage initialized", "bucket", cfg.R2.PrivateBucketName)
@@ -497,9 +481,7 @@ func main() {
 		trustedProxies: trustedProxySet,
 	})
 	if err != nil {
-		logger.Error("failed to assemble application", "error", err)
-		sentry.Flush(2 * time.Second)
-		os.Exit(1)
+		bootFailed(logger, "failed to assemble application", "error", err)
 	}
 
 	// Background work starts here, in main(), never inside newApplication: the
@@ -554,15 +536,16 @@ func main() {
 	// through that and is not a boot. The message is constant so every boot
 	// groups into one issue; the release is already on the event. No-op when
 	// Sentry was never initialised.
-	sentry.WithScope(func(scope *sentry.Scope) {
-		scope.SetLevel(sentry.LevelInfo)
-		sentry.CaptureMessage("backend booted")
-	})
+	//
+	// It goes out on a clone at info level: pushing a scope on the process hub
+	// would set that level for every goroutine already reporting through it.
+	bootHub := sentry.CurrentHub().Clone()
+	bootHub.Scope().SetLevel(sentry.LevelInfo)
+	bootHub.CaptureMessage("backend booted")
 
 	app.startCronJobs()
 
 	if err := app.serve(); err != nil {
-		logger.Error("server error", "error", err)
-		os.Exit(1)
+		bootFailed(logger, "server error", "error", err)
 	}
 }

@@ -9,6 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // shutdownTimeout is how long in-flight requests get to finish once a stop
@@ -40,6 +42,7 @@ func (app *application) serve() error {
 	shutdownError := make(chan error)
 
 	go func() {
+		defer sentryx.RepanicAfterReport("server:shutdown-signal")
 		quit := make(chan os.Signal, 1)
 		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 		s := <-quit

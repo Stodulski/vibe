@@ -280,7 +280,7 @@ func (s *Service) bookFromHold(ctx context.Context, actor Actor, in PublicBookIn
 	if err := s.refuseBlockedPhone(ctx, complex.ID, in.ClientPhone); err != nil {
 		return PublicBookResult{}, err
 	}
-	seller, err := s.publicSeller(complex)
+	seller, err := s.publicSeller(ctx, complex)
 	if err != nil {
 		return PublicBookResult{}, err
 	}
@@ -604,7 +604,7 @@ func (s *Service) RetryCheckout(ctx context.Context, token string) (CheckoutRetr
 	if !ok {
 		return CheckoutRetry{}, ErrCheckoutUnavailable
 	}
-	seller, err := s.publicSeller(complex)
+	seller, err := s.publicSeller(ctx, complex)
 	if err != nil {
 		return CheckoutRetry{}, err
 	}
@@ -664,7 +664,7 @@ func (s *Service) ReleaseCheckout(ctx context.Context, actor Actor, token string
 	if booking.Status != "pending" || !unpaidStorefrontBooking(booking) {
 		return &ConflictError{Message: checkoutNotReleasableMessage}
 	}
-	seller, err := s.publicSeller(complex)
+	seller, err := s.publicSeller(ctx, complex)
 	if err != nil {
 		return err
 	}

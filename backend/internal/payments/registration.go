@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/data"
@@ -15,6 +14,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // registrationEntity is the audit entity type a registration's money events are
@@ -95,9 +95,13 @@ func (s *Service) processRegistrationPayment(ctx context.Context, regID uuid.UUI
 		return s.approveRegistrationPayment(ctx, reg, mpPayment, mpPaymentID)
 	case "refunded", "charged_back":
 		// A refund on a payment we never recorded: nothing of ours moved.
-		s.logger.Error("mp webhook: refund or chargeback on an unrecorded registration payment — review required",
-			"mp_payment_id", mpPaymentID, "registration_id", regID, "status", mpPayment.Status)
-		sentry.CaptureMessage(fmt.Sprintf("REGISTRATION PAYMENT %s on unrecorded payment: mp_payment_id=%s registration_id=%s", mpPayment.Status, mpPaymentID, regID))
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: refund or chargeback on an unrecorded registration payment — review required",
+			"REGISTRATION PAYMENT "+mpPayment.Status+" on unrecorded payment",
+			"mp_payment_id", mpPaymentID,
+			"registration_id", regID,
+			"status", mpPayment.Status,
+		)
 	default:
 		// A rejected card is one failed attempt: the person can pay the same
 		// preference with another until the hold runs out. Pending payments
@@ -119,9 +123,16 @@ func (s *Service) approveRegistrationPayment(ctx context.Context, reg *eventstor
 	}
 	actual := int(math.Round(mpPayment.TransactionAmount * 100))
 	if expected := reg.Price + reg.ServiceFee; actual != expected {
-		s.logger.Error("mp webhook: FRAUD ALERT - registration amount mismatch",
-			"mp_payment_id", mpPaymentID, "expected_centavos", expected, "actual_centavos", actual, "registration_id", reg.ID)
-		sentry.CaptureMessage(fmt.Sprintf("FRAUD ALERT: amount mismatch mp_payment_id=%s registration_id=%s expected=%d actual=%d", mpPaymentID, reg.ID, expected, actual))
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: FRAUD ALERT - registration amount mismatch",
+			"FRAUD ALERT: amount mismatch",
+			"mp_payment_id", mpPaymentID,
+			"expected_centavos", expected,
+			"actual_centavos", actual,
+			"registration_id", reg.ID,
+			"expected", expected,
+			"actual", actual,
+		)
 		return nil
 	}
 
@@ -205,9 +216,12 @@ func (s *Service) announceRegistration(ctx context.Context, regID uuid.UUID) {
 // decision rather than a failure, so it is reported to Sentry and the event is
 // not retried.
 func (s *Service) refundRegistrationWhoseSpotIsGone(ctx context.Context, reg *eventstore.Registration, mpPayment *mp.Payment, mpPaymentID string) error {
-	s.logger.Error("mp webhook: the spot was gone while the payment was in flight, refusing to confirm and refunding",
-		"mp_payment_id", mpPaymentID, "registration_id", reg.ID)
-	sentry.CaptureMessage(fmt.Sprintf("REGISTRATION SPOT GONE (auto-refunding): mp_payment_id=%s registration_id=%s", mpPaymentID, reg.ID))
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: the spot was gone while the payment was in flight, refusing to confirm and refunding",
+		"REGISTRATION SPOT GONE (auto-refunding)",
+		"mp_payment_id", mpPaymentID,
+		"registration_id", reg.ID,
+	)
 	outcome, err := s.claimAndRefundRegistrationPayment(ctx, reg, mpPayment, mpPaymentID, paymentstore.RefundCauseRegistrationSpotGone)
 	if err == nil && outcome.Result == paymentstore.RefundIssued {
 		// The same notice the retry job sends when it finishes such a refund,
@@ -255,8 +269,15 @@ func (s *Service) claimAndRefundRegistrationPayment(ctx context.Context, reg *ev
 	case errors.Is(err, paymentstore.ErrAlreadyRefunded), errors.Is(err, paymentstore.ErrRefundInFlight):
 		return paymentstore.RefundOutcome{Result: paymentstore.RefundNone}, nil
 	default:
-		sentry.CaptureMessage(fmt.Sprintf("AUTO-REFUND NOT CLAIMED: mp_payment_id=%s registration_id=%s error=%v", mpPaymentID, reg.ID, err))
-		return paymentstore.RefundOutcome{}, fmt.Errorf("claim the refund for registration %s: %w", reg.ID, err)
+		sentryx.Alert(ctx, s.logger,
+			"registration auto-refund: the refund could not be claimed",
+			"AUTO-REFUND NOT CLAIMED",
+			"mp_payment_id", mpPaymentID,
+			"registration_id", reg.ID,
+			"error", err,
+		)
+		// The failure was alerted above; callers that log it again add no event.
+		return paymentstore.RefundOutcome{}, sentryx.AlreadyReported(fmt.Errorf("claim the refund for registration %s: %w", reg.ID, err))
 	}
 	return s.settleRegistrationClaim(ctx, claim), nil
 }
@@ -274,9 +295,13 @@ func (s *Service) settleRegistrationClaim(ctx context.Context, claim *paymentsto
 	if err != nil {
 		// See AutoRefundIfPaid: the attempt stays queued and the retry job replays
 		// the call, which MercadoPago deduplicates on its idempotency key.
-		s.logger.Error("registration refund issued but not recorded, left queued for retry",
-			"error", err, "mp_payment_id", claim.MPPaymentID, "attempt_id", claim.AttemptID)
-		sentry.CaptureMessage(fmt.Sprintf("REGISTRATION REFUND RECORD FAILED (money refunded, queued for retry): mp_payment_id=%s attempt_id=%s", claim.MPPaymentID, claim.AttemptID))
+		sentryx.Alert(ctx, s.logger,
+			"registration refund issued but not recorded, left queued for retry",
+			"REGISTRATION REFUND RECORD FAILED (money refunded, queued for retry)",
+			"error", err,
+			"mp_payment_id", claim.MPPaymentID,
+			"attempt_id", claim.AttemptID,
+		)
 		queued := paymentstore.RefundOutcome{
 			Result: paymentstore.RefundQueued, AmountCentavos: settled.RefundCentavos,
 			Reason: "the refund was issued but could not be recorded, and stays queued",
@@ -285,7 +310,7 @@ func (s *Service) settleRegistrationClaim(ctx context.Context, claim *paymentsto
 		return queued
 	}
 	s.recordClaim(*claim, "refund", claimEvent(*claim, settled.RefundCentavos, paymentstore.RefundIssued, ""))
-	s.reportShortfall("registration refund", "refund", claim.ComplexID, claim.BookingID, *claim, settled)
+	s.reportShortfall(ctx, "registration refund", "refund", claim.ComplexID, claim.BookingID, *claim, settled)
 	return paymentstore.RefundOutcome{Result: paymentstore.RefundIssued, AmountCentavos: total}
 }
 
@@ -304,8 +329,11 @@ func (s *Service) RefundRegistration(ctx context.Context, regID uuid.UUID) payme
 	}
 	payments, err := s.registrationLedger.ListByRegistrationID(ctx, regID)
 	if err != nil {
-		s.logger.Error("registration refund: cannot read the ledger", "error", err, "registration_id", regID)
-		sentry.CaptureMessage(fmt.Sprintf("REGISTRATION REFUND NOT ATTEMPTED: registration_id=%s — its payments could not be read", regID))
+		sentryx.Alert(ctx, s.logger, "registration refund: cannot read the ledger", "REGISTRATION REFUND NOT ATTEMPTED",
+			"error", err,
+			"registration_id", regID,
+			"detail", "its payments could not be read",
+		)
 		return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, LedgerUnread: true, Reason: "the payments of the registration could not be read"}
 	}
 	var results []paymentstore.RefundOutcome
@@ -348,8 +376,12 @@ func (s *Service) refundRegistrationPayment(ctx context.Context, p *paymentstore
 	default:
 		// Nothing was reserved and nothing was queued, so no retry job will ever
 		// come back to this: it is owed by hand.
-		s.logger.Error("registration refund: failed to claim", "error", err, "payment_id", p.ID)
-		sentry.CaptureMessage(fmt.Sprintf("MANUAL REFUND OWED: registration payment_id=%s amount=%d — the refund could not be claimed, so nothing was queued", p.ID, owed))
+		sentryx.Alert(ctx, s.logger, "registration refund: failed to claim", "MANUAL REFUND OWED",
+			"error", err,
+			"payment_id", p.ID,
+			"amount", owed,
+			"detail", "the refund could not be claimed, so nothing was queued",
+		)
 		return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: owed, Reason: "the refund could not be claimed, so nothing was queued"}
 	}
 	return s.settleRegistrationClaim(ctx, claim)
@@ -399,10 +431,15 @@ func (s *Service) notifyRegistrationRefund(ctx context.Context, regID uuid.UUID,
 func (s *Service) processRecordedRegistrationPayment(ctx context.Context, payment *paymentstore.Payment, mpPayment *mp.Payment, mpPaymentID string) error {
 	if mpPayment.Status == "refunded" || mpPayment.Status == "charged_back" {
 		if payment.Status != "refunded" {
-			s.logger.Error("mp webhook: registration payment refunded or charged back at the provider — review required",
-				"mp_payment_id", mpPaymentID, "payment_id", payment.ID, "status", mpPayment.Status, "recorded_status", payment.Status)
-			sentry.CaptureMessage(fmt.Sprintf("REGISTRATION PAYMENT %s at the provider: mp_payment_id=%s payment_id=%s recorded=%s",
-				mpPayment.Status, mpPaymentID, payment.ID, payment.Status))
+			sentryx.Alert(ctx, s.logger,
+				"mp webhook: registration payment refunded or charged back at the provider — review required",
+				"REGISTRATION PAYMENT "+mpPayment.Status+" at the provider",
+				"mp_payment_id", mpPaymentID,
+				"payment_id", payment.ID,
+				"status", mpPayment.Status,
+				"recorded_status", payment.Status,
+				"recorded", payment.Status,
+			)
 		}
 		return nil
 	}
@@ -530,9 +567,13 @@ func (s *Service) collectedForASpotNeverGiven(ctx context.Context, payment *paym
 // finishOrphanedRegistrationRefund claims and issues the refund of a collected
 // payment whose spot was never given (collectedForASpotNeverGiven).
 func (s *Service) finishOrphanedRegistrationRefund(ctx context.Context, payment *paymentstore.Payment, mpPaymentID string) error {
-	s.logger.Error("mp webhook: a collected registration payment was never confirmed nor refunded, refunding it now",
-		"mp_payment_id", mpPaymentID, "payment_id", payment.ID, "registration_id", *payment.RegistrationID)
-	sentry.CaptureMessage(fmt.Sprintf("REGISTRATION REFUND RECOVERED (auto-refunding): mp_payment_id=%s payment_id=%s", mpPaymentID, payment.ID))
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: a collected registration payment was never confirmed nor refunded, refunding it now",
+		"REGISTRATION REFUND RECOVERED (auto-refunding)",
+		"mp_payment_id", mpPaymentID,
+		"payment_id", payment.ID,
+		"registration_id", *payment.RegistrationID,
+	)
 	claim, err := s.refunds.ClaimRefund(ctx, payment.ID)
 	switch {
 	case err == nil:

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
+
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -208,7 +210,7 @@ func (s *Service) SignUpWith(ctx context.Context, actor Actor, complex *complexs
 	if err := checkDeclaredPlayer(ev, in); err != nil {
 		return nil, err
 	}
-	seller, err := checkout.Seller(complex)
+	seller, err := checkout.Seller(ctx, s.logger, complex)
 	if err != nil {
 		return nil, ErrMercadoPagoNotConnected
 	}
@@ -297,7 +299,7 @@ func (s *Service) openCheckout(ctx context.Context, complex *complexstore.Comple
 	}
 	pref, err := checkout.CreateWithRetry(ctx, s.checkout, s.complexes, s.logger, in, complex)
 	if err != nil {
-		s.logger.Error("event sign-up: failed to create the MP preference", "error", err, "registration_id", reg.ID)
+		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "event sign-up: failed to create the MP preference", "error", err, "registration_id", reg.ID)
 	}
 	return pref, err
 }

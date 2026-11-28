@@ -20,6 +20,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/mp"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/slots"
 	"github.com/stodulski/vibe-server/internal/timezone"
@@ -231,7 +232,7 @@ func (s *Service) publicOffer(ctx context.Context, complex *complexstore.Complex
 		depositAmount = totalPrice
 	}
 
-	seller, err := s.publicSeller(complex)
+	seller, err := s.publicSeller(ctx, complex)
 	if err != nil {
 		return publicOffer{}, err
 	}
@@ -245,8 +246,8 @@ const passedSlotMessage = "cannot book a time slot that has already passed"
 // is created as this seller and nobody else — mp.AsSeller has no arm that
 // reaches MercadoPago as the platform, which is where the money would
 // otherwise land.
-func (s *Service) publicSeller(complex *complexstore.Complex) (mp.Caller, error) {
-	seller, err := checkout.Seller(complex)
+func (s *Service) publicSeller(ctx context.Context, complex *complexstore.Complex) (mp.Caller, error) {
+	seller, err := checkout.Seller(ctx, s.logger, complex)
 	if err != nil {
 		return seller, ErrMercadoPagoNotConnected
 	}
@@ -357,9 +358,11 @@ func (s *Service) openCheckout(ctx context.Context, req checkoutRequest) (Public
 
 	pref, err := s.createMPPreferenceWithRetry(ctx, prefInput, complex)
 	if err != nil {
-		s.logger.Error("public booking: failed to create MP preference",
+		// The cause of the 503 the handler answers: one event for it. The
+		// booking id stays in the log, as on every public path.
+		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "public booking: failed to create MP preference",
 			"error", err,
-			"booking_id", booking.ID,
+			sentryx.LogOnly("booking_id", booking.ID),
 		)
 		// Cancel the booking so the slot is freed immediately instead of
 		// blocking it for the whole payment window until the expiration sweep runs.

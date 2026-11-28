@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stodulski/vibe-server/internal/data"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/timezone"
 )
 
@@ -169,6 +170,18 @@ func NotImplemented(message any) Refusal {
 // BadGateway reports that a dependency did not give us an answer: 502.
 func BadGateway(message any) Refusal { return Refusal{http.StatusBadGateway, KindUnavailable, message} }
 
+// notConfigured is the message of a refusal for a feature this deployment was
+// never configured for. It renders like any message; it only tells Refuse the
+// 503 is expected and not an incident.
+type notConfigured string
+
+// NotConfigured refuses a feature this deployment is not configured for with
+// 503 and the given detail. Unlike Unavailable it is never captured to Sentry:
+// nothing failed.
+func NotConfigured(message string) Refusal {
+	return Refusal{http.StatusServiceUnavailable, KindUnavailable, notConfigured(message)}
+}
+
 // Unavailable reports that this service cannot do the work right now: 503.
 func Unavailable(message any) Refusal {
 	return Refusal{http.StatusServiceUnavailable, KindUnavailable, message}
@@ -219,7 +232,16 @@ func (rs *Responder) WithRefusals(table Refusals) *Refuser {
 // Refuse writes a refusal. A refusal with no message writes the status alone
 // with no body at all — not even a Problem — which is what a provider
 // reading a bare status code (a webhook ack) needs and all it reads.
+//
+// A refusal with a server-side status (502, 503: a dependency down, a feature
+// unavailable right now) is an incident as well as an answer, so it is logged
+// and captured. 501 is not: it answers a feature this deployment was never
+// configured for. Every 4xx is an expected answer and is neither.
 func (rs *Responder) Refuse(w http.ResponseWriter, r *http.Request, ref Refusal) {
+	_, expected := ref.Message.(notConfigured)
+	if ref.Status >= http.StatusInternalServerError && ref.Status != http.StatusNotImplemented && !expected {
+		rs.reportRefusal(r, ref)
+	}
 	if ref.Message == nil {
 		w.Header().Set("Cache-Control", "no-store")
 		w.WriteHeader(ref.Status)
@@ -228,13 +250,35 @@ func (rs *Responder) Refuse(w http.ResponseWriter, r *http.Request, ref Refusal)
 	rs.writeProblem(w, r, ref.Status, ref.Kind, detailOf(ref.Message), nil)
 }
 
+// reportRefusal captures one server-side refusal and logs it, the log line
+// marked so the bridge does not send it again. Refusals group by status, the
+// refusal's reason and the matched route pattern, never the raw path.
+func (rs *Responder) reportRefusal(r *http.Request, ref Refusal) {
+	reason := string(ref.Kind)
+	if ref.Message != nil {
+		reason = detailOf(ref.Message)
+	}
+	sentryx.CaptureRefusal(r.Context(), ref.Status, reason, r.Pattern)
+	rs.logger.ErrorContext(sentryx.MarkReported(r.Context()), "refused with a server-side status",
+		"status", ref.Status,
+		"kind", string(ref.Kind),
+		"reason", reason,
+		"method", r.Method,
+		"path", r.URL.Path,
+		"request_id", ContextGetRequestID(r),
+	)
+}
+
 // detailOf renders a Refusal's Message as Problem.Detail. Every call site in
 // this codebase passes a string or a stable machine code (see codes.go); the
 // fallback exists so a caller that ever hands over something else still gets
 // a readable detail instead of Go's %v noise silently reaching a client.
 func detailOf(message any) string {
-	if s, ok := message.(string); ok {
-		return s
+	switch m := message.(type) {
+	case string:
+		return m
+	case notConfigured:
+		return string(m)
 	}
 	return fmt.Sprint(message)
 }

@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -19,6 +18,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mpcred"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/timezone"
 )
@@ -143,13 +143,14 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 	expectedCentavos := expectedDeposit + serviceFee
 
 	if actualCentavos != expectedCentavos {
-		s.logger.Error("mp webhook: FRAUD ALERT - amount mismatch",
+		sentryx.Alert(ctx, s.logger, "mp webhook: FRAUD ALERT - amount mismatch", "FRAUD ALERT: amount mismatch",
 			"mp_payment_id", mpPaymentID,
 			"expected_centavos", expectedCentavos,
 			"actual_centavos", actualCentavos,
 			"booking_id", booking.ID,
+			"expected", expectedCentavos,
+			"actual", actualCentavos,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("FRAUD ALERT: amount mismatch mp_payment_id=%s booking_id=%s expected=%d actual=%d", mpPaymentID, booking.ID, expectedCentavos, actualCentavos))
 		// A booking the expiry cancelled is not left holding the money for a
 		// person to sort out, as a pending one is: nobody holds it, so the
 		// payment goes back as any late payment on a cancelled booking does.
@@ -169,13 +170,16 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 	revalidatedDeposit, revalidatedServiceFee := expectedCharge(booking, existingPayment)
 	revalidatedExpected := revalidatedDeposit + revalidatedServiceFee
 	if revalidatedExpected != expectedCentavos {
-		s.logger.Warn("mp webhook: price changed between validation and confirmation",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: price changed between validation and confirmation",
+			"PRICE CHANGED during webhook",
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 			"original_expected", expectedCentavos,
 			"new_expected", revalidatedExpected,
+			"original", expectedCentavos,
+			"new", revalidatedExpected,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("PRICE CHANGED during webhook: mp_payment_id=%s booking_id=%s original=%d new=%d", mpPaymentID, booking.ID, expectedCentavos, revalidatedExpected))
 	}
 
 	if booking.Status == "cancelled" && !booking.CancelledByHoldExpiry {
@@ -274,7 +278,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 	// to tell.
 	client, err := s.clients.GetByID(ctx, booking.ClientID)
 	if err != nil && !errors.Is(err, data.ErrRecordNotFound) {
-		s.reportUnsentConfirmation(booking, mpPaymentID, err)
+		s.reportUnsentConfirmation(ctx, booking, mpPaymentID, err)
 	}
 
 	s.logger.Info("mp webhook: payment approved and booking confirmed",
@@ -302,7 +306,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 		complex, cerr := s.complexes.GetByID(ctx, booking.ComplexID)
 		court, courterr := s.courts.GetByID(ctx, booking.CourtID)
 		if cerr != nil || courterr != nil {
-			s.reportUnsentConfirmation(booking, mpPaymentID, errors.Join(cerr, courterr))
+			s.reportUnsentConfirmation(ctx, booking, mpPaymentID, errors.Join(cerr, courterr))
 		} else {
 			// Mint before building any link. InsertSafe already minted a token
 			// for this booking at checkout, but that mint happened in a
@@ -326,7 +330,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 			var cancelURL string
 			confirmationToken, mintErr := s.mintConfirmationToken(ctx, booking)
 			if mintErr != nil {
-				s.reportConfirmationWithoutCancelLink(booking, mpPaymentID, mintErr)
+				s.reportConfirmationWithoutCancelLink(ctx, booking, mpPaymentID, mintErr)
 			} else {
 				cancelURL = booklink.Cancel(s.cfg.PublicURL, complex.Slug, confirmationToken)
 			}
@@ -369,7 +373,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 				OwnerID:      complex.OwnerID.String(),
 				BookingID:    booking.ID.String(),
 			}); qerr != nil {
-				s.reportUnsentConfirmation(booking, mpPaymentID, qerr)
+				s.reportUnsentConfirmation(ctx, booking, mpPaymentID, qerr)
 			}
 		}
 	}
@@ -412,14 +416,15 @@ func (s *Service) refundSettledBookingPayment(ctx context.Context, booking *book
 		// The row and its claim are one write, so nothing was written: the event is
 		// retried and the replay records and claims the payment from the start. The
 		// money is held until then, which is why this is alerted.
-		s.logger.Error("mp webhook: an approved payment landed on a settled booking and could not be recorded and claimed, so it cannot be refunded yet",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: an approved payment landed on a settled booking and could not be recorded and claimed, so it cannot be refunded yet",
+			"SETTLED BOOKING PAID AGAIN NOT RECORDED (payment record or refund claim failed, money still held)",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("SETTLED BOOKING PAID AGAIN NOT RECORDED (payment record or refund claim failed, money still held): mp_payment_id=%s booking_id=%s",
-			mpPaymentID, booking.ID))
-		return fmt.Errorf("record the duplicate payment for settled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record the duplicate payment for settled booking %s: %w", booking.ID, err))
 	}
 
 	// The row is committed with its claim, so the replay of this event returns at
@@ -452,7 +457,7 @@ func (s *Service) handleSettledBooking(ctx context.Context, booking *bookingstor
 		return true, s.refundSettledBookingPayment(ctx, booking, mpPayment, mpPaymentID)
 	}
 	if booking.Status != "confirmed" {
-		s.reportSettledWithoutMoney(booking, mpPaymentID)
+		s.reportSettledWithoutMoney(ctx, booking, mpPaymentID)
 		return true, nil
 	}
 	return false, nil
@@ -494,14 +499,14 @@ func (s *Service) otherPaymentsHoldingMoney(ctx context.Context, bookingID uuid.
 // here would cancel a booking that stands as played or missed, so nothing is recorded
 // and nothing is refunded. The money is captured, so it is logged and sent to Sentry
 // for a person to resolve.
-func (s *Service) reportSettledWithoutMoney(booking *bookingstore.Booking, mpPaymentID string) {
-	s.logger.Error("mp webhook: an approved payment landed on a completed or no-show booking that holds no money, recorded nothing, a person has to resolve it",
+func (s *Service) reportSettledWithoutMoney(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string) {
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: an approved payment landed on a completed or no-show booking that holds no money, recorded nothing, a person has to resolve it",
+		"SETTLED BOOKING PAID WITHOUT RECORD (nothing recorded, money held)",
 		"mp_payment_id", mpPaymentID,
 		"booking_id", booking.ID,
 		"booking_status", booking.Status,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("SETTLED BOOKING PAID WITHOUT RECORD (nothing recorded, money held): mp_payment_id=%s booking_id=%s booking_status=%s",
-		mpPaymentID, booking.ID, booking.Status))
 }
 
 // recordDuplicatePayment writes the row for an approved payment that landed on a
@@ -563,28 +568,28 @@ func (s *Service) mintConfirmationToken(ctx context.Context, booking *bookingsto
 // cancel link because the link token could not be minted. The payment is committed and
 // the confirmation is sent, so the webhook is not failed for it; the missing link is
 // made visible instead.
-func (s *Service) reportConfirmationWithoutCancelLink(booking *bookingstore.Booking, mpPaymentID string, cause error) {
-	s.logger.Error("mp webhook: payment approved, booking confirmation sent without a cancel link, the link token could not be minted",
+func (s *Service) reportConfirmationWithoutCancelLink(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string, cause error) {
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: payment approved, booking confirmation sent without a cancel link, the link token could not be minted",
+		"CONFIRMATION SENT WITHOUT CANCEL LINK (mint failed, payment recorded)",
 		"error", cause,
 		"mp_payment_id", mpPaymentID,
 		"booking_id", booking.ID,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("CONFIRMATION SENT WITHOUT CANCEL LINK (mint failed, payment recorded): mp_payment_id=%s booking_id=%s error=%v",
-		mpPaymentID, booking.ID, cause))
 }
 
 // reportUnsentConfirmation records a confirmation that could not be sent because a
 // record it needs could not be read, or the queue refused it. The payment is
 // committed by then, so the webhook is not failed for it; the gap is made
 // visible instead, with the ids a resend needs.
-func (s *Service) reportUnsentConfirmation(booking *bookingstore.Booking, mpPaymentID string, cause error) {
-	s.logger.Error("mp webhook: payment approved but the booking confirmation was not sent",
+func (s *Service) reportUnsentConfirmation(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string, cause error) {
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: payment approved but the booking confirmation was not sent",
+		"CONFIRMATION NOT SENT (payment recorded)",
 		"error", cause,
 		"mp_payment_id", mpPaymentID,
 		"booking_id", booking.ID,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("CONFIRMATION NOT SENT (payment recorded): mp_payment_id=%s booking_id=%s error=%v",
-		mpPaymentID, booking.ID, cause))
 }
 
 // expectedCharge returns the deposit and the service fee a MercadoPago payment
@@ -616,7 +621,9 @@ func expectedCharge(booking *bookingstore.Booking, checkout *paymentstore.Paymen
 // overtaken is expected; a client paying for hours that were given away is a real
 // conflict, and somebody has to know it happened.
 func (s *Service) refundBookingWhoseSlotIsGone(ctx context.Context, booking *bookingstore.Booking, mpPayment *mp.Payment, mpPaymentID string, cause paymentstore.RefundCause) error {
-	s.logger.Error("mp webhook: the slot was taken while the payment was in flight, refusing to confirm and refunding",
+	sentryx.Alert(ctx, s.logger,
+		"mp webhook: the slot was taken while the payment was in flight, refusing to confirm and refunding",
+		"SLOT TAKEN BEFORE CONFIRMATION (booking cancelled, payment refunded)",
 		"mp_payment_id", mpPaymentID,
 		"booking_id", booking.ID,
 		"court_id", booking.CourtID,
@@ -625,9 +632,6 @@ func (s *Service) refundBookingWhoseSlotIsGone(ctx context.Context, booking *boo
 		"starts_at", booking.StartsAt.Format(time.RFC3339),
 		"ends_at", booking.EndsAt.Format(time.RFC3339),
 	)
-	sentry.CaptureMessage(fmt.Sprintf("SLOT TAKEN BEFORE CONFIRMATION (booking cancelled, payment refunded): mp_payment_id=%s booking_id=%s court_id=%s date=%s slot=%s/%s",
-		mpPaymentID, booking.ID, booking.CourtID, booking.Date.Format("2006-01-02"),
-		booking.StartsAt.Format(time.RFC3339), booking.EndsAt.Format(time.RFC3339)))
 
 	// The booking never becomes live, so it is cancelled here before the refund
 	// path records its payment. That path writes the booking through
@@ -675,15 +679,17 @@ func (s *Service) refundCancelledBookingPayment(ctx context.Context, booking *bo
 		return s.refundAnotherPaymentOnCancelledBooking(ctx, booking, mpPayment, mpPaymentID, cause)
 	}
 	if err != nil {
-		s.logger.Error("mp webhook: failed to record the payment owed a refund, provider not called",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: failed to record the payment owed a refund, provider not called",
+			"AUTO-REFUND NOT CLAIMED (payment record failed, money still held)",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("AUTO-REFUND NOT CLAIMED (payment record failed, money still held): mp_payment_id=%s booking_id=%s", mpPaymentID, booking.ID))
 		// Nothing was written and no money moved, so the retry replays this whole
 		// path cleanly.
-		return fmt.Errorf("record the payment owed a refund for booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record the payment owed a refund for booking %s: %w", booking.ID, err))
 	}
 
 	// From here the refund-intent marker is committed on the booking, and the
@@ -750,14 +756,15 @@ func (s *Service) refundAnotherPaymentOnCancelledBooking(ctx context.Context, bo
 	if err != nil {
 		// The row and its claim are one write, so nothing was written and the
 		// retried event records and claims the payment from the start.
-		s.logger.Error("mp webhook: another approved payment on a cancelled booking could not be recorded and claimed, so it cannot be refunded yet",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: another approved payment on a cancelled booking could not be recorded and claimed, so it cannot be refunded yet",
+			"CANCELLED BOOKING PAID AGAIN NOT RECORDED (payment record or refund claim failed, money still held)",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("CANCELLED BOOKING PAID AGAIN NOT RECORDED (payment record or refund claim failed, money still held): mp_payment_id=%s booking_id=%s",
-			mpPaymentID, booking.ID))
-		return fmt.Errorf("record another payment on cancelled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("record another payment on cancelled booking %s: %w", booking.ID, err))
 	}
 	s.settleRefundClaim(ctx, booking, claim, mpPaymentID, "cancelled")
 	return nil
@@ -773,17 +780,19 @@ func (s *Service) refundRecordedPayment(ctx context.Context, booking *bookingsto
 	// is told the same way as one that finishes here.
 	claim, err := s.refunds.ClaimRefundWithCause(ctx, paymentID, cause)
 	if err != nil {
-		s.logger.Error("mp webhook: failed to claim the refund for a cancelled booking",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: failed to claim the refund for a cancelled booking",
+			"AUTO-REFUND NOT CLAIMED",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			"booking_id", booking.ID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("AUTO-REFUND NOT CLAIMED: mp_payment_id=%s booking_id=%s error=%v", mpPaymentID, booking.ID, err))
 		if errors.Is(err, paymentstore.ErrAlreadyRefunded) || errors.Is(err, paymentstore.ErrRefundInFlight) {
 			// Another claim owns this refund, or it is already back. Not ours to retry.
 			return nil
 		}
-		return fmt.Errorf("claim the refund for cancelled booking %s: %w", booking.ID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return sentryx.AlreadyReported(fmt.Errorf("claim the refund for cancelled booking %s: %w", booking.ID, err))
 	}
 	// The claim committed and already cleared the marker in its own transaction.
 	*committed = true
@@ -815,12 +824,14 @@ func (s *Service) settleRefundClaim(ctx context.Context, booking *bookingstore.B
 	if err != nil {
 		// See AutoRefundIfPaid: the attempt stays queued and the retry job replays
 		// the call, which MercadoPago deduplicates on its idempotency key.
-		s.logger.Error("mp webhook: auto-refund issued but not recorded, left queued for retry",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: auto-refund issued but not recorded, left queued for retry",
+			"AUTO-REFUND RECORD FAILED (money refunded, queued for retry)",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			"attempt_id", claim.AttemptID,
+			"booking_id", booking.ID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("AUTO-REFUND RECORD FAILED (money refunded, queued for retry): mp_payment_id=%s booking_id=%s attempt_id=%s", mpPaymentID, booking.ID, claim.AttemptID))
 		s.record(booking.ComplexID, booking.ID, "refund", claimEvent(*claim, settled.RefundCentavos,
 			paymentstore.RefundQueued, "the refund was issued but could not be recorded, and stays queued"))
 		return
@@ -843,7 +854,7 @@ func (s *Service) settleRefundClaim(ctx context.Context, booking *bookingstore.B
 	// above: the part that moved is genuinely refunded and the client has been
 	// told so, and the remainder is owed with nothing queued behind it.
 	// Collapsing the two would lose whichever half the reader needed.
-	s.reportShortfall("mp webhook", "refund", booking.ComplexID, booking.ID, *claim, settled)
+	s.reportShortfall(ctx, "mp webhook", "refund", booking.ComplexID, booking.ID, *claim, settled)
 }
 
 // recordPaymentOwedARefund writes the payment behind a refund that is about to be
@@ -953,14 +964,16 @@ func (s *Service) collectorMatchesComplex(ctx context.Context, booking *bookings
 func (s *Service) collectorMatches(ctx context.Context, complexID uuid.UUID, subjectKey string, subjectID uuid.UUID, mpPayment *mp.Payment, mpPaymentID string) (bool, error) {
 	complex, err := s.complexes.GetByID(ctx, complexID)
 	if err != nil {
-		s.logger.Error("mp webhook: cannot verify collector - failed to fetch complex",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: cannot verify collector - failed to fetch complex",
+			"COLLECTOR UNVERIFIED: complex lookup failed",
 			"error", err,
 			"mp_payment_id", mpPaymentID,
 			subjectKey, subjectID,
 			"complex_id", complexID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("COLLECTOR UNVERIFIED: complex lookup failed mp_payment_id=%s %s=%s complex_id=%s", mpPaymentID, subjectKey, subjectID, complexID))
-		return false, fmt.Errorf("verify the collector of payment %s: %w", mpPaymentID, err)
+		// The failure was alerted above; callers that log it again add no event.
+		return false, sentryx.AlreadyReported(fmt.Errorf("verify the collector of payment %s: %w", mpPaymentID, err))
 	}
 
 	sellerID := knownSellerID(complex)
@@ -973,31 +986,33 @@ func (s *Service) collectorMatches(ctx context.Context, complexID uuid.UUID, sub
 	}
 
 	if sellerID == "" || collector == 0 {
-		s.logger.Error("mp webhook: cannot verify collector - missing MercadoPago identity",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: cannot verify collector - missing MercadoPago identity",
+			"COLLECTOR UNVERIFIED: missing MercadoPago identity",
 			"mp_payment_id", mpPaymentID,
 			subjectKey, subjectID,
 			"complex_id", complexID,
 			"complex_has_mp_user_id", sellerID != "",
 			"collector_id", collector,
+			"replay", paymentstore.ReplayCommand(mpPaymentID),
 		)
 		// Refused for now, not for good: once the venue reconnects or
 		// MercadoPago names the collector again, the replay command processes
 		// the payment through this same check.
-		sentry.CaptureMessage(fmt.Sprintf("COLLECTOR UNVERIFIED: missing MercadoPago identity mp_payment_id=%s %s=%s complex_id=%s collector_id=%d replay=%s",
-			mpPaymentID, subjectKey, subjectID, complexID, collector, paymentstore.ReplayCommand(mpPaymentID)))
 		return false, nil
 	}
 
 	collectorID := strconv.FormatInt(collector, 10)
 	if collectorID != sellerID {
-		s.logger.Error("mp webhook: FRAUD ALERT - collector mismatch",
+		sentryx.Alert(ctx, s.logger, "mp webhook: FRAUD ALERT - collector mismatch", "FRAUD ALERT: collector mismatch",
 			"mp_payment_id", mpPaymentID,
 			subjectKey, subjectID,
 			"complex_id", complexID,
 			"expected_collector_id", sellerID,
 			"actual_collector_id", collectorID,
+			"expected", sellerID,
+			"actual", collectorID,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("FRAUD ALERT: collector mismatch mp_payment_id=%s %s=%s complex_id=%s expected=%s actual=%s", mpPaymentID, subjectKey, subjectID, complexID, sellerID, collectorID))
 		return false, nil
 	}
 

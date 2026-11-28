@@ -317,7 +317,7 @@ var refusals = httpx.Refusals{
 // googleNotConfigured is the answer both Google routes give while
 // GOOGLE_OAUTH_CLIENT_ID is empty. It is a guard rather than a domain error —
 // there is no call to fail — so it has no entry in the table above.
-var googleNotConfigured = httpx.Unavailable("google sign-in is not configured")
+var googleNotConfigured = httpx.NotConfigured("google sign-in is not configured")
 
 // Dependencies groups what NewService needs. It is a struct because the list is
 // thirteen long, and a positional call at that width is unreadable and easy to

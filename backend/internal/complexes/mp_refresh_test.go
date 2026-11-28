@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // refreshWorld is the state the refresh routine reads and writes: one venue's
@@ -197,7 +200,7 @@ func sentryMessages(t *testing.T) func() []string {
 		defer tr.mu.Unlock()
 		out := make([]string, 0, len(tr.events))
 		for _, e := range tr.events {
-			out = append(out, e.Message)
+			out = append(out, renderEvent(e))
 		}
 		return out
 	}
@@ -481,7 +484,9 @@ func TestTheSweepAlertsWhenMercadoPagoFails(t *testing.T) {
 	var sawFailure, sawSummary bool
 	for _, m := range messages() {
 		sawFailure = sawFailure || strings.Contains(m, "MP OAuth refresh FAILED")
-		sawSummary = sawSummary || strings.Contains(m, "1/1 complexes failed to refresh")
+		// The summary is one issue for every run; the counts are its data.
+		sawSummary = sawSummary || (strings.HasPrefix(m, "MP OAuth refresh sweep had failures") &&
+			strings.Contains(m, "failed=1") && strings.Contains(m, "total=1"))
 	}
 	if !sawFailure || !sawSummary {
 		t.Errorf("want the per-venue alert and the run summary; captured %q", messages())
@@ -604,5 +609,63 @@ func TestARefreshWithoutAUserIDAndNoneStoredStillStoresTheTokens(t *testing.T) {
 		if !alerted {
 			t.Errorf("stored %q: want an alert naming the venue; captured %q", stored, messages())
 		}
+	}
+}
+
+// renderEvent is an event as an operator reads it: the title, then its data
+// (sentryx.ContextKey) sorted by key.
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
+}
+
+// MercadoPago being down during connect answers 502: one event for it, not
+// the log line plus the refusal.
+func TestAMercadoPagoOutageOnConnectIsOneEvent(t *testing.T) {
+	f := newFixture(t)
+	f.payments.err = fmt.Errorf("%w: status 503", mp.ErrOAuthUnavailable)
+	complex := &complexstore.Complex{ID: uuid.New()}
+	messages := sentryMessages(t)
+
+	w := httptest.NewRecorder()
+	r := sentryx.WithRequestScope(ownerRequest(t, http.MethodPost, "/", uuid.New(), complex, nil, connectBody), "req-connect")
+	f.handler.ConnectMercadoPago(w, r)
+
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("want 502; got %d", w.Code)
+	}
+	if got := messages(); len(got) != 1 {
+		t.Fatalf("want one event; captured %q", got)
+	}
+}
+
+// A seller who revoked access (invalid_grant) is an expected answer, not an
+// incident: it stays in the log at warning and in the run summary, and sends
+// no per-venue event.
+func TestARevokedSellerIsNotAPerVenueEvent(t *testing.T) {
+	w := newRefreshWorld(t)
+	access, refresh := w.store.tokens()
+	w.f.store.needingRefresh = []*complexstore.Complex{complexstore.NewComplexForTest(w.id, &access, &refresh)}
+	w.mercado.err = &mp.APIError{StatusCode: http.StatusBadRequest, Body: `{"error":"invalid_grant"}`}
+	messages := sentryMessages(t)
+
+	w.f.service.RefreshMPTokens(t.Context())
+
+	for _, m := range messages() {
+		if strings.HasPrefix(m, "MP OAuth refresh FAILED") {
+			t.Errorf("a revoked grant is expected; got the per-venue event %q", m)
+		}
+	}
+	if !strings.Contains(w.f.logs.String(), "level=WARN") {
+		t.Errorf("the revoked grant must still be logged at warning; log:\n%s", w.f.logs.String())
 	}
 }

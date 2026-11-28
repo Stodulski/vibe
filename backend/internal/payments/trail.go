@@ -1,13 +1,13 @@
 package payments
 
 import (
-	"fmt"
+	"context"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/audit"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Actors this module records. Nothing here runs on an authenticated session,
@@ -95,13 +95,15 @@ const shortfallReason = "mercadopago refunded less than was claimed, and the rem
 // person's job, and the only two places it can be seen are the alert and this
 // entry. Both webhook and retry paths report it identically, which is why they
 // share this rather than each keeping their own copy.
-func (s *Service) reportShortfall(source, action string, complexID, bookingID uuid.UUID, claimed, settled paymentstore.RefundClaim) {
+func (s *Service) reportShortfall(ctx context.Context, source, action string, complexID, bookingID uuid.UUID, claimed, settled paymentstore.RefundClaim) {
 	short := refundShortfall(claimed, settled)
 	if short <= 0 {
 		return
 	}
 
-	s.logger.Error(source+": mercadopago refunded less than was claimed, the remainder is owed by hand",
+	sentryx.Alert(ctx, s.logger,
+		source+": mercadopago refunded less than was claimed, the remainder is owed by hand",
+		"MANUAL REFUND OWED",
 		"complex_id", complexID,
 		"booking_id", bookingID,
 		"mp_payment_id", claimed.MPPaymentID,
@@ -109,9 +111,9 @@ func (s *Service) reportShortfall(source, action string, complexID, bookingID uu
 		"claimed", claimed.RefundCentavos,
 		"moved", settled.RefundCentavos,
 		"shortfall", short,
+		"amount", short,
+		"reason", shortfallReason,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("MANUAL REFUND OWED: booking_id=%s mp_payment_id=%s amount=%d — %s",
-		bookingID, claimed.MPPaymentID, short, shortfallReason))
 	s.recordClaim(claimed, action, claimEvent(claimed, short, paymentstore.RefundManual, shortfallReason))
 }
 

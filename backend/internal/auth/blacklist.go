@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 const (
@@ -91,7 +91,7 @@ func (b *TokenBlacklist) BlacklistToken(ctx context.Context, rawToken string, ex
 		hexHash := hex.EncodeToString(hash[:])
 		if err := b.rdb.Set(ctx, b.prefix+redisTokenKey+hexHash, "1", ttl).Err(); err != nil {
 			b.tokens.Store(hash, expiry)
-			b.degraded("failed to SET token", err)
+			b.degraded(ctx, "failed to SET token", err)
 			return fmt.Errorf("blacklist token: %w", err)
 		}
 		return nil
@@ -116,7 +116,7 @@ func (b *TokenBlacklist) InvalidateUserTokens(ctx context.Context, userID uuid.U
 			cutoff.Format(time.RFC3339Nano), accessTokenExpiry+time.Minute).Err()
 		if err != nil {
 			b.userInvalidatedAt.Store(userID, cutoff)
-			b.degraded("failed to SET user invalidation", err)
+			b.degraded(ctx, "failed to SET user invalidation", err)
 			return fmt.Errorf("blacklist invalidate user tokens: %w", err)
 		}
 		return nil
@@ -182,7 +182,7 @@ func (b *TokenBlacklist) IsBlacklisted(ctx context.Context, rawToken string, use
 			// performed by other instances during the outage are not in these
 			// maps and will not be found. It is strictly better than allowing
 			// all of them.
-			b.degraded("redis pipeline error", pipeErr)
+			b.degraded(ctx, "redis pipeline error", pipeErr)
 		}
 	}
 
@@ -229,10 +229,11 @@ func (b *TokenBlacklist) Cleanup() {
 // degraded mode raises an alert rather than quietly becoming the normal state
 // of the system. A revocation that only half works is exactly the kind of
 // thing nobody notices until it matters.
-func (b *TokenBlacklist) degraded(what string, err error) {
-	b.logger.Error("SECURITY: token blacklist degraded to in-memory — revocations from other instances are not enforced here",
-		"what", what, "error", err)
-	sentry.CaptureMessage(fmt.Sprintf(
-		"TOKEN BLACKLIST DEGRADED (redis unavailable, revocations from other instances not enforced): %s: %v",
-		what, err))
+func (b *TokenBlacklist) degraded(ctx context.Context, what string, err error) {
+	sentryx.Alert(ctx, b.logger,
+		"SECURITY: token blacklist degraded to in-memory — revocations from other instances are not enforced here",
+		"TOKEN BLACKLIST DEGRADED (redis unavailable, revocations from other instances not enforced)",
+		"what", what,
+		"error", err,
+	)
 }

@@ -100,6 +100,31 @@ func captureSentryEvents(t *testing.T) *sentryTransport {
 	return transport
 }
 
+// A 500 written by any handler behind the chain is reported with the request
+// it answered: the id the client was handed, the method and the path.
+func TestAServerErrorBehindTheChainIsReportedWithTheRequest(t *testing.T) {
+	events := captureSentryEvents(t)
+	f := newFixture(t, Config{})
+
+	handler := f.mw.RequestID(f.mw.RecoverPanic(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		f.mw.respond.ServerError(w, r, errors.New("store: connection refused"))
+	})))
+
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/v1/courts/1", nil))
+
+	got := events.all()
+	if len(got) != 1 {
+		t.Fatalf("want one event for the 500; got %d", len(got))
+	}
+	if got[0].Tags["request_id"] != w.Header().Get("X-Request-ID") || got[0].Tags["request_id"] == "" {
+		t.Errorf("tags = %v, want the request id the client was given (%s)", got[0].Tags, w.Header().Get("X-Request-ID"))
+	}
+	if got[0].Request == nil || got[0].Request.Method != http.MethodDelete {
+		t.Errorf("request = %+v, want the request attached", got[0].Request)
+	}
+}
+
 // sentryTransport records the events a test's panic produced.
 type sentryTransport struct {
 	mu     sync.Mutex
