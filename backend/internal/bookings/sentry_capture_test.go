@@ -2,6 +2,7 @@ package bookings
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -11,6 +12,8 @@ import (
 	"time"
 
 	"github.com/getsentry/sentry-go"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // captureTransport is a sentry.Transport that records every event handed to
@@ -31,6 +34,12 @@ func (c *captureTransport) SendEvent(event *sentry.Event) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.events = append(c.events, event)
+}
+
+func (c *captureTransport) all() []*sentry.Event {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]*sentry.Event(nil), c.events...)
 }
 
 func (c *captureTransport) count() int {
@@ -88,34 +97,43 @@ func withCapturedSentryEvents(t *testing.T) *captureTransport {
 // which resolveLink maps to 404, not a captured error.
 var errStoreUnavailable = errors.New("database unavailable")
 
-// TestPublicRoutesCaptureNothing is task 12.2 (design.md Decision 4(b),
-// specs/booking-link-credential's last requirement): a server error on any of
-// the three public routes must reach Sentry through nothing. Every capture
-// site in this package lives in PublicBook, and
-// none of it is on these three routes' path.
+// TestAPublicRouteFailureIsReportedWithoutTheCredential is task 12.2
+// (design.md Decision 4(b), specs/booking-link-credential's last requirement)
+// restated for the 500 capture: a server error on any of the three public
+// routes is now reported, because a broken public page is exactly what nobody
+// else would notice, but nothing about the booking link credential may reach
+// Sentry with it. The link carries the token in its query string (status,
+// cancel-info) or the body (cancel).
 //
-// Mutation, run and recorded: add
-// `sentry.CaptureMessage(fmt.Sprintf("... booking_id=%s", token))` to any one
-// of the three routes (or to resolveLink, which all three share) — re-run,
-// and the failing route's count() != 0 assertion must fail.
-func TestPublicRoutesCaptureNothing(t *testing.T) {
+// Each case serializes the whole captured event, which is everything the SDK
+// would send apart from what BeforeSend removes in cmd/api, and requires the
+// token to be absent from it: the request scope drops every query value
+// (sentryx.WithRequestScope, on top of the SDK's own filtering of a "token"
+// parameter) and never reads the body, so the credential does not depend on
+// the cmd/api scrubber alone.
+//
+// Mutation: format the token into a capture or a logged error on any of the
+// three routes (or into resolveLink's error) — the strings.Contains assertion
+// fails.
+func TestAPublicRouteFailureIsReportedWithoutTheCredential(t *testing.T) {
+	const token = "tok-public-link-7f3a9c2e5b"
 	for _, tc := range []struct {
 		name string
 		call func(f *fixture) *httptest.ResponseRecorder
 	}{
 		{"status", func(f *fixture) *httptest.ResponseRecorder {
 			w := httptest.NewRecorder()
-			f.handler.PublicStatus(w, publicRequest(t, http.MethodGet, "/?token=x", ""))
+			f.handler.PublicStatus(w, scopedPublicRequest(t, http.MethodGet, "/?token="+token, ""))
 			return w
 		}},
 		{"cancel-info", func(f *fixture) *httptest.ResponseRecorder {
 			w := httptest.NewRecorder()
-			f.handler.PublicCancelInfo(w, publicRequest(t, http.MethodGet, "/?token=x", ""))
+			f.handler.PublicCancelInfo(w, scopedPublicRequest(t, http.MethodGet, "/?token="+token, ""))
 			return w
 		}},
 		{"cancel", func(f *fixture) *httptest.ResponseRecorder {
 			w := httptest.NewRecorder()
-			f.handler.PublicCancel(w, publicRequest(t, http.MethodPost, "/", `{"token":"x"}`))
+			f.handler.PublicCancel(w, scopedPublicRequest(t, http.MethodPost, "/", `{"token":"`+token+`"}`))
 			return w
 		}},
 	} {
@@ -129,9 +147,23 @@ func TestPublicRoutesCaptureNothing(t *testing.T) {
 			if w.Code != http.StatusInternalServerError {
 				t.Fatalf("want the forced store failure to surface as 500; got %d (%s)", w.Code, w.Body.String())
 			}
-			if tr.count() != 0 {
-				t.Errorf("a store failure on this route must capture nothing to Sentry; got %d event(s): %v", tr.count(), tr.messages())
+			if tr.count() != 1 {
+				t.Fatalf("a store failure on this route must be reported exactly once; got %d event(s): %v", tr.count(), tr.messages())
+			}
+			raw, err := json.Marshal(tr.all()[0])
+			if err != nil {
+				t.Fatalf("marshal the event: %v", err)
+			}
+			if strings.Contains(string(raw), token) {
+				t.Errorf("the booking link credential reached the Sentry event: %s", raw)
 			}
 		})
 	}
+}
+
+// scopedPublicRequest is publicRequest inside a request's Sentry scope, the
+// way RecoverPanic hands every request to the routes.
+func scopedPublicRequest(t *testing.T, method, target, body string) *http.Request {
+	t.Helper()
+	return sentryx.WithRequestScope(publicRequest(t, method, target, body), "req-public")
 }

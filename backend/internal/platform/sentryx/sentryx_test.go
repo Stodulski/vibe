@@ -148,7 +148,7 @@ func TestGroupedAttributesAreFlattenedIntoTheLogContext(t *testing.T) {
 func TestAnErrorLoggedWithARequestContextCarriesTheRequest(t *testing.T) {
 	tr := bindGlobal(t)
 	logger, _ := newLogger(sentry.CurrentHub())
-	r := scopedRequest(t, "/api/v1/bookings?token=secret")
+	r := scopedRequest(t, "/api/v1/bookings?ref=secret")
 
 	logger.ErrorContext(r.Context(), "bookings: write failed")
 
@@ -166,7 +166,7 @@ func TestAnErrorLoggedWithARequestContextCarriesTheRequest(t *testing.T) {
 	if strings.Contains(ev.Request.QueryString, "secret") || strings.Contains(ev.Request.URL, "secret") {
 		t.Errorf("query values must never leave: url %q query %q", ev.Request.URL, ev.Request.QueryString)
 	}
-	if !strings.Contains(ev.Request.QueryString, "token") {
+	if !strings.Contains(ev.Request.QueryString, "ref") {
 		t.Errorf("query keys are kept for debugging; got %q", ev.Request.QueryString)
 	}
 }
@@ -325,7 +325,7 @@ func TestAPanicIsReportedWithAStackAndTheGoroutineName(t *testing.T) {
 // public route: a booking link carries its credential in the query string.
 func TestASerializedRequestEventCarriesNoQueryValue(t *testing.T) {
 	tr := bindGlobal(t)
-	r := scopedRequest(t, "/api/v1/public/bookings/status?token=tok-very-secret-value")
+	r := scopedRequest(t, "/api/v1/public/bookings/status?ref=tok-very-secret-value")
 
 	sentryx.CaptureRequestError(r.Context(), errors.New("database unavailable"))
 

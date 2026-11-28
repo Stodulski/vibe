@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Responder writes the API's error responses. Every error the client sees goes
@@ -54,8 +56,15 @@ func (rs *Responder) JSON(w http.ResponseWriter, r *http.Request, status int, da
 //
 // The access log already logs r.URL.Path alone (internal/middleware/logging.go),
 // so nothing here loses information that log still had.
+//
+// The error is also captured to Sentry with the request attached, once per
+// request: when something on the same request already reported the failure
+// (an alert, an error logged with the request's context, the panic report),
+// the capture is skipped. The log line itself is marked as reported so the
+// log bridge does not send it a second time under the generic "error" title.
 func (rs *Responder) LogError(r *http.Request, err error) {
-	rs.logger.Error("error",
+	sentryx.CaptureRequestError(r.Context(), err)
+	rs.logger.ErrorContext(sentryx.MarkReported(r.Context()), "error",
 		"error", err.Error(),
 		"method", r.Method,
 		"path", r.URL.Path,
