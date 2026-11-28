@@ -8,7 +8,7 @@
  * meant to be shared but not indexed: it carries one pair's state when the checkout returns.
  * Never cached by a shared cache.
  */
-import { TournamentPageEntry } from '@vibe/booking/tournament-page';
+import { StorefrontTournamentPage } from '../../../../components/booking/StorefrontIslands.tsx';
 import { SkeletonCancelInfo } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
@@ -28,9 +28,9 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <TournamentPageEntry client:load slug={slug} tournamentId={tournamentId} config={config} initialSearch={Astro.url.search}>
+  <StorefrontTournamentPage client:load slug={slug} tournamentId={tournamentId} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="w-full" aria-busy="true">
       <SkeletonCancelInfo />
     </div>
-  </TournamentPageEntry>
+  </StorefrontTournamentPage>
 </StorefrontLayout>

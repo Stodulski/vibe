@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
+import { ErrorBoundary } from '@vibe/ui';
 import { BookingConfigContext, type BookingConfig } from './config';
 import { PublicBookingApiContext } from './api/context';
 import { createBookingClient } from './api/client';
@@ -86,7 +87,16 @@ export function BookingRoot({
       <PublicBookingApiContext.Provider value={api}>
         <InitialSearchContext.Provider value={initialSearch}>
           <QueryClientProvider client={client}>
-            {children}
+            {/* A render error anywhere in the page is reported to the host and replaced by a
+                fallback, instead of unmounting the whole island into a blank space. The
+                boundary renders no markup of its own, so the server render still hydrates. */}
+            <ErrorBoundary
+              onError={(error, info) =>
+                config.reportError?.(error, { boundary: 'booking-root', componentStack: info.componentStack })
+              }
+            >
+              {children}
+            </ErrorBoundary>
             {/* At the top: on a phone a bottom toast sat over "Reservar" and,
                 once touched, stayed there (sonner pauses while hovered). */}
             {toaster && <Toaster position="top-center" richColors toastOptions={{ classNames: TOAST_CLASS_NAMES }} />}

@@ -4,7 +4,7 @@
  * on the client only and shows the success skeleton until then. Never indexable, never
  * cached by a shared cache.
  */
-import { BookSuccessEntry } from '@vibe/booking/book-success';
+import { StorefrontBookSuccess } from '../../../../components/booking/StorefrontIslands.tsx';
 import { SkeletonBookSuccess } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
@@ -27,9 +27,9 @@ const title = Astro.url.searchParams.get('status') === 'pending' ? t.paymentUnde
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <BookSuccessEntry client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
+  <StorefrontBookSuccess client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="w-full" aria-busy="true">
       <SkeletonBookSuccess />
     </div>
-  </BookSuccessEntry>
+  </StorefrontBookSuccess>
 </StorefrontLayout>
