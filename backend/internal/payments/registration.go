@@ -310,7 +310,7 @@ func (s *Service) settleRegistrationClaim(ctx context.Context, claim *paymentsto
 		return queued
 	}
 	s.recordClaim(*claim, "refund", claimEvent(*claim, settled.RefundCentavos, paymentstore.RefundIssued, ""))
-	s.reportShortfall("registration refund", "refund", claim.ComplexID, claim.BookingID, *claim, settled)
+	s.reportShortfall(ctx, "registration refund", "refund", claim.ComplexID, claim.BookingID, *claim, settled)
 	return paymentstore.RefundOutcome{Result: paymentstore.RefundIssued, AmountCentavos: total}
 }
 

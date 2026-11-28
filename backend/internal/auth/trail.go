@@ -156,8 +156,8 @@ func (s *Service) record(actor Actor, e audit.Entry) {
 // something that already worked as far as they are concerned, while the real
 // problem is a Redis outage that only we can fix. So the alarm is raised at
 // error level and in Sentry, where it reaches the people who can act on it.
-func (s *Service) revocationFailed(op, subject string, err error) {
-	sentryx.Alert(context.Background(), s.logger,
+func (s *Service) revocationFailed(ctx context.Context, op, subject string, err error) {
+	sentryx.Alert(ctx, s.logger,
 		"SECURITY: token revocation not shared with other instances — enforced on this instance only",
 		"TOKEN REVOCATION DEGRADED (enforced on this instance only, other instances still accept the token)",
 		"op", op,

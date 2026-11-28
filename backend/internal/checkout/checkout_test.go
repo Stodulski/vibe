@@ -48,7 +48,7 @@ func TestAnUnreadableSellerTokenIsReportedAsOneGroupedError(t *testing.T) {
 
 	complexID := uuid.New()
 	var logs bytes.Buffer
-	_, err = Seller(slog.New(slog.NewTextHandler(&logs, nil)), complexstore.NewComplexWithUnreadableCredentialForTest(complexID))
+	_, err = Seller(t.Context(), slog.New(slog.NewTextHandler(&logs, nil)), complexstore.NewComplexWithUnreadableCredentialForTest(complexID))
 
 	if !errors.Is(err, ErrNotConnected) {
 		t.Fatalf("an unreadable credential must refuse the checkout; got %v", err)

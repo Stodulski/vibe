@@ -126,7 +126,7 @@ func (s *Service) approvedPayments(ctx context.Context, check eventstore.Payment
 	if err != nil {
 		return nil, fmt.Errorf("read the complex: %w", err)
 	}
-	seller, err := checkout.Seller(s.logger, complex)
+	seller, err := checkout.Seller(ctx, s.logger, complex)
 	if err != nil {
 		return nil, fmt.Errorf("the seller's credential: %w", err)
 	}

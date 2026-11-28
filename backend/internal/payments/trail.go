@@ -95,13 +95,13 @@ const shortfallReason = "mercadopago refunded less than was claimed, and the rem
 // person's job, and the only two places it can be seen are the alert and this
 // entry. Both webhook and retry paths report it identically, which is why they
 // share this rather than each keeping their own copy.
-func (s *Service) reportShortfall(source, action string, complexID, bookingID uuid.UUID, claimed, settled paymentstore.RefundClaim) {
+func (s *Service) reportShortfall(ctx context.Context, source, action string, complexID, bookingID uuid.UUID, claimed, settled paymentstore.RefundClaim) {
 	short := refundShortfall(claimed, settled)
 	if short <= 0 {
 		return
 	}
 
-	sentryx.Alert(context.Background(), s.logger,
+	sentryx.Alert(ctx, s.logger,
 		source+": mercadopago refunded less than was claimed, the remainder is owed by hand",
 		"MANUAL REFUND OWED",
 		"complex_id", complexID,

@@ -278,7 +278,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 	// to tell.
 	client, err := s.clients.GetByID(ctx, booking.ClientID)
 	if err != nil && !errors.Is(err, data.ErrRecordNotFound) {
-		s.reportUnsentConfirmation(booking, mpPaymentID, err)
+		s.reportUnsentConfirmation(ctx, booking, mpPaymentID, err)
 	}
 
 	s.logger.Info("mp webhook: payment approved and booking confirmed",
@@ -306,7 +306,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 		complex, cerr := s.complexes.GetByID(ctx, booking.ComplexID)
 		court, courterr := s.courts.GetByID(ctx, booking.CourtID)
 		if cerr != nil || courterr != nil {
-			s.reportUnsentConfirmation(booking, mpPaymentID, errors.Join(cerr, courterr))
+			s.reportUnsentConfirmation(ctx, booking, mpPaymentID, errors.Join(cerr, courterr))
 		} else {
 			// Mint before building any link. InsertSafe already minted a token
 			// for this booking at checkout, but that mint happened in a
@@ -330,7 +330,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 			var cancelURL string
 			confirmationToken, mintErr := s.mintConfirmationToken(ctx, booking)
 			if mintErr != nil {
-				s.reportConfirmationWithoutCancelLink(booking, mpPaymentID, mintErr)
+				s.reportConfirmationWithoutCancelLink(ctx, booking, mpPaymentID, mintErr)
 			} else {
 				cancelURL = booklink.Cancel(s.cfg.PublicURL, complex.Slug, confirmationToken)
 			}
@@ -373,7 +373,7 @@ func (s *Service) processApprovedPayment(ctx context.Context, booking *bookingst
 				OwnerID:      complex.OwnerID.String(),
 				BookingID:    booking.ID.String(),
 			}); qerr != nil {
-				s.reportUnsentConfirmation(booking, mpPaymentID, qerr)
+				s.reportUnsentConfirmation(ctx, booking, mpPaymentID, qerr)
 			}
 		}
 	}
@@ -457,7 +457,7 @@ func (s *Service) handleSettledBooking(ctx context.Context, booking *bookingstor
 		return true, s.refundSettledBookingPayment(ctx, booking, mpPayment, mpPaymentID)
 	}
 	if booking.Status != "confirmed" {
-		s.reportSettledWithoutMoney(booking, mpPaymentID)
+		s.reportSettledWithoutMoney(ctx, booking, mpPaymentID)
 		return true, nil
 	}
 	return false, nil
@@ -499,8 +499,8 @@ func (s *Service) otherPaymentsHoldingMoney(ctx context.Context, bookingID uuid.
 // here would cancel a booking that stands as played or missed, so nothing is recorded
 // and nothing is refunded. The money is captured, so it is logged and sent to Sentry
 // for a person to resolve.
-func (s *Service) reportSettledWithoutMoney(booking *bookingstore.Booking, mpPaymentID string) {
-	sentryx.Alert(context.Background(), s.logger,
+func (s *Service) reportSettledWithoutMoney(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string) {
+	sentryx.Alert(ctx, s.logger,
 		"mp webhook: an approved payment landed on a completed or no-show booking that holds no money, recorded nothing, a person has to resolve it",
 		"SETTLED BOOKING PAID WITHOUT RECORD (nothing recorded, money held)",
 		"mp_payment_id", mpPaymentID,
@@ -568,8 +568,8 @@ func (s *Service) mintConfirmationToken(ctx context.Context, booking *bookingsto
 // cancel link because the link token could not be minted. The payment is committed and
 // the confirmation is sent, so the webhook is not failed for it; the missing link is
 // made visible instead.
-func (s *Service) reportConfirmationWithoutCancelLink(booking *bookingstore.Booking, mpPaymentID string, cause error) {
-	sentryx.Alert(context.Background(), s.logger,
+func (s *Service) reportConfirmationWithoutCancelLink(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string, cause error) {
+	sentryx.Alert(ctx, s.logger,
 		"mp webhook: payment approved, booking confirmation sent without a cancel link, the link token could not be minted",
 		"CONFIRMATION SENT WITHOUT CANCEL LINK (mint failed, payment recorded)",
 		"error", cause,
@@ -582,8 +582,8 @@ func (s *Service) reportConfirmationWithoutCancelLink(booking *bookingstore.Book
 // record it needs could not be read, or the queue refused it. The payment is
 // committed by then, so the webhook is not failed for it; the gap is made
 // visible instead, with the ids a resend needs.
-func (s *Service) reportUnsentConfirmation(booking *bookingstore.Booking, mpPaymentID string, cause error) {
-	sentryx.Alert(context.Background(), s.logger,
+func (s *Service) reportUnsentConfirmation(ctx context.Context, booking *bookingstore.Booking, mpPaymentID string, cause error) {
+	sentryx.Alert(ctx, s.logger,
 		"mp webhook: payment approved but the booking confirmation was not sent",
 		"CONFIRMATION NOT SENT (payment recorded)",
 		"error", cause,
@@ -854,7 +854,7 @@ func (s *Service) settleRefundClaim(ctx context.Context, booking *bookingstore.B
 	// above: the part that moved is genuinely refunded and the client has been
 	// told so, and the remainder is owed with nothing queued behind it.
 	// Collapsing the two would lose whichever half the reader needed.
-	s.reportShortfall("mp webhook", "refund", booking.ComplexID, booking.ID, *claim, settled)
+	s.reportShortfall(ctx, "mp webhook", "refund", booking.ComplexID, booking.ID, *claim, settled)
 }
 
 // recordPaymentOwedARefund writes the payment behind a refund that is about to be

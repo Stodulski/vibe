@@ -89,9 +89,7 @@ func TestAPanickingHandlerIsReportedWithItsStack(t *testing.T) {
 	p := NewPool(nil, Config{JobTimeout: time.Second})
 
 	err := p.run(&Job{Type: "email.reminder"}, func(context.Context, json.RawMessage) error {
-		var m map[string]int
-		m["x"] = 1
-		return nil
+		panic("handler bug")
 	})
 
 	if err == nil {

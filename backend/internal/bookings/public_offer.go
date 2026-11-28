@@ -232,7 +232,7 @@ func (s *Service) publicOffer(ctx context.Context, complex *complexstore.Complex
 		depositAmount = totalPrice
 	}
 
-	seller, err := s.publicSeller(complex)
+	seller, err := s.publicSeller(ctx, complex)
 	if err != nil {
 		return publicOffer{}, err
 	}
@@ -246,8 +246,8 @@ const passedSlotMessage = "cannot book a time slot that has already passed"
 // is created as this seller and nobody else — mp.AsSeller has no arm that
 // reaches MercadoPago as the platform, which is where the money would
 // otherwise land.
-func (s *Service) publicSeller(complex *complexstore.Complex) (mp.Caller, error) {
-	seller, err := checkout.Seller(s.logger, complex)
+func (s *Service) publicSeller(ctx context.Context, complex *complexstore.Complex) (mp.Caller, error) {
+	seller, err := checkout.Seller(ctx, s.logger, complex)
 	if err != nil {
 		return seller, ErrMercadoPagoNotConnected
 	}

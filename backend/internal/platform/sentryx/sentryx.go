@@ -319,9 +319,6 @@ func CaptureRefusal(ctx context.Context, status int, kind, route string) {
 // it. alert names the kind of failure and must be constant: ids, amounts and
 // errors go in args, where they become the event's extra data.
 func Alert(ctx context.Context, logger *slog.Logger, logMsg, alert string, args ...any) {
-	if ctx == nil {
-		ctx = context.Background()
-	}
 	attrs := argsToAttrs(args)
 	ev := newRecordEvent(alert, flatten("", attrs))
 	ev.Contexts[ContextKey]["log_message"] = logMsg

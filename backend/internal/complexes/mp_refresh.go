@@ -95,7 +95,7 @@ func (s *Service) RefreshMPCredentials(ctx context.Context, complexID uuid.UUID,
 	// caller's request: it is detached from its cancellation, still bounded.
 	persistCtx, cancel := data.DetachedQueryContext(ctx)
 	defer cancel()
-	mpUserID := s.refreshedMPUserID(c, newTokens.UserID)
+	mpUserID := s.refreshedMPUserID(ctx, c, newTokens.UserID)
 	if err := s.credentials.UpdateMPCredentials(persistCtx, complexID, newTokens.AccessToken, newTokens.RefreshToken, mpUserID, newTokens.ExpiresIn); err != nil {
 		sentryx.Alert(ctx, s.logger, "mp refresh: failed to persist refreshed credentials; the stored refresh token is now dead",
 			"MP OAuth refreshed-credential persist FAILED",
@@ -145,7 +145,7 @@ func (s *Service) lockMPRefresh(ctx context.Context, complexID uuid.UUID) (func(
 // answer is alerted on. The tokens themselves are still stored, since the old
 // refresh token is already spent. A real id replaces whatever was stored,
 // which is how a "0" written before this check heals.
-func (s *Service) refreshedMPUserID(c *complexstore.Complex, userID int64) string {
+func (s *Service) refreshedMPUserID(ctx context.Context, c *complexstore.Complex, userID int64) string {
 	if userID > 0 {
 		return strconv.FormatInt(userID, 10)
 	}
@@ -153,7 +153,7 @@ func (s *Service) refreshedMPUserID(c *complexstore.Complex, userID int64) strin
 	if c.MPUserID != nil {
 		stored = *c.MPUserID
 	}
-	sentryx.Alert(context.Background(), s.logger, "mp refresh: MercadoPago answered without user_id; keeping the stored seller id",
+	sentryx.Alert(ctx, s.logger, "mp refresh: MercadoPago answered without user_id; keeping the stored seller id",
 		"MP OAuth refresh answered without user_id, kept the stored seller id",
 		"complex_id", c.ID, "complex_name", c.Name, "stored_mp_user_id", stored)
 	return ""

@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"log/slog"
 	"strings"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 
 	"github.com/google/uuid"
 
@@ -622,7 +623,7 @@ func (s *Service) handleUnknownRefreshToken(ctx context.Context, actor Actor, ol
 	// Without this the holder of a stolen token keeps access for up to
 	// accessTokenExpiry after the theft was detected.
 	if blErr := s.blacklist.InvalidateUserTokens(ctx, usedToken.UserID); blErr != nil {
-		s.revocationFailed("refresh-token reuse", usedToken.UserID.String(), blErr)
+		s.revocationFailed(ctx, "refresh-token reuse", usedToken.UserID.String(), blErr)
 	}
 
 	// Every session on the account was just destroyed, and nobody asked for it.
@@ -658,7 +659,7 @@ func (s *Service) Logout(ctx context.Context, actor Actor, refreshToken, accessT
 	if accessToken != "" {
 		if claims, parseErr := s.tokenService.ValidateAccessToken(accessToken); parseErr == nil {
 			if blErr := s.blacklist.BlacklistToken(ctx, accessToken, claims.ExpiresAt.Time); blErr != nil {
-				s.revocationFailed("logout", claims.Subject, blErr)
+				s.revocationFailed(ctx, "logout", claims.Subject, blErr)
 			}
 		}
 	}
@@ -723,7 +724,7 @@ func (s *Service) DeleteAccount(ctx context.Context, actor Actor, user *authstor
 
 	// The account is gone; now nothing issued to it may keep working.
 	if blErr := s.blacklist.InvalidateUserTokens(ctx, user.ID); blErr != nil {
-		s.revocationFailed("delete account", user.ID.String(), blErr)
+		s.revocationFailed(ctx, "delete account", user.ID.String(), blErr)
 	}
 	if err := s.tokens.DeleteAllForUser(ctx, user.ID); err != nil {
 		s.logger.Error("delete account: failed to invalidate sessions", "error", err, "user_id", user.ID)
@@ -733,7 +734,7 @@ func (s *Service) DeleteAccount(ctx context.Context, actor Actor, user *authstor
 	if accessToken != "" {
 		if claims, parseErr := s.tokenService.ValidateAccessToken(accessToken); parseErr == nil {
 			if blErr := s.blacklist.BlacklistToken(ctx, accessToken, claims.ExpiresAt.Time); blErr != nil {
-				s.revocationFailed("delete account", claims.Subject, blErr)
+				s.revocationFailed(ctx, "delete account", claims.Subject, blErr)
 			}
 		}
 	}
@@ -886,7 +887,7 @@ func (s *Service) UpdateCurrentUser(ctx context.Context, actor Actor, user *auth
 			return nil, EmailChangeNone, err
 		}
 		if blErr := s.blacklist.InvalidateUserTokens(ctx, user.ID); blErr != nil {
-			s.revocationFailed("password change", user.ID.String(), blErr)
+			s.revocationFailed(ctx, "password change", user.ID.String(), blErr)
 		}
 		s.cache.InvalidateUser(ctx, user.ID)
 	}
@@ -1124,7 +1125,7 @@ func (s *Service) ConfirmEmailChange(ctx context.Context, actor Actor, token str
 			"error", delErr, "user_id", user.ID)
 	}
 	if blErr := s.blacklist.InvalidateUserTokens(ctx, user.ID); blErr != nil {
-		s.revocationFailed("email change", user.ID.String(), blErr)
+		s.revocationFailed(ctx, "email change", user.ID.String(), blErr)
 	}
 	s.cache.InvalidateUser(ctx, user.ID)
 
@@ -1284,7 +1285,7 @@ func (s *Service) ResetPassword(ctx context.Context, actor Actor, token, passwor
 			"error", delErr, "user_id", user.ID)
 	}
 	if blErr := s.blacklist.InvalidateUserTokens(ctx, user.ID); blErr != nil {
-		s.revocationFailed("password reset", user.ID.String(), blErr)
+		s.revocationFailed(ctx, "password reset", user.ID.String(), blErr)
 	}
 	s.cache.InvalidateUser(ctx, user.ID)
 	if delErr := s.resets.DeleteByUser(ctx, user.ID); delErr != nil {
@@ -1476,7 +1477,7 @@ func (s *Service) claimUnverifiedAccount(ctx context.Context, actor Actor, user 
 		s.logger.Error("google sign-in: failed to revoke sessions of a claimed account", "error", err, "user_id", user.ID)
 	}
 	if err := s.blacklist.InvalidateUserTokens(ctx, user.ID); err != nil {
-		s.revocationFailed("google claim", user.ID.String(), err)
+		s.revocationFailed(ctx, "google claim", user.ID.String(), err)
 	}
 
 	if err := s.credentials.SetEmailVerified(ctx, user.ID); err != nil {

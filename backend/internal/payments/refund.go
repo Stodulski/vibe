@@ -638,7 +638,7 @@ func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Bo
 		// is marked 'partial' so the owner's manual-refund action can close it
 		// out (markManualBalanceOwed).
 		s.markManualBalanceOwed(ctx, booking)
-		return s.owedByHand(booking, manualOwed, manualReason, !byOwner)
+		return s.owedByHand(ctx, booking, manualOwed, manualReason, !byOwner)
 	}
 
 	// A client closing the tab must not abandon a refund midway. The claim below is
@@ -658,7 +658,7 @@ func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Bo
 		// remainder gets its own alert and its own second trail entry — the same
 		// "two entries rather than one merged" precedent process.go's
 		// refundCancelledBookingPayment uses for a shortfall (see reportShortfall).
-		manual := s.owedByHand(booking, manualOwed, manualReason, !byOwner)
+		manual := s.owedByHand(ctx, booking, manualOwed, manualReason, !byOwner)
 		outcome.ManualAmountCentavos += manual.AmountCentavos
 		s.record(booking.ComplexID, booking.ID, "refund", refundEvent(actorSystem, manual))
 	}
@@ -679,6 +679,28 @@ type refundRun struct {
 	// retrying is set once a claim that failed for a moment stood the marker
 	// up again for the sweep.
 	retrying bool
+}
+
+// refundIssuedButNotRecorded answers a refund MercadoPago issued whose record
+// could not be written. The money has left the account. The claim's attempt row
+// is still queued with its backoff, so the retry job will replay this refund;
+// MercadoPago's idempotency key for it is derived from the payment id and the
+// amount (see internal/mp/mp.go), so the replay returns the original refund
+// rather than sending the money twice, and the record is written on that pass.
+func (s *Service) refundIssuedButNotRecorded(ctx context.Context, booking *bookingstore.Booking, claim, settled paymentstore.RefundClaim, err error) paymentstore.RefundOutcome {
+	sentryx.Alert(ctx, s.logger,
+		"auto-refund: refund issued but not recorded, left queued for retry",
+		"auto-refund RECORD FAILED (money refunded, queued for retry)",
+		"error", err,
+		"booking_id", booking.ID,
+		"mp_payment_id", claim.MPPaymentID,
+		"attempt_id", claim.AttemptID,
+	)
+	return paymentstore.RefundOutcome{
+		Result:         paymentstore.RefundQueued,
+		AmountCentavos: settled.RefundCentavos,
+		Reason:         "the refund was issued but could not be recorded, and stays queued",
+	}
 }
 
 // autoRefundOnePayment claims, issues and records a refund for one payment
@@ -730,7 +752,7 @@ func (s *Service) autoRefundOnePayment(ctx context.Context, booking *bookingstor
 					Reason:         claimRetriedBySweep,
 				}
 			}
-			return s.owedManually(booking, owed, claimNotQueued)
+			return s.owedManually(ctx, booking, owed, claimNotQueued)
 		}
 	}
 	// The claim committed and already cleared the marker in its own transaction.
@@ -743,24 +765,7 @@ func (s *Service) autoRefundOnePayment(ctx context.Context, booking *bookingstor
 
 	refundTotal, err := s.refunds.RecordRefundSuccess(ctx, settled, manualOwed)
 	if err != nil {
-		// The money has left the account. The claim's attempt row is still queued
-		// with its backoff, so the retry job will replay this refund; MercadoPago's
-		// idempotency key for it is derived from the payment id and the amount (see
-		// internal/mp/mp.go), so the replay returns the original refund rather than
-		// sending the money twice, and the record is written on that pass.
-		sentryx.Alert(ctx, s.logger,
-			"auto-refund: refund issued but not recorded, left queued for retry",
-			"auto-refund RECORD FAILED (money refunded, queued for retry)",
-			"error", err,
-			"booking_id", booking.ID,
-			"mp_payment_id", claim.MPPaymentID,
-			"attempt_id", claim.AttemptID,
-		)
-		return paymentstore.RefundOutcome{
-			Result:         paymentstore.RefundQueued,
-			AmountCentavos: settled.RefundCentavos,
-			Reason:         "the refund was issued but could not be recorded, and stays queued",
-		}
+		return s.refundIssuedButNotRecorded(ctx, booking, *claim, settled, err)
 	}
 
 	s.logger.Info("auto-refund: refund issued successfully",
@@ -774,7 +779,7 @@ func (s *Service) autoRefundOnePayment(ctx context.Context, booking *bookingstor
 	// the client has been told about it; the rest is owed with the attempt row
 	// already resolved behind it, which is exactly what owedManually is for.
 	if short := refundShortfall(*claim, settled); short > 0 {
-		return s.owedManually(booking, short,
+		return s.owedManually(ctx, booking, short,
 			"mercadopago refunded less than was claimed, and the remainder has no queued attempt behind it")
 	}
 	return paymentstore.RefundOutcome{Result: paymentstore.RefundIssued, AmountCentavos: refundTotal}
@@ -805,7 +810,7 @@ func (s *Service) retryFailedClaims(ctx context.Context, booking *bookingstore.B
 	}
 	for i, o := range rowOutcomes {
 		if o.Reason == claimRetriedBySweep {
-			rowOutcomes[i] = s.owedManually(booking, o.AmountCentavos, claimNotQueued)
+			rowOutcomes[i] = s.owedManually(ctx, booking, o.AmountCentavos, claimNotQueued)
 		}
 	}
 }
@@ -931,7 +936,7 @@ func (s *Service) handleRefundResponse(ctx context.Context, claim paymentstore.R
 	}
 	switch refund.Status {
 	case "approved":
-		claim.RefundCentavos = s.reconcileRefundedAmount(claim, refund)
+		claim.RefundCentavos = s.reconcileRefundedAmount(ctx, claim, refund)
 		return claim, nil
 	case "in_process":
 		s.logger.Info("refund: accepted by MercadoPago, settles asynchronously",
@@ -939,7 +944,7 @@ func (s *Service) handleRefundResponse(ctx context.Context, claim paymentstore.R
 			"mp_payment_id", claim.MPPaymentID,
 			"status", refund.Status,
 		)
-		claim.RefundCentavos = s.reconcileRefundedAmount(claim, refund)
+		claim.RefundCentavos = s.reconcileRefundedAmount(ctx, claim, refund)
 		return claim, nil
 	default:
 		// "rejected", "cancelled", or any status MP might add later that is not
@@ -1054,7 +1059,7 @@ func (s *Service) refundShownOnPayment(ctx context.Context, claim paymentstore.R
 // A disagreement is never silent. It means the payment row and MercadoPago
 // disagree about this payment, and whichever of the two is wrong, a person has
 // to look at it.
-func (s *Service) reconcileRefundedAmount(claim paymentstore.RefundClaim, refund *mp.Refund) int {
+func (s *Service) reconcileRefundedAmount(ctx context.Context, claim paymentstore.RefundClaim, refund *mp.Refund) int {
 	if refund == nil || refund.Amount <= 0 {
 		return claim.RefundCentavos
 	}
@@ -1064,7 +1069,7 @@ func (s *Service) reconcileRefundedAmount(claim paymentstore.RefundClaim, refund
 		return moved
 	}
 
-	sentryx.Alert(context.Background(), s.logger,
+	sentryx.Alert(ctx, s.logger,
 		"refund: MercadoPago moved a different amount than was claimed",
 		"REFUND AMOUNT MISMATCH (recording MercadoPago's figure)",
 		"booking_id", claim.BookingID,
@@ -1140,13 +1145,13 @@ func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking)
 	payments, err := s.payments.ListByBookingID(ctx, booking.ID)
 	if err != nil {
 		s.logger.Error("auto-refund: failed to fetch payments", "error", err, "booking_id", booking.ID)
-		manual := s.owedManually(booking, booking.DepositAmount, "the payment records could not be read")
+		manual := s.owedManually(ctx, booking, booking.DepositAmount, "the payment records could not be read")
 		return nil, 0, "", &manual
 	}
 	if len(payments) == 0 {
 		// The booking reads as paid and there is no payment row to refund
 		// against. Somebody's money is here and only a person can find it.
-		manual := s.owedManually(booking, booking.DepositAmount, "the booking reads as paid but carries no payment record")
+		manual := s.owedManually(ctx, booking, booking.DepositAmount, "the booking reads as paid but carries no payment record")
 		return nil, 0, "", &manual
 	}
 
@@ -1435,14 +1440,14 @@ func uniqueOrdered(values []string) []string {
 // A booking paid in cash produced no log line at all: the client was told they
 // qualified for a refund, the booking was cancelled, and the only record that
 // money was owed was the client's memory.
-func (s *Service) owedManually(booking *bookingstore.Booking, centavos int, reason string) paymentstore.RefundOutcome {
-	return s.owedByHand(booking, centavos, reason, true)
+func (s *Service) owedManually(ctx context.Context, booking *bookingstore.Booking, centavos int, reason string) paymentstore.RefundOutcome {
+	return s.owedByHand(ctx, booking, centavos, reason, true)
 }
 
 // owedByHand is owedManually with whether to alert Sentry; the log line and
 // the outcome are the same either way. See AutoRefundStaffCancel. Without the
 // alert the line is marked reported, so the log bridge does not send it either.
-func (s *Service) owedByHand(booking *bookingstore.Booking, centavos int, reason string, alert bool) paymentstore.RefundOutcome {
+func (s *Service) owedByHand(ctx context.Context, booking *bookingstore.Booking, centavos int, reason string, alert bool) paymentstore.RefundOutcome {
 	args := []any{
 		"booking_id", booking.ID,
 		"complex_id", booking.ComplexID,
@@ -1450,11 +1455,11 @@ func (s *Service) owedByHand(booking *bookingstore.Booking, centavos int, reason
 		"reason", reason,
 	}
 	if alert {
-		sentryx.Alert(context.Background(), s.logger,
+		sentryx.Alert(ctx, s.logger,
 			"auto-refund: a refund is owed that this system cannot issue",
 			"MANUAL REFUND OWED", args...)
 	} else {
-		s.logger.ErrorContext(sentryx.MarkReported(context.Background()),
+		s.logger.ErrorContext(sentryx.MarkReported(ctx),
 			"auto-refund: a refund is owed that this system cannot issue", args...)
 	}
 	return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: centavos, Reason: reason}
@@ -1689,7 +1694,7 @@ func (s *Service) RetryFailedRefunds(ctx context.Context) {
 		// so a shortfall leaves the remainder with nothing queued behind it. Same
 		// reasoning as AutoRefundIfPaid's own shortfall exit; this job has no
 		// outcome to return, so the alert and the entry are the whole report.
-		s.reportShortfall("refund-retry", "refund_retry", fr.ComplexID, fr.BookingID, claim, settled)
+		s.reportShortfall(ctx, "refund-retry", "refund_retry", fr.ComplexID, fr.BookingID, claim, settled)
 		processed++
 	}
 

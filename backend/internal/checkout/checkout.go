@@ -44,7 +44,7 @@ type Refresher interface {
 // It answers ErrNotConnected for a venue with no usable credential; an
 // unreadable credential is also alerted, logged on logger (the caller's
 // application logger).
-func Seller(logger *slog.Logger, complex *complexstore.Complex) (mp.Caller, error) {
+func Seller(ctx context.Context, logger *slog.Logger, complex *complexstore.Complex) (mp.Caller, error) {
 	var seller mp.Caller
 	sellerToken, sellerErr := complex.SellerAccessToken()
 	if sellerErr == nil {
@@ -52,7 +52,7 @@ func Seller(logger *slog.Logger, complex *complexstore.Complex) (mp.Caller, erro
 	}
 	if sellerErr != nil {
 		if errors.Is(sellerErr, mpcred.ErrMPCredentialUnreadable) {
-			sentryx.Alert(context.Background(), logger, "checkout: seller token unreadable, refusing checkout",
+			sentryx.Alert(ctx, logger, "checkout: seller token unreadable, refusing checkout",
 				"SELLER TOKEN UNREADABLE (refusing checkout)", "complex_id", complex.ID, "error", sellerErr)
 		}
 		return seller, ErrNotConnected
