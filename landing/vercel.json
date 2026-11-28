@@ -443,6 +443,10 @@
   ],
   "rewrites": [
     {
+      "source": "/_r/e",
+      "destination": "https://o4511023559868416.ingest.us.sentry.io/api/4512086199631872/envelope/?sentry_key=a544aae361b0942642803f08c82eea60"
+    },
+    {
       "source": "/_r/s",
       "destination": "https://o4511023559868416.ingest.us.sentry.io/api/4512086199631872/security/?sentry_key=a544aae361b0942642803f08c82eea60"
     }

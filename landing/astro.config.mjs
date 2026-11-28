@@ -66,6 +66,16 @@ export default defineConfig({
        * Cloudflare Turnstile site key for the booking confirm step. Unset means no widget
        * and no token; set it together with the API's TURNSTILE_BOOKING_ENFORCE.
        */
+      /*
+       * Sentry DSN of the storefront's error reports (the vibe-frontend project, events
+       * tagged app=landing). Unset means no reporting: the SDK is never downloaded and the
+       * server sends nothing.
+       */
+      PUBLIC_SENTRY_DSN: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
       PUBLIC_TURNSTILE_SITE_KEY: envField.string({
         context: 'client',
         access: 'public',
@@ -74,6 +84,11 @@ export default defineConfig({
     },
   },
   vite: {
+    // The commit this build ran from, as the release of every Sentry event. Vercel sets
+    // VERCEL_GIT_COMMIT_SHA on every build; elsewhere it is empty and events carry no release.
+    define: {
+      __LANDING_RELEASE__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA ?? ''),
+    },
     // Tailwind only processes CSS that imports it (src/styles/booking.css), so the
     // existing pages, which do not import it, get no preflight and no utilities.
     plugins: [tailwindcss(), keepEdgeMiddlewareBuilderOutOfFunction()],

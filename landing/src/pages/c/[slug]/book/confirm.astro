@@ -4,7 +4,7 @@
  * server cannot read, so the page renders only on the client and shows the booking skeleton
  * until then. Never indexable, never cached by a shared cache.
  */
-import { BookConfirmEntry } from '@vibe/booking/book-confirm';
+import { StorefrontBookConfirm } from '../../../../components/booking/StorefrontIslands.tsx';
 import { SkeletonBookConfirm } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
@@ -23,9 +23,9 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <BookConfirmEntry client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
+  <StorefrontBookConfirm client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="w-full" aria-busy="true">
       <SkeletonBookConfirm />
     </div>
-  </BookConfirmEntry>
+  </StorefrontBookConfirm>
 </StorefrontLayout>

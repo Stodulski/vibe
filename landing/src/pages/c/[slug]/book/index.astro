@@ -4,7 +4,7 @@
  * and gets the failure screen. Any other visit is redirected to the complex page, keeping
  * its query. Never indexable, never cached by a shared cache.
  */
-import { PaymentFailedEntry } from '@vibe/booking/payment-failed';
+import { StorefrontPaymentFailed } from '../../../../components/booking/StorefrontIslands.tsx';
 import { Skeleton } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
@@ -34,10 +34,10 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <PaymentFailedEntry client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
+  <StorefrontPaymentFailed client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="flex w-full flex-col gap-4 py-10" aria-busy="true">
       <Skeleton className="h-8 w-2/3 rounded-lg" />
       <Skeleton className="h-32 w-full rounded-2xl" />
     </div>
-  </PaymentFailedEntry>
+  </StorefrontPaymentFailed>
 </StorefrontLayout>

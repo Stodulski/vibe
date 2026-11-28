@@ -7,7 +7,7 @@
  * meant to be shared but not indexed: it carries one person's state when the checkout returns.
  * Never cached by a shared cache.
  */
-import { EventPageEntry } from '@vibe/booking/event-page';
+import { StorefrontEventPage } from '../../../../components/booking/StorefrontIslands.tsx';
 import { SkeletonCancelInfo } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
@@ -27,9 +27,9 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <EventPageEntry client:load slug={slug} eventId={eventId} config={config} initialSearch={Astro.url.search}>
+  <StorefrontEventPage client:load slug={slug} eventId={eventId} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="w-full" aria-busy="true">
       <SkeletonCancelInfo />
     </div>
-  </EventPageEntry>
+  </StorefrontEventPage>
 </StorefrontLayout>
