@@ -10,15 +10,14 @@ package checkout
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // ErrNotConnected reports a venue that cannot take money: it has no usable
@@ -51,7 +50,8 @@ func Seller(complex *complexstore.Complex) (mp.Caller, error) {
 	}
 	if sellerErr != nil {
 		if errors.Is(sellerErr, mpcred.ErrMPCredentialUnreadable) {
-			sentry.CaptureMessage(fmt.Sprintf("SELLER TOKEN UNREADABLE (refusing checkout): complex_id=%s error=%v", complex.ID, sellerErr))
+			sentryx.Alert(context.Background(), slog.Default(), "checkout: seller token unreadable, refusing checkout",
+				"SELLER TOKEN UNREADABLE (refusing checkout)", "complex_id", complex.ID, "error", sellerErr)
 		}
 		return seller, ErrNotConnected
 	}
