@@ -385,3 +385,28 @@ func TestRepanicAfterReportSendsThePanicAndKeepsCrashing(t *testing.T) {
 		t.Fatalf("events = %+v, want one report tagged with the goroutine", events)
 	}
 }
+
+// Some ids are kept out of Sentry on purpose (a booking id on the booking
+// paths stays in our own log only); LogOnly writes the attribute to the log
+// line and leaves it off the event.
+func TestALogOnlyAttributeIsLoggedButNotSent(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, buf := newLogger(sentry.CurrentHub())
+
+	sentryx.Alert(context.Background(), logger, "cancel: notice not queued", "CANCELLATION NOTICE NOT QUEUED",
+		sentryx.LogOnly("booking_id", "b-secret-1"), "complex_id", "c-1")
+	logger.Error("plain line", sentryx.LogOnly("booking_id", "b-secret-2"))
+
+	for _, ev := range tr.sent() {
+		raw, _ := json.Marshal(ev)
+		if strings.Contains(string(raw), "b-secret") {
+			t.Errorf("a log-only attribute reached the event: %s", raw)
+		}
+	}
+	if len(tr.sent()) != 2 || tr.sent()[0].Contexts["log"]["complex_id"] != "c-1" {
+		t.Fatalf("events = %d, want both sent with their other data", len(tr.sent()))
+	}
+	if !strings.Contains(buf.String(), "b-secret-1") || !strings.Contains(buf.String(), "b-secret-2") {
+		t.Errorf("a log-only attribute must still be logged; log:\n%s", buf.String())
+	}
+}

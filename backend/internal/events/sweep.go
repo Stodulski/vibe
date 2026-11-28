@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/checkout"
@@ -16,6 +15,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/events/notice"
 	eventstore "github.com/stodulski/vibe-server/internal/events/store"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // refundSweepBatch is how many unrefunded cancellations one sweep drives: the
@@ -180,10 +180,13 @@ func (s *Service) alertUnlessRecorded(ctx context.Context, check eventstore.Paym
 		return
 	}
 	replay := paymentstore.ReplayCommand(mpPaymentID)
-	s.logger.Error("event holds: an approved payment on an expired hold was handed over and recorded by nothing; the spot is lost, manual review",
-		"registration_id", check.RegistrationID, "mp_payment_id", mpPaymentID, "replay", replay)
-	sentry.CaptureMessage(fmt.Sprintf("PAID REGISTRATION NOT RECORDED (manual review): registration_id=%s mp_payment_id=%s replay=%s",
-		check.RegistrationID, mpPaymentID, replay))
+	sentryx.Alert(ctx, s.logger,
+		"event holds: an approved payment on an expired hold was handed over and recorded by nothing; the spot is lost, manual review",
+		"PAID REGISTRATION NOT RECORDED (manual review)",
+		"registration_id", check.RegistrationID,
+		"mp_payment_id", mpPaymentID,
+		"replay", replay,
+	)
 }
 
 // deferPaymentCheck counts a failed attempt and asks again later, or gives up
@@ -210,10 +213,13 @@ func (s *Service) deferPaymentCheck(ctx context.Context, check eventstore.Paymen
 	if !closed {
 		return
 	}
-	s.logger.Error("event holds: GAVE UP asking MercadoPago about an expired hold, manual review",
-		"error", cause, "registration_id", check.RegistrationID, "saw_approved_payment", sawApproved)
-	sentry.CaptureMessage(fmt.Sprintf("REGISTRATION PAYMENT CHECK GAVE UP (manual review): registration_id=%s saw_approved_payment=%t error=%v",
-		check.RegistrationID, sawApproved, cause))
+	sentryx.Alert(ctx, s.logger,
+		"event holds: GAVE UP asking MercadoPago about an expired hold, manual review",
+		"REGISTRATION PAYMENT CHECK GAVE UP (manual review)",
+		"error", cause,
+		"registration_id", check.RegistrationID,
+		"saw_approved_payment", sawApproved,
+	)
 	if !sawApproved && check.Notify {
 		s.notifyExpired(ctx, check.RegistrationID)
 	}

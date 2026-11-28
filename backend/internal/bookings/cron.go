@@ -16,7 +16,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -25,6 +24,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/timezone"
 	"github.com/stodulski/vibe-server/internal/waitlist"
 )
@@ -237,10 +237,13 @@ func (s *Service) reconcileBeforeExpiry(ctx context.Context, b *bookingstore.Cro
 		}
 		mpPaymentID := strconv.FormatInt(p.ID, 10)
 		if !withinGrace {
-			s.logger.Error("cron_release_expired_payments: approved payment never confirmed the booking within the give-up window; booking expired, payment needs manual review",
-				"booking_id", b.ID, "mp_payment_id", mpPaymentID)
-			sentry.CaptureMessage(fmt.Sprintf("APPROVED PAYMENT NEVER CONFIRMED, BOOKING EXPIRED (manual review): booking_id=%s mp_payment_id=%s replay=%s",
-				b.ID, mpPaymentID, paymentstore.ReplayCommand(mpPaymentID)))
+			sentryx.Alert(ctx, s.logger,
+				"cron_release_expired_payments: approved payment never confirmed the booking within the give-up window; booking expired, payment needs manual review",
+				"APPROVED PAYMENT NEVER CONFIRMED, BOOKING EXPIRED (manual review)",
+				"booking_id", b.ID,
+				"mp_payment_id", mpPaymentID,
+				"replay", paymentstore.ReplayCommand(mpPaymentID),
+			)
 			continue
 		}
 		approved = true
@@ -555,10 +558,13 @@ func (s *Service) reconcileExpiredHolds(ctx context.Context, reconciler PaymentR
 			}
 			if failures >= expiredHoldMaxFailures {
 				replay := replayCommands(unsettled)
-				s.logger.Error("cron_release_expired_payments: an expired booking could not be reconciled with MercadoPago; giving up, needs manual review",
-					"booking_id", b.ID, "failures", failures, "replay", replay)
-				sentry.CaptureMessage(fmt.Sprintf("EXPIRED BOOKING NOT RECONCILED WITH MERCADOPAGO (manual review): booking_id=%s failures=%d replay=%s",
-					b.ID, failures, replay))
+				sentryx.Alert(ctx, s.logger,
+					"cron_release_expired_payments: an expired booking could not be reconciled with MercadoPago; giving up, needs manual review",
+					"EXPIRED BOOKING NOT RECONCILED WITH MERCADOPAGO (manual review)",
+					"booking_id", b.ID,
+					"failures", failures,
+					"replay", replay,
+				)
 			}
 		}
 	}

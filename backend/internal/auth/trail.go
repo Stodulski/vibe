@@ -1,13 +1,13 @@
 package auth
 
 import (
-	"fmt"
+	"context"
 	"strings"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/audit"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Actions this module records.
@@ -157,11 +157,13 @@ func (s *Service) record(actor Actor, e audit.Entry) {
 // problem is a Redis outage that only we can fix. So the alarm is raised at
 // error level and in Sentry, where it reaches the people who can act on it.
 func (s *Service) revocationFailed(op, subject string, err error) {
-	s.logger.Error("SECURITY: token revocation not shared with other instances — enforced on this instance only",
-		"op", op, "subject", subject, "error", err)
-	sentry.CaptureMessage(fmt.Sprintf(
-		"TOKEN REVOCATION DEGRADED (enforced on this instance only, other instances still accept the token): op=%s subject=%s error=%v",
-		op, subject, err))
+	sentryx.Alert(context.Background(), s.logger,
+		"SECURITY: token revocation not shared with other instances — enforced on this instance only",
+		"TOKEN REVOCATION DEGRADED (enforced on this instance only, other instances still accept the token)",
+		"op", op,
+		"subject", subject,
+		"error", err,
+	)
 }
 
 // accountID copies an account's id for an entry.

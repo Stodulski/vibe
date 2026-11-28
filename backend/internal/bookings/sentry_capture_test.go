@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -48,14 +50,14 @@ func (c *captureTransport) count() int {
 	return len(c.events)
 }
 
-// messages returns the message of every captured event, so a test can assert
+// messages renders every captured event (renderEvent), so a test can assert
 // on what an operator would actually read rather than on a bare count.
 func (c *captureTransport) messages() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out := make([]string, 0, len(c.events))
 	for _, e := range c.events {
-		out = append(out, e.Message)
+		out = append(out, renderEvent(e))
 	}
 	return out
 }
@@ -166,4 +168,20 @@ func TestAPublicRouteFailureIsReportedWithoutTheCredential(t *testing.T) {
 func scopedPublicRequest(t *testing.T, method, target, body string) *http.Request {
 	t.Helper()
 	return sentryx.WithRequestScope(publicRequest(t, method, target, body), "req-public")
+}
+
+// renderEvent is an event as an operator reads it: the title, then its data
+// (sentryx.ContextKey) sorted by key.
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
 }

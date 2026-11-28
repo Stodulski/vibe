@@ -2,6 +2,8 @@ package events
 
 import (
 	"context"
+	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -26,7 +28,7 @@ func (c *captureTransport) Close()                                  {}
 func (c *captureTransport) SendEvent(event *sentry.Event) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.messages = append(c.messages, event.Message)
+	c.messages = append(c.messages, renderEvent(event))
 }
 
 func (c *captureTransport) find(needle string) (string, bool) {
@@ -95,4 +97,20 @@ func TestARecordedRegistrationPaymentRaisesNoAlert(t *testing.T) {
 	if alert, ok := captured.find("PAID REGISTRATION NOT RECORDED"); ok {
 		t.Errorf("a recorded payment must not alert; got %q", alert)
 	}
+}
+
+// renderEvent is an event as an operator reads it: the title, then its data
+// (sentryx.ContextKey) sorted by key.
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
 }

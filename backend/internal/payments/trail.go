@@ -1,13 +1,13 @@
 package payments
 
 import (
-	"fmt"
+	"context"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/audit"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Actors this module records. Nothing here runs on an authenticated session,
@@ -101,7 +101,9 @@ func (s *Service) reportShortfall(source, action string, complexID, bookingID uu
 		return
 	}
 
-	s.logger.Error(source+": mercadopago refunded less than was claimed, the remainder is owed by hand",
+	sentryx.Alert(context.Background(), s.logger,
+		source+": mercadopago refunded less than was claimed, the remainder is owed by hand",
+		"MANUAL REFUND OWED",
 		"complex_id", complexID,
 		"booking_id", bookingID,
 		"mp_payment_id", claimed.MPPaymentID,
@@ -109,9 +111,9 @@ func (s *Service) reportShortfall(source, action string, complexID, bookingID uu
 		"claimed", claimed.RefundCentavos,
 		"moved", settled.RefundCentavos,
 		"shortfall", short,
+		"amount", short,
+		"reason", shortfallReason,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("MANUAL REFUND OWED: booking_id=%s mp_payment_id=%s amount=%d — %s",
-		bookingID, claimed.MPPaymentID, short, shortfallReason))
 	s.recordClaim(claimed, action, claimEvent(claimed, short, paymentstore.RefundManual, shortfallReason))
 }
 

@@ -10,11 +10,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 const (
@@ -230,9 +230,10 @@ func (b *TokenBlacklist) Cleanup() {
 // of the system. A revocation that only half works is exactly the kind of
 // thing nobody notices until it matters.
 func (b *TokenBlacklist) degraded(what string, err error) {
-	b.logger.Error("SECURITY: token blacklist degraded to in-memory — revocations from other instances are not enforced here",
-		"what", what, "error", err)
-	sentry.CaptureMessage(fmt.Sprintf(
-		"TOKEN BLACKLIST DEGRADED (redis unavailable, revocations from other instances not enforced): %s: %v",
-		what, err))
+	sentryx.Alert(context.Background(), b.logger,
+		"SECURITY: token blacklist degraded to in-memory — revocations from other instances are not enforced here",
+		"TOKEN BLACKLIST DEGRADED (redis unavailable, revocations from other instances not enforced)",
+		"what", what,
+		"error", err,
+	)
 }

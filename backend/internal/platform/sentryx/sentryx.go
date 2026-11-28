@@ -297,9 +297,26 @@ func argsToAttrs(args []any) []slog.Attr {
 	return attrs
 }
 
+// logOnly marks a value that belongs in the log line and never in an event.
+type logOnly struct{ v any }
+
+func (l logOnly) LogValue() slog.Value { return slog.AnyValue(l.v) }
+
+// LogOnly returns an attribute that is written to the log line but left off
+// any Sentry event built from it: for an id kept out of the third party on
+// purpose.
+func LogOnly(key string, value any) slog.Attr {
+	return slog.Any(key, logOnly{v: value})
+}
+
 func flatten(prefix string, attrs []slog.Attr) []field {
 	var out []field
 	for _, a := range attrs {
+		if a.Value.Kind() == slog.KindLogValuer {
+			if _, skip := a.Value.LogValuer().(logOnly); skip {
+				continue
+			}
+		}
 		a.Value = a.Value.Resolve()
 		if a.Equal(slog.Attr{}) {
 			continue

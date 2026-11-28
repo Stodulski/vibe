@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 const (
@@ -97,9 +97,9 @@ func (s *Service) RefreshMPCredentials(ctx context.Context, complexID uuid.UUID,
 	defer cancel()
 	mpUserID := s.refreshedMPUserID(c, newTokens.UserID)
 	if err := s.credentials.UpdateMPCredentials(persistCtx, complexID, newTokens.AccessToken, newTokens.RefreshToken, mpUserID, newTokens.ExpiresIn); err != nil {
-		s.logger.Error("mp refresh: failed to persist refreshed credentials; the stored refresh token is now dead",
+		sentryx.Alert(ctx, s.logger, "mp refresh: failed to persist refreshed credentials; the stored refresh token is now dead",
+			"MP OAuth refreshed-credential persist FAILED",
 			"error", err, "complex_id", complexID, "complex_name", c.Name)
-		sentry.CaptureMessage(fmt.Sprintf("MP OAuth refreshed-credential persist FAILED: complex=%s (%s) error=%v", c.Name, complexID, err))
 		return newTokens.AccessToken, fmt.Errorf("%w: %w", mpcred.ErrMPRefreshNotPersisted, err)
 	}
 
@@ -153,8 +153,8 @@ func (s *Service) refreshedMPUserID(c *complexstore.Complex, userID int64) strin
 	if c.MPUserID != nil {
 		stored = *c.MPUserID
 	}
-	s.logger.Error("mp refresh: MercadoPago answered without user_id; keeping the stored seller id",
+	sentryx.Alert(context.Background(), s.logger, "mp refresh: MercadoPago answered without user_id; keeping the stored seller id",
+		"MP OAuth refresh answered without user_id, kept the stored seller id",
 		"complex_id", c.ID, "complex_name", c.Name, "stored_mp_user_id", stored)
-	sentry.CaptureMessage(fmt.Sprintf("MP OAuth refresh answered without user_id, kept stored seller id %q: complex=%s (%s)", stored, c.Name, c.ID))
 	return ""
 }

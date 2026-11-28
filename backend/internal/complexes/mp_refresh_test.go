@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -197,7 +198,7 @@ func sentryMessages(t *testing.T) func() []string {
 		defer tr.mu.Unlock()
 		out := make([]string, 0, len(tr.events))
 		for _, e := range tr.events {
-			out = append(out, e.Message)
+			out = append(out, renderEvent(e))
 		}
 		return out
 	}
@@ -481,7 +482,9 @@ func TestTheSweepAlertsWhenMercadoPagoFails(t *testing.T) {
 	var sawFailure, sawSummary bool
 	for _, m := range messages() {
 		sawFailure = sawFailure || strings.Contains(m, "MP OAuth refresh FAILED")
-		sawSummary = sawSummary || strings.Contains(m, "1/1 complexes failed to refresh")
+		// The summary is one issue for every run; the counts are its data.
+		sawSummary = sawSummary || (strings.HasPrefix(m, "MP OAuth refresh sweep had failures") &&
+			strings.Contains(m, "failed=1") && strings.Contains(m, "total=1"))
 	}
 	if !sawFailure || !sawSummary {
 		t.Errorf("want the per-venue alert and the run summary; captured %q", messages())
@@ -605,4 +608,20 @@ func TestARefreshWithoutAUserIDAndNoneStoredStillStoresTheTokens(t *testing.T) {
 			t.Errorf("stored %q: want an alert naming the venue; captured %q", stored, messages())
 		}
 	}
+}
+
+// renderEvent is an event as an operator reads it: the title, then its data
+// (sentryx.ContextKey) sorted by key.
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
 }

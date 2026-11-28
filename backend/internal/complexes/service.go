@@ -11,7 +11,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	"github.com/stodulski/vibe-server/internal/audit"
@@ -21,6 +20,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/indexnow"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/storage"
 )
 
@@ -793,8 +793,9 @@ func (s *Service) ConnectMercadoPago(ctx context.Context, complexID uuid.UUID, a
 	}
 
 	if tokens.UserID <= 0 {
-		s.logger.Error("mp connect: MercadoPago answered without user_id; nothing was stored", "complex_id", complexID)
-		sentry.CaptureMessage(fmt.Sprintf("MP OAuth connect answered without user_id, connect refused: complex=%s", complexID))
+		sentryx.Alert(ctx, s.logger, "mp connect: MercadoPago answered without user_id; nothing was stored",
+			"MP OAuth connect answered without user_id, connect refused",
+			"complex_id", complexID)
 		return "", ErrMPConnectWithoutUserID
 	}
 	mpUserID := strconv.FormatInt(tokens.UserID, 10)
@@ -1043,8 +1044,9 @@ func (s *Service) RefreshMPTokens(ctx context.Context) {
 	// pure waste once the expiry was actually tracked (mp_token_expires_at).
 	complexes, err := s.credentials.ListComplexesNeedingMPRefresh(ctx)
 	if err != nil {
-		s.logger.Error("cron_refresh_mp_tokens: failed to get complexes", "error", err)
-		sentry.CaptureMessage(fmt.Sprintf("cron_refresh_mp_tokens: CRITICAL - cannot fetch complexes: %v", err))
+		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: failed to get complexes",
+			"MP OAuth refresh sweep CRITICAL: cannot fetch complexes",
+			"error", err)
 		return
 	}
 
@@ -1065,7 +1067,9 @@ func (s *Service) RefreshMPTokens(ctx context.Context) {
 	}
 
 	if failed > 0 {
-		sentry.CaptureMessage(fmt.Sprintf("cron_refresh_mp_tokens: %d/%d complexes failed to refresh", failed, len(complexes)))
+		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: some complexes failed to refresh",
+			"MP OAuth refresh sweep had failures",
+			"failed", failed, "total", len(complexes))
 	}
 
 	s.logger.Info("cron_refresh_mp_tokens: completed",
@@ -1096,7 +1100,9 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 		// RefreshMPCredentials already logged and alerted.
 		return mpRefreshFailed
 	case errors.Is(err, mpcred.ErrMPCredentialUnreadable):
-		sentry.CaptureMessage(fmt.Sprintf("MP refresh token UNREADABLE (skipping refresh): complex=%s (%s) error=%v", c.Name, c.ID, err))
+		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: the stored refresh token cannot be decrypted, skipping",
+			"MP refresh token UNREADABLE (skipping refresh)",
+			"error", err, "complex_id", c.ID, "complex_name", c.Name)
 		return mpRefreshFailed
 	case errors.Is(err, mpcred.ErrMPNotConnected):
 		return mpRefreshSkipped
@@ -1105,13 +1111,14 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 		// seller revoked access, or the refresh token itself expired — which is
 		// an expected, unactionable-by-retry outcome, not an operational
 		// failure of this job. Anything else (5xx, network, decode) is.
-		s.logger.Warn("cron_refresh_mp_tokens: MercadoPago rejected the refresh token",
-			"error", err, "complex_id", c.ID, "complex_name", c.Name)
+		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: MercadoPago rejected the refresh token",
+			"MP OAuth refresh FAILED",
+			"error", err, "complex_id", c.ID, "complex_name", c.Name, "rejected", true)
 	default:
-		s.logger.Error("cron_refresh_mp_tokens: failed to refresh token",
+		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: failed to refresh token",
+			"MP OAuth refresh FAILED",
 			"error", err, "complex_id", c.ID, "complex_name", c.Name)
 	}
-	sentry.CaptureMessage(fmt.Sprintf("MP OAuth refresh FAILED: complex=%s (%s) error=%v", c.Name, c.ID, err))
 	return mpRefreshFailed
 }
 

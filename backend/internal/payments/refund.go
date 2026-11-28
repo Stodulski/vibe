@@ -9,7 +9,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -19,6 +18,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mpcred"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/timezone"
 	"github.com/stodulski/vibe-server/internal/waitlist"
 )
@@ -101,14 +101,16 @@ func (s *Service) processRefundedPayment(ctx context.Context, payment *paymentst
 	recordedTotal := payment.Amount + payment.ServiceFee
 	totalPaid := recordedTotal
 	if charged := int(math.Round(mpPayment.TransactionAmount * 100)); charged > 0 && charged != recordedTotal {
-		s.logger.Error("mp webhook: the payment row disagrees with MercadoPago about what was charged",
+		sentryx.Alert(ctx, s.logger,
+			"mp webhook: the payment row disagrees with MercadoPago about what was charged",
+			"PAYMENT AMOUNT MISMATCH (refund measured against MercadoPago's figure)",
 			"mp_payment_id", mpPaymentID,
 			"booking_id", payment.BookingID,
 			"recorded_centavos", recordedTotal,
 			"charged_centavos", charged,
+			"recorded", recordedTotal,
+			"charged", charged,
 		)
-		sentry.CaptureMessage(fmt.Sprintf("PAYMENT AMOUNT MISMATCH (refund measured against MercadoPago's figure): mp_payment_id=%s booking_id=%s recorded=%d charged=%d",
-			mpPaymentID, payment.BookingID, recordedTotal, charged))
 		totalPaid = charged
 	}
 
@@ -222,7 +224,10 @@ func (s *Service) processRefundedPayment(ctx context.Context, payment *paymentst
 	// Reported only once the write landed: a webhook that stood down above
 	// recorded nothing, so it must not say a chargeback was processed.
 	if mpPayment.Status == "charged_back" {
-		sentry.CaptureMessage(fmt.Sprintf("MercadoPago CHARGEBACK processed: booking_id=%s mp_payment_id=%s", booking.ID, mpPaymentID))
+		sentryx.Alert(ctx, s.logger, "mp webhook: chargeback processed", "MercadoPago CHARGEBACK processed",
+			"booking_id", booking.ID,
+			"mp_payment_id", mpPaymentID,
+		)
 	}
 
 	s.logger.Info("mp webhook: refund/chargeback processed",
@@ -383,9 +388,14 @@ func (s *Service) sendRefundNotificationWithReason(ctx context.Context, booking 
 	if err := s.notify.DepositRefunded(ref); err != nil {
 		// The refund is recorded; failing the caller would not resend this.
 		// The ids are what a resend needs, and the dedup key makes one safe.
-		s.logger.Error("refund notification: the client's notice was not queued",
-			"error", err, "booking_id", booking.ID, "refund", refundID, "cancelled", cancelled)
-		sentry.CaptureMessage(fmt.Sprintf("REFUND NOTICE NOT QUEUED (client not told): booking_id=%s refund=%s", booking.ID, refundID))
+		sentryx.Alert(ctx, s.logger,
+			"refund notification: the client's notice was not queued",
+			"REFUND NOTICE NOT QUEUED (client not told)",
+			"error", err,
+			"booking_id", booking.ID,
+			"refund", refundID,
+			"cancelled", cancelled,
+		)
 	}
 }
 
@@ -738,9 +748,14 @@ func (s *Service) autoRefundOnePayment(ctx context.Context, booking *bookingstor
 		// idempotency key for it is derived from the payment id and the amount (see
 		// internal/mp/mp.go), so the replay returns the original refund rather than
 		// sending the money twice, and the record is written on that pass.
-		s.logger.Error("auto-refund: refund issued but not recorded, left queued for retry",
-			"error", err, "booking_id", booking.ID, "mp_payment_id", claim.MPPaymentID, "attempt_id", claim.AttemptID)
-		sentry.CaptureMessage(fmt.Sprintf("auto-refund RECORD FAILED (money refunded, queued for retry): booking_id=%s mp_payment_id=%s attempt_id=%s", booking.ID, claim.MPPaymentID, claim.AttemptID))
+		sentryx.Alert(ctx, s.logger,
+			"auto-refund: refund issued but not recorded, left queued for retry",
+			"auto-refund RECORD FAILED (money refunded, queued for retry)",
+			"error", err,
+			"booking_id", booking.ID,
+			"mp_payment_id", claim.MPPaymentID,
+			"attempt_id", claim.AttemptID,
+		)
 		return paymentstore.RefundOutcome{
 			Result:         paymentstore.RefundQueued,
 			AmountCentavos: settled.RefundCentavos,
@@ -1049,15 +1064,17 @@ func (s *Service) reconcileRefundedAmount(claim paymentstore.RefundClaim, refund
 		return moved
 	}
 
-	s.logger.Error("refund: MercadoPago moved a different amount than was claimed",
+	sentryx.Alert(context.Background(), s.logger,
+		"refund: MercadoPago moved a different amount than was claimed",
+		"REFUND AMOUNT MISMATCH (recording MercadoPago's figure)",
 		"booking_id", claim.BookingID,
 		"mp_payment_id", claim.MPPaymentID,
 		"attempt_id", claim.AttemptID,
 		"claimed_centavos", claim.RefundCentavos,
 		"moved_centavos", moved,
+		"claimed", claim.RefundCentavos,
+		"moved", moved,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("REFUND AMOUNT MISMATCH (recording MercadoPago's figure): booking_id=%s mp_payment_id=%s attempt_id=%s claimed=%d moved=%d",
-		claim.BookingID, claim.MPPaymentID, claim.AttemptID, claim.RefundCentavos, moved))
 	return moved
 }
 
@@ -1310,9 +1327,13 @@ func (s *Service) markManualBalanceOwed(ctx context.Context, booking *bookingsto
 	// Detached from the caller: a client closing the tab must not leave the owner
 	// without the status that lets them act on the money.
 	if err := s.bookings.MarkManualBalanceOwed(context.WithoutCancel(ctx), booking); err != nil {
-		s.logger.Error("auto-refund: could not record the cash balance as owed by hand",
-			"error", err, "booking_id", booking.ID)
-		sentry.CaptureMessage(fmt.Sprintf("MANUAL BALANCE NOT RECORDED (booking reads 'none', owed by hand): booking_id=%s complex_id=%s", booking.ID, booking.ComplexID))
+		sentryx.Alert(ctx, s.logger,
+			"auto-refund: could not record the cash balance as owed by hand",
+			"MANUAL BALANCE NOT RECORDED (booking reads 'none', owed by hand)",
+			"error", err,
+			"booking_id", booking.ID,
+			"complex_id", booking.ComplexID,
+		)
 		return
 	}
 	booking.RefundStatus = bookingstore.RefundStatusPartial
@@ -1419,16 +1440,22 @@ func (s *Service) owedManually(booking *bookingstore.Booking, centavos int, reas
 }
 
 // owedByHand is owedManually with whether to alert Sentry; the log line and
-// the outcome are the same either way. See AutoRefundStaffCancel.
+// the outcome are the same either way. See AutoRefundStaffCancel. Without the
+// alert the line is marked reported, so the log bridge does not send it either.
 func (s *Service) owedByHand(booking *bookingstore.Booking, centavos int, reason string, alert bool) paymentstore.RefundOutcome {
-	s.logger.Error("auto-refund: a refund is owed that this system cannot issue",
+	args := []any{
 		"booking_id", booking.ID,
 		"complex_id", booking.ComplexID,
 		"amount", centavos,
 		"reason", reason,
-	)
+	}
 	if alert {
-		sentry.CaptureMessage(fmt.Sprintf("MANUAL REFUND OWED: booking_id=%s complex_id=%s amount=%d — %s", booking.ID, booking.ComplexID, centavos, reason))
+		sentryx.Alert(context.Background(), s.logger,
+			"auto-refund: a refund is owed that this system cannot issue",
+			"MANUAL REFUND OWED", args...)
+	} else {
+		s.logger.ErrorContext(sentryx.MarkReported(context.Background()),
+			"auto-refund: a refund is owed that this system cannot issue", args...)
 	}
 	return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: centavos, Reason: reason}
 }
@@ -1456,13 +1483,15 @@ func (s *Service) recordRefundFailure(ctx context.Context, claim paymentstore.Re
 		}
 	}
 	if exhausted {
-		s.logger.Error("auto-refund: EXHAUSTED all retries, manual intervention required",
+		sentryx.Alert(ctx, s.logger,
+			"auto-refund: EXHAUSTED all retries, manual intervention required",
+			"REFUND EXHAUSTED",
 			"attempt_id", claim.AttemptID,
 			"booking_id", claim.BookingID,
 			"mp_payment_id", claim.MPPaymentID,
 			"amount", claim.RefundCentavos,
+			"detail", "manual refund required",
 		)
-		sentry.CaptureMessage(fmt.Sprintf("REFUND EXHAUSTED: booking_id=%s mp_payment_id=%s amount=%d — manual refund required", claim.BookingID, claim.MPPaymentID, claim.RefundCentavos))
 		s.leaveCashOwedAfterExhaustedRefund(ctx, claim)
 		return paymentstore.RefundOutcome{
 			Result:         paymentstore.RefundManual,
@@ -1550,14 +1579,15 @@ func (s *Service) refuseForCredential(ctx context.Context, claim paymentstore.Re
 		reason, cause = "MISSING", fmt.Sprintf("seller credential missing for complex %s: %v", claim.ComplexID, err)
 	}
 
-	s.logger.Error("auto-refund: seller credential refusal, MercadoPago was never called",
+	sentryx.Alert(ctx, s.logger,
+		"auto-refund: seller credential refusal, MercadoPago was never called",
+		"SELLER CREDENTIAL "+reason,
 		"reason", reason,
 		"error", err,
 		"booking_id", claim.BookingID,
 		"complex_id", claim.ComplexID,
 		"attempt_id", claim.AttemptID,
 	)
-	sentry.CaptureMessage(fmt.Sprintf("SELLER CREDENTIAL %s: booking_id=%s complex_id=%s attempt_id=%s error=%v", reason, claim.BookingID, claim.ComplexID, claim.AttemptID, err))
 
 	return s.recordRefundFailure(ctx, claim, errors.New(cause))
 }
@@ -1627,9 +1657,16 @@ func (s *Service) RetryFailedRefunds(ctx context.Context) {
 		manualOwed := s.manualOwedForBooking(ctx, fr.BookingID)
 		refundTotal, err := s.refunds.RecordRefundSuccess(ctx, settled, manualOwed)
 		if err != nil {
-			s.logger.Error("refund-retry: refund issued but not recorded, left queued for retry",
-				"error", err, "id", fr.ID, "payment_id", fr.PaymentID)
-			sentry.CaptureMessage(fmt.Sprintf("refund-retry RECORD FAILED (money refunded, queued for retry): booking_id=%s mp_payment_id=%s attempt_id=%s", fr.BookingID, fr.MPPaymentID, fr.ID))
+			sentryx.Alert(ctx, s.logger,
+				"refund-retry: refund issued but not recorded, left queued for retry",
+				"refund-retry RECORD FAILED (money refunded, queued for retry)",
+				"error", err,
+				"id", fr.ID,
+				"payment_id", fr.PaymentID,
+				"booking_id", fr.BookingID,
+				"mp_payment_id", fr.MPPaymentID,
+				"attempt_id", fr.ID,
+			)
 			s.recordClaim(claim, "refund_retry", claimEvent(claim, settled.RefundCentavos,
 				paymentstore.RefundQueued, "the refund was issued but could not be recorded, and stays queued"))
 			continue
