@@ -55,6 +55,14 @@ func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Cargá tus canchas y precios para empezar a usar el turnero y tomar reservas.",
 			cta:       "Cargar mis canchas",
 		}, true
+	case "first_bookings":
+		return nudgeCopy{
+			subject:   "Cargá tus primeros turnos en Vibe",
+			preheader: "Tu complejo ya está listo para tomar reservas.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene canchas y precios en Vibe. Cargá los turnos de esta semana en el turnero " +
+				"y compartí tu link de reservas para que tus clientes reserven solos. Si algo te frenó, respondé este mail.",
+			cta: "Cargar mis turnos",
+		}, true
 	case "connect_mp":
 		return nudgeCopy{
 			subject:   "Conectá MercadoPago y cobrá la seña online",

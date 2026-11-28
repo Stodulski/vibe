@@ -309,3 +309,46 @@ func TestNudgeConnectMPRanksBetweenAddCourtsAndInactive(t *testing.T) {
 		}
 	}
 }
+
+// first_bookings sends the owner to the bookings grid, where the week's
+// bookings are loaded.
+func TestNudgeFirstBookingsLinksToTheBookingsGrid(t *testing.T) {
+	owners := newFakeOwners()
+	owners.candidates[KindFirstBookings] = []Candidate{{UserID: uuid.New(), Email: "ana@example.com", FirstName: "Ana", ComplexName: "Padel Norte"}}
+	sender := &fakeNudgeSender{}
+
+	newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background())
+
+	if len(sender.sent) != 1 || sender.sent[0].Kind != string(KindFirstBookings) {
+		t.Fatalf("sent %+v, want one first_bookings nudge", sender.sent)
+	}
+	if got, want := sender.sent[0].CTAURL, "https://app.vibe.test/bookings"; got != want {
+		t.Fatalf("CTA = %q, want %q", got, want)
+	}
+}
+
+// first_bookings comes after add_courts (nothing can be booked yet) and before
+// connect_mp and inactive: loading bookings is the step owners stop at.
+func TestNudgeFirstBookingsRanksAfterAddCourtsAndBeforeConnectMP(t *testing.T) {
+	for _, tc := range []struct {
+		due  []Kind
+		want Kind
+	}{
+		{[]Kind{KindFirstBookings, KindAddCourts}, KindAddCourts},
+		{[]Kind{KindConnectMP, KindFirstBookings}, KindFirstBookings},
+		{[]Kind{KindInactive, KindFirstBookings}, KindFirstBookings},
+	} {
+		owners := newFakeOwners()
+		u := uuid.New()
+		for _, k := range tc.due {
+			owners.candidates[k] = []Candidate{{UserID: u, Email: "ana@example.com"}}
+		}
+		sender := &fakeNudgeSender{}
+
+		newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background())
+
+		if len(sender.sent) != 1 || sender.sent[0].Kind != string(tc.want) {
+			t.Errorf("due %v: sent %+v, want only %s", tc.due, sender.sent, tc.want)
+		}
+	}
+}

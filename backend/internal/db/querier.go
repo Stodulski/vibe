@@ -528,6 +528,8 @@ type Querier interface {
 	// the rows by city themselves. The order is by city then name so the grouping,
 	// and the spelling a hub takes from its first row, is stable.
 	ListActiveComplexesForHubs(ctx context.Context) ([]ListActiveComplexesForHubsRow, error)
+	// A complex with nothing a client could book: no live court, or live courts
+	// with no price yet. A court without prices cannot be booked either.
 	ListAddCourtsNudgeCandidates(ctx context.Context, maxRows int32) ([]ListAddCourtsNudgeCandidatesRow, error)
 	// The checkouts of this complex that collected booking balances and no product
 	// lines. They have no sales row, so the sales list merges them in (see
@@ -584,8 +586,9 @@ type Querier interface {
 	// 12h tick regardless of how recently its token was issued; this narrows
 	// that to the complexes that actually need it.
 	ListComplexesNeedingMPRefresh(ctx context.Context) ([]ActiveComplex, error)
-	// A complex with a live court and no MercadoPago account, a day after it was
-	// created: it takes bookings but cannot take the deposit online.
+	// A complex with no MercadoPago account that already uses the panel: at least
+	// three bookings that were not cancelled. Asking for MercadoPago before the
+	// owner has used the agenda at all asked for the wrong step.
 	ListConnectMPNudgeCandidates(ctx context.Context, maxRows int32) ([]ListConnectMPNudgeCandidatesRow, error)
 	ListCreateComplexNudgeCandidates(ctx context.Context, maxRows int32) ([]ListCreateComplexNudgeCandidatesRow, error)
 	// The pairs a draw is made of: paid sign-ups that have not withdrawn, in the
@@ -596,6 +599,10 @@ type Querier interface {
 	// meanwhile already answered the question.
 	ListDueRegistrationPaymentChecks(ctx context.Context, pageLimit int32) ([]ListDueRegistrationPaymentChecksRow, error)
 	ListFinishSignupNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFinishSignupNudgeCandidatesRow, error)
+	// A complex that can be booked (a live court with a price) and has no booking
+	// that was not cancelled, a day after it was created. This is the step most
+	// owners stop at, so the email asks them to load the week's bookings.
+	ListFirstBookingsNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFirstBookingsNudgeCandidatesRow, error)
 	// An owner counts as active from the last request they made, or from account
 	// creation when they have never made one. A booking from any source (the
 	// public site, the owner's panel, the WhatsApp flow) keeps the complex alive.
