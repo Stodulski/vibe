@@ -260,9 +260,6 @@ jobs:
       - name: Build
         env:
           VITE_APP_URL: https://app.vibe.com.ar
-          # Production builds refuse to run without a DSN (assertBuildEnv). A
-          # placeholder is enough here: this build is checked, never deployed.
-          VITE_SENTRY_DSN: https://public@example.invalid/1
         run: pnpm build
 
       - uses: actions/upload-artifact@v7
