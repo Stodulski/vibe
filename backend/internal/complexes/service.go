@@ -1112,9 +1112,11 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 		// seller revoked access, or the refresh token itself expired — which is
 		// an expected, unactionable-by-retry outcome, not an operational
 		// failure of this job. Anything else (5xx, network, decode) is.
-		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: MercadoPago rejected the refresh token",
-			"MP OAuth refresh FAILED",
-			"error", err, "complex_id", c.ID, "complex_name", c.Name, "rejected", true)
+		// Expected and not fixable by us (the seller revoked the grant): a
+		// warning, no per-venue event. It still counts as failed, so the run
+		// summary below names it.
+		s.logger.Warn("cron_refresh_mp_tokens: MercadoPago rejected the refresh token",
+			"error", err, "complex_id", c.ID, "complex_name", c.Name)
 	default:
 		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: failed to refresh token",
 			"MP OAuth refresh FAILED",

@@ -170,6 +170,18 @@ func NotImplemented(message any) Refusal {
 // BadGateway reports that a dependency did not give us an answer: 502.
 func BadGateway(message any) Refusal { return Refusal{http.StatusBadGateway, KindUnavailable, message} }
 
+// notConfigured is the message of a refusal for a feature this deployment was
+// never configured for. It renders like any message; it only tells Refuse the
+// 503 is expected and not an incident.
+type notConfigured string
+
+// NotConfigured refuses a feature this deployment is not configured for with
+// 503 and the given detail. Unlike Unavailable it is never captured to Sentry:
+// nothing failed.
+func NotConfigured(message string) Refusal {
+	return Refusal{http.StatusServiceUnavailable, KindUnavailable, notConfigured(message)}
+}
+
 // Unavailable reports that this service cannot do the work right now: 503.
 func Unavailable(message any) Refusal {
 	return Refusal{http.StatusServiceUnavailable, KindUnavailable, message}
@@ -226,7 +238,8 @@ func (rs *Responder) WithRefusals(table Refusals) *Refuser {
 // and captured. 501 is not: it answers a feature this deployment was never
 // configured for. Every 4xx is an expected answer and is neither.
 func (rs *Responder) Refuse(w http.ResponseWriter, r *http.Request, ref Refusal) {
-	if ref.Status >= http.StatusInternalServerError && ref.Status != http.StatusNotImplemented {
+	_, expected := ref.Message.(notConfigured)
+	if ref.Status >= http.StatusInternalServerError && ref.Status != http.StatusNotImplemented && !expected {
 		rs.reportRefusal(r, ref)
 	}
 	if ref.Message == nil {
@@ -261,8 +274,11 @@ func (rs *Responder) reportRefusal(r *http.Request, ref Refusal) {
 // fallback exists so a caller that ever hands over something else still gets
 // a readable detail instead of Go's %v noise silently reaching a client.
 func detailOf(message any) string {
-	if s, ok := message.(string); ok {
-		return s
+	switch m := message.(type) {
+	case string:
+		return m
+	case notConfigured:
+		return string(m)
 	}
 	return fmt.Sprint(message)
 }

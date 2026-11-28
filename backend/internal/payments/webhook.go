@@ -74,7 +74,9 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			h.logger.Error("mp webhook: body over the size limit, dropping the delivery",
+			// Anyone can post an oversized body; MercadoPago never does. Not an
+			// incident: a warning in the log, nothing in Sentry.
+			h.logger.Warn("mp webhook: body over the size limit, dropping the delivery",
 				"error", err, "limit_bytes", webhookBodyLimit, "remote_addr", r.RemoteAddr)
 			w.WriteHeader(http.StatusOK)
 			return
@@ -119,16 +121,18 @@ func (h *Handler) MercadoPagoWebhook(w http.ResponseWriter, r *http.Request) {
 	// MercadoPago did not sign, and every request reaches this line — there is no
 	// earlier exit that decides an unverified request on its content.
 	if err := h.provider.VerifyWebhookSignature(r, dataID); err != nil {
-		sentryx.Alert(r.Context(), h.logger,
-			"mp webhook: signature verification failed",
-			"MP WEBHOOK SIGNATURE REJECTED",
+		// A wrong webhook secret drops every payment notification with a 200, so the
+		// log line alone hides an outage. Only the reason and the payment id go to
+		// Sentry: never the secret or the request headers.
+		//
+		// It is a bridged error line rather than an alert: anyone can post here,
+		// so it goes through the bridge's throttle — one event per window with
+		// the count it held back, not one per forged request.
+		h.logger.ErrorContext(r.Context(), "MP WEBHOOK SIGNATURE REJECTED: signature verification failed",
 			"error", err,
 			"remote_addr", r.RemoteAddr,
 			"data_id", dataID,
 		)
-		// A wrong webhook secret drops every payment notification with a 200, so the
-		// log line alone hides an outage. Only the reason and the payment id go to
-		// Sentry: never the secret or the request headers.
 		// Respond 200 to prevent MP from retrying invalid requests. Nothing was
 		// written, so this 200 acknowledges a request we are deliberately dropping
 		// rather than one we have taken responsibility for.
@@ -499,13 +503,16 @@ func (s *Service) processPaymentWebhook(ctx context.Context, mpPaymentID string)
 	if bookingIDStr == "" {
 		// Not retryable: MercadoPago's own copy of the payment carries no booking,
 		// and it will not grow one. The event stands as the record that it arrived.
-		s.logger.Error("mp webhook: no booking_id found in payment", "mp_payment_id", mpPaymentID)
+		// Expected: the seller's MercadoPago account also receives payments
+		// that did not come from a Vibe checkout. A warning, not an incident.
+		s.logger.Warn("mp webhook: no booking_id found in payment", "mp_payment_id", mpPaymentID)
 		return nil
 	}
 
 	bookingID, err := uuid.Parse(bookingIDStr)
 	if err != nil {
-		s.logger.Error("mp webhook: invalid booking_id", "booking_id", bookingIDStr, "error", err)
+		// Expected for the same reason: another integration's external_reference.
+		s.logger.Warn("mp webhook: invalid booking_id", "booking_id", bookingIDStr, "error", err)
 		return nil
 	}
 

@@ -97,3 +97,25 @@ func TestAnUnreadableWebhookBodyIsOneEvent(t *testing.T) {
 		t.Fatalf("want one event for the failed read; captured %q", got)
 	}
 }
+
+// Anyone can post to the webhook. An oversized body is dropped without an
+// event, and rejected signatures send one event per window (a wrong secret is
+// an outage worth seeing) rather than one per request.
+func TestWebhookAbuseDoesNotFloodSentry(t *testing.T) {
+	sentryEvents := withCapturedSentryEvents(t)
+	f := newFixture(t)
+	f.provider.signatureErr = errors.New("signature mismatch")
+
+	for range 3 {
+		r := httptest.NewRequestWithContext(t.Context(), http.MethodPost,
+			"/api/v1/webhooks/mercadopago?data.id=1&type=payment", strings.NewReader(`{"type":"payment","data":{"id":"1"}}`))
+		f.handler.MercadoPagoWebhook(httptest.NewRecorder(), sentryx.WithRequestScope(r, "req-sig"))
+	}
+	big := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/v1/webhooks/mercadopago",
+		strings.NewReader(strings.Repeat("x", webhookBodyLimit+10)))
+	f.handler.MercadoPagoWebhook(httptest.NewRecorder(), sentryx.WithRequestScope(big, "req-big"))
+
+	if got := sentryEvents.messages(); len(got) != 1 {
+		t.Fatalf("want one event for the rejected signatures and none for the oversized body; captured %q", got)
+	}
+}

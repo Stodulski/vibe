@@ -187,15 +187,23 @@ func (h *Handler) sanitize(err error) error {
 // failUpstream answers a failed Places call, logging the cause with the key
 // removed (see sanitize) and giving the caller the status that names which
 // side failed.
+//
+// Only a failure answered with a server-side status is an incident (logged at
+// error and reported). The platform's own quota (429) and a caller's unknown
+// place id (404) are expected answers: logged as warnings, never reported.
 func (h *Handler) failUpstream(w http.ResponseWriter, r *http.Request, err error) {
-	h.respond.LogError(r, h.sanitize(err))
-
 	var ue *upstreamError
 	if !errors.As(err, &ue) {
 		// A transport failure or an unreadable body: no answer came back, so
 		// this service is a failing gateway, not a broken one.
 		ue = &upstreamError{}
 	}
+	refusal := ue.refusal()
 
-	h.respond.Refuse(w, r, ue.refusal())
+	if refusal.Status >= http.StatusInternalServerError {
+		h.respond.LogError(r, h.sanitize(err))
+	} else {
+		h.respond.LogWarning(r, h.sanitize(err))
+	}
+	h.respond.Refuse(w, r, refusal)
 }

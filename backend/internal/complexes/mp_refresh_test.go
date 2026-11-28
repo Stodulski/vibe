@@ -647,3 +647,25 @@ func TestAMercadoPagoOutageOnConnectIsOneEvent(t *testing.T) {
 		t.Fatalf("want one event; captured %q", got)
 	}
 }
+
+// A seller who revoked access (invalid_grant) is an expected answer, not an
+// incident: it stays in the log at warning and in the run summary, and sends
+// no per-venue event.
+func TestARevokedSellerIsNotAPerVenueEvent(t *testing.T) {
+	w := newRefreshWorld(t)
+	access, refresh := w.store.tokens()
+	w.f.store.needingRefresh = []*complexstore.Complex{complexstore.NewComplexForTest(w.id, &access, &refresh)}
+	w.mercado.err = &mp.APIError{StatusCode: http.StatusBadRequest, Body: `{"error":"invalid_grant"}`}
+	messages := sentryMessages(t)
+
+	w.f.service.RefreshMPTokens(t.Context())
+
+	for _, m := range messages() {
+		if strings.HasPrefix(m, "MP OAuth refresh FAILED") {
+			t.Errorf("a revoked grant is expected; got the per-venue event %q", m)
+		}
+	}
+	if !strings.Contains(w.f.logs.String(), "level=WARN") {
+		t.Errorf("the revoked grant must still be logged at warning; log:\n%s", w.f.logs.String())
+	}
+}

@@ -181,3 +181,19 @@ func TestAServerErrorForAClientThatWentAwayIsNotCaptured(t *testing.T) {
 		t.Errorf("want a warning in the log; got %s", logs.String())
 	}
 }
+
+// A feature this deployment was never configured for (Google sign-in without
+// a client id) answers 503 by design; it is not an incident.
+func TestANotConfiguredRefusalIsNotCaptured(t *testing.T) {
+	tr, rs := captureSentry(t)
+	w := httptest.NewRecorder()
+
+	rs.WithRefusals(nil).Refuse(w, scoped(t, http.MethodPost, "/api/v1/auth/google"), NotConfigured("google sign-in is not configured"))
+
+	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), "google sign-in is not configured") {
+		t.Fatalf("response = %d %s, want the 503 and its detail unchanged", w.Code, w.Body.String())
+	}
+	if n := len(tr.sent()); n != 0 {
+		t.Fatalf("events = %d, want none for a feature that is simply not configured", n)
+	}
+}

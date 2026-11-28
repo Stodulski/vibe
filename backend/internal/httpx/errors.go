@@ -82,6 +82,19 @@ func (rs *Responder) LogError(r *http.Request, err error) {
 	)
 }
 
+// LogWarning records err like LogError, at warning level and without a Sentry
+// capture: for a failure that is an expected answer (an upstream quota, a
+// caller's unknown id) rather than an incident.
+func (rs *Responder) LogWarning(r *http.Request, err error) {
+	rs.logger.WarnContext(r.Context(), "error",
+		"error", err.Error(),
+		"method", r.Method,
+		"path", r.URL.Path,
+		"query", redactedQuery(r.URL),
+		"request_id", ContextGetRequestID(r),
+	)
+}
+
 // redactedQuery renders a URL's query as its keys with every value replaced.
 //
 // Keys are sorted so the same request shape reads the same way in every log
