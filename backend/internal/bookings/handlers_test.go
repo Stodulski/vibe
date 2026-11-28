@@ -122,6 +122,11 @@ func TestCancelRefundsNotifiesAndAudits(t *testing.T) {
 	if len(f.refunds.refunded) != 1 {
 		t.Error("a paid booking must be refunded when cancelled")
 	}
+	// The owner holds any cash and is told in this response, so the refund
+	// goes through the staff path, which does not alert Sentry for it.
+	if len(f.refunds.staffRefunded) != 1 {
+		t.Errorf("an owner cancellation must refund through the staff path; got %v", f.refunds.staffRefunded)
+	}
 	if len(f.realtime.published) == 0 {
 		t.Error("the owner's dashboard must be told")
 	}
@@ -1444,6 +1449,9 @@ func TestPublicCancelRefundsWithinTheWindow(t *testing.T) {
 	}
 	if len(f.refunds.refunded) != 1 {
 		t.Error("a cancellation inside the window must refund")
+	}
+	if len(f.refunds.staffRefunded) != 0 {
+		t.Errorf("a client cancellation must not take the staff path, whose cash debts do not alert; got %v", f.refunds.staffRefunded)
 	}
 }
 
