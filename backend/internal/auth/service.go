@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"log/slog"
 	"strings"
 	"time"
@@ -1327,7 +1328,7 @@ func (s *Service) verifyGoogleCredential(ctx context.Context, credential string)
 	claims, err := s.google.Verify(ctx, credential)
 	if err != nil {
 		if errors.Is(err, googleid.ErrUnavailable) {
-			s.logger.Error("google sign-in: verification unavailable", "error", err)
+			s.logger.ErrorContext(sentryx.CausesResponse(ctx), "google sign-in: verification unavailable", "error", err)
 			return nil, err
 		}
 		s.logger.Warn("google sign-in: token rejected", "error", err)

@@ -82,6 +82,22 @@ func (rs *Responder) LogError(r *http.Request, err error) {
 	)
 }
 
+// LogSideFailure records err like LogError for a failure the request survives
+// (an optional store that is down, the request carries on without it). It is
+// reported on its own through the log bridge but does not claim the request, so
+// a 500 the request later fails with is still captured.
+//
+// msg must be constant: it is the title the failure is grouped under.
+func (rs *Responder) LogSideFailure(r *http.Request, msg string, err error) {
+	rs.logger.ErrorContext(r.Context(), msg,
+		"error", err.Error(),
+		"method", r.Method,
+		"path", r.URL.Path,
+		"query", redactedQuery(r.URL),
+		"request_id", ContextGetRequestID(r),
+	)
+}
+
 // LogWarning records err like LogError, at warning level and without a Sentry
 // capture: for a failure that is an expected answer (an upstream quota, a
 // caller's unknown id) rather than an incident.

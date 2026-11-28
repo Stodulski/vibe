@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"time"
 
 	"github.com/google/uuid"
@@ -297,7 +298,7 @@ func (s *Service) openCheckout(ctx context.Context, complex *complexstore.Comple
 	}
 	pref, err := checkout.CreateWithRetry(ctx, s.checkout, s.complexes, s.logger, in, complex)
 	if err != nil {
-		s.logger.Error("event sign-up: failed to create the MP preference", "error", err, "registration_id", reg.ID)
+		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "event sign-up: failed to create the MP preference", "error", err, "registration_id", reg.ID)
 	}
 	return pref, err
 }
