@@ -195,6 +195,9 @@ type TurnstileVerifier interface {
 // a struct the refund path never writes to.
 type Refunder interface {
 	AutoRefundIfPaid(ctx context.Context, booking *bookingstore.Booking) paymentstore.RefundOutcome
+	// AutoRefundStaffCancel is AutoRefundIfPaid for the owner cancelling from
+	// the dashboard: a cash balance owed by hand is logged but not alerted.
+	AutoRefundStaffCancel(ctx context.Context, booking *bookingstore.Booking) paymentstore.RefundOutcome
 }
 
 // LinkResolver resolves the plaintext access token presented to the three

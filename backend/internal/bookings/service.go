@@ -950,7 +950,7 @@ func (s *Service) Cancel(ctx context.Context, complex *complexstore.Complex, act
 		s.expireCheckoutPreference(ctx, booking, complex)
 		outcome = paymentstore.RefundOutcome{Result: paymentstore.RefundNone, Reason: "the booking was never paid"}
 	} else {
-		outcome = s.refunds.AutoRefundIfPaid(ctx, booking)
+		outcome = s.refunds.AutoRefundStaffCancel(ctx, booking)
 	}
 	if outcome.NeedsAHuman() {
 		// The owner is the person who has to hand the money back, and this
