@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -78,8 +79,12 @@ func TestAnErrorRecordBecomesOneErrorEventGroupedByItsMessage(t *testing.T) {
 	tr := bindGlobal(t)
 	logger, buf := newLogger(sentry.CurrentHub())
 
+	clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
+
 	logger.With("service", "vibe-api").Error("cron: job exhausted its retries",
 		"job", "release_expired", "booking_id", "b-1", "error", errors.New("db down"))
+	clock = clock.Add(10 * time.Minute) // past the throttle window
 	logger.Error("cron: job exhausted its retries", "job", "release_expired", "booking_id", "b-2")
 
 	events := tr.sent()
@@ -225,7 +230,7 @@ func TestARequestThatAlreadyReportedItsFailureDoesNotCaptureTheGeneric500(t *tes
 	logger, _ := newLogger(sentry.CurrentHub())
 	r := scopedRequest(t, "/api/v1/webhooks/mercadopago")
 
-	sentryx.Alert(r.Context(), logger, "mp webhook: not recorded", "MP WEBHOOK NOT RECORDED", "data_id", "123")
+	sentryx.Alert(sentryx.CausesResponse(r.Context()), logger, "mp webhook: not recorded", "MP WEBHOOK NOT RECORDED", "data_id", "123")
 	sentryx.CaptureRequestError(r.Context(), errors.New("insert failed"))
 
 	events := tr.sent()
@@ -344,7 +349,10 @@ func TestASerializedRequestEventCarriesNoQueryValue(t *testing.T) {
 
 func TestARefusalIsGroupedByKindAndStatus(t *testing.T) {
 	tr := bindGlobal(t)
+	clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
 	for _, target := range []string{"/a/1", "/a/2"} {
+		clock = clock.Add(10 * time.Minute) // past the throttle window
 		r := scopedRequest(t, target)
 		sentryx.CaptureRefusal(r.Context(), http.StatusServiceUnavailable, "checkout-unavailable", "GET /a/{id}")
 	}
@@ -408,5 +416,170 @@ func TestALogOnlyAttributeIsLoggedButNotSent(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "b-secret-1") || !strings.Contains(buf.String(), "b-secret-2") {
 		t.Errorf("a log-only attribute must still be logged; log:\n%s", buf.String())
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Review corrections
+// ---------------------------------------------------------------------------
+
+// A hold token travels in the path (POST /api/v1/book/holds/{token}/release).
+// The query was stripped; the path went out whole on every request event.
+func TestACredentialInThePathNeverLeaves(t *testing.T) {
+	tr := bindGlobal(t)
+	const token = "hold-tok-9f8e7d6c5b4a3210"
+
+	routed := scopedRequest(t, "/api/v1/book/holds/"+token+"/release")
+	sentryx.SetRoute(routed.Context(), "POST /api/v1/book/holds/{token}/release")
+	sentryx.CaptureRequestError(routed.Context(), errors.New("routed failure"))
+
+	unrouted := scopedRequest(t, "/api/v1/book/holds/"+token+"/leave")
+	sentryx.CaptureRequestError(unrouted.Context(), errors.New("unrouted failure"))
+
+	events := tr.sent()
+	if len(events) != 2 {
+		t.Fatalf("events = %d, want 2", len(events))
+	}
+	for _, ev := range events {
+		raw, err := json.Marshal(ev)
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if strings.Contains(string(raw), token) {
+			t.Errorf("the hold token reached the event: %s", raw)
+		}
+	}
+	if !strings.HasSuffix(events[0].Request.URL, "/api/v1/book/holds/{token}/release") {
+		t.Errorf("url = %q, want the matched route pattern", events[0].Request.URL)
+	}
+	if !strings.Contains(events[1].Request.URL, "/api/v1/book/holds/") || !strings.HasSuffix(events[1].Request.URL, "/leave") {
+		t.Errorf("url = %q, want the path shape kept with the credential segment replaced", events[1].Request.URL)
+	}
+}
+
+// A Redis outage writes the same error line for every request. One event per
+// line would burn the quota in minutes and bury the money alerts.
+func TestARepeatingErrorLineIsThrottledWithASuppressedCount(t *testing.T) {
+	tr := bindGlobal(t)
+	clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
+	logger, _ := newLogger(sentry.CurrentHub())
+
+	for range 5 {
+		logger.Error("rate limit: redis unavailable, falling back to local buckets")
+	}
+	logger.Error("a different failure")
+	if got := len(tr.sent()); got != 2 {
+		t.Fatalf("events = %d, want the first of each kind only", got)
+	}
+
+	clock = clock.Add(6 * time.Minute)
+	logger.Error("rate limit: redis unavailable, falling back to local buckets")
+
+	events := tr.sent()
+	if len(events) != 3 {
+		t.Fatalf("events = %d, want one more once the window passed", len(events))
+	}
+	if got := events[2].Contexts["log"]["suppressed"]; got != "4" {
+		t.Errorf("suppressed = %v, want the 4 lines that were not sent", got)
+	}
+}
+
+// Money alerts are never throttled: each one is a person owed money.
+func TestAlertsAreNeverThrottled(t *testing.T) {
+	tr := bindGlobal(t)
+	clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
+	logger, _ := newLogger(sentry.CurrentHub())
+
+	for range 5 {
+		sentryx.Alert(context.Background(), logger, "refund owed", "MANUAL REFUND OWED", "booking_id", "b")
+	}
+	if got := len(tr.sent()); got != 5 {
+		t.Fatalf("events = %d, want every alert", got)
+	}
+}
+
+// A database outage answers every request with the same 500.
+func TestARepeating500IsThrottled(t *testing.T) {
+	tr := bindGlobal(t)
+	clock := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	t.Cleanup(sentryx.SetNowForTest(func() time.Time { return clock }))
+
+	for i := range 4 {
+		r := scopedRequest(t, fmt.Sprintf("/api/v1/courts/%d", i))
+		sentryx.SetRoute(r.Context(), "GET /api/v1/courts/{id}")
+		sentryx.CaptureRequestError(r.Context(), errors.New("pool: connection refused"))
+	}
+	if got := len(tr.sent()); got != 1 {
+		t.Fatalf("events = %d, want one per route and error per window", got)
+	}
+}
+
+// A client that hung up is not a server fault.
+func TestAClientThatWentAwayIsNotReported(t *testing.T) {
+	tr := bindGlobal(t)
+
+	r := scopedRequest(t, "/api/v1/reports")
+	sentryx.CaptureRequestError(r.Context(), fmt.Errorf("query: %w", context.Canceled))
+
+	gone, cancel := context.WithCancel(scopedRequest(t, "/api/v1/reports").Context())
+	cancel()
+	sentryx.CaptureRequestError(gone, fmt.Errorf("query: %w", context.DeadlineExceeded))
+
+	if got := len(tr.sent()); got != 0 {
+		t.Fatalf("events = %d, want none for a client that went away", got)
+	}
+	if !sentryx.ClientGone(gone, context.DeadlineExceeded) || sentryx.ClientGone(context.Background(), context.DeadlineExceeded) {
+		t.Error("ClientGone must tell a request whose context ended from a server-side timeout")
+	}
+}
+
+// A side failure (an idempotency store that is down, a notice not queued)
+// is reported on its own and must not hide the unrelated 500 that follows.
+func TestASideFailureDoesNotHideALater500(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+	r := scopedRequest(t, "/api/v1/bookings")
+
+	logger.ErrorContext(r.Context(), "idempotency: store unavailable, continuing without it")
+	sentryx.Alert(r.Context(), logger, "notice not queued", "CANCELLATION NOTICE NOT QUEUED")
+	sentryx.CaptureRequestError(r.Context(), errors.New("insert booking: deadlock"))
+
+	if got := len(tr.sent()); got != 3 {
+		t.Fatalf("events = %d, want the two side failures and the 500", got)
+	}
+}
+
+// The failure that causes the 5xx is the one event for it.
+func TestALineThatCausesTheResponseIsTheOnlyEvent(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+	r := scopedRequest(t, "/api/v1/complexes/1/mp/connect")
+
+	logger.ErrorContext(sentryx.CausesResponse(r.Context()), "mp connect: oauth exchange failed", "error", "502")
+	sentryx.CaptureRefusal(r.Context(), 502, "unavailable", "POST /api/v1/complexes/{id}/mp/connect")
+
+	events := tr.sent()
+	if len(events) != 1 || events[0].Message != "mp connect: oauth exchange failed" {
+		t.Fatalf("events = %v, want the cause alone", events)
+	}
+}
+
+// An alerted failure travels up as an error and is logged again by every
+// layer it passes (and on every webhook retry); none of those is a new event.
+func TestAnAlreadyAlertedErrorIsNotSentAgainDownstream(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+	sentinel := errors.New("record payment: deadlock")
+
+	err := fmt.Errorf("process webhook: %w", sentryx.AlreadyReported(sentinel))
+	logger.Error("mp webhook: processing failed, event queued for retry", "error", err)
+
+	if got := len(tr.sent()); got != 0 {
+		t.Fatalf("events = %d, want none for an error already alerted", got)
+	}
+	if !errors.Is(err, sentinel) || err.Error() != "process webhook: record payment: deadlock" {
+		t.Errorf("err = %q, want the chain and the text unchanged", err)
 	}
 }

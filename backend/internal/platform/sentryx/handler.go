@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strconv"
 
 	"github.com/getsentry/sentry-go"
 )
@@ -47,21 +48,56 @@ func (h handler) Handle(ctx context.Context, r slog.Record) error {
 }
 
 func (h handler) send(ctx context.Context, r slog.Record) {
-	fields := make([]field, 0, len(h.attrs)+r.NumAttrs())
+	if recordAlreadyReported(r) {
+		return
+	}
+	hub := h.fallback
+	if scopeFrom(ctx) != nil || (ctx != nil && sentry.GetHubFromContext(ctx) != nil) {
+		hub = Hub(ctx)
+	}
+	if hub == nil || hub.Client() == nil {
+		return
+	}
+	// One event per message per window: an outage writes the same line for
+	// every request. The first goes out, and the next one after the window
+	// carries how many were held back.
+	suppressed, ok := throttleFor(hub.Client()).allow("log|" + r.Message)
+	if !ok {
+		return
+	}
+
+	fields := make([]field, 0, len(h.attrs)+r.NumAttrs()+1)
 	fields = append(fields, h.attrs...)
 	r.Attrs(func(a slog.Attr) bool {
 		fields = append(fields, flatten(h.group, []slog.Attr{a})...)
 		return true
 	})
+	if suppressed > 0 {
+		fields = append(fields, field{key: "suppressed", value: strconv.Itoa(suppressed)})
+	}
 	ev := newRecordEvent(r.Message, fields)
 
-	if scopeFrom(ctx) != nil || (ctx != nil && sentry.GetHubFromContext(ctx) != nil) {
+	if hub != h.fallback {
 		capture(ctx, ev)
 		return
 	}
-	if h.fallback != nil {
-		h.fallback.CaptureEvent(ev)
-	}
+	hub.CaptureEvent(ev)
+}
+
+// recordAlreadyReported reports whether any error attribute of r carries the
+// AlreadyReported mark.
+func recordAlreadyReported(r slog.Record) bool {
+	found := false
+	r.Attrs(func(a slog.Attr) bool {
+		if a.Value.Kind() == slog.KindAny {
+			if err, ok := a.Value.Any().(error); ok && wasReported(err) {
+				found = true
+				return false
+			}
+		}
+		return true
+	})
+	return found
 }
 
 func (h handler) WithAttrs(attrs []slog.Attr) slog.Handler {

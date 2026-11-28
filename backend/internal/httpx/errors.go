@@ -62,9 +62,18 @@ func (rs *Responder) JSON(w http.ResponseWriter, r *http.Request, status int, da
 // (an alert, an error logged with the request's context, the panic report),
 // the capture is skipped. The log line itself is marked as reported so the
 // log bridge does not send it a second time under the generic "error" title.
+//
+// A client that went away (a cancelled request, or any failure after the
+// request's context ended) is not a server fault: it is logged as a warning
+// and never captured.
 func (rs *Responder) LogError(r *http.Request, err error) {
-	sentryx.CaptureRequestError(r.Context(), err)
-	rs.logger.ErrorContext(sentryx.MarkReported(r.Context()), "error",
+	level := slog.LevelError
+	if sentryx.ClientGone(r.Context(), err) {
+		level = slog.LevelWarn
+	} else {
+		sentryx.CaptureRequestError(r.Context(), err)
+	}
+	rs.logger.Log(sentryx.MarkReported(r.Context()), level, "error",
 		"error", err.Error(),
 		"method", r.Method,
 		"path", r.URL.Path,

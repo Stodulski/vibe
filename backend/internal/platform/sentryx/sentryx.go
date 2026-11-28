@@ -22,11 +22,13 @@ package sentryx
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"sort"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -40,11 +42,14 @@ import (
 type requestScope struct {
 	hub      *sentry.Hub
 	captured atomic.Bool
+	route    atomic.Pointer[string]
 }
 
 type scopeKey struct{}
 
 type reportedKey struct{}
+
+type causesResponseKey struct{}
 
 // WithRequestScope returns r carrying a hub cloned for this request alone, with
 // the request and its id attached to every event captured through it.
@@ -52,10 +57,14 @@ type reportedKey struct{}
 // The clone is what keeps one request's id off another request's event:
 // sentry.CurrentHub is shared by every goroutine in the process.
 //
-// Query values are removed from the attached request. A booking link carries
-// its credential in the query string, and BeforeSend scrubbing is the second
-// line of defence, not the only one. The keys stay, because knowing which
-// parameters were present is most of the debugging value.
+// Query values are removed from the attached request, and so are credentials
+// in the path. A booking link carries its credential in the query string and a
+// slot hold carries its token in the path (/book/holds/{token}/release);
+// BeforeSend scrubbing is the second line of defence, not the only one. The
+// query keys stay, because knowing which parameters were present is most of
+// the debugging value, and the path is replaced by the matched route pattern
+// (SetRoute) or, before routing, by the path with every id-like segment
+// replaced.
 func WithRequestScope(r *http.Request, requestID string) *http.Request {
 	hub := sentry.CurrentHub().Clone()
 	scope := hub.Scope()
@@ -63,23 +72,82 @@ func WithRequestScope(r *http.Request, requestID string) *http.Request {
 	if requestID != "" {
 		scope.SetTag("request_id", requestID)
 	}
-	scope.AddEventProcessor(stripQueryValues)
-
 	rs := &requestScope{hub: hub}
+	scope.AddEventProcessor(rs.sanitizeRequest)
+
 	ctx := context.WithValue(r.Context(), scopeKey{}, rs)
 	ctx = sentry.SetHubOnContext(ctx, hub)
 	return r.WithContext(ctx)
 }
 
-func stripQueryValues(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+// SetRoute records the route pattern ("METHOD /path/{param}") the request was
+// matched to. The router calls it for every registered route, so an event
+// carries the pattern instead of the raw path.
+func SetRoute(ctx context.Context, pattern string) {
+	if rs := scopeFrom(ctx); rs != nil {
+		rs.route.Store(&pattern)
+	}
+}
+
+func (rs *requestScope) routePattern() string {
+	if p := rs.route.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
+
+func (rs *requestScope) sanitizeRequest(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 	if event == nil || event.Request == nil {
 		return event
 	}
-	if i := strings.IndexByte(event.Request.URL, '?'); i >= 0 {
-		event.Request.URL = event.Request.URL[:i]
-	}
+	event.Request.URL = sanitizeURL(event.Request.URL, rs.routePattern())
 	event.Request.QueryString = queryKeys(event.Request.QueryString)
+	for name, value := range event.Request.Headers {
+		if strings.EqualFold(name, "Referer") {
+			event.Request.Headers[name] = sanitizeURL(value, "")
+		}
+	}
 	return event
+}
+
+// sanitizeURL drops the query and replaces the path: by the route pattern's
+// path when there is one, otherwise by the path with id-like segments
+// replaced.
+func sanitizeURL(raw, pattern string) string {
+	if i := strings.IndexByte(raw, '?'); i >= 0 {
+		raw = raw[:i]
+	}
+	origin, path := splitOrigin(raw)
+	if _, routePath, ok := strings.Cut(pattern, " "); ok && routePath != "" {
+		return origin + routePath
+	}
+	return origin + scrubPath(path)
+}
+
+func splitOrigin(raw string) (origin, path string) {
+	if i := strings.Index(raw, "://"); i >= 0 {
+		if j := strings.IndexByte(raw[i+3:], '/'); j >= 0 {
+			return raw[:i+3+j], raw[i+3+j:]
+		}
+		return raw, ""
+	}
+	return "", raw
+}
+
+// pathParam replaces a path segment that may be an id or a credential.
+const pathParam = "{param}"
+
+// scrubPath replaces every segment that looks like an id or a token: any
+// segment of 8 or more characters with a digit in it, and any segment of 24 or
+// more characters. Route words ("book", "holds", "release") and slugs stay.
+func scrubPath(path string) string {
+	segments := strings.Split(path, "/")
+	for i, seg := range segments {
+		if len(seg) >= 24 || (len(seg) >= 8 && strings.ContainsAny(seg, "0123456789")) {
+			segments[i] = pathParam
+		}
+	}
+	return strings.Join(segments, "/")
 }
 
 // queryKeys renders a raw query as its sorted keys with every value replaced.
@@ -138,10 +206,30 @@ func isReported(ctx context.Context) bool {
 	return marked
 }
 
-// capture sends event on ctx's hub and records that the request, if there is
-// one, has had its failure reported.
+// CausesResponse returns ctx marked as the cause of the request's 5xx answer.
+// An error logged or alerted with it is the one event for that failure: the
+// generic 500 or refusal capture that follows is skipped. A failure logged
+// without the mark is a side failure, reported on its own, and does not hide a
+// later 500 from an unrelated cause.
+func CausesResponse(ctx context.Context) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, causesResponseKey{}, true)
+}
+
+func causesResponse(ctx context.Context) bool {
+	if ctx == nil {
+		return false
+	}
+	marked, _ := ctx.Value(causesResponseKey{}).(bool) //nolint:errcheck // absent means unmarked
+	return marked
+}
+
+// capture sends event on ctx's hub. Only a failure marked CausesResponse
+// claims the request's one 5xx event.
 func capture(ctx context.Context, event *sentry.Event) {
-	if rs := scopeFrom(ctx); rs != nil {
+	if rs := scopeFrom(ctx); rs != nil && causesResponse(ctx) {
 		rs.captured.Store(true)
 	}
 	Hub(ctx).CaptureEvent(event)
@@ -157,11 +245,22 @@ func claimRequest(ctx context.Context) bool {
 	return rs.captured.CompareAndSwap(false, true)
 }
 
+// ClientGone reports whether err is a request that ended because the client
+// went away: a cancelled context, or any failure once the request's own
+// context is done. A server-side timeout on a live request is not one.
+func ClientGone(ctx context.Context, err error) bool {
+	if errors.Is(err, context.Canceled) {
+		return true
+	}
+	return ctx != nil && ctx.Err() != nil
+}
+
 // CaptureRequestError reports the error behind a 500 answer, with a stack and
-// the request. It sends nothing when something on the same request already
-// reported its failure.
+// the request. It sends nothing when the client went away, when the request
+// already reported the failure that caused it, or when the same error on the
+// same route was reported within the throttle window.
 func CaptureRequestError(ctx context.Context, err error) {
-	if err == nil || !claimRequest(ctx) {
+	if err == nil || ClientGone(ctx, err) || !claimRequest(ctx) {
 		return
 	}
 	hub := Hub(ctx)
@@ -169,7 +268,19 @@ func CaptureRequestError(ctx context.Context, err error) {
 	if client == nil {
 		return
 	}
-	hub.CaptureEvent(client.EventFromException(err, sentry.LevelError))
+	route := ""
+	if rs := scopeFrom(ctx); rs != nil {
+		route = rs.routePattern()
+	}
+	suppressed, ok := throttleFor(client).allow("5xx|" + route + "|" + normalizeForKey(err.Error()))
+	if !ok {
+		return
+	}
+	ev := client.EventFromException(err, sentry.LevelError)
+	if suppressed > 0 {
+		ev.Contexts = map[string]sentry.Context{ContextKey: {"suppressed": strconv.Itoa(suppressed)}}
+	}
+	hub.CaptureEvent(ev)
 }
 
 // CaptureRefusal reports a deliberate 5xx answer (a provider down, a dependency
@@ -177,6 +288,15 @@ func CaptureRequestError(ctx context.Context, err error) {
 // matched pattern, never the raw path, which would split the issue per id.
 func CaptureRefusal(ctx context.Context, status int, kind, route string) {
 	if !claimRequest(ctx) {
+		return
+	}
+	hub := Hub(ctx)
+	client := hub.Client()
+	if client == nil {
+		return
+	}
+	suppressed, ok := throttleFor(client).allow(fmt.Sprintf("refusal|%d|%s|%s", status, kind, route))
+	if !ok {
 		return
 	}
 	message := fmt.Sprintf("%d %s refusal", status, kind)
@@ -188,7 +308,10 @@ func CaptureRefusal(ctx context.Context, status int, kind, route string) {
 	if route != "" {
 		ev.Tags["route"] = route
 	}
-	Hub(ctx).CaptureEvent(ev)
+	if suppressed > 0 {
+		ev.Contexts = map[string]sentry.Context{ContextKey: {"suppressed": strconv.Itoa(suppressed)}}
+	}
+	hub.CaptureEvent(ev)
 }
 
 // Alert reports a failure a person has to act on. It logs logMsg at error

@@ -3,10 +3,13 @@ package httpx
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -121,5 +124,60 @@ func TestAServerSideRefusalIsCaptured(t *testing.T) {
 	}
 	if events[0].Level != sentry.LevelError || events[0].Tags["request_id"] != "req-42" {
 		t.Errorf("event = level %q tags %v, want an error with the request id", events[0].Level, events[0].Tags)
+	}
+}
+
+// Every route the mux serves names its pattern to the request's Sentry
+// scope, so a 500 on a hold route carries "{token}" rather than the hold
+// token from the path.
+func TestAServerErrorOnARoutedRequestCarriesThePatternNotThePath(t *testing.T) {
+	tr, rs := captureSentry(t)
+	const token = "hold-0a1b2c3d4e5f6a7b8c9d"
+	mux := NewServeMux(http.NotFoundHandler(), http.NotFoundHandler())
+	mux.HandlerFunc(http.MethodPost, "/api/v1/book/holds/{token}/release", func(w http.ResponseWriter, r *http.Request) {
+		rs.ServerError(w, r, errors.New("release: store down"))
+	})
+	h := mux.Build()
+
+	h.ServeHTTP(httptest.NewRecorder(), scoped(t, http.MethodPost, "/api/v1/book/holds/"+token+"/release"))
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	raw, _ := json.Marshal(events[0])
+	if strings.Contains(string(raw), token) {
+		t.Fatalf("the hold token reached the event: %s", raw)
+	}
+	if !strings.HasSuffix(events[0].Request.URL, "/api/v1/book/holds/{token}/release") {
+		t.Errorf("url = %q, want the route pattern", events[0].Request.URL)
+	}
+}
+
+// A client that hung up mid-request is not a server fault: logged as a
+// warning, never sent.
+func TestAServerErrorForAClientThatWentAwayIsNotCaptured(t *testing.T) {
+	tr := &sentryRecorder{}
+	client, err := sentry.NewClient(sentry.ClientOptions{Transport: tr})
+	if err != nil {
+		t.Fatalf("sentry.NewClient() = %v", err)
+	}
+	hub := sentry.CurrentHub()
+	previous := hub.Client()
+	hub.BindClient(client)
+	t.Cleanup(func() { hub.BindClient(previous) })
+	var logs bytes.Buffer
+	rs := NewResponder(slog.New(sentryx.NewHandler(slog.NewTextHandler(&logs, nil), hub)))
+
+	r := scoped(t, http.MethodGet, "/api/v1/reports")
+	ctx, cancel := context.WithCancel(r.Context())
+	cancel()
+	rs.ServerError(httptest.NewRecorder(), r.WithContext(ctx), fmt.Errorf("export: %w", context.Canceled))
+
+	if n := len(tr.sent()); n != 0 {
+		t.Fatalf("events = %d, want none for a client that went away", n)
+	}
+	if !strings.Contains(logs.String(), "level=WARN") {
+		t.Errorf("want a warning in the log; got %s", logs.String())
 	}
 }
