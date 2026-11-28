@@ -1,6 +1,7 @@
 import type { registerSW } from 'virtual:pwa-register';
 import { purgeApiCache } from '@/shared/lib/apiCache';
 import { hasUnsavedWork } from '@/shared/lib/unsavedWork';
+import { captureException } from '@/shared/lib/observability';
 
 /** How often a long-lived tab asks the browser whether a new worker exists. */
 export const SW_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
@@ -192,6 +193,11 @@ export function setupServiceWorkerUpdates(register: typeof registerSW): void {
     immediate: true,
     onRegisteredSW(_swUrl, swRegistration) {
       registration = ownRegistration = swRegistration;
+    },
+    // Without a worker the tab has no update path and no offline shell, and
+    // the browser only says so in a console nobody reads.
+    onRegisterError(error: unknown) {
+      captureException(error, { tags: { flow: 'sw_register' } });
     },
     onNeedRefresh() {
       pending = true;

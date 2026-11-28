@@ -23,6 +23,9 @@ type SentryUser = Parameters<Sdk['setUser']>[0];
 
 let sdk: Sdk | null = null;
 
+/** Set once the SDK could not be loaded at all: nothing is queued after that. */
+let unavailable = false;
+
 /**
  * Calls made before the SDK arrived, in order.
  *
@@ -40,6 +43,7 @@ function run(call: (s: Sdk) => void): void {
     call(sdk);
     return;
   }
+  if (unavailable) return;
   if (queued.length < QUEUE_LIMIT) queued.push(call);
 }
 
@@ -60,13 +64,20 @@ export function setUser(user: SentryUser): void {
 // Until the SDK installs its own global handlers, these stand in for them.
 // Without this, an error thrown during the first render — the single most
 // valuable one to see, and the reason init used to be synchronous — would
-// reach nothing at all.
+// reach nothing at all. They report as unhandled, the way Sentry's own
+// handlers do, and are tagged so they can be told apart from those.
 function onWindowError(event: ErrorEvent): void {
-  captureException(event.error ?? new Error(event.message));
+  captureException(event.error ?? new Error(event.message), {
+    mechanism: { type: 'onerror', handled: false },
+    captureContext: { tags: { phase: 'preload' } },
+  });
 }
 
 function onUnhandledRejection(event: PromiseRejectionEvent): void {
-  captureException(event.reason);
+  captureException(event.reason, {
+    mechanism: { type: 'onunhandledrejection', handled: false },
+    captureContext: { tags: { phase: 'preload' } },
+  });
 }
 
 function detachEarlyHandlers(): void {
@@ -109,15 +120,34 @@ export function startObservability(): void {
   }
 
   whenIdle(() => {
-    void (async () => {
-      const [{ initSentry }, sentry] = await Promise.all([import('./sentry'), import('@sentry/react')]);
-      initSentry();
-      // Both of these happen before the next await point, so there is no
-      // moment where this module's handlers and Sentry's own are both live
-      // and one error becomes two reports.
-      detachEarlyHandlers();
-      sdk = sentry;
-      for (const call of queued.splice(0)) call(sentry);
-    })();
+    void loadSdk().then(
+      ([{ initSentry }, sentry]) => {
+        initSentry();
+        // Both of these happen before the next await point, so there is no
+        // moment where this module's handlers and Sentry's own are both live
+        // and one error becomes two reports.
+        detachEarlyHandlers();
+        sdk = sentry;
+        for (const call of queued.splice(0)) call(sentry);
+      },
+      (error: unknown) => {
+        // The chunk is gone (a deploy replaced it) or the connection is: there
+        // is nothing to report through, so stop collecting reports that can
+        // never be sent, and say so once where a developer would look.
+        detachEarlyHandlers();
+        unavailable = true;
+        queued.length = 0;
+        console.error('Error reporting is unavailable: the Sentry SDK failed to load.', error);
+      },
+    );
   }, 2000);
+}
+
+function importSdk() {
+  return Promise.all([import('./sentry'), import('@sentry/react')]);
+}
+
+/** One retry: a single failed chunk request is usually a blip. */
+function loadSdk(): ReturnType<typeof importSdk> {
+  return importSdk().catch(() => importSdk());
 }

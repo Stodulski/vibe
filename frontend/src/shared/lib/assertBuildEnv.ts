@@ -7,8 +7,12 @@
  * user's tab. `vite.config.ts` calls this on a production-mode `vite build`
  * so the deploy fails instead (BLD-04). Dev, and the `--mode e2e` build the
  * e2e suite serves, are not gated; `env.ts` falls back to the page origin.
+ *
+ * `VITE_SENTRY_DSN` is optional to `env.ts` (dev, tests and the e2e build run
+ * without it), but a production bundle without it builds, deploys and runs
+ * with error reporting silently off: `observability.ts` never loads the SDK.
  */
-const REQUIRED_BUILD_ENV = ['VITE_APP_URL'] as const;
+const REQUIRED_BUILD_ENV = ['VITE_APP_URL', 'VITE_SENTRY_DSN'] as const;
 
 export function assertBuildEnv(source: Record<string, string | undefined>): void {
   const missing = REQUIRED_BUILD_ENV.filter((name) => !source[name]?.trim());

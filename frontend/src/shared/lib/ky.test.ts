@@ -21,10 +21,11 @@ vi.mock('ky', () => {
   // The real class carries a Response; `bootstrapSession` only reads
   // `response.status`, which is all this stand-in needs to offer.
   class MockHTTPError extends Error {
-    response: { status: number };
+    response: { status: number; headers: Headers };
+    request = { url: 'https://api.test/v1/auth/me' };
     constructor(status: number) {
       super(`HTTP ${String(status)}`);
-      this.response = { status };
+      this.response = { status, headers: new Headers() };
     }
   }
   // Callable, like the real default export: a retried request goes through
@@ -36,6 +37,9 @@ vi.mock('ky', () => {
       get: vi.fn(),
     }),
     HTTPError: MockHTTPError,
+    // Only identity matters to the error-reporting rules that import these.
+    NetworkError: class MockNetworkError extends Error {},
+    TimeoutError: class MockTimeoutError extends Error {},
   };
 });
 
