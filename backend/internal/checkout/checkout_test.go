@@ -1,8 +1,10 @@
 package checkout
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"sync"
 	"testing"
@@ -45,7 +47,8 @@ func TestAnUnreadableSellerTokenIsReportedAsOneGroupedError(t *testing.T) {
 	t.Cleanup(func() { hub.BindClient(previous) })
 
 	complexID := uuid.New()
-	_, err = Seller(complexstore.NewComplexWithUnreadableCredentialForTest(complexID))
+	var logs bytes.Buffer
+	_, err = Seller(slog.New(slog.NewTextHandler(&logs, nil)), complexstore.NewComplexWithUnreadableCredentialForTest(complexID))
 
 	if !errors.Is(err, ErrNotConnected) {
 		t.Fatalf("an unreadable credential must refuse the checkout; got %v", err)
@@ -62,5 +65,10 @@ func TestAnUnreadableSellerTokenIsReportedAsOneGroupedError(t *testing.T) {
 	}
 	if !strings.Contains(ev.Message, "SELLER TOKEN UNREADABLE") {
 		t.Errorf("the title must name the failure; got %q", ev.Message)
+	}
+	// The line goes to the application's logger (with its service, env and
+	// version attributes), not to slog.Default.
+	if !strings.Contains(logs.String(), "seller token unreadable") || !strings.Contains(logs.String(), complexID.String()) {
+		t.Errorf("the refusal must be logged on the logger the caller handed in; got %q", logs.String())
 	}
 }

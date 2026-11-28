@@ -208,7 +208,7 @@ func (s *Service) SignUpWith(ctx context.Context, actor Actor, complex *complexs
 	if err := checkDeclaredPlayer(ev, in); err != nil {
 		return nil, err
 	}
-	seller, err := checkout.Seller(complex)
+	seller, err := checkout.Seller(s.logger, complex)
 	if err != nil {
 		return nil, ErrMercadoPagoNotConnected
 	}

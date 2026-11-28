@@ -247,7 +247,7 @@ const passedSlotMessage = "cannot book a time slot that has already passed"
 // reaches MercadoPago as the platform, which is where the money would
 // otherwise land.
 func (s *Service) publicSeller(complex *complexstore.Complex) (mp.Caller, error) {
-	seller, err := checkout.Seller(complex)
+	seller, err := checkout.Seller(s.logger, complex)
 	if err != nil {
 		return seller, ErrMercadoPagoNotConnected
 	}
