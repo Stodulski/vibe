@@ -1,0 +1,363 @@
+package sentryx_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/getsentry/sentry-go"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
+)
+
+// recorder is a sentry.Transport that keeps every event. A custom transport
+// makes the client send synchronously, so a test reads the events right after
+// the call that produced them returns.
+type recorder struct {
+	mu     sync.Mutex
+	events []*sentry.Event
+}
+
+func (r *recorder) Flush(time.Duration) bool              { return true }
+func (r *recorder) FlushWithContext(context.Context) bool { return true }
+func (r *recorder) Configure(sentry.ClientOptions)        {}
+func (r *recorder) Close()                                {}
+func (r *recorder) SendEvent(e *sentry.Event) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, e)
+}
+
+func (r *recorder) sent() []*sentry.Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.events)
+}
+
+// bindGlobal binds a recording client to the process hub, which is what every
+// request hub is cloned from, and restores the previous client afterwards.
+// Tests that use it do not run in parallel.
+func bindGlobal(t *testing.T) *recorder {
+	t.Helper()
+	tr := &recorder{}
+	client, err := sentry.NewClient(sentry.ClientOptions{Transport: tr})
+	if err != nil {
+		t.Fatalf("sentry.NewClient() = %v", err)
+	}
+	hub := sentry.CurrentHub()
+	previous := hub.Client()
+	hub.BindClient(client)
+	t.Cleanup(func() { hub.BindClient(previous) })
+	return tr
+}
+
+func newLogger(hub *sentry.Hub) (*slog.Logger, *bytes.Buffer) {
+	var buf bytes.Buffer
+	return slog.New(sentryx.NewHandler(slog.NewJSONHandler(&buf, nil), hub)), &buf
+}
+
+func scopedRequest(t *testing.T, target string) *http.Request {
+	t.Helper()
+	r := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
+	return sentryx.WithRequestScope(r, "req-123")
+}
+
+// Every error line has to reach Sentry: before the bridge, about three hundred
+// logger.Error calls (exhausted cron retries, failed settlements) were visible
+// only to whoever happened to be reading the log.
+func TestAnErrorRecordBecomesOneErrorEventGroupedByItsMessage(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, buf := newLogger(sentry.CurrentHub())
+
+	logger.With("service", "vibe-api").Error("cron: job exhausted its retries",
+		"job", "release_expired", "booking_id", "b-1", "error", errors.New("db down"))
+	logger.Error("cron: job exhausted its retries", "job", "release_expired", "booking_id", "b-2")
+
+	events := tr.sent()
+	if len(events) != 2 {
+		t.Fatalf("events = %d, want one per error record", len(events))
+	}
+	first := events[0]
+	if first.Level != sentry.LevelError {
+		t.Errorf("level = %q, want error", first.Level)
+	}
+	if first.Message != "cron: job exhausted its retries" {
+		t.Errorf("message = %q, want the constant log message", first.Message)
+	}
+	if !slices.Equal(first.Fingerprint, events[1].Fingerprint) || len(first.Fingerprint) == 0 {
+		t.Errorf("fingerprints %v and %v must be equal: two bookings are one kind of failure",
+			first.Fingerprint, events[1].Fingerprint)
+	}
+	for key, want := range map[string]string{"booking_id": "b-1", "error": "db down", "service": "vibe-api", "job": "release_expired"} {
+		if got := first.Contexts["log"][key]; got != want {
+			t.Errorf("extra %s = %v, want %q", key, got, want)
+		}
+	}
+	if got := first.Tags["booking_id"]; got != "b-1" {
+		t.Errorf("tag booking_id = %q, want it searchable", got)
+	}
+	if !strings.Contains(buf.String(), "cron: job exhausted its retries") {
+		t.Error("the record must still be written to the inner handler")
+	}
+}
+
+func TestRecordsBelowErrorAreNotSent(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, buf := newLogger(sentry.CurrentHub())
+
+	logger.Warn("a warning")
+	logger.Info("an info line")
+
+	if n := len(tr.sent()); n != 0 {
+		t.Fatalf("events = %d, want none below error", n)
+	}
+	if !strings.Contains(buf.String(), "a warning") {
+		t.Error("lower records must still be logged")
+	}
+}
+
+func TestGroupedAttributesAreFlattenedIntoTheLogContext(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+
+	logger.WithGroup("job").Error("jobs: failed", "type", "email", slog.Group("payload", "kind", "receipt"))
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	if got := events[0].Contexts["log"]["job.type"]; got != "email" {
+		t.Errorf("extra job.type = %v, want email", got)
+	}
+	if got := events[0].Contexts["log"]["job.payload.kind"]; got != "receipt" {
+		t.Errorf("extra job.payload.kind = %v, want receipt", got)
+	}
+}
+
+// A line logged with a request's context belongs to that request: it carries
+// the request id the client was handed, so the ticket can be matched.
+func TestAnErrorLoggedWithARequestContextCarriesTheRequest(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+	r := scopedRequest(t, "/api/v1/bookings?token=secret")
+
+	logger.ErrorContext(r.Context(), "bookings: write failed")
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	ev := events[0]
+	if ev.Tags["request_id"] != "req-123" {
+		t.Errorf("tag request_id = %q, want the request's id", ev.Tags["request_id"])
+	}
+	if ev.Request == nil || ev.Request.Method != http.MethodGet {
+		t.Fatalf("request = %+v, want the request attached", ev.Request)
+	}
+	if strings.Contains(ev.Request.QueryString, "secret") || strings.Contains(ev.Request.URL, "secret") {
+		t.Errorf("query values must never leave: url %q query %q", ev.Request.URL, ev.Request.QueryString)
+	}
+	if !strings.Contains(ev.Request.QueryString, "token") {
+		t.Errorf("query keys are kept for debugging; got %q", ev.Request.QueryString)
+	}
+}
+
+// The request scope is a clone. Tagging the process hub would stamp one
+// request's id onto whatever any other goroutine reports next.
+func TestTheRequestScopeDoesNotLeakOntoTheProcessHub(t *testing.T) {
+	tr := bindGlobal(t)
+	_ = scopedRequest(t, "/x")
+
+	sentry.CaptureMessage("unrelated")
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	if _, tagged := events[0].Tags["request_id"]; tagged {
+		t.Error("the process hub must not carry a request's id")
+	}
+	if events[0].Request != nil {
+		t.Error("the process hub must not carry a request")
+	}
+}
+
+func TestARequestErrorIsCapturedOnceWithItsRequest(t *testing.T) {
+	tr := bindGlobal(t)
+	r := scopedRequest(t, "/api/v1/courts")
+
+	sentryx.CaptureRequestError(r.Context(), errors.New("store: connection refused"))
+	sentryx.CaptureRequestError(r.Context(), errors.New("a second report of the same 500"))
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want one event per failed request", len(events))
+	}
+	ev := events[0]
+	if len(ev.Exception) == 0 || ev.Exception[len(ev.Exception)-1].Value != "store: connection refused" {
+		t.Fatalf("exception = %+v, want the error", ev.Exception)
+	}
+	if ev.Exception[len(ev.Exception)-1].Stacktrace == nil {
+		t.Error("a captured error must carry a stack")
+	}
+	if ev.Level != sentry.LevelError {
+		t.Errorf("level = %q, want error", ev.Level)
+	}
+	if ev.Tags["request_id"] != "req-123" || ev.Request == nil {
+		t.Errorf("tags %v request %v: want the request context", ev.Tags, ev.Request)
+	}
+}
+
+// One failure, one event: a handler that already logged (or alerted) the
+// failure with the request's context must not get a second event from the
+// generic 500 that follows it.
+func TestARequestThatAlreadyReportedItsFailureDoesNotCaptureTheGeneric500(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, _ := newLogger(sentry.CurrentHub())
+	r := scopedRequest(t, "/api/v1/webhooks/mercadopago")
+
+	sentryx.Alert(r.Context(), logger, "mp webhook: not recorded", "MP WEBHOOK NOT RECORDED", "data_id", "123")
+	sentryx.CaptureRequestError(r.Context(), errors.New("insert failed"))
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want the alert alone", len(events))
+	}
+	if events[0].Message != "MP WEBHOOK NOT RECORDED" {
+		t.Errorf("message = %q, want the alert", events[0].Message)
+	}
+}
+
+func TestAnAlertIsOneErrorEventGroupedByKindWithItsIDsAsData(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, buf := newLogger(sentry.CurrentHub())
+
+	for _, booking := range []string{"b-1", "b-2"} {
+		sentryx.Alert(context.Background(), logger, "refund: owed by hand", "MANUAL REFUND OWED",
+			"booking_id", booking, "amount", 1500)
+	}
+
+	events := tr.sent()
+	if len(events) != 2 {
+		t.Fatalf("events = %d, want one per alert and none from the paired log line", len(events))
+	}
+	for _, ev := range events {
+		if ev.Level != sentry.LevelError {
+			t.Errorf("level = %q, want error", ev.Level)
+		}
+		if ev.Message != "MANUAL REFUND OWED" {
+			t.Errorf("message = %q, want the kind without ids", ev.Message)
+		}
+		if !slices.Equal(ev.Fingerprint, []string{"MANUAL REFUND OWED"}) {
+			t.Errorf("fingerprint = %v, want the kind", ev.Fingerprint)
+		}
+		if ev.Contexts["log"]["log_message"] != "refund: owed by hand" {
+			t.Errorf("extra log_message = %v, want the readable line", ev.Contexts["log"]["log_message"])
+		}
+	}
+	if events[0].Contexts["log"]["booking_id"] != "b-1" || events[1].Contexts["log"]["booking_id"] != "b-2" || events[0].Contexts["log"]["amount"] != "1500" {
+		t.Errorf("extras = %v / %v, want the ids", events[0].Contexts, events[1].Contexts)
+	}
+	if strings.Count(buf.String(), "MANUAL REFUND OWED") != 2 || !strings.Contains(buf.String(), `"level":"ERROR"`) {
+		t.Errorf("the alert must still be logged at error, once per alert; log:\n%s", buf.String())
+	}
+}
+
+func TestAMarkedRecordIsNotSentTwice(t *testing.T) {
+	tr := bindGlobal(t)
+	logger, buf := newLogger(sentry.CurrentHub())
+
+	logger.ErrorContext(sentryx.MarkReported(context.Background()), "already in sentry")
+
+	if n := len(tr.sent()); n != 0 {
+		t.Fatalf("events = %d, want none for a record already reported", n)
+	}
+	if !strings.Contains(buf.String(), "already in sentry") {
+		t.Error("a marked record is still logged")
+	}
+}
+
+func TestAPanicIsReportedWithAStackAndTheGoroutineName(t *testing.T) {
+	tr := bindGlobal(t)
+
+	func() {
+		defer func() {
+			if r := recover(); r != nil {
+				sentryx.ReportPanic(context.Background(), "scheduler:release_expired", r)
+			}
+		}()
+		panic("nil map write")
+	}()
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	ev := events[0]
+	if ev.Tags["goroutine"] != "scheduler:release_expired" {
+		t.Errorf("tag goroutine = %q, want the name", ev.Tags["goroutine"])
+	}
+	if ev.Level != sentry.LevelFatal {
+		t.Errorf("level = %q, want fatal", ev.Level)
+	}
+	if len(ev.Exception) == 0 || ev.Exception[len(ev.Exception)-1].Stacktrace == nil {
+		t.Fatalf("exception = %+v, want the panic with a stack", ev.Exception)
+	}
+	if !strings.Contains(ev.Exception[len(ev.Exception)-1].Value, "nil map write") {
+		t.Errorf("value = %q, want the panic value", ev.Exception[len(ev.Exception)-1].Value)
+	}
+	sentry.CaptureMessage("after")
+	if after := tr.sent()[1]; after.Tags["goroutine"] != "" {
+		t.Error("the goroutine tag must not stick to the process hub")
+	}
+}
+
+// The bridge must not change what the event says about the request for a
+// public route: a booking link carries its credential in the query string.
+func TestASerializedRequestEventCarriesNoQueryValue(t *testing.T) {
+	tr := bindGlobal(t)
+	r := scopedRequest(t, "/api/v1/public/bookings/status?token=tok-very-secret-value")
+
+	sentryx.CaptureRequestError(r.Context(), errors.New("database unavailable"))
+
+	events := tr.sent()
+	if len(events) != 1 {
+		t.Fatalf("events = %d, want 1", len(events))
+	}
+	raw, err := json.Marshal(events[0])
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(raw), "tok-very-secret-value") {
+		t.Fatalf("the credential reached the event: %s", raw)
+	}
+}
+
+func TestARefusalIsGroupedByKindAndStatus(t *testing.T) {
+	tr := bindGlobal(t)
+	for _, target := range []string{"/a/1", "/a/2"} {
+		r := scopedRequest(t, target)
+		sentryx.CaptureRefusal(r.Context(), http.StatusServiceUnavailable, "checkout-unavailable", "GET /a/{id}")
+	}
+
+	events := tr.sent()
+	if len(events) != 2 {
+		t.Fatalf("events = %d, want 2", len(events))
+	}
+	if !slices.Equal(events[0].Fingerprint, events[1].Fingerprint) {
+		t.Errorf("fingerprints differ: %v vs %v", events[0].Fingerprint, events[1].Fingerprint)
+	}
+	if events[0].Level != sentry.LevelError || !strings.Contains(events[0].Message, "503") ||
+		!strings.Contains(events[0].Message, "checkout-unavailable") {
+		t.Errorf("event = %q %q, want an error naming the status and kind", events[0].Level, events[0].Message)
+	}
+}

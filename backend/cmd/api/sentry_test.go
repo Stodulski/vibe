@@ -321,3 +321,38 @@ func TestBookingLinkURLIsScrubbed(t *testing.T) {
 		t.Errorf("the plaintext token survived scrubbing in Request.QueryString: %s", event.Request.QueryString)
 	}
 }
+
+// ---------------------------------------------------------------------------
+// Event contexts
+// ---------------------------------------------------------------------------
+
+// Every logged attribute now travels as event context (sentryx.ContextKey):
+// the error strings and ids of three hundred log lines. Contexts used to be
+// skipped by this hook, so a provider body or an email in an error attribute
+// would have left verbatim.
+func TestEveryStringInAnEventContextIsScrubbed(t *testing.T) {
+	event := send(t, &sentry.Event{
+		Contexts: map[string]sentry.Context{
+			"log": {
+				"error":      "mp: API error 401: {\"access_token\":\"APP_USR-123456789\"}",
+				"client":     "juan@example.com",
+				"booking_id": "6ba7b810-9dad-11d1-80b4-00c04fd430c8",
+				"attempts":   3,
+			},
+		},
+	})
+
+	log := event.Contexts["log"]
+	if got := log["error"].(string); strings.Contains(got, "APP_USR") || !strings.Contains(got, "mp: API error 401") {
+		t.Errorf("error = %q, want the provider body redacted and the diagnosis kept", got)
+	}
+	if got := log["client"].(string); strings.Contains(got, "juan@example.com") {
+		t.Errorf("client = %q, want the email redacted", got)
+	}
+	if got := log["booking_id"]; got != "6ba7b810-9dad-11d1-80b4-00c04fd430c8" {
+		t.Errorf("booking_id = %v, want the id kept", got)
+	}
+	if got := log["attempts"]; got != 3 {
+		t.Errorf("attempts = %v, want non-strings untouched", got)
+	}
+}

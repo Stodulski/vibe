@@ -178,6 +178,20 @@ func scrubEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 		event.Tags[key] = scrubText(value)
 	}
 
+	// Every logged attribute travels as context data (sentryx.ContextKey), so
+	// the error strings of every log line pass through here. The SDK's own
+	// trace context holds ids only and is left alone.
+	for name, data := range event.Contexts {
+		if name == "trace" {
+			continue
+		}
+		for key, value := range data {
+			if s, ok := value.(string); ok {
+				data[key] = scrubText(s)
+			}
+		}
+	}
+
 	scrubRequest(event.Request)
 
 	for _, crumb := range event.Breadcrumbs {

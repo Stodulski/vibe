@@ -39,6 +39,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/platform/config"
 	platformdb "github.com/stodulski/vibe-server/internal/platform/db"
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/products"
 	"github.com/stodulski/vibe-server/internal/publicsite"
 	"github.com/stodulski/vibe-server/internal/realtime"
@@ -198,8 +199,11 @@ func baseLogger(cfg config.Config, w io.Writer) *slog.Logger {
 	} else {
 		handler = slog.NewTextHandler(w, nil)
 	}
-	// The one record a failed social post writes also becomes a Sentry error
-	// (see social_sentry.go). Every other record is unaffected.
+	// Every record at error level becomes a Sentry error grouped by its
+	// message (sentryx.NewHandler). The one record a failed social post writes
+	// is reported by social_sentry.go instead, grouped by post, and marked so
+	// the bridge does not send it twice.
+	handler = sentryx.NewHandler(handler, sentry.CurrentHub())
 	handler = socialFailureReporting(handler, sentry.CurrentHub())
 	return slog.New(handler).With(
 		"service", serviceName,
