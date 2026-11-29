@@ -35,7 +35,7 @@ function ClientNameFields({ register, errors }: Omit<ClientInfoFieldsProps, 'con
         label={
           <>
             {t.bookings.clientLastName}
-            <FieldRequirement required />
+            <FieldRequirement required={false} />
           </>
         }
         htmlFor="client-last-name"

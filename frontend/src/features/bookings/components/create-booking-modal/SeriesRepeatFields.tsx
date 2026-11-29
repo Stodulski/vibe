@@ -96,10 +96,16 @@ function EndChoice({ firstDate, series }: { firstDate: string; series: SeriesOpt
 export function SeriesRepeatFields({ firstDate, series }: { firstDate: string; series: SeriesOptions }) {
   return (
     <div className="space-y-3">
+      {/* Body size, not text-xs, and a line saying what it is for: loading a
+          regular's weekly slot once is the biggest time saver when an owner
+          moves their week into Vibe, and it read as fine print. */}
       <div className="flex items-center justify-between gap-3">
-        <Label htmlFor="series-repeat" className="text-xs">
-          {t.bookings.series.repeatWeekly}
-        </Label>
+        <div className="min-w-0 space-y-0.5">
+          <Label htmlFor="series-repeat" className="text-text-primary text-sm font-medium">
+            {t.bookings.series.repeatWeekly}
+          </Label>
+          <p className="text-text-tertiary text-xs">{t.bookings.series.repeatWeeklyHint}</p>
+        </div>
         <Switch id="series-repeat" checked={series.repeat} onCheckedChange={series.setRepeat} />
       </div>
       {series.repeat && <EndChoice firstDate={firstDate} series={series} />}

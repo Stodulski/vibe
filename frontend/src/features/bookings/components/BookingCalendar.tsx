@@ -80,6 +80,7 @@ export function BookingCalendar({
         activeCourts={data.activeCourts}
         date={date}
         slots={data.slots}
+        openTime={data.openTime}
         onSelectBooking={onSelectBooking}
         onCreateBooking={onCreateBooking}
         onSelectBlockedSlot={onSelectBlockedSlot}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { occupiesCourt } from '@/shared/lib/courtOccupancy';
 import { getNowMinutesInBuenosAires } from './nowIndicator';
 import { useTimelineColumns } from './useTimelineColumns';
@@ -9,7 +9,8 @@ import { cn } from '@/shared/lib/utils';
 import { StickyCourtNames } from './StickyCourtNames';
 import { GridBody } from './GridBody';
 import { GridHourGutter } from './GridHourGutter';
-import { GUTTER_CLASS, HEADER_HEIGHT_PX } from './gridLayout';
+import { GUTTER_CLASS, HEADER_HEIGHT_PX, minutesToPx } from './gridLayout';
+import { initialScrollMinute } from './initialScroll';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import type { Booking, BlockedSlot, CourtWithPrices, CourtEventBlock, FixedBlock } from '@/shared/types/api.types';
 import type { CreateBookingPrefill } from './types';
@@ -36,6 +37,8 @@ interface CourtTimeGridProps {
   activeCourts: CourtWithPrices[];
   date: string;
   slots: string[];
+  /** The day's opening time, where the grid opens; undefined without a schedule. */
+  openTime?: string | undefined;
   onSelectBooking: (booking: Booking) => void;
   onCreateBooking: (prefill: CreateBookingPrefill) => void;
   onSelectBlockedSlot?: ((slot: BlockedSlot) => void) | undefined;
@@ -64,6 +67,37 @@ function HourGutterColumn() {
       <div style={{ height: `${String(HEADER_HEIGHT_PX)}px` }} />
       <GridHourGutter />
     </div>
+  );
+}
+
+/**
+ * An invisible mark at the minute the grid should open on, brought into view
+ * whenever the date changes. `scroll-mt-28` clears the app bar and the sticky
+ * court names (`top-16` plus the header row) so the hour lands just below them.
+ */
+function ScrollAnchor({
+  date,
+  nowMin,
+  openTime,
+}: {
+  date: string;
+  nowMin: number | null;
+  openTime: string | undefined;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const minute = initialScrollMinute({ isToday: nowMin !== null, nowMin, openTime });
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'start' });
+    // Once per date: moving the view on every re-render would fight the owner's own scrolling.
+  }, [date]);
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-testid="grid-scroll-anchor"
+      className="pointer-events-none absolute left-0 h-px w-px scroll-mt-28"
+      style={{ top: `${String(HEADER_HEIGHT_PX + minutesToPx(minute))}px` }}
+    />
   );
 }
 
@@ -107,6 +141,7 @@ export function CourtTimeGrid({
   activeCourts,
   date,
   slots,
+  openTime,
   onSelectBooking,
   onCreateBooking,
   onSelectBlockedSlot,
@@ -146,6 +181,7 @@ export function CourtTimeGrid({
         className="scroll-edges relative min-w-0 flex-1"
         style={{ '--scroll-edge-top': `${String(HEADER_HEIGHT_PX)}px` } as CSSProperties}
       >
+        <ScrollAnchor date={date} nowMin={nowMin} openTime={openTime} />
         <StickyCourtNames columns={columns} trackRef={trackRef} columnWidth={columnWidth} />
 
         <DragSurface scrollRef={ref} dragging={dragging} dragHandlers={dragHandlers}>

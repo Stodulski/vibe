@@ -17,7 +17,7 @@ interface UseBookingCalendarDataArgs {
  * `isClosedToday`.
  */
 export function useBookingCalendarData({ courts, date, schedules }: UseBookingCalendarDataArgs) {
-  const { activeCourts, isPast, isClosedToday, slots } = useCalendarSchedule({
+  const { activeCourts, isPast, isClosedToday, slots, openTime } = useCalendarSchedule({
     courts,
     date,
     schedules,
@@ -28,5 +28,6 @@ export function useBookingCalendarData({ courts, date, schedules }: UseBookingCa
     isPast,
     activeCourts,
     slots,
+    openTime,
   };
 }

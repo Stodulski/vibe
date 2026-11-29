@@ -344,7 +344,9 @@ func UpsertByPhone(ctx context.Context, q RowQuerier, complexID uuid.UUID, first
 		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (complex_id, phone) DO UPDATE SET
 			first_name = CASE WHEN $6 THEN EXCLUDED.first_name ELSE clients.first_name END,
-			last_name = CASE WHEN $6 THEN EXCLUDED.last_name ELSE clients.last_name END,
+			-- A blank surname (an owner booking by first name only) never
+			-- erases the one already on file.
+			last_name = CASE WHEN $6 AND EXCLUDED.last_name <> '' THEN EXCLUDED.last_name ELSE clients.last_name END,
 			email = COALESCE(NULLIF(clients.email, ''), EXCLUDED.email)
 		RETURNING id`,
 		data.UUIDToPg(complexID), firstName, lastName, phone, data.TextToPg(emailPtr), allowNameUpdate,

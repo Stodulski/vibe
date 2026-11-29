@@ -1322,7 +1322,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [court_id, date, start_time, client_phone, client_first_name, client_last_name, duration_minutes]
+              required: [court_id, date, start_time, client_phone, client_first_name, duration_minutes]
               properties:
                 court_id: {type: string, format: uuid}
                 date: {type: string, format: date}
@@ -1331,7 +1331,7 @@ paths:
                 client_phone: {type: string, example: "+5491112345678"}
                 client_email: {type: string}
                 client_first_name: {type: string}
-                client_last_name: {type: string}
+                client_last_name: {type: string, maxLength: 100, description: Optional; a blank one never erases the surname already on file.}
                 payment_method: {type: string, enum: ["", cash, transfer, debit_card, credit_card, qr_wallet]}
                 payment_option: {type: string, enum: ["", unpaid, deposit, full]}
                 notes: {type: string}
@@ -1399,7 +1399,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [court_id, first_date, start_time, duration_minutes, client_phone, client_first_name, client_last_name]
+              required: [court_id, first_date, start_time, duration_minutes, client_phone, client_first_name]
               properties:
                 court_id: {type: string, format: uuid}
                 first_date: {type: string, format: date, description: "The first occurrence; its weekday is the series' weekday. Not in the past."}
@@ -1408,7 +1408,7 @@ paths:
                 client_phone: {type: string, example: "+5491112345678"}
                 client_email: {type: string}
                 client_first_name: {type: string}
-                client_last_name: {type: string}
+                client_last_name: {type: string, maxLength: 100, description: Optional; a blank one never erases the surname already on file.}
                 notes: {type: string}
                 price: {type: integer, description: "Centavos ARS, applied to every occurrence. Absent: each is priced on the day its booking is created."}
                 ends_on: {type: [string, "null"], format: date, description: "Last day, inclusive."}

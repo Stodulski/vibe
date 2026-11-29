@@ -5733,7 +5733,8 @@ export interface operations {
           client_phone: string;
           client_email?: string;
           client_first_name: string;
-          client_last_name: string;
+          /** @description Optional; a blank one never erases the surname already on file. */
+          client_last_name?: string;
           /** @enum {string} */
           payment_method?: '' | 'cash' | 'transfer' | 'debit_card' | 'credit_card' | 'qr_wallet';
           /** @enum {string} */
@@ -5804,7 +5805,8 @@ export interface operations {
           client_phone: string;
           client_email?: string;
           client_first_name: string;
-          client_last_name: string;
+          /** @description Optional; a blank one never erases the surname already on file. */
+          client_last_name?: string;
           notes?: string;
           /** @description Centavos ARS, applied to every occurrence. Absent: each is priced on the day its booking is created. */
           price?: number;

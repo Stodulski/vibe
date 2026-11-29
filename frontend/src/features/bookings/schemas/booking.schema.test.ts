@@ -27,6 +27,30 @@ describe('createBookingSchema — whitespace is not a value', () => {
   });
 });
 
+// The owner often books a regular by first name only; the surname may be
+// blank or missing, but a typed one is still capped.
+describe('createBookingSchema — surname is optional', () => {
+  it.each([[''], ['   '], [undefined]])('accepts a booking whose surname is %j', (lastName) => {
+    const result = createBookingSchema.safeParse({
+      ...validBase,
+      client_last_name: lastName,
+      date: '2099-01-01',
+      start_time: '10:00',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('still refuses a surname over 100 characters', () => {
+    const result = createBookingSchema.safeParse({
+      ...validBase,
+      client_last_name: 'x'.repeat(101),
+      date: '2099-01-01',
+      start_time: '10:00',
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
 /**
  * Approval tests for `createBookingSchema`'s date/time-in-past `.refine`.
  * These capture CURRENT behavior before the guard-ladder refactor (replacing
