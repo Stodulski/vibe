@@ -104,8 +104,10 @@ func (m *EmailVerifications) InsertWithCooldown(ctx context.Context, userID uuid
 	return nil
 }
 
-// DeleteByUser removes every email verification token belonging to the user.
-func (m *EmailVerifications) DeleteByUser(ctx context.Context, userID uuid.UUID) error {
+// DeleteByUser removes every email verification token belonging to the user
+// and reports how many it removed. Zero means another request already
+// consumed them, which is how a caller tells it did not win the link.
+func (m *EmailVerifications) DeleteByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
 

@@ -52,3 +52,20 @@ func TestVerifyingStartsNoSessionOutsideAFirstOwnerVerification(t *testing.T) {
 		})
 	}
 }
+
+// Two requests carrying the same link can both read the token before either
+// deletes it. Only the one whose delete removed it may sign in; the other
+// still verifies, as it always did, but gets no session of its own.
+func TestVerifyingWithALinkAnotherRequestConsumedStartsNoSession(t *testing.T) {
+	f := newFixture(t)
+	_, link := seedVerificationLink(t, f, "owner", false)
+	f.verifications.consumedElsewhere = true
+
+	session, err := f.service.VerifyEmail(t.Context(), Actor{}, link)
+	if err != nil {
+		t.Fatalf("VerifyEmail: %v", err)
+	}
+	if session != nil {
+		t.Error("a request that lost the race for the link started a second session")
+	}
+}

@@ -8,7 +8,7 @@ SELECT * FROM email_verification_tokens
 WHERE token_hash = $1
   AND expires_at > NOW();
 
--- name: DeleteEmailVerificationTokensByUser :exec
+-- name: DeleteEmailVerificationTokensByUser :execrows
 DELETE FROM email_verification_tokens
 WHERE user_id = $1;
 

@@ -11,14 +11,17 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const deleteEmailVerificationTokensByUser = `-- name: DeleteEmailVerificationTokensByUser :exec
+const deleteEmailVerificationTokensByUser = `-- name: DeleteEmailVerificationTokensByUser :execrows
 DELETE FROM email_verification_tokens
 WHERE user_id = $1
 `
 
-func (q *Queries) DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) error {
-	_, err := q.db.Exec(ctx, deleteEmailVerificationTokensByUser, userID)
-	return err
+func (q *Queries) DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEmailVerificationTokensByUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExpiredEmailVerificationTokens = `-- name: DeleteExpiredEmailVerificationTokens :exec

@@ -89,7 +89,7 @@ type EmailVerificationStore interface {
 	Insert(ctx context.Context, userID uuid.UUID, tokenHash []byte) error
 	InsertWithCooldown(ctx context.Context, userID uuid.UUID, tokenHash []byte) error
 	GetByHash(ctx context.Context, tokenHash []byte) (*authstore.EmailVerificationToken, error)
-	DeleteByUser(ctx context.Context, userID uuid.UUID) error
+	DeleteByUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	DeleteExpired(ctx context.Context) error
 }
 

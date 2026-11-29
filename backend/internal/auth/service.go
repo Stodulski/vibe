@@ -463,8 +463,11 @@ func (s *Service) VerifyEmail(ctx context.Context, actor Actor, token string) (*
 	}
 	s.cache.InvalidateUser(ctx, vToken.UserID)
 
-	// Delete tokens immediately to reduce exposure surface.
-	if delErr := s.verifications.DeleteByUser(ctx, vToken.UserID); delErr != nil {
+	// Delete tokens immediately to reduce exposure surface. The delete is
+	// also the claim: of two requests that read the same link, only the one
+	// whose delete removed it may sign in below.
+	claimed, delErr := s.verifications.DeleteByUser(ctx, vToken.UserID)
+	if delErr != nil {
 		s.logger.Error("failed to delete verification tokens", "error", delErr)
 	}
 
@@ -475,11 +478,13 @@ func (s *Service) VerifyEmail(ctx context.Context, actor Actor, token string) (*
 	}
 	s.queueWelcome(user)
 
-	if user.Role != "owner" || !user.IsActive {
+	if claimed == 0 || user.Role != "owner" || !user.IsActive {
 		return nil, nil
 	}
-	user.EmailVerified = true
-	return s.startSession(ctx, actor, user, "verify_email")
+	// A copy, not the record GetByID handed back: that one may be shared.
+	signedIn := *user
+	signedIn.EmailVerified = true
+	return s.startSession(ctx, actor, &signedIn, "verify_email")
 }
 
 // queueWelcome queues the welcome for an account that has just become usable.

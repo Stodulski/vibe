@@ -150,7 +150,7 @@ type Querier interface {
 	// is final like any other.
 	DeleteBookingHoldExpiry(ctx context.Context, bookingID pgtype.UUID) error
 	DeleteCourtPrice(ctx context.Context, id pgtype.UUID) error
-	DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) error
+	DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) (int64, error)
 	DeleteExpiredEmailVerificationTokens(ctx context.Context) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
 	// Disconnecting also turns both story switches off, in the same statement so
