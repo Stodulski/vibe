@@ -31,7 +31,9 @@ export const dashboard = {
   // Names what the rows count: today's bookings, by how much of each is paid
   // (owner, 2026-11-11: "Estado de cobro / Pagado (1)" did not say of what).
   paymentStatus: 'Cobro de turnos de hoy',
-  noBookingsToday: 'Sin reservas hoy',
+  // The collection summary counts only bookings with a payment; a day with
+  // unpaid bookings still has none, so this names payments, not bookings.
+  noCollectionsToday: 'Sin cobros hoy',
   paymentMethodLabel: 'Método de pago',
   // Keyed by the booking's collection_status, which is what
   // GetPaymentSummary groups by since backend split payment_status in two. The two
@@ -56,10 +58,13 @@ export const dashboard = {
   decrease: 'Disminución',
   copyLink: 'Copiar enlace',
   linkCopied: 'Enlace copiado al portapapeles',
-  // "Completá tu perfil" checklist: what the public page is missing. Each
+  shareLink: 'Compartir',
+  shareLinkText: (complexName: string) => `Reservá tu cancha en ${complexName}:`,
+  // "Tus próximos pasos" checklist: what gets a new club its first bookings,
+  // then what the public page is missing. Each
   // `why` says what the owner gains, in one line.
   profileChecklist: {
-    title: 'Completá tu perfil',
+    title: 'Tus próximos pasos',
     progress: (done: number, total: number) => `${String(done)} de ${String(total)} listos`,
     showPending: (count: number) => `Ver los ${String(count)} pendientes`,
     hidePending: 'Ocultar pendientes',
@@ -95,9 +100,19 @@ export const dashboard = {
         action: 'Cargá tu teléfono',
       },
       pricedCourt: {
-        label: 'Cancha con precio',
-        why: 'Con una cancha y su precio cargados, los jugadores pueden reservar en el momento.',
+        label: 'Precios de todos los días',
+        why: 'Los días sin precio no muestran horarios para reservar.',
         action: 'Cargá los precios',
+      },
+      firstBookings: {
+        label: 'Cargá tus turnos de esta semana',
+        why: 'Con la semana cargada ves de un vistazo qué horarios te quedan libres.',
+        action: 'Cargar un turno',
+      },
+      shareLink: {
+        label: 'Compartí tu link de reservas',
+        why: 'Mandáselo a tus clientes para que reserven solos, sin escribirte.',
+        action: 'Compartir el link',
       },
       mercadoPago: {
         label: 'Conectá Mercado Pago para cobrar señas online',

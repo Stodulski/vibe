@@ -1075,6 +1075,9 @@ type DashboardStats struct {
 	WeeklyRevenue      int `json:"weekly_revenue"`
 	MonthlyRevenue     int `json:"monthly_revenue"`
 	PendingBookings    int `json:"pending_bookings"`
+	// HasBookings is whether the complex has any booking the owner has, on
+	// any date: what tells the dashboard a new owner has started using it.
+	HasBookings bool `json:"has_bookings"`
 }
 
 // RevenueDataPoint holds the total revenue collected on a single day.
@@ -1122,12 +1125,13 @@ func (m *Store) GetDashboardStats(ctx context.Context, complexID uuid.UUID, toda
 			    AND (p.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN $2 - INTERVAL '6 days' AND $2),
 			(SELECT COALESCE(SUM(p.amount), 0) FROM payments p WHERE p.complex_id = $1 AND p.status IN `+paymentstatus.CollectedStatuses+`
 			    AND (p.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date BETWEEN $2 - INTERVAL '29 days' AND $2),
-			(SELECT COUNT(*) FROM bookings WHERE complex_id = $1 AND date BETWEEN $2 AND $2 + INTERVAL '30 days' AND status = 'pending' AND NOT `+unpaidPublic+`)
+			(SELECT COUNT(*) FROM bookings WHERE complex_id = $1 AND date BETWEEN $2 AND $2 + INTERVAL '30 days' AND status = 'pending' AND NOT `+unpaidPublic+`),
+			EXISTS (SELECT 1 FROM bookings WHERE complex_id = $1 AND status <> 'cancelled' AND NOT `+unpaidPublic+`)
 	`, data.UUIDToPg(complexID), data.DateToPg(today)).Scan(
 		&s.TodayBookings, &s.TodayBookedMinutes, &s.TodayRevenue,
 		&s.YesterdayBookings, &s.YesterdayRevenue,
 		&s.WeeklyRevenue, &s.MonthlyRevenue,
-		&s.PendingBookings,
+		&s.PendingBookings, &s.HasBookings,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("bookings: get dashboard stats: %w", err)

@@ -3,6 +3,7 @@ import { useSelectedComplex, useSchedules } from '@/features/complex';
 import { useCourts, useBlockedSlots, useFixedBlocks, useEventBlocks, useMatchBlocks } from '@/features/courts';
 import { useBookings, useOnlineHolds, useBookingModals, useBookingActions } from '@/features/bookings';
 import { useDateNav } from './use-bookings-page/useDateNav';
+import { useOpenCreateFromUrl } from './use-bookings-page/useOpenCreateFromUrl';
 import type { CourtEventBlock } from '@/shared/types/api.types';
 
 // Takes a resolved `complexId` rather than resolving it itself — the page
@@ -30,6 +31,7 @@ export function useBookingsPage(complexId: string) {
   );
 
   const modals = useBookingModals(selectedDate, complexId);
+  useOpenCreateFromUrl(modals.handleOpenCreate);
   const actions = useBookingActions({
     selectedComplexId: complexId,
     selectedDate,

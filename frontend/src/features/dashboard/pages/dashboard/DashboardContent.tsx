@@ -30,6 +30,8 @@ interface DashboardContentProps {
   clientsLoading: boolean;
   clientsError: boolean;
   onRetryClients: () => void;
+  linkShared: boolean;
+  onShare: () => void;
 }
 
 export function DashboardContent({
@@ -40,7 +42,13 @@ export function DashboardContent({
   clientsLoading,
   clientsError,
   onRetryClients,
+  linkShared,
+  onShare,
 }: DashboardContentProps) {
+  // No booking yet: today's panels and the trends would be all zeros, and
+  // the checklist's next step is what the owner should do instead. Unknown
+  // (an older server) keeps the full dashboard.
+  const started = stats.has_bookings !== false;
   return (
     <div className={DASHBOARD_STACK_CLASS}>
       {/* 1. Low-stock alert (pos-cashbox T6); hides itself when there is
@@ -50,8 +58,45 @@ export function DashboardContent({
 
       {/* 1c. Public-profile checklist: what the storefront still lacks. Sits
           below the critical alert and disappears once the profile is complete. */}
-      {complex && <ProfileChecklist complex={complex} />}
+      {complex && (
+        <ProfileChecklist
+          complex={complex}
+          hasBookings={stats.has_bookings}
+          linkShared={linkShared}
+          onShare={onShare}
+        />
+      )}
 
+      {started && (
+        <OperationsAndTrends
+          stats={stats}
+          selectedComplexId={selectedComplexId}
+          clientInsights={clientInsights}
+          clientsLoading={clientsLoading}
+          clientsError={clientsError}
+          onRetryClients={onRetryClients}
+        />
+      )}
+    </div>
+  );
+}
+
+type OperationsAndTrendsProps = Pick<
+  DashboardContentProps,
+  'stats' | 'selectedComplexId' | 'clientInsights' | 'clientsLoading' | 'clientsError' | 'onRetryClients'
+>;
+
+/** Today's panels and the trends below them: the dashboard once the complex is in use. */
+function OperationsAndTrends({
+  stats,
+  selectedComplexId,
+  clientInsights,
+  clientsLoading,
+  clientsError,
+  onRetryClients,
+}: OperationsAndTrendsProps) {
+  return (
+    <>
       {/* 1b. Upcoming bookings + Payment overview (folds in today's key metrics) — "Operaciones del día" */}
       <div className={OPERATIONS_GRID_CLASS}>
         <PaymentOverview stats={stats} />
@@ -90,6 +135,6 @@ export function DashboardContent({
           </Suspense>
         </div>
       </div>
-    </div>
+    </>
   );
 }

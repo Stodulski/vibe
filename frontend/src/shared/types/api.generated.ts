@@ -4237,6 +4237,8 @@ export interface components {
       occupancy_rate: number;
       pending_bookings: number;
       total_clients: number;
+      /** @description Whether the complex has any booking the owner has, on any date: not cancelled and not a visitor's unpaid checkout. Always sent; optional only so a client built before it keeps parsing the answer. */
+      has_bookings?: boolean;
       /** @description The next 10 bookings due today. */
       upcoming_bookings: components['schemas']['Booking'][];
       payment_summary: components['schemas']['PaymentSummary'];
