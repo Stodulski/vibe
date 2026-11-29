@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 /** The query parameter a link uses to land on this page with the new-booking form open. */
-export const OPEN_CREATE_PARAM = 'nueva';
+const OPEN_CREATE_PARAM = 'nueva';
 
 /**
  * Opens the new-booking form when the page is reached with `?nueva=1`, the
