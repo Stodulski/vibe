@@ -3743,6 +3743,9 @@ type CourtWithPricesSport string
 
 // DashboardStats Built as an ad-hoc map in the handler, not a named Go struct.
 type DashboardStats struct {
+	// HasBookings Whether the complex has any booking the owner has, on any date: not cancelled and not a visitor's unpaid checkout. Always sent; optional only so a client built before it keeps parsing the answer.
+	HasBookings *bool `json:"has_bookings,omitempty"`
+
 	// MonthlyRevenue Centavos ARS.
 	MonthlyRevenue int `json:"monthly_revenue"`
 

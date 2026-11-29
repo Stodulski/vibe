@@ -8569,6 +8569,12 @@ components:
           description: "0 to 100. Booked minutes over active courts times today's open hours."
         pending_bookings: {type: integer}
         total_clients: {type: integer}
+        has_bookings:
+          type: boolean
+          description: >
+            Whether the complex has any booking the owner has, on any date: not
+            cancelled and not a visitor's unpaid checkout. Always sent; optional
+            only so a client built before it keeps parsing the answer.
         upcoming_bookings:
           type: array
           description: The next 10 bookings due today.

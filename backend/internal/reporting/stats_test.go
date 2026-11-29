@@ -2,6 +2,7 @@ package reporting
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -87,5 +88,24 @@ func TestServiceDashboardStatsCarriesDayMoney(t *testing.T) {
 	}
 	if dash.DayMoney != want {
 		t.Errorf("DashboardStats.DayMoney = %+v, want the store's totals carried through unchanged", dash.DayMoney)
+	}
+}
+
+// A new owner's dashboard reads "no bookings yet" from has_bookings being
+// false, so false must reach the wire, not be dropped as an empty value.
+func TestDashboardStatsSendsHasBookingsEvenWhenFalse(t *testing.T) {
+	for _, has := range []bool{false, true} {
+		dash := &DashboardStats{Stats: &bookingstore.DashboardStats{HasBookings: has}}
+		body, err := json.Marshal(toGenDashboardStats(dash))
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		var got map[string]any
+		if err := json.Unmarshal(body, &got); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		if v, ok := got["has_bookings"]; !ok || v != has {
+			t.Errorf("has_bookings = %v (present %v), want %v", v, ok, has)
+		}
 	}
 }
