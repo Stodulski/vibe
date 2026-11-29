@@ -186,10 +186,16 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		movements[i] = toGenCashMovement(m)
 	}
 
+	payments := make([]gen.CashSessionPayment, len(detail.BookingPayments))
+	for i, p := range detail.BookingPayments {
+		payments[i] = toGenCashSessionPayment(p)
+	}
+
 	h.respond.JSON(w, r, http.StatusOK, httpx.Envelope{
-		"cash_session": toGenCashSession(detail.CashSession),
-		"summary":      toGenCashSessionSummary(detail.Summary),
-		"movements":    movements,
+		"cash_session":     toGenCashSession(detail.CashSession),
+		"summary":          toGenCashSessionSummary(detail.Summary),
+		"movements":        movements,
+		"booking_payments": payments,
 	})
 }
 

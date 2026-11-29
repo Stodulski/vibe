@@ -1446,6 +1446,7 @@ type mockReportStore struct {
 	PaymentSummaryByMethodFn            func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error)
 	PaymentSummaryByMethodWindowFn      func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error)
 	ManualRefundSummaryByMethodWindowFn func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.ManualRefundMethodSummary, error)
+	PaymentItemsWindowFn                func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error)
 	PaymentSummaryByCourtFn             func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentCourtSummary, error)
 	PaymentDetailsFn                    func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentDetail, error)
 	CashSalesByMethodFn                 func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.CashSalesSummary, error)
@@ -1462,6 +1463,13 @@ func (m *mockReportStore) PaymentSummaryByMethod(ctx context.Context, complexID 
 func (m *mockReportStore) PaymentSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error) {
 	if m.PaymentSummaryByMethodWindowFn != nil {
 		return m.PaymentSummaryByMethodWindowFn(ctx, complexID, from, to)
+	}
+	return nil, nil
+}
+
+func (m *mockReportStore) PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error) {
+	if m.PaymentItemsWindowFn != nil {
+		return m.PaymentItemsWindowFn(ctx, complexID, from, to)
 	}
 	return nil, nil
 }

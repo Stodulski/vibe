@@ -49,7 +49,7 @@ describe('ProductsPage', () => {
     mockProductsList([makeProduct({ id: 'p1', name: 'Agua mineral' })]);
     renderPage();
 
-    expect(screen.getByRole('link', { name: 'Turno' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Resumen' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Productos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('Agua mineral')).toBeInTheDocument();
   });

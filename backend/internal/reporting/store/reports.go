@@ -85,6 +85,7 @@ type ReportReader interface {
 	PaymentSummaryByMethod(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentMethodSummary, error)
 	PaymentSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentMethodSummary, error)
 	ManualRefundSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]ManualRefundMethodSummary, error)
+	PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentItem, error)
 	PaymentSummaryByCourt(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentCourtSummary, error)
 	PaymentDetails(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentDetail, error)
 	CashSalesByMethod(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]CashSalesSummary, error)

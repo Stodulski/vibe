@@ -61,7 +61,7 @@ export default function CashSessionDetailPage() {
             movements={query.data.movements}
           />
           <BookingPaymentsBreakdown bookingPayments={query.data.summary.booking_payments} />
-          <MovementList movements={query.data.movements} />
+          <MovementList movements={query.data.movements} payments={query.data.booking_payments} />
         </>
       )}
     </div>

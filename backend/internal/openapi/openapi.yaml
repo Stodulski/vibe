@@ -2167,13 +2167,20 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [cash_session, summary, movements]
+                required: [cash_session, summary, movements, booking_payments]
                 properties:
                   cash_session: {$ref: "#/components/schemas/CashSession"}
                   summary: {$ref: "#/components/schemas/CashSessionSummary"}
                   movements:
                     type: array
                     items: {$ref: "#/components/schemas/CashMovement"}
+                  booking_payments:
+                    type: array
+                    maxItems: 500
+                    description: >-
+                      The payments summary.booking_payments totals, one by one, newest first: who paid,
+                      for which court and time, by which method.
+                    items: {$ref: "#/components/schemas/CashSessionPayment"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
@@ -7394,6 +7401,25 @@ components:
         amount: {type: integer, description: "Centavos ARS."}
         service_fee: {type: integer, description: "Centavos ARS."}
         refunded: {type: integer, description: "Centavos ARS."}
+
+    CashSessionPayment:
+      type: object
+      description: >-
+        One payment taken within the session's window. Only a cash payment feeds expected_cash;
+        every other method is informational.
+      required: [id, created_at, method, amount, status, client_name, court_name, starts_at]
+      properties:
+        id: {type: string, format: uuid}
+        created_at: {type: string, format: date-time}
+        method: {type: string, enum: [mercadopago, cash, transfer, debit_card, credit_card, qr_wallet]}
+        amount: {type: integer, description: "Amount plus service fee: what the client paid."}
+        status: {type: string, enum: [deposit_paid, fully_paid, refunded, refund_pending]}
+        client_name: {type: string, description: "Empty for a payment that is not for a booking."}
+        court_name: {type: string, description: "Empty for a payment that is not for a booking."}
+        starts_at:
+          type: [string, "null"]
+          format: date-time
+          description: When the booked play starts; null for a payment that is not for a booking.
 
     CashManualRefundTotal:
       type: object

@@ -103,6 +103,7 @@ function MovementFormDialogBody({ onClose, complexId, sessionId, kind }: Omit<Mo
   const category = watch('category');
   const method = watch('method');
   const actionLabel = kind === 'income' ? t.cash.incomeAction : t.cash.expenseAction;
+  const submitLabel = kind === 'income' ? t.cash.incomeSubmit : t.cash.expenseSubmit;
 
   return (
     <>
@@ -146,7 +147,7 @@ function MovementFormDialogBody({ onClose, complexId, sessionId, kind }: Omit<Mo
           error={errors.note?.message}
         />
 
-        <SectionFooter onCancel={onClose} submitLabel={actionLabel} pending={isPending} cancelDisabled={isPending} />
+        <SectionFooter onCancel={onClose} submitLabel={submitLabel} pending={isPending} cancelDisabled={isPending} />
       </form>
     </>
   );

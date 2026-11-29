@@ -68,6 +68,21 @@ func toGenCashBookingPaymentTotal(p reportstore.PaymentMethodSummary) gen.CashBo
 	}
 }
 
+// toGenCashSessionPayment maps one payment of a session's window onto the
+// generated wire type.
+func toGenCashSessionPayment(p reportstore.PaymentItem) gen.CashSessionPayment {
+	return gen.CashSessionPayment{
+		Id:         p.ID,
+		CreatedAt:  p.CreatedAt,
+		Method:     gen.CashSessionPaymentMethod(p.Method),
+		Amount:     p.Amount,
+		Status:     gen.CashSessionPaymentStatus(p.Status),
+		ClientName: p.ClientName,
+		CourtName:  p.CourtName,
+		StartsAt:   p.StartsAt,
+	}
+}
+
 // toGenCashManualRefundTotal maps one manual-refund method breakdown row onto
 // the generated wire type.
 func toGenCashManualRefundTotal(r reportstore.ManualRefundMethodSummary) gen.CashManualRefundTotal {

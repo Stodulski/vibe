@@ -120,7 +120,7 @@ describe('CashSellPage', () => {
     mockClosed();
     renderPage();
     expect(screen.getByText('Abrí la caja para vender')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ir a Turno' })).toHaveAttribute('href', '/cash');
+    expect(screen.getByRole('link', { name: 'Ir a la caja' })).toHaveAttribute('href', '/cash');
   });
 
   it('shows a loading skeleton while the session query is in flight', () => {

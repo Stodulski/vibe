@@ -57,7 +57,7 @@ async function openTillAndRecordExpense(page: Page): Promise<string> {
   const movementResponse = page.waitForResponse(
     (res) => res.url().endsWith('/movements') && res.request().method() === 'POST',
   );
-  await expenseDialog.getByRole('button', { name: 'Egreso' }).click();
+  await expenseDialog.getByRole('button', { name: 'Registrar egreso' }).click();
   expect((await movementResponse).ok()).toBe(true);
   await expect(expenseDialog).toBeHidden({ timeout: 5_000 });
 

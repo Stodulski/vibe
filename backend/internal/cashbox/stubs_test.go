@@ -143,6 +143,8 @@ type stubPayments struct {
 	// lastManualFrom/lastManualTo capture its own window, separately from
 	// PaymentSummaryByMethodWindow's, so a test can assert both calls used
 	// the same session window without conflating the two.
+	items                        []reportstore.PaymentItem
+	lastItemsFrom, lastItemsTo   time.Time
 	manualRefunds                []reportstore.ManualRefundMethodSummary
 	manualRefundsErr             error
 	lastManualFrom, lastManualTo time.Time
@@ -154,6 +156,14 @@ func (p *stubPayments) PaymentSummaryByMethodWindow(_ context.Context, _ uuid.UU
 		return nil, p.err
 	}
 	return p.summaries, nil
+}
+
+func (p *stubPayments) PaymentItemsWindow(_ context.Context, _ uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error) {
+	p.lastItemsFrom, p.lastItemsTo = from, to
+	if p.err != nil {
+		return nil, p.err
+	}
+	return p.items, nil
 }
 
 func (p *stubPayments) ManualRefundSummaryByMethodWindow(_ context.Context, _ uuid.UUID, from, to time.Time) ([]reportstore.ManualRefundMethodSummary, error) {

@@ -8,6 +8,7 @@ export type CashMovementTotal = Spec<'CashMovementTotal'>;
 export type CashBookingPaymentTotal = Spec<'CashBookingPaymentTotal'>;
 export type CashManualRefundTotal = Spec<'CashManualRefundTotal'>;
 export type CashSessionSummary = Spec<'CashSessionSummary'>;
+export type CashSessionPayment = Spec<'CashSessionPayment'>;
 
 export type CashSessionsListResponse = Ok<'cashSessionsList'>;
 export type CashSessionCurrentResponse = Ok<'cashSessionsCurrent'>;

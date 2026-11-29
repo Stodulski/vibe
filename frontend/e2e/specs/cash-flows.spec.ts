@@ -39,7 +39,7 @@ async function recordIncome(page: Page, pesos: string, method?: string) {
   await dialog.getByLabel('Monto').fill(pesos);
 
   const response = page.waitForResponse((res) => res.url().endsWith('/movements') && res.request().method() === 'POST');
-  await dialog.getByRole('button', { name: 'Ingreso', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Registrar ingreso' }).click();
   expect((await response).ok()).toBe(true);
   await expect(dialog).toBeHidden({ timeout: 5_000 });
 }
@@ -83,7 +83,7 @@ async function assertReadOnlyDetail(page: Page) {
 }
 
 /**
- * Adds the booking's balance from "Turnos de hoy" to the cart and charges it
+ * Adds the booking's balance from "Turnos por cobrar hoy" to the cart and charges it
  * in cash. Returns the collected amount as shown ("$150").
  */
 async function collectBalance(page: Page, lastName: string): Promise<string> {
@@ -202,7 +202,7 @@ test.describe('Cash flows', () => {
 
     const remaining = await collectBalance(page, lastName);
 
-    // Fully paid now: the booking leaves "Turnos de hoy".
+    // Fully paid now: the booking leaves "Turnos por cobrar hoy".
     const today = page.getByTestId('sell-bookings-today');
     await expect(today.getByRole('button').filter({ hasText: lastName })).toHaveCount(0, { timeout: 10_000 });
 

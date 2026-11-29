@@ -547,6 +547,60 @@ func (e CashMovementTotalMethod) Valid() bool {
 	}
 }
 
+// Defines values for CashSessionPaymentMethod.
+const (
+	CashSessionPaymentMethodCash        CashSessionPaymentMethod = "cash"
+	CashSessionPaymentMethodCreditCard  CashSessionPaymentMethod = "credit_card"
+	CashSessionPaymentMethodDebitCard   CashSessionPaymentMethod = "debit_card"
+	CashSessionPaymentMethodMercadopago CashSessionPaymentMethod = "mercadopago"
+	CashSessionPaymentMethodQrWallet    CashSessionPaymentMethod = "qr_wallet"
+	CashSessionPaymentMethodTransfer    CashSessionPaymentMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the CashSessionPaymentMethod enum.
+func (e CashSessionPaymentMethod) Valid() bool {
+	switch e {
+	case CashSessionPaymentMethodCash:
+		return true
+	case CashSessionPaymentMethodCreditCard:
+		return true
+	case CashSessionPaymentMethodDebitCard:
+		return true
+	case CashSessionPaymentMethodMercadopago:
+		return true
+	case CashSessionPaymentMethodQrWallet:
+		return true
+	case CashSessionPaymentMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CashSessionPaymentStatus.
+const (
+	CashSessionPaymentStatusDepositPaid   CashSessionPaymentStatus = "deposit_paid"
+	CashSessionPaymentStatusFullyPaid     CashSessionPaymentStatus = "fully_paid"
+	CashSessionPaymentStatusRefundPending CashSessionPaymentStatus = "refund_pending"
+	CashSessionPaymentStatusRefunded      CashSessionPaymentStatus = "refunded"
+)
+
+// Valid indicates whether the value is a known member of the CashSessionPaymentStatus enum.
+func (e CashSessionPaymentStatus) Valid() bool {
+	switch e {
+	case CashSessionPaymentStatusDepositPaid:
+		return true
+	case CashSessionPaymentStatusFullyPaid:
+		return true
+	case CashSessionPaymentStatusRefundPending:
+		return true
+	case CashSessionPaymentStatusRefunded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CollectionStatus.
 const (
 	CollectionStatusDepositPaid CollectionStatus = "deposit_paid"
@@ -3567,6 +3621,31 @@ type CashSession struct {
 	OpeningNote *string   `json:"opening_note,omitempty"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
+
+// CashSessionPayment One payment taken within the session's window. Only a cash payment feeds expected_cash; every other method is informational.
+type CashSessionPayment struct {
+	// Amount Amount plus service fee: what the client paid.
+	Amount int `json:"amount"`
+
+	// ClientName Empty for a payment that is not for a booking.
+	ClientName string `json:"client_name"`
+
+	// CourtName Empty for a payment that is not for a booking.
+	CourtName string                   `json:"court_name"`
+	CreatedAt time.Time                `json:"created_at"`
+	Id        openapi_types.UUID       `json:"id"`
+	Method    CashSessionPaymentMethod `json:"method"`
+
+	// StartsAt When the booked play starts; null for a payment that is not for a booking.
+	StartsAt *time.Time               `json:"starts_at"`
+	Status   CashSessionPaymentStatus `json:"status"`
+}
+
+// CashSessionPaymentMethod defines model for CashSessionPayment.Method.
+type CashSessionPaymentMethod string
+
+// CashSessionPaymentStatus defines model for CashSessionPayment.Status.
+type CashSessionPaymentStatus string
 
 // CashSessionSummary defines model for CashSessionSummary.
 type CashSessionSummary struct {

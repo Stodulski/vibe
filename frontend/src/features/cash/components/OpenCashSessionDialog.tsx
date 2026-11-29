@@ -81,6 +81,7 @@ function OpenCashSessionDialogBody({ onClose, complexId }: { onClose: () => void
         <MoneyPesosField
           id="open-cash-opening"
           label={t.cash.openingCash}
+          helpText={t.cash.openingCashHint}
           value={openingCash}
           onChange={(pesos) => {
             setValue('opening_cash', pesos ?? Number.NaN, { shouldValidate: true });

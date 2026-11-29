@@ -134,11 +134,14 @@ type SessionWithSummary struct {
 }
 
 // SessionDetail is what GET /{sessionId} answers with: the session, its
-// summary, and its full movement ledger.
+// summary, its full movement ledger, and the payments taken during its window
+// one by one. The summary only totals those payments per method, which told
+// the owner how much came in but not who paid it.
 type SessionDetail struct {
 	*cashboxstore.CashSession
-	Summary   Summary
-	Movements []*cashboxstore.CashMovement
+	Summary         Summary
+	Movements       []*cashboxstore.CashMovement
+	BookingPayments []reportstore.PaymentItem
 }
 
 // buildSummary computes a session's reconciliation view. For an open session,
@@ -147,10 +150,7 @@ type SessionDetail struct {
 // could have moved on — see Close's own comment on why cash_sessions are
 // immutable once closed).
 func (s *Service) buildSummary(ctx context.Context, session *cashboxstore.CashSession) (Summary, error) {
-	windowEnd := time.Now()
-	if session.ClosedAt != nil {
-		windowEnd = *session.ClosedAt
-	}
+	windowEnd := sessionWindowEnd(session)
 
 	totals, err := s.movements.SumBySession(ctx, session.ComplexID, session.ID)
 	if err != nil {
@@ -187,6 +187,15 @@ func (s *Service) buildSummary(ctx context.Context, session *cashboxstore.CashSe
 	}
 
 	return summary, nil
+}
+
+// sessionWindowEnd is where a session's payment window stops: its close for
+// a closed session, now for an open one.
+func sessionWindowEnd(session *cashboxstore.CashSession) time.Time {
+	if session.ClosedAt != nil {
+		return *session.ClosedAt
+	}
+	return time.Now()
 }
 
 // sumCashBookingPayments totals the cash-method row(s) of a
@@ -253,7 +262,11 @@ func (s *Service) Get(ctx context.Context, complexID, sessionID uuid.UUID) (*Ses
 	if err != nil {
 		return nil, err
 	}
-	return &SessionDetail{CashSession: session, Summary: summary, Movements: movements}, nil
+	payments, err := s.payments.PaymentItemsWindow(ctx, complexID, session.OpenedAt, sessionWindowEnd(session))
+	if err != nil {
+		return nil, err
+	}
+	return &SessionDetail{CashSession: session, Summary: summary, Movements: movements, BookingPayments: payments}, nil
 }
 
 // CloseInput is a validated request to close a session.

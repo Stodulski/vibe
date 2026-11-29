@@ -3098,6 +3098,28 @@ export interface components {
       /** @description Centavos ARS. */
       refunded: number;
     };
+    /** @description One payment taken within the session's window. Only a cash payment feeds expected_cash; every other method is informational. */
+    CashSessionPayment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @enum {string} */
+      method: 'mercadopago' | 'cash' | 'transfer' | 'debit_card' | 'credit_card' | 'qr_wallet';
+      /** @description Amount plus service fee: what the client paid. */
+      amount: number;
+      /** @enum {string} */
+      status: 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending';
+      /** @description Empty for a payment that is not for a booking. */
+      client_name: string;
+      /** @description Empty for a payment that is not for a booking. */
+      court_name: string;
+      /**
+       * Format: date-time
+       * @description When the booked play starts; null for a payment that is not for a booking.
+       */
+      starts_at: string | null;
+    };
     /** @description One payment method's manual-refund total within the session's window — money handed back by hand (internal/payments.RecordManualRefund), read off payments.manual_refunded_at rather than created_at. Informational for every method except cash, which also feeds expected_cash (subtracted, not added). */
     CashManualRefundTotal: {
       /** @enum {string} */
@@ -6684,6 +6706,8 @@ export interface operations {
             cash_session: components['schemas']['CashSession'];
             summary: components['schemas']['CashSessionSummary'];
             movements: components['schemas']['CashMovement'][];
+            /** @description The payments summary.booking_payments totals, one by one, newest first: who paid, for which court and time, by which method. */
+            booking_payments: components['schemas']['CashSessionPayment'][];
           };
         };
       };

@@ -190,9 +190,9 @@ export function SellBookingBalances({
 
   return (
     <section className="min-w-0" data-testid="sell-bookings-today" aria-labelledby={headingId}>
-      {/* Visually hidden so the cards line up with the cart's top edge; screen
-          readers still get the heading the list is labelled by. */}
-      <h2 id={headingId} className="sr-only">
+      {/* Visible: without it the cards sat unexplained above the catalog, and a
+          new owner could not tell these were the bookings left to charge. */}
+      <h2 id={headingId} className="text-text-primary mb-3 text-base font-semibold">
         {t.cash.bookingsTitle}
       </h2>
 
