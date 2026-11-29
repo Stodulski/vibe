@@ -1,22 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { makeUser } from '@/test/factories';
 
-const mockVerifyEmail = vi.fn<(token: string) => Promise<{ message: string }>>();
+const mockVerifyEmail = vi.fn<(token: string) => Promise<{ message: string; user?: unknown; csrf_token?: string }>>();
 const mockLogout = vi.fn();
+const mockApiLogout = vi.fn<() => Promise<object>>().mockResolvedValue({});
+const mockSetCsrfToken = vi.fn();
 
 vi.mock('@/features/auth/api/auth.api', () => ({
   authApi: {
     verifyEmail: (token: string) => mockVerifyEmail(token),
-    logout: vi.fn().mockResolvedValue({}),
+    logout: () => mockApiLogout(),
   },
 }));
 
 // Selector-aware, like the real zustand store: every call site reads one
 // atomic slice now (STORE-02), not the whole state.
 vi.mock('@/shared/stores', () => ({
-  useStore: (selector: (s: { logout: typeof mockLogout }) => unknown) => selector({ logout: mockLogout }),
+  useStore: (selector: (s: { logout: typeof mockLogout; setCsrfToken: typeof mockSetCsrfToken }) => unknown) =>
+    selector({ logout: mockLogout, setCsrfToken: mockSetCsrfToken }),
 }));
 
 vi.mock('@/shared/components/layout/AppHeader', () => ({
@@ -103,5 +107,47 @@ describe('VerifyEmailPage', () => {
     await renderPage(['/verify-email?token=once-only-token'], client);
     expect(screen.getByText('Email verificado correctamente')).toBeInTheDocument();
     expect(mockVerifyEmail).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('VerifyEmailPage — signing in from the link', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // The first verification of a new owner signs them in (the response carries
+  // the session): the link goes straight into the app, and the session it
+  // just set must not be ended by the cleanup the sign-in-again path runs.
+  it('goes straight into the app when the verification signs the owner in', async () => {
+    mockVerifyEmail.mockResolvedValue({ message: 'ok', user: makeUser({ role: 'owner' }), csrf_token: 'csrf-1' });
+    const VerifyEmailPage = (await import('./VerifyEmailPage')).default;
+    render(
+      <QueryClientProvider client={createTestQueryClient()}>
+        <MemoryRouter initialEntries={['/verify-email?token=new-owner-token']}>
+          <Routes>
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/dashboard" element={<div>panel</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('panel')).toBeInTheDocument();
+    });
+    expect(mockSetCsrfToken).toHaveBeenCalledWith('csrf-1');
+    expect(mockApiLogout).not.toHaveBeenCalled();
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('still ends any other session when the verification signs nobody in', async () => {
+    mockVerifyEmail.mockResolvedValue({ message: 'ok' });
+    await renderPage(['/verify-email?token=verified-token']);
+
+    await waitFor(() => {
+      expect(screen.getByText('Email verificado correctamente')).toBeInTheDocument();
+    });
+    expect(mockApiLogout).toHaveBeenCalledTimes(1);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 });

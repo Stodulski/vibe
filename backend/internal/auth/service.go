@@ -428,15 +428,22 @@ func (s *Service) loginFailed(actor Actor, attempted string) error {
 }
 
 // VerifyEmail consumes the token from the emailed link.
-func (s *Service) VerifyEmail(ctx context.Context, token string) error {
+//
+// The first verification of an active owner also starts their session: the
+// link proves control of the inbox they just signed up with, and sending them
+// back to type the password they set a minute earlier was one more step
+// between sign-up and setting up the club. Every other case (an address
+// already verified, a deactivated account, a non-owner) verifies and returns
+// a nil session, so the caller answers as before and they sign in.
+func (s *Service) VerifyEmail(ctx context.Context, actor Actor, token string) (*Session, error) {
 	tokenHash := hashToken(token)
 
 	vToken, err := s.verifications.GetByHash(ctx, tokenHash)
 	if err != nil {
 		if errors.Is(err, data.ErrRecordNotFound) {
-			return ErrInvalidToken
+			return nil, ErrInvalidToken
 		}
-		return err
+		return nil, err
 	}
 
 	// Read the account before the write: the welcome belongs to the verification
@@ -444,15 +451,15 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) error {
 	user, err := s.users.GetByID(ctx, vToken.UserID)
 	if err != nil {
 		if errors.Is(err, data.ErrRecordNotFound) {
-			return ErrInvalidToken
+			return nil, ErrInvalidToken
 		}
-		return err
+		return nil, err
 	}
 	alreadyVerified := user.EmailVerified
 
 	// SetEmailVerified is idempotent — safe against concurrent requests.
 	if err := s.credentials.SetEmailVerified(ctx, vToken.UserID); err != nil {
-		return err
+		return nil, err
 	}
 	s.cache.InvalidateUser(ctx, vToken.UserID)
 
@@ -463,10 +470,16 @@ func (s *Service) VerifyEmail(ctx context.Context, token string) error {
 
 	// Two verifications racing past the read above both queue here; the welcome's
 	// dedup key turns that into one send.
-	if !alreadyVerified {
-		s.queueWelcome(user)
+	if alreadyVerified {
+		return nil, nil
 	}
-	return nil
+	s.queueWelcome(user)
+
+	if user.Role != "owner" || !user.IsActive {
+		return nil, nil
+	}
+	user.EmailVerified = true
+	return s.startSession(ctx, actor, user, "verify_email")
 }
 
 // queueWelcome queues the welcome for an account that has just become usable.

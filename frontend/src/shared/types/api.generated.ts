@@ -181,7 +181,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Verify an email address by token */
+    /**
+     * Verify an email address by token
+     * @description The first verification of an active owner also signs them in: the response sets the same cookies as `authLogin` and carries `user` and `csrf_token`. Any other verification (an address already verified, a deactivated account, a non-owner) answers with `message` only, and the caller signs in as usual.
+     */
     post: operations['authVerifyEmail'];
     delete?: never;
     options?: never;
@@ -4853,15 +4856,20 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Email verified. */
+      /** @description Email verified, and for a new owner a session established. */
       200: {
         headers: {
+          /** @description Sets `access_token` and `refresh_token` when a session was established. */
+          'Set-Cookie'?: string;
           [name: string]: unknown;
         };
         content: {
           'application/json': {
             /** @example email verified successfully */
             message: string;
+            user?: components['schemas']['User'];
+            /** @description Present with `user`. Send this back as the `X-CSRF-Token` header on subsequent mutating requests. */
+            csrf_token?: string;
           };
         };
       };
