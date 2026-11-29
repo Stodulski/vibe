@@ -17,7 +17,8 @@ const t = ES_AR;
  */
 const FIX_TARGET: Record<ProfileItemId, string | null> = {
   pricedCourt: '/courts',
-  firstBookings: '/bookings',
+  // Opens the new-booking form, not just the calendar (see useOpenCreateFromUrl).
+  firstBookings: '/bookings?nueva=1',
   shareLink: null,
   mercadoPago: '/settings?tab=billing',
   cover: '/settings',
@@ -65,7 +66,14 @@ function NextItem({ id, onShare }: { id: ProfileItemId; onShare: () => void }) {
           {copy.action}
         </Button>
       ) : (
-        <Button asChild size="sm" variant="outline" className="w-full shrink-0 sm:w-fit">
+        // Loading the first booking is the step that turns a set-up club into
+        // one using Vibe, so it is the filled button; the rest stay outlined.
+        <Button
+          asChild
+          size="sm"
+          variant={id === 'firstBookings' ? 'default' : 'outline'}
+          className="w-full shrink-0 sm:w-fit"
+        >
           <Link to={target}>{copy.action}</Link>
         </Button>
       )}

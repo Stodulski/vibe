@@ -81,7 +81,9 @@ describe('ProfileChecklist: collapsed', () => {
     renderChecklist(makeCompleteComplex({ cover_url: null }), { hasBookings: false });
 
     expect(screen.getByText('Cargá tus turnos de esta semana')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cargar un turno' })).toHaveAttribute('href', '/bookings');
+    // Straight into the new-booking form: the calendar alone opened scrolled
+    // past its own "Nueva reserva" button.
+    expect(screen.getByRole('link', { name: 'Cargar un turno' })).toHaveAttribute('href', '/bookings?nueva=1');
   });
 
   it('offers to share the link as a button that shares it', async () => {

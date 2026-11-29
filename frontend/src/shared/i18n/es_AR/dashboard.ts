@@ -31,7 +31,9 @@ export const dashboard = {
   // Names what the rows count: today's bookings, by how much of each is paid
   // (owner, 2026-11-11: "Estado de cobro / Pagado (1)" did not say of what).
   paymentStatus: 'Cobro de turnos de hoy',
-  noBookingsToday: 'Sin reservas hoy',
+  // The collection summary counts only bookings with a payment; a day with
+  // unpaid bookings still has none, so this names payments, not bookings.
+  noCollectionsToday: 'Sin cobros hoy',
   paymentMethodLabel: 'Método de pago',
   // Keyed by the booking's collection_status, which is what
   // GetPaymentSummary groups by since backend split payment_status in two. The two
