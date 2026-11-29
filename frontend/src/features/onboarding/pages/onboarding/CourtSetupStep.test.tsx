@@ -61,6 +61,16 @@ describe('CourtSetupStep', () => {
     expect(screen.getByTestId('court-form')).toBeInTheDocument();
   });
 
+  // The line says there are no courts; under a list of courts it contradicts
+  // what the owner is looking at.
+  it('says there are no courts only while there are none', () => {
+    const { rerender } = render(<CourtSetupStep {...baseProps} />);
+    expect(screen.getByText('Sin canchas no hay nada que reservar.')).toBeInTheDocument();
+
+    rerender(<CourtSetupStep {...baseProps} hasCourts={true} courts={[court({ name: 'C1' })]} />);
+    expect(screen.queryByText('Sin canchas no hay nada que reservar.')).not.toBeInTheDocument();
+  });
+
   it('names the button for what it adds once a court exists', () => {
     render(<CourtSetupStep {...baseProps} hasCourts={true} courts={[court({ name: 'C1' })]} />);
 

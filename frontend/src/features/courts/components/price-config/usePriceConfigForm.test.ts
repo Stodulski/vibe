@@ -103,6 +103,10 @@ describe('usePriceConfigForm — a day with a differentiated row', () => {
       result.current.form.setValue('friday', { price: Number.NaN, bands: [] });
     });
     await submit(result);
+    // Friday is open, so the dialog first asks; the owner keeps it empty.
+    await act(async () => {
+      await result.current.saveWithUnpriced();
+    });
 
     expect(courtsApi.updatePrices).toHaveBeenCalledWith('c1', 'ct1', {
       prices: [{ price: 10000, day_type: 'monday', time_from: '08:00', time_to: '23:00' }],

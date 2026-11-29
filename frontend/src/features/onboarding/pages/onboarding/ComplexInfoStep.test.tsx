@@ -21,6 +21,10 @@ vi.mock('@/features/complex', async () => {
   };
 });
 
+vi.mock('@/features/auth', () => ({
+  useAuth: () => ({ user: { phone: '+541155550199' }, isLoading: false }),
+}));
+
 describe('ComplexInfoStep', () => {
   it('renders ComplexForm for new complex', () => {
     render(<ComplexInfoStep currentComplex={null} onComplexCreated={vi.fn()} />);

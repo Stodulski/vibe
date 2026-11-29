@@ -59,6 +59,9 @@ export const courts = {
   dayTypes: {},
   applyToAll: 'Aplicar a todos',
   pricesAppliedToAll: 'Precios aplicados a todos los días',
+  unpricedDaysWarning: (days: string) => `${days} quedan sin precio y no se van a poder reservar.`,
+  fillUnpricedDays: (price: string) => `Usar ${price} en esos días`,
+  saveWithUnpricedDays: 'Guardar así',
   // Down from two paragraphs (the proportional-charging explanation and a
   // sentence about differentiated prices) to this one line: the owner does
   // not want a wall of text above a table that is otherwise self-explanatory,

@@ -5,6 +5,7 @@ import { useComplex, useSchedules } from '@/features/complex';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { submitHandler } from '@/shared/lib/form';
 import { DayRow } from './price-config/DayRow';
+import { UnpricedDaysNotice } from './price-config/UnpricedDaysNotice';
 import { usePriceConfigForm } from './price-config/usePriceConfigForm';
 import { ALL_DAYS } from './price-config/days';
 import type { CourtWithPrices, Schedule } from '@/shared/types/api.types';
@@ -76,7 +77,12 @@ function PriceForm({
   schedules: Schedule[];
   onClose: () => void;
 }) {
-  const { form, onSubmit, nextBand, isPending } = usePriceConfigForm(complexId, court, schedules, onClose);
+  const { form, onSubmit, nextBand, isPending, unpriced, fillUnpricedAndSave, saveWithUnpriced } = usePriceConfigForm(
+    complexId,
+    court,
+    schedules,
+    onClose,
+  );
   const {
     handleSubmit,
     setValue,
@@ -123,7 +129,16 @@ function PriceForm({
         ))}
       </section>
 
-      <SectionFooter onCancel={onClose} submitLabel={t.common.save} pending={isPending} />
+      {unpriced ? (
+        <UnpricedDaysNotice
+          unpriced={unpriced}
+          pending={isPending}
+          onFill={() => void fillUnpricedAndSave()}
+          onSaveAnyway={() => void saveWithUnpriced()}
+        />
+      ) : (
+        <SectionFooter onCancel={onClose} submitLabel={t.common.save} pending={isPending} />
+      )}
     </form>
   );
 }

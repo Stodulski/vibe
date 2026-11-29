@@ -27,6 +27,8 @@ interface ComplexFormProps {
    * here is the door `mode="admin"` walks through next.
    */
   fields?: (props: FieldsProps) => ReactNode;
+  /** Phone a new complex starts with. */
+  defaultPhone?: string | undefined;
 }
 
 /** What the `fields` render prop receives: the live form and its slug state. */
@@ -41,10 +43,11 @@ interface FieldsProps {
   currentSlug?: string | undefined;
 }
 
-export function ComplexForm({ complex, onSuccess, fields }: ComplexFormProps) {
+export function ComplexForm({ complex, onSuccess, fields, defaultPhone }: ComplexFormProps) {
   const { form, isEdit, slugValue, mutation, onSubmit, onNameChange, onSlugManualEdit } = useComplexForm({
     complex,
     onSuccess,
+    defaultPhone,
   });
   // FORM-11: a complex is a long form — name, public URL, address, deposit,
   // cancellation window, a dozen services. Leaving it half-filled used to cost
