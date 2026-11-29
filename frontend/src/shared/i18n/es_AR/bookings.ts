@@ -154,6 +154,7 @@ export const bookings = {
       `${tournament}: ${String(count)} ${count === 1 ? 'partido' : 'partidos'} sin cancha ni horario`,
     schedule: 'Programar',
   },
+  outsideOpeningHours: 'Fuera de horario',
   series: {
     repeatWeekly: 'Repetir todas las semanas',
     repeatWeeklyHint: 'Para un turno fijo: lo cargás una vez y queda en todas las semanas.',

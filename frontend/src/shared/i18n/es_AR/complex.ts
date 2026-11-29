@@ -85,7 +85,7 @@ export const complex = {
   retry: 'Reintentar',
   retrying: 'Reintentando...',
   onboardingStepProgress: 'Progreso de configuración',
-  onboardingTitle: 'Bienvenido',
+  onboardingTitle: 'Te damos la bienvenida',
   onboardingStep1: 'Datos del complejo',
   onboardingStep1Description: 'Cómo se llama tu club, dónde está y qué servicios ofrece. Vas a necesitar la dirección.',
   onboardingStep2: 'Primera cancha',

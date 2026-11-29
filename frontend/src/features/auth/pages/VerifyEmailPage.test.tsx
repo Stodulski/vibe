@@ -118,7 +118,7 @@ describe('VerifyEmailPage — signing in from the link', () => {
   // The first verification of a new owner signs them in (the response carries
   // the session): the link goes straight into the app, and the session it
   // just set must not be ended by the cleanup the sign-in-again path runs.
-  it('goes straight into the app when the verification signs the owner in', async () => {
+  it('goes straight to setup when the verification signs the owner in', async () => {
     mockVerifyEmail.mockResolvedValue({ message: 'ok', user: makeUser({ role: 'owner' }), csrf_token: 'csrf-1' });
     const VerifyEmailPage = (await import('./VerifyEmailPage')).default;
     render(
@@ -126,6 +126,7 @@ describe('VerifyEmailPage — signing in from the link', () => {
         <MemoryRouter initialEntries={['/verify-email?token=new-owner-token']}>
           <Routes>
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/onboarding" element={<div>armado</div>} />
             <Route path="/dashboard" element={<div>panel</div>} />
           </Routes>
         </MemoryRouter>
@@ -133,7 +134,9 @@ describe('VerifyEmailPage — signing in from the link', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('panel')).toBeInTheDocument();
+      // Straight to setup: only a brand-new owner is signed in by the link,
+      // and going through /dashboard flashed its skeleton before redirecting.
+      expect(screen.getByText('armado')).toBeInTheDocument();
     });
     expect(mockSetCsrfToken).toHaveBeenCalledWith('csrf-1');
     expect(mockApiLogout).not.toHaveBeenCalled();

@@ -101,7 +101,7 @@ export function useCreateBookingForm({
     price,
   });
 
-  const { timeSlots } = useBookingTimeSlots({ open, complexId, courtId, date, durationMinutes });
+  const { slotGroups } = useBookingTimeSlots({ open, complexId, courtId, date, durationMinutes, schedules });
 
   useBookingReset({ open, prefill, reset, courts, courtId, setValue: formState.setValue });
 
@@ -132,7 +132,7 @@ export function useCreateBookingForm({
   return {
     ...formState,
     ...pricing,
-    timeSlots,
+    slotGroups,
     courtName: courts.find((c) => c.id === courtId)?.name ?? '',
     onSubmit,
     createBooking,

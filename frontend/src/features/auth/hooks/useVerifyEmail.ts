@@ -54,7 +54,9 @@ export function useVerifyEmail() {
   // Signed in by the link: straight into the app, no countdown to a login page.
   const session = query.data;
   useEffect(() => {
-    if (session) handleAuthSuccess(session);
+    // Only a brand-new owner is signed in here, and they have no complex yet:
+    // straight to setup, not through /dashboard and its redirect.
+    if (session) handleAuthSuccess(session, { from: '/onboarding' });
     // `handleAuthSuccess` is a fresh closure every render; the session is what decides.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
