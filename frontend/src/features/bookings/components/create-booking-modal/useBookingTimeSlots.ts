@@ -4,6 +4,9 @@ import { generateTimeSlots, timeToMinutes } from '@/shared/lib/time';
 import { overlaps, spanOnDay, toSpan } from '@/shared/lib/instants';
 import { useBookings } from '../../hooks/useBookings';
 import { nowInArgentina, todayInArgentina } from '../../lib/today';
+import { getDayName } from '../booking-calendar/helpers';
+import { splitByOpeningHours } from './slotGroups';
+import type { Schedule } from '@/shared/types/api.types';
 
 export function useBookingTimeSlots({
   open,
@@ -11,12 +14,14 @@ export function useBookingTimeSlots({
   courtId,
   date,
   durationMinutes,
+  schedules,
 }: {
   open: boolean;
   complexId: string;
   courtId: string;
   date: string;
   durationMinutes: number;
+  schedules: Schedule[];
 }) {
   // Fetch existing bookings for the selected date to filter occupied slots.
   const { data: existingBookings } = useBookings(open ? complexId : null, date);
@@ -68,5 +73,13 @@ export function useBookingTimeSlots({
     return filtered;
   }, [date, courtId, existingBookings, durationMinutes]);
 
-  return { timeSlots };
+  const slotGroups = useMemo(() => {
+    const day = date ? getDayName(date) : undefined;
+    return splitByOpeningHours(
+      timeSlots,
+      schedules.find((s) => s.day === day),
+    );
+  }, [timeSlots, date, schedules]);
+
+  return { timeSlots, slotGroups };
 }
