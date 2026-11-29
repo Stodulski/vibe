@@ -5611,11 +5611,13 @@ type CourtsListBlockedSlotsParams struct {
 
 // BookingSeriesCreateJSONBody defines parameters for BookingSeriesCreate.
 type BookingSeriesCreateJSONBody struct {
-	ClientEmail     *string            `json:"client_email,omitempty"`
-	ClientFirstName string             `json:"client_first_name"`
-	ClientLastName  string             `json:"client_last_name"`
-	ClientPhone     string             `json:"client_phone"`
-	CourtId         openapi_types.UUID `json:"court_id"`
+	ClientEmail     *string `json:"client_email,omitempty"`
+	ClientFirstName string  `json:"client_first_name"`
+
+	// ClientLastName Optional; a blank one never erases the surname already on file.
+	ClientLastName *string            `json:"client_last_name,omitempty"`
+	ClientPhone    string             `json:"client_phone"`
+	CourtId        openapi_types.UUID `json:"court_id"`
 
 	// DateCourts With `skip_conflicts`: conflict dates to book on another court instead of skipping them. The series stays on `court_id`; each listed date is booked as a normal booking of the series on the given court (same client, same hours, priced like any occurrence) and no longer holds `court_id` that day. The court must be another active court of the same sport and still free that date (`409` otherwise, nothing written). Dates not listed become exceptions.
 	DateCourts *[]struct {
@@ -5682,12 +5684,14 @@ type BookingsListParams struct {
 
 // BookingsCreateJSONBody defines parameters for BookingsCreate.
 type BookingsCreateJSONBody struct {
-	ClientEmail     *string            `json:"client_email,omitempty"`
-	ClientFirstName string             `json:"client_first_name"`
-	ClientLastName  string             `json:"client_last_name"`
-	ClientPhone     string             `json:"client_phone"`
-	CourtId         openapi_types.UUID `json:"court_id"`
-	Date            openapi_types.Date `json:"date"`
+	ClientEmail     *string `json:"client_email,omitempty"`
+	ClientFirstName string  `json:"client_first_name"`
+
+	// ClientLastName Optional; a blank one never erases the surname already on file.
+	ClientLastName *string            `json:"client_last_name,omitempty"`
+	ClientPhone    string             `json:"client_phone"`
+	CourtId        openapi_types.UUID `json:"court_id"`
+	Date           openapi_types.Date `json:"date"`
 
 	// DepositAmount Centavos ARS. Required, above zero, with payment_option deposit; a deposit equal to the price is recorded as fully paid.
 	DepositAmount   *int                                 `json:"deposit_amount,omitempty"`
