@@ -1,6 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { toast } from 'sonner';
 import { PageHeader } from '@/shared/components/common/PageHeader';
 import { EmptyState } from '@/shared/components/common/EmptyState';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
@@ -9,36 +7,11 @@ import { publicComplexUrl } from '@/shared/lib/publicPaths';
 import { useSelectedComplex } from '@/features/complex';
 import { useDashboardStats, useClientInsights } from '@/features/dashboard';
 import { PublicLinkBar } from './dashboard/PublicLinkBar';
+import { usePublicLink } from './dashboard/usePublicLink';
 import { DashboardContent } from './dashboard/DashboardContent';
 import { DashboardContentSkeleton } from './dashboard/DashboardContentSkeleton';
 
 const t = ES_AR;
-
-/** "Copied" flips back off after a couple seconds, cleaning up its own timer on unmount or a fresh copy. */
-function useCopyPublicUrl(publicUrl: string | null) {
-  const [copied, setCopied] = useState(false);
-  const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
-    },
-    [],
-  );
-
-  const handleCopy = useCallback(() => {
-    if (!publicUrl) return;
-    void navigator.clipboard.writeText(publicUrl);
-    toast.success(t.dashboard.linkCopied);
-    setCopied(true);
-    if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
-    copiedTimeoutRef.current = setTimeout(() => {
-      setCopied(false);
-    }, 2000);
-  }, [publicUrl]);
-
-  return { copied, handleCopy };
-}
 
 export default function DashboardPage() {
   usePageTitle(t.dashboard.title);
@@ -51,14 +24,21 @@ export default function DashboardPage() {
     refetch: refetchClients,
   } = useClientInsights(selectedComplexId);
   const publicUrl = complex?.slug ? publicComplexUrl(complex.slug) : null;
-  const { copied, handleCopy } = useCopyPublicUrl(publicUrl);
+  const link = usePublicLink(selectedComplexId ?? '', complex?.name ?? '', publicUrl ?? '');
   if (!selectedComplexId) return null;
 
   return (
     <div>
       <PageHeader title={t.dashboard.title} />
 
-      {publicUrl && <PublicLinkBar publicUrl={publicUrl} copied={copied} onCopy={handleCopy} />}
+      {publicUrl && (
+        <PublicLinkBar
+          publicUrl={publicUrl}
+          copied={link.copied}
+          onCopy={link.copy}
+          onShare={() => void link.share()}
+        />
+      )}
 
       {isError ? (
         <EmptyState
@@ -83,6 +63,8 @@ export default function DashboardPage() {
           onRetryClients={() => {
             void refetchClients();
           }}
+          linkShared={link.shared}
+          onShare={() => void link.share()}
         />
       )}
     </div>

@@ -4,22 +4,28 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { useCourts } from '@/features/courts';
+import { useSchedules } from '@/features/complex';
 import type { Complex } from '@/shared/types/api.types';
 import { buildProfileChecklist, type ProfileItemId } from './profileChecklist';
 import { PROFILE_CHECKLIST_CLASS } from './profileChecklistLayout';
 
 const t = ES_AR;
 
-/** The screen that edits each item. Photos, description, services, map and phone all live on the general tab. */
-const FIX_TARGET: Record<ProfileItemId, string> = {
+/**
+ * The screen that edits each item, or null for the one item that is an
+ * action rather than a place: sharing the link happens right here.
+ */
+const FIX_TARGET: Record<ProfileItemId, string | null> = {
+  pricedCourt: '/courts',
+  firstBookings: '/bookings',
+  shareLink: null,
+  mercadoPago: '/settings?tab=billing',
   cover: '/settings',
   logo: '/settings',
   description: '/settings',
   amenities: '/settings',
   location: '/settings',
   phone: '/settings',
-  pricedCourt: '/courts',
-  mercadoPago: '/settings?tab=billing',
 };
 
 const LIST_ID = 'profile-checklist-pending';
@@ -43,8 +49,9 @@ function writeExpanded(expanded: boolean) {
 }
 
 /** The single next step: its label, why it matters, and the one action that fixes it. */
-function NextItem({ id }: { id: ProfileItemId }) {
+function NextItem({ id, onShare }: { id: ProfileItemId; onShare: () => void }) {
   const copy = t.dashboard.profileChecklist.items[id];
+  const target = FIX_TARGET[id];
   return (
     // The action sits beside what it fixes from `sm` up, so the step reads as
     // one row instead of a label with a button dangling under it.
@@ -53,9 +60,15 @@ function NextItem({ id }: { id: ProfileItemId }) {
         <p className="text-text-primary text-sm font-medium">{copy.label}</p>
         <p className="text-text-secondary text-sm">{copy.why}</p>
       </div>
-      <Button asChild size="sm" variant="outline" className="w-full shrink-0 sm:w-fit">
-        <Link to={FIX_TARGET[id]}>{copy.action}</Link>
-      </Button>
+      {target === null ? (
+        <Button type="button" size="sm" variant="outline" className="w-full shrink-0 sm:w-fit" onClick={onShare}>
+          {copy.action}
+        </Button>
+      ) : (
+        <Button asChild size="sm" variant="outline" className="w-full shrink-0 sm:w-fit">
+          <Link to={target}>{copy.action}</Link>
+        </Button>
+      )}
     </div>
   );
 }
@@ -88,28 +101,39 @@ function ProgressHeader({ done, total }: { done: number; total: number }) {
 }
 
 /** One compact row per pending item, the whole row a link to the screen that fixes it. */
-function PendingList({ ids }: { ids: ProfileItemId[] }) {
+const ROW_CLASS = 'group flex w-full items-center justify-between gap-3 py-2 text-left';
+
+function RowContent({ label }: { label: string }) {
+  return (
+    <>
+      <span className="text-text-primary text-sm group-hover:underline group-hover:underline-offset-4">{label}</span>
+      <ChevronRight
+        aria-hidden="true"
+        className="text-text-tertiary group-hover:text-text-primary size-4 shrink-0 transition-colors"
+      />
+    </>
+  );
+}
+
+function PendingList({ ids, onShare }: { ids: ProfileItemId[]; onShare: () => void }) {
   return (
     <ul id={LIST_ID} className="divide-border-subtle flex flex-col divide-y">
       {ids.map((id) => {
         const copy = t.dashboard.profileChecklist.items[id];
+        const target = FIX_TARGET[id];
         return (
           <li key={id}>
             {/* The whole row is the link, not only the chevron: a 16px arrow
                 is a hard target, and the label is what people aim at. */}
-            <Link
-              to={FIX_TARGET[id]}
-              aria-label={copy.action}
-              className="group flex items-center justify-between gap-3 py-2"
-            >
-              <span className="text-text-primary text-sm group-hover:underline group-hover:underline-offset-4">
-                {copy.label}
-              </span>
-              <ChevronRight
-                aria-hidden="true"
-                className="text-text-tertiary group-hover:text-text-primary size-4 shrink-0 transition-colors"
-              />
-            </Link>
+            {target === null ? (
+              <button type="button" aria-label={copy.action} className={ROW_CLASS} onClick={onShare}>
+                <RowContent label={copy.label} />
+              </button>
+            ) : (
+              <Link to={target} aria-label={copy.action} className={ROW_CLASS}>
+                <RowContent label={copy.label} />
+              </Link>
+            )}
           </li>
         );
       })}
@@ -119,6 +143,11 @@ function PendingList({ ids }: { ids: ProfileItemId[] }) {
 
 interface ProfileChecklistProps {
   complex: Complex;
+  /** `has_bookings` from the dashboard stats; undefined when the server does not send it. */
+  hasBookings: boolean | undefined;
+  /** Whether the owner already shared or copied the public link from this browser. */
+  linkShared: boolean;
+  onShare: () => void;
 }
 
 /**
@@ -127,12 +156,13 @@ interface ProfileChecklistProps {
  * expanded it lists every pending item as a compact row. Shows nothing while
  * the data loads, and nothing once the profile is complete.
  */
-export function ProfileChecklist({ complex }: ProfileChecklistProps) {
+export function ProfileChecklist({ complex, hasBookings, linkShared, onShare }: ProfileChecklistProps) {
   const { data: courts } = useCourts(complex.id);
+  const { data: schedules } = useSchedules(complex.id, complex.slug);
   const [expanded, setExpanded] = useState(readExpanded);
-  if (!courts) return null;
+  if (!courts || !schedules) return null;
 
-  const items = buildProfileChecklist({ complex, courts });
+  const items = buildProfileChecklist({ complex, courts, schedules, hasBookings, linkShared });
   const pending = items.filter((item) => !item.done).map((item) => item.id);
   if (pending.length === 0) return null;
 
@@ -154,7 +184,7 @@ export function ProfileChecklist({ complex }: ProfileChecklistProps) {
     <section className={PROFILE_CHECKLIST_CLASS} aria-labelledby="profile-checklist-title">
       <ProgressHeader done={items.length - pending.length} total={items.length} />
 
-      {!showList && nextId && <NextItem id={nextId} />}
+      {!showList && nextId && <NextItem id={nextId} onShare={onShare} />}
 
       {hasMany && (
         <div className="-mt-2">
@@ -175,7 +205,7 @@ export function ProfileChecklist({ complex }: ProfileChecklistProps) {
         </div>
       )}
 
-      {showList && <PendingList ids={pending} />}
+      {showList && <PendingList ids={pending} onShare={onShare} />}
     </section>
   );
 }
