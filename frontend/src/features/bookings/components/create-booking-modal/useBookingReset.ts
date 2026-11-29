@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import type { UseFormReset } from 'react-hook-form';
+import type { UseFormReset, UseFormSetValue } from 'react-hook-form';
 import type { CreateBookingDto } from '../../schemas/booking.schema';
-import type { DurationMinutes } from '@/shared/types/api.types';
+import type { CourtWithPrices, DurationMinutes } from '@/shared/types/api.types';
 import { todayInArgentina } from '../../lib/today';
 
 export interface CreateBookingPrefill {
@@ -22,10 +22,16 @@ export function useBookingReset({
   open,
   prefill,
   reset,
+  courts,
+  courtId,
+  setValue,
 }: {
   open: boolean;
   prefill: CreateBookingPrefill | undefined;
   reset: UseFormReset<CreateBookingDto>;
+  courts: CourtWithPrices[];
+  courtId: string | undefined;
+  setValue: UseFormSetValue<CreateBookingDto>;
 }) {
   useEffect(() => {
     if (open) {
@@ -54,4 +60,13 @@ export function useBookingReset({
       });
     }
   }, [open, prefill, reset]);
+
+  // With a single active court there is nothing to choose, so it comes
+  // picked. Runs after the reset above, and only fills an empty field, so a
+  // prefilled or chosen court is never replaced.
+  const active = courts.filter((court) => court.is_active);
+  const onlyCourtId = active.length === 1 ? active[0]?.id : undefined;
+  useEffect(() => {
+    if (open && onlyCourtId && !courtId) setValue('court_id', onlyCourtId);
+  }, [open, onlyCourtId, courtId, setValue]);
 }

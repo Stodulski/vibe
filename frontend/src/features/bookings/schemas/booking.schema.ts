@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ES_AR } from '@/shared/i18n/es_AR';
-import { phoneField, firstNameField, lastNameField, optionalEmailField } from '@/shared/lib/validations';
+import { phoneField, firstNameField, optionalLastNameField, optionalEmailField } from '@/shared/lib/validations';
 import { parseHhMm, parseYmd } from '@/shared/lib/time';
 import { hasAtMostTwoDecimals } from '@/shared/lib/money';
 import { nowInArgentina } from '../lib/today';
@@ -17,7 +17,7 @@ export const createBookingSchema = z
     start_time: z.string().min(1, t.validation.timeSlotRequired),
     client_phone: phoneField,
     client_first_name: firstNameField,
-    client_last_name: lastNameField,
+    client_last_name: optionalLastNameField,
     client_email: optionalEmailField,
     duration_minutes: z.union([z.literal(60), z.literal(90), z.literal(120)], {
       message: t.validation.durationInvalid,

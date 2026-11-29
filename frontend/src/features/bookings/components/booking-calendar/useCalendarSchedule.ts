@@ -33,5 +33,6 @@ export function useCalendarSchedule({
     isPast,
     isClosedToday,
     slots,
+    openTime: todaySchedule?.open_time,
   };
 }

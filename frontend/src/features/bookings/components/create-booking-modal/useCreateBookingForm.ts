@@ -103,7 +103,7 @@ export function useCreateBookingForm({
 
   const { timeSlots } = useBookingTimeSlots({ open, complexId, courtId, date, durationMinutes });
 
-  useBookingReset({ open, prefill, reset });
+  useBookingReset({ open, prefill, reset, courts, courtId, setValue: formState.setValue });
 
   const onSubmit = (formData: CreateBookingDto, onClose: () => void) => {
     const data = withManualPriceRule(formData, pricing.priceRequired, setError);

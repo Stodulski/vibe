@@ -156,6 +156,7 @@ export const bookings = {
   },
   series: {
     repeatWeekly: 'Repetir todas las semanas',
+    repeatWeeklyHint: 'Para un turno fijo: lo cargás una vez y queda en todas las semanas.',
     endLabel: 'Hasta cuándo',
     endNever: 'Sin fecha de fin',
     endUntil: 'Hasta',
