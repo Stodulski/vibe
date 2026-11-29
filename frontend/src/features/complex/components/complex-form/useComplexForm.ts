@@ -10,7 +10,7 @@ import { blankToUndefined, slugify } from './utils';
 import { applyServerFieldErrors } from '@/shared/lib/serverFieldErrors';
 import { isVersionConflict } from '@/shared/lib/ApiError';
 
-function buildDefaultValues(complex: Complex | undefined) {
+function buildDefaultValues(complex: Complex | undefined, defaultPhone?: string) {
   if (complex) {
     return {
       name: complex.name,
@@ -40,7 +40,9 @@ function buildDefaultValues(complex: Complex | undefined) {
     province: '',
     latitude: undefined,
     longitude: undefined,
-    phone: '',
+    // A new complex starts from the owner's own number: most clubs answer on
+    // it, and the owner typed it one screen earlier at sign-up.
+    phone: defaultPhone ?? '',
     deposit_percentage: 30,
     cancellation_hours: 24,
     amenities: [],
@@ -55,6 +57,8 @@ interface UseComplexFormArgs {
    * field behind a disclosure can open it before the error is pointed at.
    */
   revealField?: (field: string) => void;
+  /** Phone a new complex starts with (the owner's). Ignored when editing. */
+  defaultPhone?: string | undefined;
 }
 
 // `email`/`latitude`/`longitude` on `CreateComplexRequest`/
@@ -128,7 +132,7 @@ function useCopyVersion(complex: Complex | undefined, form: UseFormReturn<Create
   };
 }
 
-export function useComplexForm({ complex, onSuccess, revealField }: UseComplexFormArgs) {
+export function useComplexForm({ complex, onSuccess, revealField, defaultPhone }: UseComplexFormArgs) {
   const isEdit = !!complex;
   const slugManuallyEdited = useRef(false);
   const createMutation = useCreateComplex();
@@ -137,7 +141,7 @@ export function useComplexForm({ complex, onSuccess, revealField }: UseComplexFo
 
   const form = useAppForm<CreateComplexDto>({
     resolver: zodResolver(isEdit ? updateComplexSchema : createComplexSchema),
-    defaultValues: buildDefaultValues(complex),
+    defaultValues: buildDefaultValues(complex, defaultPhone),
   });
   const { setValue, control } = form;
   const copyVersion = useCopyVersion(complex, form);

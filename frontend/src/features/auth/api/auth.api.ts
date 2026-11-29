@@ -5,6 +5,8 @@ import {
   currentUserResponseSchema,
   updateMeResponseSchema,
   googleSignInResponseSchema,
+  verifyEmailResponseSchema,
+  type VerifyEmailResponse,
 } from '@/shared/schemas/auth.schema';
 import { messageResponseSchema } from '@/shared/schemas/envelope.schema';
 import type {
@@ -48,11 +50,11 @@ export const authApi = {
 
   logout: () => api.post('auth/logout').json(),
 
-  verifyEmail: (token: string, signal?: AbortSignal): Promise<{ message: string }> =>
+  verifyEmail: (token: string, signal?: AbortSignal): Promise<VerifyEmailResponse> =>
     api
       .post('auth/verify-email', { json: { token }, ...withSignal(signal) })
       .json()
-      .then(parseWith(messageResponseSchema, 'authApi.verifyEmail')),
+      .then(parseWith(verifyEmailResponseSchema, 'authApi.verifyEmail')),
 
   resendVerification: (email: string): Promise<{ message: string }> =>
     api

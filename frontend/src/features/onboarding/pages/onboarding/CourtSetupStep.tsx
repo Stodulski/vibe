@@ -53,12 +53,11 @@ export function CourtSetupStep({ complexId, courts, hasCourts, deleteCourt, onBa
   return (
     <div className="space-y-4">
       <div>
-        <div className="mb-5 space-y-1.5 sm:mb-6">
-          {/* No heading: the step indicator above already names this step,
-              and reading it twice is the reader being told what they
-              just read. The line that carries information stays. */}
-          <p className="text-text-secondary text-sm">{t.complex.onboardingStep2Description}</p>
-        </div>
+        {!hasCourts && (
+          <div className="mb-5 space-y-1.5 sm:mb-6">
+            <p className="text-text-secondary text-sm">{t.complex.onboardingStep2Description}</p>
+          </div>
+        )}
 
         {hasCourts && (
           <CourtList

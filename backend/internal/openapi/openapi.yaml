@@ -462,10 +462,19 @@ paths:
       tags: [auth]
       operationId: authVerifyEmail
       summary: Verify an email address by token
+      description: >-
+        The first verification of an active owner also signs them in: the response sets the
+        same cookies as `authLogin` and carries `user` and `csrf_token`. Any other verification
+        (an address already verified, a deactivated account, a non-owner) answers with
+        `message` only, and the caller signs in as usual.
       security: []
       responses:
         "200":
-          description: Email verified.
+          description: Email verified, and for a new owner a session established.
+          headers:
+            Set-Cookie:
+              description: Sets `access_token` and `refresh_token` when a session was established.
+              schema: {type: string}
           content:
             application/json:
               schema:
@@ -473,6 +482,10 @@ paths:
                 required: [message]
                 properties:
                   message: {type: string, example: "email verified successfully"}
+                  user: {$ref: "#/components/schemas/User"}
+                  csrf_token:
+                    type: string
+                    description: Present with `user`. Send this back as the `X-CSRF-Token` header on subsequent mutating requests.
         "400":
           description: Missing token, malformed body, or the token does not resolve.
           content:

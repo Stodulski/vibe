@@ -265,8 +265,8 @@ func (m *mockEmailVerificationStore) GetByHash(ctx context.Context, tokenHash []
 	return nil, data.ErrRecordNotFound
 }
 
-func (m *mockEmailVerificationStore) DeleteByUser(ctx context.Context, userID uuid.UUID) error {
-	return nil
+func (m *mockEmailVerificationStore) DeleteByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	return 0, nil
 }
 
 func (m *mockEmailVerificationStore) DeleteExpired(ctx context.Context) error {

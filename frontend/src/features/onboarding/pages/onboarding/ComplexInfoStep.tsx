@@ -1,4 +1,5 @@
 import { ComplexForm, IdentityGroup, LocationGroup, AmenitiesGroup } from '@/features/complex';
+import { useAuth } from '@/features/auth';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import type { Complex } from '@/shared/types/api.types';
 
@@ -24,6 +25,7 @@ interface ComplexInfoStepProps {
  * which the last step of this wizard now names on the way out.
  */
 export function ComplexInfoStep({ currentComplex, onComplexCreated }: ComplexInfoStepProps) {
+  const { user } = useAuth();
   return (
     <div>
       {/* Steps 2 and 3 opened with a heading and a line saying what they were
@@ -40,6 +42,7 @@ export function ComplexInfoStep({ currentComplex, onComplexCreated }: ComplexInf
       <ComplexForm
         complex={currentComplex ?? undefined}
         onSuccess={onComplexCreated}
+        defaultPhone={user?.phone}
         fields={(props) => (
           <>
             <IdentityGroup {...props} />
