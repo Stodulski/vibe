@@ -1201,13 +1201,13 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
         tipo: 'pasos',
         heading: 'Paso a paso, en Caja',
         intro:
-          'Entrás desde Caja en el menú de la izquierda, en la pestaña Turno. El número marcado en cada '
+          'Entrás desde Caja en el menú de la izquierda, en la pestaña Resumen. El número marcado en cada '
           + 'captura es el del paso. Si tocás la captura, ves la pantalla completa.',
         pasos: [
           {
             titulo: 'Tocá Abrir caja',
             texto:
-              'Con la caja cerrada, la pestaña Turno te muestra el botón Abrir caja. Tocalo al empezar el '
+              'Con la caja cerrada, la pestaña Resumen te muestra el botón Abrir caja. Tocalo al empezar el '
               + 'turno.',
             imagen: {
               src: '/tutoriales/pasos/abrir-y-cerrar-la-caja/01-abrir-caja',
@@ -1347,7 +1347,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
         tipo: 'pasos',
         heading: 'Paso a paso, en Caja',
         intro:
-          'Se hace desde Caja, en la pestaña Turno, con la caja abierta. El número marcado en cada captura '
+          'Se hace desde Caja, en la pestaña Resumen, con la caja abierta. El número marcado en cada captura '
           + 'es el del paso. Si tocás la captura, ves la pantalla completa.',
         pasos: [
           {
@@ -1483,7 +1483,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
       {
         question: '¿Puedo anular una venta o un cobro de reserva desde acá?',
         answer:
-          'Las ventas no se anulan desde acá: se anulan en Vender, en Ventas de este turno, y así también '
+          'Las ventas no se anulan desde acá: se anulan en Vender, en Ventas de esta caja, y así también '
           + 'vuelve el stock. Los cobros de reservas no aparecen en esta lista de movimientos.',
       },
       {
@@ -1606,7 +1606,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           {
             titulo: 'Anulá una venta si hace falta',
             texto:
-              'Debajo del catálogo, en Ventas de este turno, cada venta tiene Anular. El stock vuelve y el '
+              'Debajo del catálogo, en Ventas de esta caja, cada venta tiene Anular. El stock vuelve y el '
               + 'ingreso de esa venta se anula.',
             imagen: {
               src: '/tutoriales/pasos/vender-desde-el-mostrador/07-anular-una-venta',
