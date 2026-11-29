@@ -1,14 +1,26 @@
-import { useState, useCallback } from 'react';
-import { parsePhoneWithPrefix, formatE164 } from '../../../lib/phone';
-import { DEFAULT_PHONE_PREFIX } from '../../../lib/constants';
+import { useState, useCallback } from "react";
+import {
+  parsePhoneWithPrefix,
+  formatE164,
+  formatArNationalNumber,
+} from "../../../lib/phone";
+import { DEFAULT_PHONE_PREFIX } from "../../../lib/constants";
 
 interface UsePhoneInputStateArgs {
   value: string;
   onChange: (value: string) => void;
 }
 
-export function usePhoneInputState({ value, onChange }: UsePhoneInputStateArgs) {
-  const [localNumber, setLocalNumber] = useState(() => parsePhoneWithPrefix(value).localNumber);
+/** A number arriving from outside (stored, prefilled, reset) shown the way people write it. */
+function displayLocal(value: string): string {
+  return formatArNationalNumber(parsePhoneWithPrefix(value).localNumber);
+}
+
+export function usePhoneInputState({
+  value,
+  onChange,
+}: UsePhoneInputStateArgs) {
+  const [localNumber, setLocalNumber] = useState(() => displayLocal(value));
 
   // The E.164 value this hook itself last emitted through `onChange`, kept as
   // state (not a ref — the render-phase sync below reads it, and refs cannot
@@ -25,8 +37,7 @@ export function usePhoneInputState({ value, onChange }: UsePhoneInputStateArgs) 
   if (value !== prevValue) {
     setPrevValue(value);
     if (value !== lastEmitted) {
-      const parsed = parsePhoneWithPrefix(value);
-      setLocalNumber(parsed.localNumber);
+      setLocalNumber(displayLocal(value));
     }
   }
 
