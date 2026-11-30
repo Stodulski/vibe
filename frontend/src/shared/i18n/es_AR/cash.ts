@@ -6,6 +6,7 @@ export const cash = {
   openAction: 'Abrir caja',
   // ─── Open-session dialog ───
   openingCash: 'Monto inicial',
+  openingCashHint: 'El efectivo que hay en la caja al abrirla.',
   openingNote: 'Nota',
   openSuccess: 'Caja abierta',
   openError: 'Error al abrir la caja',
@@ -27,6 +28,9 @@ export const cash = {
   // ─── Actions ───
   incomeAction: 'Ingreso',
   expenseAction: 'Egreso',
+  // The dialog's confirm button: the bare noun read like a heading, not an action.
+  incomeSubmit: 'Registrar ingreso',
+  expenseSubmit: 'Registrar egreso',
   closeAction: 'Cerrar caja',
   // ─── Movement form dialog ───
   movementCategory: 'Categoría',
@@ -39,6 +43,10 @@ export const cash = {
   // ─── Movement list ───
   movementsTitle: 'Movimientos',
   noMovements: 'Todavía no hay movimientos en esta caja',
+  // A payment taken during the session, listed with the movements.
+  bookingPaymentRowTitle: 'Cobro de reserva',
+  otherPaymentRowTitle: 'Cobro',
+  paymentRefundedBadge: 'Devuelto',
   voidAction: 'Anular',
   voidConfirmTitle: 'Anular movimiento',
   voidConfirmDescription:
@@ -103,18 +111,17 @@ export const cash = {
   closedAt: 'Cerrada',
   loadError: 'No pudimos cargar la caja',
   // ─── Section tabs (pos-cashbox T5a) ───
-  // "Turno" names the existing `/cash` screen from here on — the page's own
-  // `PageHeader` keeps the "Caja" title, this is only the tab label, next to
-  // "Vender" (T5b, a placeholder until then) and "Productos".
+  // The `/cash` screen's tab. It was "Turno", which an owner reads as a
+  // booking: the same screen listed "Turnos de hoy" to charge.
   tabs: {
-    turno: 'Turno',
+    turno: 'Resumen',
     vender: 'Vender',
     productos: 'Productos',
   },
   // ─── Vender (pos-cashbox T5b) ───
   sellTitle: 'Vender',
   sellNeedsOpenTill: 'Abrí la caja para vender',
-  sellGoToShift: 'Ir a Turno',
+  sellGoToShift: 'Ir a la caja',
   sellLoadError: 'No pudimos cargar el catálogo',
   sellSearchPlaceholder: 'Buscar por nombre...',
   sellAllCategories: 'Todas',
@@ -146,7 +153,7 @@ export const cash = {
   cartChargeError: 'Error al registrar la venta',
   cartDroppedStaleLines: 'Sacamos del carrito productos que ya no están activos.',
   // ─── Turnos de hoy (booking balances at the counter) ───
-  bookingsTitle: 'Turnos de hoy',
+  bookingsTitle: 'Turnos por cobrar hoy',
   bookingsEmpty: 'No hay turnos con saldo pendiente hoy.',
   bookingsSearchPlaceholder: 'Buscar turno por cliente o cancha...',
   bookingsNoResults: 'Ningún turno coincide con la búsqueda.',
@@ -169,8 +176,8 @@ export const cash = {
   saleItemNotSellable: 'Este producto ya no está disponible para vender.',
   saleAlreadyVoided: 'Esta venta ya fue anulada.',
   // ─── Session sales list ───
-  salesTitle: 'Ventas de este turno',
-  noSales: 'Todavía no se registraron ventas en este turno',
+  salesTitle: 'Ventas de esta caja',
+  noSales: 'Todavía no se registraron ventas en esta caja',
   saleVoidAction: 'Anular',
   saleVoidedBadge: 'Anulada',
   saleVoidConfirmTitle: 'Anular venta',

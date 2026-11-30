@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { makeCashMovement } from '@/test/factories';
 import { MovementList } from './MovementList';
 import { MovementRow } from './MovementRow';
+import type { CashSessionPayment } from '@/shared/types/api.types';
 
 describe('MovementList', () => {
   it('shows the empty state when there are no movements', () => {
@@ -101,5 +102,41 @@ describe('MovementRow — void eligibility in isolation', () => {
     const voidRow = makeCashMovement({ id: 'm2', voids_movement_id: 'm1' });
     render(<MovementRow row={{ movement: voidRow, voidedBy: undefined }} onVoid={vi.fn()} />);
     expect(screen.getByText(/Anulación de un movimiento/)).toBeInTheDocument();
+  });
+});
+
+const payment: CashSessionPayment = {
+  id: 'p1',
+  created_at: '2026-11-29T20:22:00Z',
+  method: 'cash',
+  amount: 4200000,
+  status: 'fully_paid',
+  client_name: 'Pedro',
+  court_name: 'Cancha 1',
+  starts_at: '2026-11-29T23:00:00Z',
+};
+
+describe('MovementList: booking payments', () => {
+  // Charging a booking used to leave the list saying there were no movements.
+  it('lists a booking payment with who paid, for which court and time, and the amount', () => {
+    render(<MovementList movements={[]} payments={[payment]} onVoid={vi.fn()} />);
+
+    expect(screen.queryByText('Todavía no hay movimientos en esta caja')).not.toBeInTheDocument();
+    expect(screen.getByText('Cobro de reserva')).toBeInTheDocument();
+    expect(screen.getByText('Pedro · Cancha 1 20:00')).toBeInTheDocument();
+    expect(screen.getByText('Efectivo · 17:22')).toBeInTheDocument();
+    expect(screen.getByText('+$42.000')).toBeInTheDocument();
+  });
+
+  it('interleaves payments and movements, newest first', () => {
+    const movements = [makeCashMovement({ id: 'm1', category: 'supplies', created_at: '2026-11-29T20:23:00Z' })];
+    const older = { ...payment, id: 'p0', client_name: 'Ana', created_at: '2026-11-29T20:10:00Z' };
+
+    render(<MovementList movements={movements} payments={[payment, older]} onVoid={vi.fn()} />);
+
+    const titles = screen.getAllByText(/^(Insumos|Cobro de reserva)$/).map((el) => el.textContent);
+    expect(titles).toEqual(['Insumos', 'Cobro de reserva', 'Cobro de reserva']);
+    const who = screen.getAllByText(/Cancha 1/).map((el) => el.textContent);
+    expect(who).toEqual(['Pedro · Cancha 1 20:00', 'Ana · Cancha 1 20:00']);
   });
 });

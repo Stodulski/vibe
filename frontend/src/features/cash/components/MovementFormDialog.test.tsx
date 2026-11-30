@@ -71,7 +71,7 @@ describe('MovementFormDialog', () => {
     const user = userEvent.setup();
     render(<MovementFormDialog open onClose={vi.fn()} complexId="c1" sessionId="s1" kind="expense" />);
 
-    await user.click(screen.getByRole('button', { name: 'Egreso' }));
+    await user.click(screen.getByRole('button', { name: 'Registrar egreso' }));
 
     expect(await screen.findByText('Ingresá un monto')).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
@@ -82,7 +82,7 @@ describe('MovementFormDialog', () => {
     render(<MovementFormDialog open onClose={vi.fn()} complexId="c1" sessionId="s1" kind="expense" />);
 
     await user.type(screen.getByLabelText('Monto'), '1500');
-    await user.click(screen.getByRole('button', { name: 'Egreso' }));
+    await user.click(screen.getByRole('button', { name: 'Registrar egreso' }));
 
     await waitFor(() => {
       expect(mutate).toHaveBeenCalledWith(
@@ -105,7 +105,7 @@ describe('MovementFormDialog', () => {
     render(<MovementFormDialog open onClose={vi.fn()} complexId="c1" sessionId="s1" kind="expense" />);
 
     await user.type(screen.getByLabelText('Monto'), '5000');
-    await user.click(screen.getByRole('button', { name: 'Egreso' }));
+    await user.click(screen.getByRole('button', { name: 'Registrar egreso' }));
 
     expect(await screen.findByText('demasiado grande')).toBeInTheDocument();
   });

@@ -6,6 +6,7 @@ import type {
   CashBookingPaymentTotal,
   CashManualRefundTotal,
   CashSessionSummary,
+  CashSessionPayment,
   CashSessionsListResponse,
   CashSessionCurrentResponse,
   CashSessionDetailResponse,
@@ -146,6 +147,22 @@ export const cashSessionSummarySchema = exact<CashSessionSummary>(
     .loose(),
 );
 
+/** One payment taken within the session's window, with who paid and for which booking. */
+const cashSessionPaymentSchema = exact<CashSessionPayment>(
+  z
+    .object({
+      id: z.string(),
+      created_at: z.string(),
+      method: z.enum(['mercadopago', 'cash', 'transfer', 'debit_card', 'credit_card', 'qr_wallet']),
+      amount: z.number(),
+      status: z.enum(['deposit_paid', 'fully_paid', 'refunded', 'refund_pending']),
+      client_name: z.string(),
+      court_name: z.string(),
+      starts_at: z.string().nullable(),
+    })
+    .loose(),
+);
+
 export const cashSessionsListResponseSchema = z
   .object({
     cash_sessions: z.array(cashSessionSchema),
@@ -165,6 +182,9 @@ export const cashSessionDetailResponseSchema = z
     cash_session: cashSessionSchema,
     summary: cashSessionSummarySchema,
     movements: z.array(cashMovementSchema),
+    // Defaulted: the app can deploy before the API that sends it, and an
+    // empty list then only hides the per-payment rows.
+    booking_payments: z.array(cashSessionPaymentSchema).default([]),
   })
   .loose() satisfies z.ZodType<CashSessionDetailResponse>;
 

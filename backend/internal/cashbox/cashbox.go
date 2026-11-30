@@ -57,13 +57,14 @@ type Store interface {
 
 // PaymentWindowReader is the payments side of a session's reconciliation:
 // what came in through the booking flow, and what went back out by hand,
-// per method, during the session's own window (opened_at to
+// per method and one by one, during the session's own window (opened_at to
 // closed_at-or-now). Satisfied by reportstore.Store, which already owns the
 // "what counts as collected money" rule the monthly report uses — see
 // PaymentSummaryByMethodWindow and ManualRefundSummaryByMethodWindow.
 type PaymentWindowReader interface {
 	PaymentSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error)
 	ManualRefundSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.ManualRefundMethodSummary, error)
+	PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error)
 }
 
 // Recorder writes the audit trail for a session's lifecycle and a session's
