@@ -1234,7 +1234,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
             titulo: 'Mirá el efectivo esperado',
             texto:
               'Con la caja abierta, arriba ves el efectivo esperado: lo que debería haber en el cajón. Debajo '
-              + 'está la cuenta, con el efectivo inicial y lo que entró y salió en efectivo.',
+              + 'está la cuenta, con el efectivo inicial, los cobros de reservas y lo que entró y salió en efectivo.',
             imagen: {
               src: '/tutoriales/pasos/abrir-y-cerrar-la-caja/03-efectivo-esperado',
               alt: 'Efectivo esperado de la caja abierta, marcado con el número 3.',
@@ -1278,7 +1278,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
               alt: 'Historial de cajas con un cierre y su faltante, marcado con el número 6.',
               width: 1440,
               height: 900,
-              recorte: { src: '/tutoriales/pasos/abrir-y-cerrar-la-caja/zoom-06-historial-de-cajas', width: 503, height: 227 },
+              recorte: { src: '/tutoriales/pasos/abrir-y-cerrar-la-caja/zoom-06-historial-de-cajas', width: 520, height: 200 },
             },
           },
         ],
@@ -1537,7 +1537,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
               alt: 'Buscador y categorías del catálogo, marcados con el número 1.',
               width: 1440,
               height: 900,
-              recorte: { src: '/tutoriales/pasos/vender-desde-el-mostrador/zoom-01-buscar-o-filtrar', width: 451, height: 173 },
+              recorte: { src: '/tutoriales/pasos/vender-desde-el-mostrador/zoom-01-buscar-o-filtrar', width: 520, height: 150 },
             },
           },
           {
@@ -1610,10 +1610,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
               + 'ingreso de esa venta se anula.',
             imagen: {
               src: '/tutoriales/pasos/vender-desde-el-mostrador/07-anular-una-venta',
-              alt: 'Una venta del turno con el botón Anular, marcada con el número 7.',
+              alt: 'Una venta de esta caja con el botón Anular, marcada con el número 7.',
               width: 1440,
               height: 900,
-              recorte: { src: '/tutoriales/pasos/vender-desde-el-mostrador/zoom-07-anular-una-venta', width: 284, height: 146 },
+              recorte: { src: '/tutoriales/pasos/vender-desde-el-mostrador/zoom-07-anular-una-venta', width: 420, height: 130 },
             },
           },
         ],
