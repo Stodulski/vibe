@@ -141,3 +141,59 @@ func TestVoidRefusesAnUnknownSale(t *testing.T) {
 		t.Error("a void on an unknown sale must not reach the store's own Void")
 	}
 }
+
+// TestVoidOfABalanceAuditsEachBookingAndRefreshesPanels pins what a void of a
+// checkout with balances does beyond the sale entry: one audit entry per
+// reverted payment, on its booking, and one realtime refresh.
+func TestVoidOfABalanceAuditsEachBookingAndRefreshesPanels(t *testing.T) {
+	entry := &salestore.Sale{ID: uuid.New()}
+	b1, b2 := uuid.New(), uuid.New()
+	store := &stubStore{
+		byID:     entry,
+		voidSale: &salestore.Sale{ID: entry.ID},
+		voidReversals: []*salestore.BookingReversal{
+			{PaymentID: uuid.New(), BookingID: b1, Amount: 9000, CollectionBefore: "fully_paid", CollectionAfter: "unpaid"},
+			{PaymentID: uuid.New(), BookingID: b2, Amount: 4000, CollectionBefore: "fully_paid", CollectionAfter: "deposit_paid"},
+		},
+	}
+	rec := &stubRecorder{}
+	pub := &stubPublisher{}
+	svc := newTestService(store, rec).WithBookingPublisher(pub)
+
+	if _, err := svc.Void(t.Context(), uuid.New(), entry.ID, testActor(), uuid.New(), nil); err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+
+	if len(rec.entries) != 3 {
+		t.Fatalf("want the void plus one entry per booking; got %d: %+v", len(rec.entries), rec.entries)
+	}
+	if rec.entries[0].Action != "void" || rec.entries[0].EntityType != "sale" {
+		t.Errorf("first entry = %s/%s; want void/sale", rec.entries[0].Action, rec.entries[0].EntityType)
+	}
+	for i, want := range []uuid.UUID{b1, b2} {
+		e := rec.entries[i+1]
+		if e.Action != "void_payment" || e.EntityType != "booking" || e.EntityID == nil || *e.EntityID != want {
+			t.Errorf("entry %d = %s/%s on %v; want void_payment/booking on %s", i+1, e.Action, e.EntityType, e.EntityID, want)
+		}
+	}
+	if pub.calls != 1 {
+		t.Errorf("want one booking refresh; got %d", pub.calls)
+	}
+}
+
+// TestVoidOfAProductOnlySaleDoesNotTouchBookingPanels pins the other side: a
+// void that reverted no balance writes only its own entry and refreshes nothing.
+func TestVoidOfAProductOnlySaleDoesNotTouchBookingPanels(t *testing.T) {
+	entry := &salestore.Sale{ID: uuid.New()}
+	store := &stubStore{byID: entry, voidSale: &salestore.Sale{ID: entry.ID}}
+	rec := &stubRecorder{}
+	pub := &stubPublisher{}
+	svc := newTestService(store, rec).WithBookingPublisher(pub)
+
+	if _, err := svc.Void(t.Context(), uuid.New(), entry.ID, testActor(), uuid.New(), nil); err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+	if len(rec.entries) != 1 || pub.calls != 0 {
+		t.Errorf("want 1 entry and no refresh; got %d entries, %d refreshes", len(rec.entries), pub.calls)
+	}
+}

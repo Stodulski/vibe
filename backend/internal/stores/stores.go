@@ -914,7 +914,7 @@ type CashSessionStore interface {
 	GetOpenByComplex(ctx context.Context, complexID uuid.UUID) (*cashboxstore.CashSession, error)
 	GetByID(ctx context.Context, complexID, sessionID uuid.UUID) (*cashboxstore.CashSession, error)
 	ListByComplex(ctx context.Context, complexID uuid.UUID, filters data.Filters) ([]*cashboxstore.CashSession, data.Metadata, error)
-	Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error)
+	Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error)
 }
 
 // CashMovementStore manages the append-only ledger against a session.
@@ -973,7 +973,7 @@ type SalesStore interface {
 	ListItemsBySale(ctx context.Context, complexID, saleID uuid.UUID) ([]*salestore.SaleItem, error)
 	ListItemsBySaleIDs(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) ([]*salestore.SaleItem, error)
 	ListByComplex(ctx context.Context, complexID uuid.UUID, sessionID *uuid.UUID, filters data.Filters) ([]*salestore.Sale, data.Metadata, error)
-	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error)
+	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error)
 }
 
 // Stores aggregates every store interface used by the application.

@@ -21,7 +21,9 @@ function paidFor(payment: CashSessionPayment): string {
  */
 export function BookingPaymentRow({ payment }: { payment: CashSessionPayment }) {
   const refunded = payment.status === 'refunded';
-  const inDrawer = payment.method === 'cash' && !refunded;
+  // A voided payment was reversed from the till: it is listed, but it is in no total.
+  const voided = payment.status === 'voided';
+  const inDrawer = payment.method === 'cash' && !refunded && !voided;
   const detail = paidFor(payment);
 
   return (
@@ -32,6 +34,7 @@ export function BookingPaymentRow({ payment }: { payment: CashSessionPayment }) 
             {payment.court_name ? t.cash.bookingPaymentRowTitle : t.cash.otherPaymentRowTitle}
           </span>
           {refunded && <Badge variant="outline">{t.cash.paymentRefundedBadge}</Badge>}
+          {voided && <Badge variant="outline">{t.cash.voidedBadge}</Badge>}
         </div>
         {detail && <p className="text-text-secondary text-xs">{detail}</p>}
         <p className="text-text-secondary text-xs">
@@ -41,7 +44,11 @@ export function BookingPaymentRow({ payment }: { payment: CashSessionPayment }) 
       <span
         className={cn(
           'shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums',
-          refunded ? 'text-text-tertiary line-through' : inDrawer ? 'text-success-text' : 'text-text-secondary',
+          refunded || voided
+            ? 'text-text-tertiary line-through'
+            : inDrawer
+              ? 'text-success-text'
+              : 'text-text-secondary',
         )}
       >
         +{formatPrice(payment.amount)}

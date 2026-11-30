@@ -202,6 +202,7 @@ const (
 	PaymentStatusRefunded      PaymentStatus = "refunded"
 	PaymentStatusRefundPending PaymentStatus = "refund_pending"
 	PaymentStatusPartialRefund PaymentStatus = "partial_refund"
+	PaymentStatusVoided        PaymentStatus = "voided"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -529,6 +530,8 @@ type Checkout struct {
 	SaleID    pgtype.UUID        `json:"sale_id"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	VoidedAt  pgtype.Timestamptz `json:"voided_at"`
+	VoidedBy  pgtype.UUID        `json:"voided_by"`
 }
 
 type Client struct {
@@ -893,13 +896,14 @@ type Sale struct {
 }
 
 type SaleBookingPayment struct {
-	ID         pgtype.UUID        `json:"id"`
-	ComplexID  pgtype.UUID        `json:"complex_id"`
-	BookingID  pgtype.UUID        `json:"booking_id"`
-	PaymentID  pgtype.UUID        `json:"payment_id"`
-	Amount     int32              `json:"amount"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	CheckoutID pgtype.UUID        `json:"checkout_id"`
+	ID               pgtype.UUID        `json:"id"`
+	ComplexID        pgtype.UUID        `json:"complex_id"`
+	BookingID        pgtype.UUID        `json:"booking_id"`
+	PaymentID        pgtype.UUID        `json:"payment_id"`
+	Amount           int32              `json:"amount"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CheckoutID       pgtype.UUID        `json:"checkout_id"`
+	CollectionBefore pgtype.Text        `json:"collection_before"`
 }
 
 type SaleItem struct {

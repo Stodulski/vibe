@@ -34,9 +34,19 @@ var (
 	// payment: cancelled, no-show, or still pending (confirm it from the
 	// booking panel first, which re-checks its slot).
 	ErrBookingNotPayable = errors.New("sale: booking cannot take a payment")
-	// ErrSaleHasBookingPayments reports a void of a sale that collected booking
-	// balances. A booking payment has no reversal, so the sale stays as it is.
-	ErrSaleHasBookingPayments = errors.New("sale: this sale collected booking payments and cannot be voided")
+	// ErrCheckoutSessionClosed reports a void of a checkout that collected
+	// booking balances after the cash session it was collected in closed (or
+	// while another session is the open one). The cash it took is in that
+	// session's closed count, so it is not undone from a later till.
+	ErrCheckoutSessionClosed = errors.New("sale: this checkout was collected in a cash session that is no longer open")
+	// ErrCheckoutNotVoidable reports a checkout recorded before the void existed:
+	// its balances carry no record of what each booking held before, and guessing it
+	// could charge the client twice.
+	ErrCheckoutNotVoidable = errors.New("sale: this checkout predates voiding and cannot be voided")
+	// ErrBalanceNotReversible reports a checkout whose balance cannot be given
+	// back because the payment or its booking changed since: it was refunded,
+	// the booking was cancelled or its payment status moved some other way.
+	ErrBalanceNotReversible = errors.New("sale: a booking collected in this checkout changed since and its payment cannot be reverted")
 )
 
 // ErrUnknownBooking names a booking_payments entry whose booking does not exist
@@ -373,6 +383,9 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 	}
 
 	paymentIDs := make(map[uuid.UUID]uuid.UUID, len(ids))
+	// What each booking's collection_status was before this checkout moved it,
+	// kept on the link so a void can put it back (sale_booking_payments.collection_before).
+	statusBefore := make(map[uuid.UUID]string, len(ids))
 	for _, id := range ids {
 		row, err := qtx.GetBookingByIDForUpdate(ctx, db.GetBookingByIDForUpdateParams{
 			ID:        data.UUIDToPg(id),
@@ -400,6 +413,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 			return nil, ErrBookingBalanceMismatch
 		}
 
+		statusBefore[id] = string(booking.CollectionStatus)
 		booking.RecordCounterPayment(amounts[id])
 		payment := &paymentstore.Payment{
 			BookingID: booking.ID,
@@ -460,7 +474,8 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 			BookingID:  data.UUIDToPg(r.BookingID),
 			PaymentID:  data.UUIDToPg(line.PaymentID),
 			//nolint:gosec // G115: amount is bounded by the remaining balance, far below int32 range.
-			Amount: int32(line.Amount),
+			Amount:           int32(line.Amount),
+			CollectionBefore: pgtype.Text{String: statusBefore[r.BookingID], Valid: true},
 		}); err != nil {
 			return nil, fmt.Errorf("sale: link booking payment: %w", err)
 		}
@@ -568,4 +583,225 @@ func saleCashDescription(lines int, note *string) string {
 		description += ". " + *note
 	}
 	return description
+}
+
+// collectionReversalFlag is the transaction-local setting that lets
+// bookings_forbid_status_reversal (db/migrations/051_void_counter_balance.sql)
+// take a booking's collection_status back to 'unpaid'. Only voidCheckout sets
+// it, around its one UPDATE; nothing else may reopen that path.
+const collectionReversalFlag = "app.allow_collection_reversal"
+
+// voidCheckout voids a checkout that collected booking balances, all or nothing
+// in the caller's transaction. The open cash session is locked first, then the
+// checkout, every court day it touched (sorted), the bookings (ascending id), the
+// payments (ascending id), and last the products of its sale, if it has one
+// (voidSaleRows, ascending id).
+//
+// That is not Checkout's order: Checkout locks a sale's products before the court
+// days of its balances, the void locks them after. The two cannot deadlock because
+// both take the open session row FOR UPDATE first, so at most one of them is ever
+// past that point.
+//
+// It is accepted only while the checkout's own session is the open one
+// (ErrCheckoutSessionClosed), and once (ErrAlreadyVoided). For each balance it
+// writes the exact inverse of the collection: the payment becomes 'voided', which
+// no total counts as money received, and the booking returns to the collection
+// status it had before, so it owes the same balance again. A counter collection
+// moves only collection_status (RecordCounterPayment leaves deposit_amount alone,
+// and a payable booking is already confirmed or completed), so that is all the
+// reversal writes. The status before is the one the checkout recorded on the link
+// (collectionBefore).
+//
+//nolint:funlen // one cohesive reversal: lock, validate and revert each balance, then the checkout and its sale.
+func (m *Store) voidCheckout(ctx context.Context, tx pgx.Tx, qtx *db.Queries, complexID, actorID, checkoutID uuid.UUID, note *string) (*VoidResult, error) {
+	session, err := qtx.GetOpenCashSessionForUpdate(ctx, data.UUIDToPg(complexID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNoOpenCashSession
+		}
+		return nil, fmt.Errorf("sale void: lock open cash session: %w", err)
+	}
+
+	checkout, err := qtx.GetCheckoutByIDForUpdate(ctx, db.GetCheckoutByIDForUpdateParams{
+		ID:        data.UUIDToPg(checkoutID),
+		ComplexID: data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("sale void: lock checkout: %w", err)
+	}
+	if checkout.VoidedAt.Valid {
+		return nil, ErrAlreadyVoided
+	}
+	if checkout.SessionID != session.ID {
+		return nil, ErrCheckoutSessionClosed
+	}
+
+	lines, err := qtx.ListCheckoutBookingPayments(ctx, db.ListCheckoutBookingPaymentsParams{
+		CheckoutID: checkout.ID,
+		ComplexID:  data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("sale void: list the checkout's balances: %w", err)
+	}
+	sort.Slice(lines, func(i, j int) bool {
+		return bytes.Compare(lines[i].BookingID.Bytes[:], lines[j].BookingID.Bytes[:]) < 0
+	})
+
+	type courtDay struct {
+		court uuid.UUID
+		date  time.Time
+	}
+	var days []courtDay
+	seen := make(map[courtDay]bool)
+	for _, l := range lines {
+		row, err := qtx.GetBookingByID(ctx, db.GetBookingByIDParams{ID: l.BookingID, ComplexID: data.UUIDToPg(complexID)})
+		if err != nil {
+			return nil, fmt.Errorf("sale void: read booking %s: %w", data.PgToUUID(l.BookingID), err)
+		}
+		day := courtDay{court: data.PgToUUID(row.CourtID), date: data.PgToDate(row.Date)}
+		if !seen[day] {
+			seen[day] = true
+			days = append(days, day)
+		}
+	}
+	sort.Slice(days, func(i, j int) bool {
+		if c := bytes.Compare(days[i].court[:], days[j].court[:]); c != 0 {
+			return c < 0
+		}
+		return days[i].date.Before(days[j].date)
+	})
+	for _, day := range days {
+		if err := slotguard.LockCourtDay(ctx, tx, day.court, day.date); err != nil {
+			return nil, err
+		}
+	}
+
+	bookings := make(map[uuid.UUID]*bookingstore.Booking, len(lines))
+	for _, l := range lines {
+		row, err := qtx.GetBookingByIDForUpdate(ctx, db.GetBookingByIDForUpdateParams{ID: l.BookingID, ComplexID: data.UUIDToPg(complexID)})
+		if err != nil {
+			return nil, fmt.Errorf("sale void: lock booking %s: %w", data.PgToUUID(l.BookingID), err)
+		}
+		bookings[data.PgToUUID(l.BookingID)] = bookingstore.BookingFromDB(row)
+	}
+
+	byPayment := make([]db.SaleBookingPayment, len(lines))
+	copy(byPayment, lines)
+	sort.Slice(byPayment, func(i, j int) bool {
+		return bytes.Compare(byPayment[i].PaymentID.Bytes[:], byPayment[j].PaymentID.Bytes[:]) < 0
+	})
+	payments := make(map[uuid.UUID]db.Payment, len(lines))
+	for _, l := range byPayment {
+		row, err := qtx.GetPaymentByIDForUpdate(ctx, db.GetPaymentByIDForUpdateParams{ID: l.PaymentID, ComplexID: data.UUIDToPg(complexID)})
+		if err != nil {
+			return nil, fmt.Errorf("sale void: lock payment %s: %w", data.PgToUUID(l.PaymentID), err)
+		}
+		payments[data.PgToUUID(l.PaymentID)] = row
+	}
+
+	reversals := make([]*BookingReversal, 0, len(lines))
+	for _, l := range lines {
+		bookingID, paymentID := data.PgToUUID(l.BookingID), data.PgToUUID(l.PaymentID)
+		booking, payment := bookings[bookingID], payments[paymentID]
+		if string(payment.Status) != "fully_paid" ||
+			booking.CollectionStatus != bookingstore.CollectionStatusFullyPaid ||
+			booking.RefundStatus != bookingstore.RefundStatusNone ||
+			(booking.Status != "confirmed" && booking.Status != "completed") {
+			return nil, ErrBalanceNotReversible
+		}
+
+		before, err := collectionBefore(l)
+		if err != nil {
+			return nil, err
+		}
+
+		if _, err := qtx.VoidCounterPayment(ctx, db.VoidCounterPaymentParams{ID: l.PaymentID, ComplexID: data.UUIDToPg(complexID)}); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil, ErrBalanceNotReversible
+			}
+			return nil, fmt.Errorf("sale void: void payment %s: %w", paymentID, err)
+		}
+		if err := revertCollection(ctx, tx, qtx, complexID, l.BookingID, before); err != nil {
+			return nil, err
+		}
+		reversals = append(reversals, &BookingReversal{
+			PaymentID:        paymentID,
+			BookingID:        bookingID,
+			Amount:           int(l.Amount),
+			CollectionBefore: bookingstore.CollectionStatusFullyPaid,
+			CollectionAfter:  before,
+		})
+	}
+
+	voidedRow, err := qtx.VoidCheckout(ctx, db.VoidCheckoutParams{
+		VoidedAt:  data.TimeToPg(time.Now()),
+		VoidedBy:  data.UUIDToPg(actorID),
+		ID:        checkout.ID,
+		ComplexID: data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrAlreadyVoided
+		}
+		return nil, fmt.Errorf("sale void: mark checkout voided: %w", err)
+	}
+
+	result := &VoidResult{Reversals: reversals}
+	if !checkout.SaleID.Valid {
+		entry, err := qtx.GetBalanceOnlyCheckoutByID(ctx, db.GetBalanceOnlyCheckoutByIDParams{ID: voidedRow.ID, ComplexID: voidedRow.ComplexID})
+		if err != nil {
+			return nil, fmt.Errorf("sale void: read the voided checkout: %w", err)
+		}
+		result.Sale = balanceOnlyFromDB(entry.ID, entry.ComplexID, entry.SessionID, entry.Method, entry.CreatedBy, entry.CreatedAt, entry.VoidedAt, entry.VoidedBy, entry.Total)
+		return result, nil
+	}
+
+	lockedSale, err := qtx.GetSaleByIDForUpdate(ctx, db.GetSaleByIDForUpdateParams{ID: checkout.SaleID, ComplexID: data.UUIDToPg(complexID)})
+	if err != nil {
+		return nil, fmt.Errorf("sale void: lock the checkout's sale: %w", err)
+	}
+	if lockedSale.VoidedAt.Valid {
+		return nil, ErrAlreadyVoided
+	}
+	result.Sale, err = voidSaleRows(ctx, qtx, complexID, actorID, session.ID, lockedSale, note)
+	if err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// collectionBefore is the collection status a booking had before the balance in l
+// was collected, as the checkout recorded it on the link. A link written before
+// that column existed has none, and nothing else says what the booking held: a
+// deposit an owner stated at the counter leaves no payment row, so deriving it from
+// payments could give the booking back as unpaid and overcharge the client by the
+// deposit. Such a checkout is refused (ErrCheckoutNotVoidable), whole.
+func collectionBefore(l db.SaleBookingPayment) (string, error) {
+	if !l.CollectionBefore.Valid {
+		return "", ErrCheckoutNotVoidable
+	}
+	return l.CollectionBefore.String, nil
+}
+
+// revertCollection moves one booking's collection_status from fully_paid back to
+// what it was, with the reversal flag set only around that statement.
+func revertCollection(ctx context.Context, tx pgx.Tx, qtx *db.Queries, complexID uuid.UUID, bookingID pgtype.UUID, to string) error {
+	if _, err := tx.Exec(ctx, "SELECT set_config($1, 'on', true)", collectionReversalFlag); err != nil {
+		return fmt.Errorf("sale void: allow the collection reversal: %w", err)
+	}
+	_, err := qtx.RevertBookingCollection(ctx, db.RevertBookingCollectionParams{
+		CollectionStatus: to,
+		ID:               bookingID,
+		ComplexID:        data.UUIDToPg(complexID),
+	})
+	if _, flagErr := tx.Exec(ctx, "SELECT set_config($1, '', true)", collectionReversalFlag); flagErr != nil && err == nil {
+		err = fmt.Errorf("sale void: close the collection reversal: %w", flagErr)
+	}
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrBalanceNotReversible
+		}
+		return fmt.Errorf("sale void: revert booking %s: %w", data.PgToUUID(bookingID), err)
+	}
+	return nil
 }

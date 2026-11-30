@@ -10,10 +10,16 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/stodulski/vibe-server/internal/audit"
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
+	"github.com/stodulski/vibe-server/internal/cashbox"
+	cashboxstore "github.com/stodulski/vibe-server/internal/cashbox/store"
 	"github.com/stodulski/vibe-server/internal/data"
 	datatest "github.com/stodulski/vibe-server/internal/data/datatest"
+	reportstore "github.com/stodulski/vibe-server/internal/reporting/store"
 	salestore "github.com/stodulski/vibe-server/internal/sales/store"
 	"github.com/stodulski/vibe-server/internal/timezone"
 )
@@ -261,34 +267,6 @@ func TestIntegration_TwoCheckoutsForOneBalanceLetOneWin(t *testing.T) {
 	}
 }
 
-// TestIntegration_VoidRefusesASaleThatCollectedABalance: no reversal exists for
-// a booking payment, so a sale carrying one cannot be voided. Nothing moves.
-func TestIntegration_VoidRefusesASaleThatCollectedABalance(t *testing.T) {
-	f := datatest.Isolated(t)
-	ctx := f.Scoped(context.Background())
-	product := insertProduct(t, f, "Voidable grip", 800, true)
-	openSession(t, f, 0)
-	booking := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{StartTime: "18:00", EndTime: "19:00"})
-	res, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID,
-		[]salestore.ItemInput{{ProductID: product.ID, Quantity: 1}},
-		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil)
-	if err != nil {
-		t.Fatalf("Checkout: %v", err)
-	}
-	stock := stockOf(t, f, product.ID)
-
-	_, err = f.Stores.Sales.Void(ctx, f.ComplexID, res.Sale.ID, f.UserID, nil)
-	if !errors.Is(err, salestore.ErrSaleHasBookingPayments) {
-		t.Fatalf("want ErrSaleHasBookingPayments; got %v", err)
-	}
-	if got, _ := f.Stores.Sales.GetByID(ctx, f.ComplexID, res.Sale.ID); got.IsVoided() {
-		t.Error("the refused void still voided the sale")
-	}
-	if got := stockOf(t, f, product.ID); got != stock {
-		t.Errorf("a refused void moved stock to %d; want %d", got, stock)
-	}
-}
-
 // TestIntegration_ListBalancesDueFiltersByDayStatusAndBalance pins the sell
 // page's list: one day, owed money only, sorted by start time, with the status
 // rules (only confirmed and completed bookings; a pending one is confirmed from
@@ -494,31 +472,537 @@ func TestIntegration_ListPagesThroughBalanceOnlyCheckoutsInOrder(t *testing.T) {
 	}
 }
 
-// TestIntegration_VoidRefusesABalanceOnlyCheckout: the balance-only entry
-// answers the same refusal as a sale that collected a balance, and its lines
-// stay as they were.
-func TestIntegration_VoidRefusesABalanceOnlyCheckout(t *testing.T) {
+// cashCollected is what the till's expected cash counts from booking payments
+// (reportstore.PaymentSummaryByMethodWindow, cash only) since the session opened.
+func cashCollected(t *testing.T, f *datatest.Fixture, from time.Time) int {
+	t.Helper()
+	rows, err := (&reportstore.Store{DB: f.DB}).PaymentSummaryByMethodWindow(f.Scoped(context.Background()), f.ComplexID, from, time.Now().Add(time.Hour))
+	if err != nil {
+		t.Fatalf("PaymentSummaryByMethodWindow: %v", err)
+	}
+	total := 0
+	for _, r := range rows {
+		if r.Method == "cash" {
+			total += r.Amount + r.ServiceFee
+		}
+	}
+	return total
+}
+
+func readDeposit(t *testing.T, f *datatest.Fixture, bookingID uuid.UUID) int {
+	t.Helper()
+	return countRows(t, f, `SELECT deposit_amount FROM bookings WHERE id = $1`, bookingID)
+}
+
+func paymentStatuses(t *testing.T, f *datatest.Fixture, bookingID uuid.UUID) map[string]int {
+	t.Helper()
+	rows, err := f.DB.Query(context.Background(), `SELECT status::text, COUNT(*)::int FROM payments WHERE booking_id = $1 GROUP BY status`, bookingID)
+	if err != nil {
+		t.Fatalf("reading payment statuses: %v", err)
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var status string
+		var n int
+		if err := rows.Scan(&status, &n); err != nil {
+			t.Fatalf("scanning payment statuses: %v", err)
+		}
+		out[status] = n
+	}
+	return out
+}
+
+// unpaidBooking is a booking nothing was collected for. Its deposit_amount is the
+// 150000 the fixture plans, as a manual booking created without a payment keeps
+// the complex's deposit percentage: it is not money and must survive a void as is.
+func unpaidBooking(t *testing.T, f *datatest.Fixture, start, end string) *bookingstore.Booking {
+	t.Helper()
+	return bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{
+		StartTime: start, EndTime: end, Price: 350_000, CollectionStatus: bookingstore.CollectionStatusUnpaid,
+	})
+}
+
+// depositPaidBooking is a booking whose deposit (100000 of 350000) was already
+// paid, with the payment row that proves it, the way a MercadoPago deposit or an
+// earlier counter payment leaves it.
+func depositPaidBooking(t *testing.T, f *datatest.Fixture, start, end string) *bookingstore.Booking {
+	t.Helper()
+	b := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{
+		StartTime: start, EndTime: end, Price: 350_000, DepositAmount: 100_000,
+		CollectionStatus: bookingstore.CollectionStatusDepositPaid,
+	})
+	f.CreatePayment(t, b.ID, 100_000, 0, nil)
+	return b
+}
+
+// TestIntegration_VoidBalanceOnlyCheckoutGivesEachBookingItsBalanceBack: voiding
+// a checkout that collected two balances (one booking unpaid before, one with a
+// deposit already in) voids both payments, returns each booking to exactly what
+// it was, marks the entry voided in the list and takes the cash out of the till's
+// expected cash: the amount is not counted twice and not left in.
+func TestIntegration_VoidBalanceOnlyCheckoutGivesEachBookingItsBalanceBack(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	session := openSession(t, f, 0)
+	unpaid := unpaidBooking(t, f, "18:00", "19:00")
+	deposited := depositPaidBooking(t, f, "20:00", "21:00")
+	// A deposit an owner stated at the counter without naming a payment method has
+	// no payment row: the void must still give it back as a deposit, not as unpaid.
+	ledgerless := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{
+		StartTime: "22:00", EndTime: "23:00", Price: 350_000, DepositAmount: 100_000,
+		CollectionStatus: bookingstore.CollectionStatusDepositPaid,
+	})
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil, []salestore.BookingPaymentInput{
+		{BookingID: unpaid.ID, Amount: 350_000},
+		{BookingID: deposited.ID, Amount: 250_000},
+		{BookingID: ledgerless.ID, Amount: 250_000},
+	}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+	if got := cashCollected(t, f, session.OpenedAt); got != 950_000 {
+		t.Fatalf("setup: counted cash = %d; want the three balances (850000) plus the 100000 deposit", got)
+	}
+	entry := listSales(t, f, nil, 20)[0]
+
+	res, err := f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil)
+	if err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+	if !res.Sale.IsVoided() || res.Sale.ID != entry.ID || res.Sale.Total != 850_000 {
+		t.Errorf("voided entry = %+v; want the same entry, voided, total 850000", res.Sale)
+	}
+	if len(res.Reversals) != 3 {
+		t.Fatalf("want three reversals; got %+v", res.Reversals)
+	}
+	wantAfter := map[uuid.UUID]string{unpaid.ID: "unpaid", deposited.ID: "deposit_paid", ledgerless.ID: "deposit_paid"}
+	for _, rev := range res.Reversals {
+		if rev.CollectionBefore != "fully_paid" || rev.CollectionAfter != wantAfter[rev.BookingID] {
+			t.Errorf("reversal of booking %s = %s -> %s; want fully_paid -> %s", rev.BookingID, rev.CollectionBefore, rev.CollectionAfter, wantAfter[rev.BookingID])
+		}
+	}
+
+	if _, collection, _ := f.ReadBookingState(t, unpaid.ID); collection != "unpaid" {
+		t.Errorf("unpaid-before booking collection = %q; want unpaid", collection)
+	}
+	if _, collection, _ := f.ReadBookingState(t, deposited.ID); collection != "deposit_paid" {
+		t.Errorf("deposit-before booking collection = %q; want deposit_paid", collection)
+	}
+	if got := readDeposit(t, f, deposited.ID); got != 100_000 {
+		t.Errorf("deposit_amount = %d; want the 100000 it had before", got)
+	}
+	if _, collection, _ := f.ReadBookingState(t, ledgerless.ID); collection != "deposit_paid" || readDeposit(t, f, ledgerless.ID) != 100_000 {
+		t.Errorf("payment-less deposit booking = %q / %d; want deposit_paid / 100000", collection, readDeposit(t, f, ledgerless.ID))
+	}
+	if got := readDeposit(t, f, unpaid.ID); got != 150_000 {
+		t.Errorf("the unpaid booking's planned deposit_amount = %d; want it untouched (150000)", got)
+	}
+	if got := paymentStatuses(t, f, unpaid.ID); got["voided"] != 1 || len(got) != 1 {
+		t.Errorf("unpaid booking payments = %v; want its one payment voided", got)
+	}
+	if got := paymentStatuses(t, f, deposited.ID); got["voided"] != 1 || got["deposit_paid"] != 1 {
+		t.Errorf("deposit booking payments = %v; want the balance voided and the deposit untouched", got)
+	}
+	// Only the deposit still counts: the 850000 collected here left the till.
+	if got := cashCollected(t, f, session.OpenedAt); got != 100_000 {
+		t.Errorf("counted cash after the void = %d; want only the 100000 deposit", got)
+	}
+	if got := countRows(t, f, `SELECT COUNT(*)::int FROM cash_movements WHERE session_id = $1 AND kind = 'expense'`, session.ID); got != 0 {
+		t.Errorf("the void wrote %d expense movements; the payments' status is what removes the cash, an expense would subtract it twice", got)
+	}
+
+	listed := listSales(t, f, nil, 20)
+	if len(listed) != 1 || !listed[0].IsVoided() || listed[0].VoidedBy == nil || *listed[0].VoidedBy != f.UserID {
+		t.Errorf("list = %+v; want the one entry, voided by the actor", listed)
+	}
+	if got, err := f.Stores.Sales.GetByID(ctx, f.ComplexID, entry.ID); err != nil || !got.IsVoided() {
+		t.Errorf("GetByID after the void = %+v, %v; want voided", got, err)
+	}
+
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil); !errors.Is(err, salestore.ErrAlreadyVoided) {
+		t.Errorf("second void = %v; want ErrAlreadyVoided", err)
+	}
+	if _, collection, _ := f.ReadBookingState(t, unpaid.ID); collection != "unpaid" {
+		t.Errorf("a second void moved the booking to %q", collection)
+	}
+}
+
+// TestIntegration_VoidedBalanceCanBeCollectedAgain: the reverted booking is back
+// on the balances-due list with the same balance and takes the same checkout.
+func TestIntegration_VoidedBalanceCanBeCollectedAgain(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	session := openSession(t, f, 0)
+	booking := depositPaidBooking(t, f, "18:00", "19:00")
+	pay := []salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 250_000}}
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil, pay, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, listSales(t, f, nil, 20)[0].ID, f.UserID, nil); err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+
+	due, err := f.Stores.Sales.ListBalancesDue(ctx, f.ComplexID, artDay(time.Now()))
+	if err != nil {
+		t.Fatalf("ListBalancesDue: %v", err)
+	}
+	if len(due) != 1 || due[0].BookingID != booking.ID || due[0].Remaining != 250_000 || due[0].Paid != 100_000 {
+		t.Fatalf("balances due = %+v; want the booking owing the same 250000", due)
+	}
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil, pay, "cash", nil); err != nil {
+		t.Fatalf("collecting the reverted balance again: %v", err)
+	}
+	if _, collection, _ := f.ReadBookingState(t, booking.ID); collection != "fully_paid" {
+		t.Errorf("collection = %q; want fully_paid again", collection)
+	}
+	if got := cashCollected(t, f, session.OpenedAt); got != 350_000 {
+		t.Errorf("counted cash = %d; want the deposit plus the balance once (350000), not the voided one", got)
+	}
+}
+
+// TestIntegration_VoidMixedCheckoutVoidsTheSaleToo: a checkout with products and
+// a balance is voided whole: stock comes back, the sale's income is voided and
+// the booking owes the balance again, from either id the list shows.
+func TestIntegration_VoidMixedCheckoutVoidsTheSaleToo(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	product := insertProduct(t, f, "Mixed void grip", 800, true)
+	session := openSession(t, f, 0)
+	if _, _, err := f.Stores.Products.Restock(ctx, f.ComplexID, product.ID, f.UserID, 10, 5000, "cash", nil); err != nil {
+		t.Fatalf("restocking before the sale: %v", err)
+	}
+	booking := unpaidBooking(t, f, "18:00", "19:00")
+	stock := stockOf(t, f, product.ID)
+	res, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID,
+		[]salestore.ItemInput{{ProductID: product.ID, Quantity: 2}},
+		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil)
+	if err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+
+	out, err := f.Stores.Sales.Void(ctx, f.ComplexID, res.Sale.ID, f.UserID, nil)
+	if err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+	if !out.Sale.IsVoided() || out.Sale.ID != res.Sale.ID || out.Sale.VoidCashMovementID == nil || len(out.Reversals) != 1 {
+		t.Fatalf("void result = %+v; want the sale voided with its income voided and one reversal", out)
+	}
+	if got := stockOf(t, f, product.ID); got != stock {
+		t.Errorf("stock = %d; want the %d it had before the sale", got, stock)
+	}
+	if got := countRows(t, f, `SELECT COUNT(*)::int FROM cash_movements WHERE voids_movement_id = $1 AND session_id = $2`, *res.Sale.CashMovementID, session.ID); got != 1 {
+		t.Errorf("want the sale income voided once in the session; got %d", got)
+	}
+	if _, collection, _ := f.ReadBookingState(t, booking.ID); collection != "unpaid" {
+		t.Errorf("collection = %q; want unpaid", collection)
+	}
+	if got := cashCollected(t, f, session.OpenedAt); got != 0 {
+		t.Errorf("counted cash from payments = %d; want 0", got)
+	}
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, res.Sale.ID, f.UserID, nil); !errors.Is(err, salestore.ErrAlreadyVoided) {
+		t.Errorf("second void = %v; want ErrAlreadyVoided", err)
+	}
+}
+
+// TestIntegration_VoidOfABalanceNeedsTheCheckoutsOwnSessionOpen: once the till
+// the balance was collected in closes, the void is refused even when another
+// session is open now, and with no session at all; nothing changes either time.
+func TestIntegration_VoidOfABalanceNeedsTheCheckoutsOwnSessionOpen(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	first := openSession(t, f, 0)
+	booking := unpaidBooking(t, f, "18:00", "19:00")
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil,
+		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+	entry := listSales(t, f, nil, 20)[0]
+	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, first.ID, f.UserID, 350_000, nil, cashboxstore.FixedTotals(350_000, 0, time.Now())); err != nil {
+		t.Fatalf("closing the first session: %v", err)
+	}
+
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil); !errors.Is(err, salestore.ErrNoOpenCashSession) {
+		t.Fatalf("void with no session open = %v; want ErrNoOpenCashSession", err)
+	}
+	openSession(t, f, 0)
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil); !errors.Is(err, salestore.ErrCheckoutSessionClosed) {
+		t.Fatalf("void from another open session = %v; want ErrCheckoutSessionClosed", err)
+	}
+	if _, collection, _ := f.ReadBookingState(t, booking.ID); collection != "fully_paid" {
+		t.Errorf("a refused void moved the booking to %q", collection)
+	}
+	if got := paymentStatuses(t, f, booking.ID); got["fully_paid"] != 1 || len(got) != 1 {
+		t.Errorf("payments = %v; want the one payment untouched", got)
+	}
+	if got, _ := f.Stores.Sales.GetByID(ctx, f.ComplexID, entry.ID); got.IsVoided() {
+		t.Error("a refused void marked the entry voided")
+	}
+}
+
+// TestIntegration_VoidIsAllOrNothingWhenABookingChangedSince: one booking of the
+// checkout was cancelled after it was collected, so no balance of the checkout is
+// given back; the other booking stays paid and its payment stays counted.
+func TestIntegration_VoidIsAllOrNothingWhenABookingChangedSince(t *testing.T) {
+	cases := map[string]string{
+		"booking cancelled": `UPDATE bookings SET status = 'cancelled' WHERE id = $1`,
+		"payment refunded":  `UPDATE payments SET status = 'refunded' WHERE booking_id = $1`,
+		"refund underway":   `UPDATE bookings SET refund_status = 'pending' WHERE id = $1`,
+	}
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := datatest.Isolated(t)
+			ctx := f.Scoped(context.Background())
+			session := openSession(t, f, 0)
+			a := unpaidBooking(t, f, "18:00", "19:00")
+			b := unpaidBooking(t, f, "20:00", "21:00")
+			if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil, []salestore.BookingPaymentInput{
+				{BookingID: a.ID, Amount: 350_000}, {BookingID: b.ID, Amount: 350_000},
+			}, "cash", nil); err != nil {
+				t.Fatalf("Checkout: %v", err)
+			}
+			victim := a.ID
+			if a.ID.String() > b.ID.String() {
+				victim = b.ID // whichever sorts last, so the other is reverted before the failure
+			}
+			other := a.ID
+			if victim == a.ID {
+				other = b.ID
+			}
+			if _, err := f.DB.Exec(context.Background(), change, victim); err != nil {
+				t.Fatalf("changing the booking: %v", err)
+			}
+
+			if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, listSales(t, f, nil, 20)[0].ID, f.UserID, nil); !errors.Is(err, salestore.ErrBalanceNotReversible) {
+				t.Fatalf("void = %v; want ErrBalanceNotReversible", err)
+			}
+			if _, collection, _ := f.ReadBookingState(t, other); collection != "fully_paid" {
+				t.Errorf("the untouched booking was reverted to %q by a refused void", collection)
+			}
+			if got := paymentStatuses(t, f, other); got["fully_paid"] != 1 || len(got) != 1 {
+				t.Errorf("the untouched booking's payments = %v; want fully_paid untouched", got)
+			}
+			if got, _ := f.Stores.Sales.GetByID(ctx, f.ComplexID, listSales(t, f, nil, 20)[0].ID); got.IsVoided() {
+				t.Error("a refused void marked the checkout voided")
+			}
+			_ = session
+		})
+	}
+}
+
+// TestIntegration_TwoVoidsOfOneCheckoutLetOneWin: two cashiers voiding the same
+// checkout cannot both revert the booking.
+func TestIntegration_TwoVoidsOfOneCheckoutLetOneWin(t *testing.T) {
+	f := datatest.Shared(t)
+	ctx := f.Scoped(context.Background())
+	openSession(t, f, 0)
+	booking := unpaidBooking(t, f, "18:00", "19:00")
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil,
+		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+	entry := listSales(t, f, nil, 20)[0]
+
+	var wg sync.WaitGroup
+	errs := make([]error, 2)
+	start := make(chan struct{})
+	for i := range errs {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			_, errs[i] = f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil)
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+
+	won, lost := 0, 0
+	for _, err := range errs {
+		switch {
+		case err == nil:
+			won++
+		case errors.Is(err, salestore.ErrAlreadyVoided):
+			lost++
+		default:
+			t.Fatalf("unexpected error from a racing void: %v", err)
+		}
+	}
+	if won != 1 || lost != 1 {
+		t.Fatalf("want one win and one ErrAlreadyVoided; got %d wins, %d losses", won, lost)
+	}
+	if got := paymentStatuses(t, f, booking.ID); got["voided"] != 1 || len(got) != 1 {
+		t.Errorf("payments = %v; want exactly one voided row", got)
+	}
+}
+
+// TestIntegration_CollectionStatusStillCannotReturnToUnpaidOutsideAVoid: the
+// migration's exception is for the void transaction only. A plain UPDATE of a paid
+// booking back to unpaid is refused by bookings_forbid_status_reversal, and so is
+// one that merely sets a different setting.
+func TestIntegration_CollectionStatusStillCannotReturnToUnpaidOutsideAVoid(t *testing.T) {
+	f := datatest.Isolated(t)
+	booking := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{
+		StartTime: "18:00", EndTime: "19:00", Price: 350_000, CollectionStatus: bookingstore.CollectionStatusFullyPaid,
+	})
+	ctx := context.Background()
+
+	for name, flag := range map[string]string{"plain update": "", "flag set to something else": "yes"} {
+		err := pgx.BeginFunc(ctx, f.DB, func(tx pgx.Tx) error {
+			if flag != "" {
+				if _, err := tx.Exec(ctx, `SELECT set_config('app.allow_collection_reversal', $1, true)`, flag); err != nil {
+					return err
+				}
+			}
+			_, err := tx.Exec(ctx, `UPDATE bookings SET collection_status = 'unpaid' WHERE id = $1`, booking.ID)
+			return err
+		})
+		if err == nil {
+			t.Errorf("%s: want the reversal trigger to refuse, got no error", name)
+			continue
+		}
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.ConstraintName != "bookings_collection_status_no_return_to_unpaid" {
+			t.Errorf("%s: error = %v; want bookings_collection_status_no_return_to_unpaid", name, err)
+		}
+	}
+	if _, collection, _ := f.ReadBookingState(t, booking.ID); collection != "fully_paid" {
+		t.Errorf("collection = %q; want fully_paid", collection)
+	}
+}
+
+type discardAudit struct{}
+
+func (discardAudit) Record(audit.Entry) {}
+
+// TestIntegration_CloseExcludesAPaymentVoidedBeforeIt: the expected cash a close
+// stores leaves out a counter payment voided in the same session, and it equals what
+// a rebuilt summary of the closed session reports.
+func TestIntegration_CloseExcludesAPaymentVoidedBeforeIt(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	session := openSession(t, f, 10_000)
+	booking := unpaidBooking(t, f, "18:00", "19:00")
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil,
+		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, listSales(t, f, nil, 20)[0].ID, f.UserID, nil); err != nil {
+		t.Fatalf("Void: %v", err)
+	}
+
+	svc := cashbox.NewService(f.Stores.Cashbox, &reportstore.Store{DB: f.DB}, discardAudit{})
+	closed, err := svc.Close(ctx, f.ComplexID, session.ID, cashbox.Actor{UserID: &f.UserID}, f.UserID, cashbox.CloseInput{CountedCash: 10_000})
+	if err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if closed.ExpectedCash == nil || *closed.ExpectedCash != 10_000 {
+		t.Fatalf("stored expected cash = %v; want the opening 10000 alone (the voided 350000 is not in the drawer)", closed.ExpectedCash)
+	}
+	detail, err := svc.Get(ctx, f.ComplexID, session.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if detail.Summary.ExpectedCash != 10_000 {
+		t.Errorf("rebuilt expected cash = %d; want it to agree with the stored 10000", detail.Summary.ExpectedCash)
+	}
+}
+
+// TestIntegration_CloseReadsTheTotalsUnderTheSessionLock: a void that holds the
+// session lock and commits while a close is waiting for it must be reflected in
+// that close's expected cash. The close used to read the booking-payment totals
+// before taking the lock, and stored a figure that still counted the voided payment.
+func TestIntegration_CloseReadsTheTotalsUnderTheSessionLock(t *testing.T) {
+	f := datatest.Shared(t)
+	ctx := f.Scoped(context.Background())
+	session := openSession(t, f, 10_000)
+	booking := unpaidBooking(t, f, "18:00", "19:00")
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil,
+		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
+	}
+
+	// Stand in for a void in flight: hold the session row, as a void does first.
+	tx, err := f.DB.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM cash_sessions WHERE id = $1 FOR UPDATE`, session.ID); err != nil {
+		t.Fatalf("locking the session: %v", err)
+	}
+
+	svc := cashbox.NewService(f.Stores.Cashbox, &reportstore.Store{DB: f.DB}, discardAudit{})
+	type result struct {
+		expected *int64
+		err      error
+	}
+	done := make(chan result, 1)
+	go func() {
+		closed, err := svc.Close(ctx, f.ComplexID, session.ID, cashbox.Actor{UserID: &f.UserID}, f.UserID, cashbox.CloseInput{CountedCash: 10_000})
+		if err != nil {
+			done <- result{err: err}
+			return
+		}
+		done <- result{expected: closed.ExpectedCash}
+	}()
+
+	// Let the close reach the lock and wait, then "void" the payment and release it.
+	time.Sleep(300 * time.Millisecond)
+	if _, err := tx.Exec(ctx, `UPDATE payments SET status = 'voided' WHERE booking_id = $1`, booking.ID); err != nil {
+		t.Fatalf("voiding the payment: %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+
+	got := <-done
+	if got.err != nil {
+		t.Fatalf("Close: %v", got.err)
+	}
+	if got.expected == nil || *got.expected != 10_000 {
+		stored := int64(-1)
+		if got.expected != nil {
+			stored = *got.expected
+		}
+		t.Fatalf("stored expected cash = %d; want 10000: the payment voided before the close took the lock is not in the drawer", stored)
+	}
+}
+
+// TestIntegration_VoidRefusesACheckoutRecordedBeforeCollectionBeforeExisted: a link
+// with no recorded prior state cannot be reverted safely (a deposit stated at the
+// counter leaves no payment row to infer it from), so the whole void is refused and
+// nothing moves.
+func TestIntegration_VoidRefusesACheckoutRecordedBeforeCollectionBeforeExisted(t *testing.T) {
 	f := datatest.Isolated(t)
 	ctx := f.Scoped(context.Background())
 	openSession(t, f, 0)
-	booking := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{StartTime: "18:00", EndTime: "19:00"})
-	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil,
-		[]salestore.BookingPaymentInput{{BookingID: booking.ID, Amount: 350_000}}, "cash", nil); err != nil {
-		t.Fatalf("balance-only checkout: %v", err)
+	ledgerless := bookingOn(t, f, artDay(time.Now()), datatest.BookingOptions{
+		StartTime: "18:00", EndTime: "19:00", Price: 350_000, DepositAmount: 100_000,
+		CollectionStatus: bookingstore.CollectionStatusDepositPaid,
+	})
+	other := unpaidBooking(t, f, "20:00", "21:00")
+	if _, err := f.Stores.Sales.Checkout(ctx, f.ComplexID, f.UserID, nil, []salestore.BookingPaymentInput{
+		{BookingID: ledgerless.ID, Amount: 250_000}, {BookingID: other.ID, Amount: 350_000},
+	}, "cash", nil); err != nil {
+		t.Fatalf("Checkout: %v", err)
 	}
-	entries := listSales(t, f, nil, 20)
-	if len(entries) != 1 {
-		t.Fatalf("list holds %d entries; want the balance checkout", len(entries))
+	if _, err := f.DB.Exec(context.Background(), `UPDATE sale_booking_payments SET collection_before = NULL WHERE booking_id = $1`, ledgerless.ID); err != nil {
+		t.Fatalf("clearing collection_before: %v", err)
 	}
 
-	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, entries[0].ID, f.UserID, nil); !errors.Is(err, salestore.ErrSaleHasBookingPayments) {
-		t.Fatalf("void of a balance-only checkout = %v; want ErrSaleHasBookingPayments", err)
+	entry := listSales(t, f, nil, 20)[0]
+	if _, err := f.Stores.Sales.Void(ctx, f.ComplexID, entry.ID, f.UserID, nil); !errors.Is(err, salestore.ErrCheckoutNotVoidable) {
+		t.Fatalf("void = %v; want ErrCheckoutNotVoidable", err)
 	}
-	got, err := f.Stores.Sales.GetByID(ctx, f.ComplexID, entries[0].ID)
-	if err != nil {
-		t.Fatalf("reading the balance-only entry after a refused void: %v", err)
+	for _, id := range []uuid.UUID{ledgerless.ID, other.ID} {
+		if _, collection, _ := f.ReadBookingState(t, id); collection != "fully_paid" {
+			t.Errorf("booking %s moved to %q by a refused void", id, collection)
+		}
+		if got := paymentStatuses(t, f, id); got["voided"] != 0 {
+			t.Errorf("booking %s has voided payments %v after a refused void", id, got)
+		}
 	}
-	if got.IsVoided() || got.Total != 350_000 {
-		t.Errorf("refused void changed the entry: voided=%v total=%d", got.IsVoided(), got.Total)
+	if got, _ := f.Stores.Sales.GetByID(ctx, f.ComplexID, entry.ID); got.IsVoided() {
+		t.Error("a refused void marked the checkout voided")
 	}
 }

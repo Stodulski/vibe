@@ -583,6 +583,7 @@ const (
 	CashSessionPaymentStatusFullyPaid     CashSessionPaymentStatus = "fully_paid"
 	CashSessionPaymentStatusRefundPending CashSessionPaymentStatus = "refund_pending"
 	CashSessionPaymentStatusRefunded      CashSessionPaymentStatus = "refunded"
+	CashSessionPaymentStatusVoided        CashSessionPaymentStatus = "voided"
 )
 
 // Valid indicates whether the value is a known member of the CashSessionPaymentStatus enum.
@@ -595,6 +596,8 @@ func (e CashSessionPaymentStatus) Valid() bool {
 	case CashSessionPaymentStatusRefundPending:
 		return true
 	case CashSessionPaymentStatusRefunded:
+		return true
+	case CashSessionPaymentStatusVoided:
 		return true
 	default:
 		return false
@@ -996,6 +999,7 @@ const (
 	PaymentStatusRefundPending PaymentStatus = "refund_pending"
 	PaymentStatusRefunded      PaymentStatus = "refunded"
 	PaymentStatusUnpaid        PaymentStatus = "unpaid"
+	PaymentStatusVoided        PaymentStatus = "voided"
 )
 
 // Valid indicates whether the value is a known member of the PaymentStatus enum.
@@ -1012,6 +1016,8 @@ func (e PaymentStatus) Valid() bool {
 	case PaymentStatusRefunded:
 		return true
 	case PaymentStatusUnpaid:
+		return true
+	case PaymentStatusVoided:
 		return true
 	default:
 		return false
@@ -3637,14 +3643,16 @@ type CashSessionPayment struct {
 	Method    CashSessionPaymentMethod `json:"method"`
 
 	// StartsAt When the booked play starts; null for a payment that is not for a booking.
-	StartsAt *time.Time               `json:"starts_at"`
-	Status   CashSessionPaymentStatus `json:"status"`
+	StartsAt *time.Time `json:"starts_at"`
+
+	// Status `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
+	Status CashSessionPaymentStatus `json:"status"`
 }
 
 // CashSessionPaymentMethod defines model for CashSessionPayment.Method.
 type CashSessionPaymentMethod string
 
-// CashSessionPaymentStatus defines model for CashSessionPayment.Status.
+// CashSessionPaymentStatus `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
 type CashSessionPaymentStatus string
 
 // CashSessionSummary defines model for CashSessionSummary.
@@ -4744,7 +4752,7 @@ type RevenueDataPoint struct {
 
 // Sale A product sale, or a checkout that collected booking balances and no product lines. The second kind is an entry with the checkout's id, no items and a null cash_movement_id: it has no sale and writes no cash income of its own.
 type Sale struct {
-	// BookingPayments The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. A sale with booking payments cannot be voided.
+	// BookingPayments The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. Voiding the entry voids these payments too (see salesVoid).
 	BookingPayments []SaleBookingPayment `json:"booking_payments"`
 
 	// CashMovementId The sale's own 'sale' category income movement. Null for a balance-only checkout.
@@ -7288,7 +7296,7 @@ type ServerInterface interface {
 	// SalesGet Get one sale
 	// (GET /api/v1/complexes/{id}/sales/{saleID})
 	SalesGet(w http.ResponseWriter, r *http.Request, id PathID, saleID SaleID)
-	// SalesVoid Void a sale
+	// SalesVoid Void a sale or a checkout that collected booking balances
 	// (POST /api/v1/complexes/{id}/sales/{saleID}/void)
 	SalesVoid(w http.ResponseWriter, r *http.Request, id PathID, saleID SaleID, params SalesVoidParams)
 	// ComplexesUpdateSchedules Replace a complex's weekly opening hours

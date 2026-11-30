@@ -166,7 +166,11 @@ export const cash = {
   checkoutNothingToCharge: 'Agregá al menos un producto o un saldo de turno.',
   bookingNotInComplex: 'El turno no pertenece a este complejo.',
   bookingDuplicateInCheckout: 'Este turno ya está en el cobro.',
-  saleVoidBookingBlocked: 'Esta venta incluye el saldo de un turno y no se puede anular.',
+  saleVoidSessionClosed:
+    'Esta venta cobró saldos de turnos en una caja que ya no está abierta, por eso no se puede anular.',
+  saleVoidTooOld: 'Esta venta es anterior a la función de anular cobros de turnos, por eso no se puede anular.',
+  saleVoidBookingChanged:
+    'Un turno de esta venta cambió después del cobro (se canceló, se devolvió plata o se modificó), por eso no se puede anular.',
   saleBookingsTitle: 'Turnos cobrados',
   saleConfirmationTitle: 'Venta registrada',
   saleConfirmationTotal: 'Total cobrado',
@@ -182,6 +186,9 @@ export const cash = {
   saleVoidedBadge: 'Anulada',
   saleVoidConfirmTitle: 'Anular venta',
   saleVoidConfirmDescription: 'Se va a restaurar el stock vendido y anular el ingreso de esta venta.',
+  // The sale collected the balance of a booking: voiding gives it back.
+  saleVoidBookingsConfirmDescription:
+    'Se anula el cobro de cada turno de esta venta y el turno vuelve a deber ese saldo. Si había productos, se restaura el stock y se anula su ingreso. Solo se puede mientras esta caja siga abierta.',
   saleVoidNotePlaceholder: 'Motivo de la anulación (opcional)...',
   saleVoidSuccess: 'Venta anulada',
   saleVoidError: 'Error al anular la venta',

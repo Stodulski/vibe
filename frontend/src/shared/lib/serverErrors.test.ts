@@ -129,8 +129,16 @@ describe('checkout booking-balance messages', () => {
       ES_AR.cash.balanceChangedNotice,
     ],
     [
-      'this sale collected booking payments, which cannot be voided from the sell page',
-      ES_AR.cash.saleVoidBookingBlocked,
+      'this sale collected booking payments in a cash session that is no longer open, so it cannot be voided',
+      ES_AR.cash.saleVoidSessionClosed,
+    ],
+    [
+      'this sale was recorded before sales with booking payments could be voided, so it cannot be voided',
+      ES_AR.cash.saleVoidTooOld,
+    ],
+    [
+      'a booking collected in this sale was refunded, cancelled or changed since, so its payment cannot be voided',
+      ES_AR.cash.saleVoidBookingChanged,
     ],
     ['add at least one product or booking payment', ES_AR.cash.checkoutNothingToCharge],
     ['booking not found in this complex', ES_AR.cash.bookingNotInComplex],

@@ -43,6 +43,9 @@ describe('useVoidSale', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.products.byComplexAll('c1') });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.cash.current('c1') });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.cash.detailBase('c1') });
+    // A voided balance puts its booking back on the day's list and changes its collection status.
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.cash.bookingsDue('c1') });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.bookings.byComplex('c1') });
   });
 
   it('refetches on a 409 (already voided, or no session open)', async () => {

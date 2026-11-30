@@ -307,16 +307,17 @@ func TestIntegration_VoidRestoresStockAndVoidsTheIncome(t *testing.T) {
 
 	// Close the original session and open a new one — the void must land in
 	// the NEW one, not the sale's own.
-	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, firstSession.ID, f.UserID, 5000, 0, 0, time.Now(), nil); err != nil {
+	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, firstSession.ID, f.UserID, 5000, nil, cashboxstore.FixedTotals(0, 0, time.Now())); err != nil {
 		t.Fatalf("closing the original session: %v", err)
 	}
 	newSession := openSession(t, f, 1000)
 
 	note := "customer changed their mind"
-	voided, err := f.Stores.Sales.Void(ctx, f.ComplexID, sale.ID, f.UserID, &note)
+	result, err := f.Stores.Sales.Void(ctx, f.ComplexID, sale.ID, f.UserID, &note)
 	if err != nil {
 		t.Fatalf("Void: %v", err)
 	}
+	voided := result.Sale
 	if !voided.IsVoided() {
 		t.Fatal("want the sale marked voided")
 	}
@@ -384,7 +385,7 @@ func TestIntegration_VoidRefusesWithNoOpenSession(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 5000, 0, 0, time.Now(), nil); err != nil {
+	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 5000, nil, cashboxstore.FixedTotals(0, 0, time.Now())); err != nil {
 		t.Fatalf("closing session: %v", err)
 	}
 

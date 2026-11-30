@@ -2172,8 +2172,10 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Void a sale
-     * @description Once only (409 on a second void). Requires an open cash session (409 otherwise): the void's own cash movement always lands in whichever session is open right now, which may not be the sale's own. In one transaction: restores stock for every tracked item this sale originally moved (even if the product is now inactive or no longer tracks stock), and voids the sale's own income movement (opposite kind, same amount/method/category, landing in the currently open session) — the same shape cashMovementsVoid gives an ordinary cash movement. A 'sale' category income movement can only be voided through this endpoint, never through cashMovementsVoid directly.
+     * Void a sale or a checkout that collected booking balances
+     * @description `saleID` is a sales-list entry id: a product sale's, or a balance-only checkout's. Once only (409 on a second void). Requires an open cash session (409 otherwise).
+     *     A product-only sale: in one transaction, restores stock for every tracked item this sale originally moved (even if the product is now inactive or no longer tracks stock), and voids the sale's own income movement (opposite kind, same amount/method/category, landing in the currently open session, which may not be the sale's own) — the same shape cashMovementsVoid gives an ordinary cash movement. A 'sale' category income movement can only be voided through this endpoint, never through cashMovementsVoid directly.
+     *     A checkout that collected booking balances (with or without products) is voided only while the cash session it was collected in is the open one (409 otherwise), and all or nothing: each balance's payment becomes `voided` (it stops counting as money received, so the till's expected cash drops by it; no expense movement is written for it), each booking goes back to the collection status it had before and owes that balance again, and the sale, if any, is voided as above. A booking that was cancelled, refunded or whose payment changed since refuses the whole void (409), and so does a checkout recorded before voiding existed (it has no record of what each booking held). The bookings' panels are refreshed and each reversal is audited; no email is sent.
      */
     post: operations['salesVoid'];
     delete?: never;
@@ -3108,8 +3110,11 @@ export interface components {
       method: 'mercadopago' | 'cash' | 'transfer' | 'debit_card' | 'credit_card' | 'qr_wallet';
       /** @description Amount plus service fee: what the client paid. */
       amount: number;
-      /** @enum {string} */
-      status: 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending';
+      /**
+       * @description `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
+       * @enum {string}
+       */
+      status: 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'voided';
       /** @description Empty for a payment that is not for a booking. */
       client_name: string;
       /** @description Empty for a payment that is not for a booking. */
@@ -3244,7 +3249,7 @@ export interface components {
        */
       void_cash_movement_id?: string | null;
       items: components['schemas']['SaleItem'][];
-      /** @description The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. A sale with booking payments cannot be voided. */
+      /** @description The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. Voiding the entry voids these payments too (see salesVoid). */
       booking_payments: components['schemas']['SaleBookingPayment'][];
       /** Format: date-time */
       created_at: string;
@@ -4034,7 +4039,7 @@ export interface components {
        * @description The payments table's own, wider status vocabulary. Distinct from Booking.collection_status/refund_status, which were split off it at the booking level.
        * @enum {string}
        */
-      status: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'partial_refund';
+      status: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'partial_refund' | 'voided';
       mp_payment_id?: string | null;
       mp_preference_id?: string | null;
       /** @description Centavos ARS. */
@@ -10630,7 +10635,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      /** @description No cash session is open; this sale has already been voided; or the sale includes booking payments, which cannot be reverted from the sell page (a booking payment has no reversal yet). Nothing is changed. */
+      /** @description No cash session is open; this entry has already been voided; it collected booking payments in a cash session that is not the open one; or a booking it collected was cancelled, refunded or changed since; or it was recorded before booking payments could be voided. Nothing is changed. */
       409: {
         headers: {
           [name: string]: unknown;

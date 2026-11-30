@@ -261,7 +261,7 @@ func TestACategoryWithoutACourtFeeChargesNothing(t *testing.T) {
 
 func TestACourtFeeChargeNeedsAnOpenCashSession(t *testing.T) {
 	f := newCourtFeeFixture(t, 150_000)
-	if _, err := f.Stores.Cashbox.Close(f.ctx, f.ComplexID, f.session.ID, f.UserID, 0, 0, 0, time.Now(), nil); err != nil {
+	if _, err := f.Stores.Cashbox.Close(f.ctx, f.ComplexID, f.session.ID, f.UserID, 0, nil, cashboxstore.FixedTotals(0, 0, time.Now())); err != nil {
 		t.Fatalf("closing the session: %v", err)
 	}
 	_, err := f.charge(f.first[0], 1, "cash")
@@ -308,7 +308,7 @@ func TestUndoingNeedsAnOpenCashSessionAndACharge(t *testing.T) {
 	if _, err := f.charge(f.first[0], 1, "cash"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.Stores.Cashbox.Close(f.ctx, f.ComplexID, f.session.ID, f.UserID, 150_000, 0, 0, time.Now(), nil); err != nil {
+	if _, err := f.Stores.Cashbox.Close(f.ctx, f.ComplexID, f.session.ID, f.UserID, 150_000, nil, cashboxstore.FixedTotals(0, 0, time.Now())); err != nil {
 		t.Fatal(err)
 	}
 	requireErr(t, f.undo(f.first[0], 1), tournamentstore.ErrNoOpenCashSession)

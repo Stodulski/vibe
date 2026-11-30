@@ -950,6 +950,65 @@ func (q *Queries) RecordBookingHoldReconcileFailure(ctx context.Context, booking
 	return failed_attempts, err
 }
 
+const revertBookingCollection = `-- name: RevertBookingCollection :one
+UPDATE bookings
+SET collection_status = $1::text
+WHERE id = $2 AND complex_id = $3
+  AND collection_status = 'fully_paid' AND refund_status = 'none'
+RETURNING id, complex_id, court_id, client_id, date, start_time, duration_minutes, price, deposit_amount, status, reminder_sent_2h, notes, created_by, created_at, updated_at, refund_intent_at, span, collection_status, refund_status, client_first_name, client_last_name, client_phone, client_email, hold_token_hash, hold_ip, series_id, attended_at, hold_started_at, refund_intent_cause, hold_release_requested_at
+`
+
+type RevertBookingCollectionParams struct {
+	CollectionStatus string      `json:"collection_status"`
+	ID               pgtype.UUID `json:"id"`
+	ComplexID        pgtype.UUID `json:"complex_id"`
+}
+
+// The inverse of a counter collection (Store.Void in internal/sales/store): the
+// booking's collection_status goes back to what it was before. Only a booking
+// that is still fully_paid with no refund started qualifies; zero rows means it
+// changed since the checkout. Moving to 'unpaid' is refused by
+// bookings_forbid_status_reversal unless the transaction set
+// app.allow_collection_reversal, which only the void does. deposit_amount is not
+// written: a counter collection never changes it.
+func (q *Queries) RevertBookingCollection(ctx context.Context, arg RevertBookingCollectionParams) (Booking, error) {
+	row := q.db.QueryRow(ctx, revertBookingCollection, arg.CollectionStatus, arg.ID, arg.ComplexID)
+	var i Booking
+	err := row.Scan(
+		&i.ID,
+		&i.ComplexID,
+		&i.CourtID,
+		&i.ClientID,
+		&i.Date,
+		&i.StartTime,
+		&i.DurationMinutes,
+		&i.Price,
+		&i.DepositAmount,
+		&i.Status,
+		&i.ReminderSent2h,
+		&i.Notes,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.RefundIntentAt,
+		&i.Span,
+		&i.CollectionStatus,
+		&i.RefundStatus,
+		&i.ClientFirstName,
+		&i.ClientLastName,
+		&i.ClientPhone,
+		&i.ClientEmail,
+		&i.HoldTokenHash,
+		&i.HoldIp,
+		&i.SeriesID,
+		&i.AttendedAt,
+		&i.HoldStartedAt,
+		&i.RefundIntentCause,
+		&i.HoldReleaseRequestedAt,
+	)
+	return i, err
+}
+
 const updateBooking = `-- name: UpdateBooking :one
 UPDATE bookings
 SET status = $2,

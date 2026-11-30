@@ -9,7 +9,11 @@ import type { VoidSaleRequest } from '@/shared/types/api.types';
 
 const t = ES_AR;
 
-/** Voids one sale of the currently open session (the only sales this screen ever lists — see `useSales`). */
+/**
+ * Voids one entry of the currently open session's sales list (the only entries this screen ever lists —
+ * see `useSales`): a product sale, or a checkout that collected booking balances, which gives each booking
+ * its balance back.
+ */
 export function useVoidSale(complexId: string, sessionId: string) {
   const queryClient = useQueryClient();
 
@@ -22,6 +26,10 @@ export function useVoidSale(complexId: string, sessionId: string) {
       void queryClient.invalidateQueries({ queryKey: queryKeys.products.byComplexAll(complexId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.cash.current(complexId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.cash.detailBase(complexId) });
+      // A voided balance puts its booking back on today's list of balances due
+      // and moves its collection status wherever the bookings screen shows it.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cash.bookingsDue(complexId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byComplex(complexId) });
     },
     onError: (error: unknown) => {
       // 409: no session open, or this sale (or its income movement) was
@@ -29,6 +37,7 @@ export function useVoidSale(complexId: string, sessionId: string) {
       // "toast + refetch" shape as `useVoidCashMovement`'s own 409 handling.
       void queryClient.invalidateQueries({ queryKey: queryKeys.sales.bySession(complexId, sessionId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.cash.current(complexId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.cash.bookingsDue(complexId) });
       toast.error(getHttpErrorMessage(error, t.cash.saleVoidError));
     },
   });

@@ -8,8 +8,11 @@ RETURNING *;
 -- cash row inserted by ConfirmPayment), and idx_payments_booking is not unique, so
 -- without an explicit order the driver returns an arbitrary row. Prefer the MercadoPago
 -- row: it is the one carrying mp_payment_id, which the refund path needs.
+-- A voided counter payment is a reversed record, not the booking's payment: it never
+-- stands in for the checkout row the webhook, the refund and the cancel path look for.
 SELECT * FROM payments
 WHERE booking_id = $1
+  AND status <> 'voided'
 ORDER BY (mp_payment_id IS NOT NULL) DESC, created_at DESC
 LIMIT 1;
 
@@ -137,3 +140,12 @@ SELECT EXISTS (
 SELECT * FROM payments
 WHERE registration_id = $1
 ORDER BY created_at ASC;
+
+-- name: VoidCounterPayment :one
+-- A counter payment's reversal (Store.Void in internal/sales/store): the row stops
+-- counting as money received anywhere. Only a payment still 'fully_paid' qualifies;
+-- zero rows means it was refunded or changed since the checkout.
+UPDATE payments
+SET status = 'voided'
+WHERE id = $1 AND complex_id = $2 AND status = 'fully_paid'
+RETURNING *;

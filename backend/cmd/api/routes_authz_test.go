@@ -709,7 +709,9 @@ func (fx *authzFixture) seedSubResources(t *testing.T, target *complexstore.Comp
 		CreatedBy:      target.OwnerID,
 	}
 	sales.GetByIDFn = func(_ context.Context, _, _ uuid.UUID) (*salestore.Sale, error) { return sale, nil }
-	sales.VoidFn = func(_ context.Context, _, _, _ uuid.UUID, _ *string) (*salestore.Sale, error) { return sale, nil }
+	sales.VoidFn = func(_ context.Context, _, _, _ uuid.UUID, _ *string) (*salestore.VoidResult, error) {
+		return &salestore.VoidResult{Sale: sale}, nil
+	}
 }
 
 // call issues one request for a route as one caller class and returns the
