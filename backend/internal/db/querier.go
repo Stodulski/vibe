@@ -407,6 +407,8 @@ type Querier interface {
 	// cash row inserted by ConfirmPayment), and idx_payments_booking is not unique, so
 	// without an explicit order the driver returns an arbitrary row. Prefer the MercadoPago
 	// row: it is the one carrying mp_payment_id, which the refund path needs.
+	// A voided counter payment is a reversed record, not the booking's payment: it never
+	// stands in for the checkout row the webhook, the refund and the cancel path look for.
 	GetPaymentByBookingID(ctx context.Context, bookingID pgtype.UUID) (Payment, error)
 	// Tenant-scoped: see the note on GetBookingByID in bookings.sql for why the
 	// predicate is optional.
@@ -880,10 +882,6 @@ type Querier interface {
 	// this query's rows, not a WHERE clause here, because the summary needs the
 	// other methods' rows too).
 	SumCashMovementsBySession(ctx context.Context, arg SumCashMovementsBySessionParams) ([]SumCashMovementsBySessionRow, error)
-	// What a booking holds from payments other than one: the rows whose status says
-	// money stayed collected. The voided checkout payment is excluded by id, so the
-	// booking can be returned to what it was before that collection.
-	SumCollectedPaymentsOfBookingExcept(ctx context.Context, arg SumCollectedPaymentsOfBookingExceptParams) (int64, error)
 	// UpdatePayment for an approved MercadoPago payment written onto a booking's
 	// existing row, only while that row still takes it: a checkout no money has
 	// reached (unpaid, nothing refunded; a rejected attempt's id may be on it), or

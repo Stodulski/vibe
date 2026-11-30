@@ -335,9 +335,11 @@ type VoidResult struct {
 // BookingReversal is one booking balance a void gave back: the booking owes it
 // again, and the payment that collected it no longer counts as money received.
 type BookingReversal struct {
-	PaymentID        uuid.UUID
-	BookingID        uuid.UUID
-	Amount           int
+	PaymentID uuid.UUID
+	BookingID uuid.UUID
+	Amount    int
+	// CollectionBefore and CollectionAfter are the booking's collection_status
+	// before and after the void (fully_paid, then what it was before the collection).
 	CollectionBefore string
 	CollectionAfter  string
 }

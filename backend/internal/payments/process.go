@@ -935,6 +935,11 @@ func (s *Service) recordPaymentOwedARefund(ctx context.Context, booking *booking
 // to the payment that brought it, and every further payment gets its own row,
 // so each one is claimed, refunded and recorded on its own.
 func paymentRowTakes(p *paymentstore.Payment, mpPaymentID string) bool {
+	// A voided counter payment is a closed record of a reversal: no online payment
+	// is ever written onto it (TakePaymentRow only takes 'unpaid' rows).
+	if p.Status == "voided" {
+		return false
+	}
 	if p.MPPaymentID != nil && *p.MPPaymentID == mpPaymentID {
 		return true
 	}

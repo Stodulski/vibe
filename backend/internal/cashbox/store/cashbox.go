@@ -273,44 +273,52 @@ func (m *Store) ListByComplex(ctx context.Context, complexID uuid.UUID, filters 
 	return sessions, meta, nil
 }
 
+// CloseTotals is what a close needs from outside this store, read under the
+// session lock: the booking-payment and manual-refund parts of expected cash, and
+// the one instant that is both the end of the window they were read over and the
+// session's closed_at.
+type CloseTotals struct {
+	CashBookingPayments int64
+	CashManualRefunds   int64
+	ClosedAt            time.Time
+}
+
+// CloseTotalsFunc reads CloseTotals for a session opened at openedAt. Close calls
+// it inside its transaction, after it holds the session row FOR UPDATE.
+type CloseTotalsFunc func(ctx context.Context, openedAt time.Time) (CloseTotals, error)
+
+// FixedTotals is a CloseTotalsFunc that answers the given figures, for callers that
+// already know them (tests).
+func FixedTotals(cashBookingPayments, cashManualRefunds int64, closedAt time.Time) CloseTotalsFunc {
+	return func(context.Context, time.Time) (CloseTotals, error) {
+		return CloseTotals{CashBookingPayments: cashBookingPayments, CashManualRefunds: cashManualRefunds, ClosedAt: closedAt}, nil
+	}
+}
+
 // Close closes an open session in one transaction: it locks the session row,
 // refuses with ErrRecordNotFound if it does not belong to this complex,
 // ErrSessionNotOpen if it is already closed (a concurrent close won the
-// race), sums this session's own cash movements UNDER THAT SAME LOCK (so a
-// movement racing the close is either fully counted or fully rejected by
-// InsertMovement's own lock on this row — never half-landed), and writes the
-// count and the expected-cash snapshot.
+// race), sums this session's own cash movements and asks totals for the rest,
+// both UNDER THAT SAME LOCK, and writes the count and the expected-cash snapshot.
 //
-// cashBookingPaymentsInWindow and cashManualRefundsInWindow are the two parts
-// of expected cash this store cannot compute itself — both booking payments
-// and manual refunds live in another domain's table (payments) — so the
-// service reads them (a plain, unlocked read) and passes them in. Everything
-// this store CAN compute from its own tables (opening_cash, this session's
-// cash movements), it does, inside the lock, rather than trusting a value the
-// caller read earlier and might now be stale.
+// Everything that can change what a till holds takes this row first: an
+// InsertMovement, a product sale or checkout, and a void of a counter checkout (a
+// voided balance leaves the booking-payment total). So a void is either fully
+// before the close, and the totals below exclude its payment, or refused because the
+// session is no longer open: never between the figure being read and closed_at being
+// written. totals is a callback because the booking-payment and manual-refund parts
+// live in another domain's table (payments); it is called with the session's
+// opened_at after the lock is held, and picks the closed_at instant itself.
 //
-// That unlocked read is not race-free for manual refunds. A manual refund's
-// manual_refunded_at is its own transaction's start time (NOW(), see
-// MarkPaymentManuallyRefunded in db/queries/payments.sql), not its commit
-// time, so a manual refund whose transaction started before this window's
-// end but committed after the service's read is simply invisible to this
-// read — the row is not there to see yet, and cashManualRefundsInWindow (and
-// therefore the ExpectedCash snapshot this method writes) is short by
-// exactly that amount. A later rebuild of this same closed session's summary
-// (buildSummary, internal/cashbox/service.go) recomputes the manual-refund
-// side fresh over the same window and WILL pick that refund up, because its
-// manual_refunded_at still falls inside [opened_at, closed_at) — see
-// Summary.CashManualRefunds' own comment for why that divergence is accepted
-// rather than eliminated.
-//
-// closedAt is likewise the service's, not this store's: it is the exact
-// instant Service.Close used as the end of the booking-payments window it
-// read cashBookingPaymentsInWindow over, and it must be the exact value
-// written to the closed_at column — not a fresh NOW() taken here — or a
-// booking payment landing between that read and this write would be missing
-// from the stored expected_cash snapshot while still falling inside
-// [opened_at, closed_at) the next time a summary is rebuilt from it.
-func (m *Store) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, closingNote *string) (*CashSession, error) {
+// A payment that lands without taking this lock (an online payment, a booking
+// panel collection) can still arrive after totals reads and before commit. Its
+// created_at is then after the closed_at written here, so a summary rebuilt over
+// [opened_at, closed_at) excludes it too, and snapshot and rebuild agree. The same
+// holds for a manual refund: its manual_refunded_at is its transaction's start, so
+// one that started before closed_at and commits after the read is missing from the
+// snapshot yet inside the window of a later rebuild (see Summary.CashManualRefunds'
+// comment for why that divergence is accepted).
+func (m *Store) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, closingNote *string, totals CloseTotalsFunc) (*CashSession, error) {
 	ctx, cancel := data.TxContext(ctx)
 	defer cancel()
 
@@ -334,16 +342,20 @@ func (m *Store) Close(ctx context.Context, complexID, sessionID, closedBy uuid.U
 			return ErrSessionNotOpen
 		}
 
-		totals, err := sumMovements(ctx, qtx, sessionID, complexID)
+		outside, err := totals(ctx, data.PgToTime(locked.OpenedAt))
 		if err != nil {
 			return err
 		}
-		cashIncome, cashExpense := CashIncomeAndExpense(totals)
+		movementTotals, err := sumMovements(ctx, qtx, sessionID, complexID)
+		if err != nil {
+			return err
+		}
+		cashIncome, cashExpense := CashIncomeAndExpense(movementTotals)
 		expectedCash := locked.OpeningCash + int64(cashIncome) - int64(cashExpense) +
-			cashBookingPaymentsInWindow - cashManualRefundsInWindow
+			outside.CashBookingPayments - outside.CashManualRefunds
 
 		row, err := qtx.CloseCashSession(ctx, db.CloseCashSessionParams{
-			ClosedAt:     data.TimeToPg(closedAt),
+			ClosedAt:     data.TimeToPg(outside.ClosedAt),
 			ClosedBy:     data.UUIDToPg(closedBy),
 			CountedCash:  data.Int8ToPg(countedCash),
 			ExpectedCash: data.Int8ToPg(expectedCash),

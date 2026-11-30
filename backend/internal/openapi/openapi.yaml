@@ -5795,7 +5795,7 @@ paths:
         cash drops by it; no expense movement is written for it), each booking goes back to the
         collection status it had before and owes that balance again, and the sale, if any, is voided as
         above. A booking that was cancelled, refunded or whose payment changed since refuses the whole
-        void (409). The bookings' panels are refreshed and each reversal is audited; no email is sent.
+        void (409), and so does a checkout recorded before voiding existed (it has no record of what each booking held). The bookings' panels are refreshed and each reversal is audited; no email is sent.
       security: [{cookieAuth: [], csrfHeader: []}]
       parameters:
         - {$ref: "#/components/parameters/PathID"}
@@ -5818,7 +5818,7 @@ paths:
           description: >-
             No cash session is open; this entry has already been voided; it collected booking payments
             in a cash session that is not the open one; or a booking it collected was cancelled,
-            refunded or changed since. Nothing is changed.
+            refunded or changed since; or it was recorded before booking payments could be voided. Nothing is changed.
           content:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}

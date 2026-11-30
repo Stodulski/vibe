@@ -89,11 +89,13 @@ $$;
 
 SET LOCAL lock_timeout = '3s';
 
--- A voided checkout and its voided payments have no earlier shape to return to.
--- Their payments go back to 'fully_paid' (the enum value stays: PostgreSQL cannot
--- drop one) and the checkouts lose the mark, so the Down is lossy by design.
--- Bookings stay as the void left them.
-UPDATE payments SET status = 'fully_paid' WHERE status = 'voided';
+-- Voided payments and checkouts keep their rows. The enum value stays (PostgreSQL
+-- cannot drop one), and a payment is NOT turned back into 'fully_paid': that would
+-- make its money count again while the bookings it was reversed on still owe it,
+-- and a data change under FORCE ROW LEVEL SECURITY without app.bypass_tenant would
+-- silently touch nothing anyway. Rolling back past the void means fixing those rows
+-- by hand. The checkouts lose their voided mark, and the bookings stay as the void
+-- left them.
 
 ALTER TABLE sale_booking_payments
     DROP CONSTRAINT sale_booking_payments_collection_before_check,

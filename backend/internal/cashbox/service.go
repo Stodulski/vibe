@@ -278,20 +278,18 @@ type CloseInput struct {
 	ClosingNote *string
 }
 
-// Close closes a session: picks ONE instant (now) to be both the end of the
-// booking-payments window it reads (a plain, unlocked read — nothing races a
-// booking payment against this specific close, see cashboxstore.Store.Close's
-// own comment) and the closed_at this session will carry, then hands the
-// count and that figure to the store, which locks the session row, computes
-// the cash-movements side of expected cash under that same lock, and writes
-// closed_at as EXACTLY the instant given here rather than its own NOW().
+// Close closes a session. The store locks the session row and then calls back
+// into closeTotals, which picks ONE instant (now) to be both the end of the
+// booking-payments window it reads and the closed_at this session will carry; the
+// store writes the count, the expected-cash snapshot and closed_at as exactly that
+// instant. Reading under the lock is what makes a void of a counter checkout (which
+// takes the same lock first) either land before the figures are read or be refused
+// because the session is closed.
 //
-// Those two have to be the same instant: a session's summary is always
-// rebuilt over [opened_at, closed_at) (buildSummary above), so a booking
-// payment landing between this read and a later, different closed_at would
-// be missing from the snapshot Close wrote here yet appear the next time
-// anyone opens this session's detail — the count would look wrong forever
-// for a reason nobody could see.
+// The two have to be the same instant: a session's summary is always rebuilt over
+// [opened_at, closed_at) (buildSummary above), so a booking payment landing between
+// the read and a later, different closed_at would be missing from the snapshot
+// yet appear the next time anyone opens this session's detail.
 //
 // cashboxstore.ErrSessionNotOpen answers a session that is already closed —
 // including the race where a concurrent close won between this method's own
@@ -305,20 +303,24 @@ func (s *Service) Close(ctx context.Context, complexID, sessionID uuid.UUID, act
 		return nil, cashboxstore.ErrSessionNotOpen
 	}
 
-	now := time.Now()
-	bookingPayments, err := s.payments.PaymentSummaryByMethodWindow(ctx, complexID, session.OpenedAt, now)
-	if err != nil {
-		return nil, err
+	closeTotals := func(ctx context.Context, openedAt time.Time) (cashboxstore.CloseTotals, error) {
+		now := time.Now()
+		bookingPayments, err := s.payments.PaymentSummaryByMethodWindow(ctx, complexID, openedAt, now)
+		if err != nil {
+			return cashboxstore.CloseTotals{}, err
+		}
+		manualRefunds, err := s.payments.ManualRefundSummaryByMethodWindow(ctx, complexID, openedAt, now)
+		if err != nil {
+			return cashboxstore.CloseTotals{}, err
+		}
+		return cashboxstore.CloseTotals{
+			CashBookingPayments: int64(sumCashBookingPayments(bookingPayments)),
+			CashManualRefunds:   int64(sumCashManualRefunds(manualRefunds)),
+			ClosedAt:            now,
+		}, nil
 	}
-	cashBookingPayments := int64(sumCashBookingPayments(bookingPayments))
 
-	manualRefunds, err := s.payments.ManualRefundSummaryByMethodWindow(ctx, complexID, session.OpenedAt, now)
-	if err != nil {
-		return nil, err
-	}
-	cashManualRefunds := int64(sumCashManualRefunds(manualRefunds))
-
-	closed, err := s.sessions.Close(ctx, complexID, sessionID, closedBy, in.CountedCash, cashBookingPayments, cashManualRefunds, now, in.ClosingNote)
+	closed, err := s.sessions.Close(ctx, complexID, sessionID, closedBy, in.CountedCash, in.ClosingNote, closeTotals)
 	if err != nil {
 		return nil, err
 	}

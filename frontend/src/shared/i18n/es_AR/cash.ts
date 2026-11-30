@@ -168,6 +168,7 @@ export const cash = {
   bookingDuplicateInCheckout: 'Este turno ya está en el cobro.',
   saleVoidSessionClosed:
     'Esta venta cobró saldos de turnos en una caja que ya no está abierta, por eso no se puede anular.',
+  saleVoidTooOld: 'Esta venta es anterior a la función de anular cobros de turnos, por eso no se puede anular.',
   saleVoidBookingChanged:
     'Un turno de esta venta cambió después del cobro (se canceló, se devolvió plata o se modificó), por eso no se puede anular.',
   saleBookingsTitle: 'Turnos cobrados',

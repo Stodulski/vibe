@@ -92,11 +92,19 @@ func (s *stubStore) ListByComplex(_ context.Context, _ uuid.UUID, _ data.Filters
 	return s.listSessions, s.listMetadata, nil
 }
 
-func (s *stubStore) Close(_ context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, closingNote *string) (*cashboxstore.CashSession, error) {
+func (s *stubStore) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, closingNote *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error) {
+	var openedAt time.Time
+	if s.byID != nil {
+		openedAt = s.byID.OpenedAt
+	}
+	outside, err := totals(ctx, openedAt)
+	if err != nil {
+		return nil, err
+	}
 	s.closeArgs = &closeCall{
 		complexID: complexID, sessionID: sessionID, closedBy: closedBy,
-		countedCash: countedCash, cashBookingPayments: cashBookingPaymentsInWindow,
-		cashManualRefunds: cashManualRefundsInWindow, closedAt: closedAt, closingNote: closingNote,
+		countedCash: countedCash, cashBookingPayments: outside.CashBookingPayments,
+		cashManualRefunds: outside.CashManualRefunds, closedAt: outside.ClosedAt, closingNote: closingNote,
 	}
 	if s.closeErr != nil {
 		return nil, s.closeErr

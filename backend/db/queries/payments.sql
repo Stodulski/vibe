@@ -8,8 +8,11 @@ RETURNING *;
 -- cash row inserted by ConfirmPayment), and idx_payments_booking is not unique, so
 -- without an explicit order the driver returns an arbitrary row. Prefer the MercadoPago
 -- row: it is the one carrying mp_payment_id, which the refund path needs.
+-- A voided counter payment is a reversed record, not the booking's payment: it never
+-- stands in for the checkout row the webhook, the refund and the cancel path look for.
 SELECT * FROM payments
 WHERE booking_id = $1
+  AND status <> 'voided'
 ORDER BY (mp_payment_id IS NOT NULL) DESC, created_at DESC
 LIMIT 1;
 
@@ -146,12 +149,3 @@ UPDATE payments
 SET status = 'voided'
 WHERE id = $1 AND complex_id = $2 AND status = 'fully_paid'
 RETURNING *;
-
--- name: SumCollectedPaymentsOfBookingExcept :one
--- What a booking holds from payments other than one: the rows whose status says
--- money stayed collected. The voided checkout payment is excluded by id, so the
--- booking can be returned to what it was before that collection.
-SELECT COALESCE(SUM(amount), 0)::bigint FROM payments
-WHERE booking_id = sqlc.arg(booking_id)
-  AND id <> sqlc.arg(except_payment_id)
-  AND status IN ('deposit_paid', 'fully_paid', 'refund_pending', 'partial_refund');

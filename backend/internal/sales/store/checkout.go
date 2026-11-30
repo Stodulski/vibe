@@ -39,6 +39,10 @@ var (
 	// while another session is the open one). The cash it took is in that
 	// session's closed count, so it is not undone from a later till.
 	ErrCheckoutSessionClosed = errors.New("sale: this checkout was collected in a cash session that is no longer open")
+	// ErrCheckoutNotVoidable reports a checkout recorded before the void existed:
+	// its balances carry no record of what each booking held before, and guessing it
+	// could charge the client twice.
+	ErrCheckoutNotVoidable = errors.New("sale: this checkout predates voiding and cannot be voided")
 	// ErrBalanceNotReversible reports a checkout whose balance cannot be given
 	// back because the payment or its booking changed since: it was refunded,
 	// the booking was cancelled or its payment status moved some other way.
@@ -588,10 +592,15 @@ func saleCashDescription(lines int, note *string) string {
 const collectionReversalFlag = "app.allow_collection_reversal"
 
 // voidCheckout voids a checkout that collected booking balances, all or nothing
-// in the caller's transaction. Lock order follows collectBalances: the open cash
-// session first, then the checkout, every court day it touched (sorted), the
-// bookings (ascending id), the payments (ascending id), and last the products of
-// its sale, if it has one (voidSaleRows, ascending id).
+// in the caller's transaction. The open cash session is locked first, then the
+// checkout, every court day it touched (sorted), the bookings (ascending id), the
+// payments (ascending id), and last the products of its sale, if it has one
+// (voidSaleRows, ascending id).
+//
+// That is not Checkout's order: Checkout locks a sale's products before the court
+// days of its balances, the void locks them after. The two cannot deadlock because
+// both take the open session row FOR UPDATE first, so at most one of them is ever
+// past that point.
 //
 // It is accepted only while the checkout's own session is the open one
 // (ErrCheckoutSessionClosed), and once (ErrAlreadyVoided). For each balance it
@@ -701,7 +710,7 @@ func (m *Store) voidCheckout(ctx context.Context, tx pgx.Tx, qtx *db.Queries, co
 			return nil, ErrBalanceNotReversible
 		}
 
-		before, err := collectionBefore(ctx, qtx, l)
+		before, err := collectionBefore(l)
 		if err != nil {
 			return nil, err
 		}
@@ -719,8 +728,8 @@ func (m *Store) voidCheckout(ctx context.Context, tx pgx.Tx, qtx *db.Queries, co
 			PaymentID:        paymentID,
 			BookingID:        bookingID,
 			Amount:           int(l.Amount),
-			CollectionBefore: before,
-			CollectionAfter:  bookingstore.CollectionStatusFullyPaid,
+			CollectionBefore: bookingstore.CollectionStatusFullyPaid,
+			CollectionAfter:  before,
 		})
 	}
 
@@ -762,24 +771,16 @@ func (m *Store) voidCheckout(ctx context.Context, tx pgx.Tx, qtx *db.Queries, co
 }
 
 // collectionBefore is the collection status a booking had before the balance in l
-// was collected. The checkout wrote it on the link; a link written before that
-// column existed has none, and falls back to what the booking holds from its other
-// payments: 'deposit_paid' when some money stayed collected, 'unpaid' otherwise.
-func collectionBefore(ctx context.Context, qtx *db.Queries, l db.SaleBookingPayment) (string, error) {
-	if l.CollectionBefore.Valid {
-		return l.CollectionBefore.String, nil
+// was collected, as the checkout recorded it on the link. A link written before
+// that column existed has none, and nothing else says what the booking held: a
+// deposit an owner stated at the counter leaves no payment row, so deriving it from
+// payments could give the booking back as unpaid and overcharge the client by the
+// deposit. Such a checkout is refused (ErrCheckoutNotVoidable), whole.
+func collectionBefore(l db.SaleBookingPayment) (string, error) {
+	if !l.CollectionBefore.Valid {
+		return "", ErrCheckoutNotVoidable
 	}
-	other, err := qtx.SumCollectedPaymentsOfBookingExcept(ctx, db.SumCollectedPaymentsOfBookingExceptParams{
-		BookingID:       l.BookingID,
-		ExceptPaymentID: l.PaymentID,
-	})
-	if err != nil {
-		return "", fmt.Errorf("sale void: read what booking %s holds besides this payment: %w", data.PgToUUID(l.BookingID), err)
-	}
-	if other > 0 {
-		return bookingstore.CollectionStatusDepositPaid, nil
-	}
-	return bookingstore.CollectionStatusUnpaid, nil
+	return l.CollectionBefore.String, nil
 }
 
 // revertCollection moves one booking's collection_status from fully_paid back to

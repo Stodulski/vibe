@@ -50,6 +50,7 @@ func (q *Queries) BlockedSlotOverlapsBooking(ctx context.Context, arg BlockedSlo
 const getPaymentByBookingID = `-- name: GetPaymentByBookingID :one
 SELECT id, booking_id, complex_id, amount, service_fee, method, status, mp_payment_id, mp_preference_id, refund_amount, created_at, updated_at, status_detail, manual_refund_amount, manual_refunded_at, registration_id FROM payments
 WHERE booking_id = $1
+  AND status <> 'voided'
 ORDER BY (mp_payment_id IS NOT NULL) DESC, created_at DESC
 LIMIT 1
 `
@@ -58,6 +59,8 @@ LIMIT 1
 // cash row inserted by ConfirmPayment), and idx_payments_booking is not unique, so
 // without an explicit order the driver returns an arbitrary row. Prefer the MercadoPago
 // row: it is the one carrying mp_payment_id, which the refund path needs.
+// A voided counter payment is a reversed record, not the booking's payment: it never
+// stands in for the checkout row the webhook, the refund and the cancel path look for.
 func (q *Queries) GetPaymentByBookingID(ctx context.Context, bookingID pgtype.UUID) (Payment, error) {
 	row := q.db.QueryRow(ctx, getPaymentByBookingID, bookingID)
 	var i Payment
@@ -377,28 +380,6 @@ func (q *Queries) RecordPaymentRejection(ctx context.Context, arg RecordPaymentR
 		return 0, err
 	}
 	return result.RowsAffected(), nil
-}
-
-const sumCollectedPaymentsOfBookingExcept = `-- name: SumCollectedPaymentsOfBookingExcept :one
-SELECT COALESCE(SUM(amount), 0)::bigint FROM payments
-WHERE booking_id = $1
-  AND id <> $2
-  AND status IN ('deposit_paid', 'fully_paid', 'refund_pending', 'partial_refund')
-`
-
-type SumCollectedPaymentsOfBookingExceptParams struct {
-	BookingID       pgtype.UUID `json:"booking_id"`
-	ExceptPaymentID pgtype.UUID `json:"except_payment_id"`
-}
-
-// What a booking holds from payments other than one: the rows whose status says
-// money stayed collected. The voided checkout payment is excluded by id, so the
-// booking can be returned to what it was before that collection.
-func (q *Queries) SumCollectedPaymentsOfBookingExcept(ctx context.Context, arg SumCollectedPaymentsOfBookingExceptParams) (int64, error) {
-	row := q.db.QueryRow(ctx, sumCollectedPaymentsOfBookingExcept, arg.BookingID, arg.ExceptPaymentID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
 }
 
 const takePaymentRow = `-- name: TakePaymentRow :one

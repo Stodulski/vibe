@@ -1521,7 +1521,7 @@ type mockCashboxStore struct {
 	GetOpenByComplexFn    func(ctx context.Context, complexID uuid.UUID) (*cashboxstore.CashSession, error)
 	GetByIDFn             func(ctx context.Context, complexID, sessionID uuid.UUID) (*cashboxstore.CashSession, error)
 	ListByComplexFn       func(ctx context.Context, complexID uuid.UUID, filters data.Filters) ([]*cashboxstore.CashSession, data.Metadata, error)
-	CloseFn               func(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error)
+	CloseFn               func(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error)
 	InsertMovementFn      func(ctx context.Context, m *cashboxstore.CashMovement) error
 	GetMovementByIDFn     func(ctx context.Context, complexID, movementID uuid.UUID) (*cashboxstore.CashMovement, error)
 	ListMovementsBySessFn func(ctx context.Context, complexID, sessionID uuid.UUID) ([]*cashboxstore.CashMovement, error)
@@ -1557,9 +1557,9 @@ func (m *mockCashboxStore) ListByComplex(ctx context.Context, complexID uuid.UUI
 	return nil, data.Metadata{}, nil
 }
 
-func (m *mockCashboxStore) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error) {
+func (m *mockCashboxStore) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error) {
 	if m.CloseFn != nil {
-		return m.CloseFn(ctx, complexID, sessionID, closedBy, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow, closedAt, note)
+		return m.CloseFn(ctx, complexID, sessionID, closedBy, countedCash, note, totals)
 	}
 	return nil, data.ErrRecordNotFound
 }

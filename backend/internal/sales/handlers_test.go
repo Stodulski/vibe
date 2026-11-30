@@ -264,6 +264,7 @@ func TestVoidOfACheckoutRefusalsAre409(t *testing.T) {
 	cases := map[string]error{
 		"session closed":         salestore.ErrCheckoutSessionClosed,
 		"balance not reversible": salestore.ErrBalanceNotReversible,
+		"predates voiding":       salestore.ErrCheckoutNotVoidable,
 	}
 	for name, voidErr := range cases {
 		t.Run(name, func(t *testing.T) {

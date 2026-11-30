@@ -2175,7 +2175,7 @@ export interface paths {
      * Void a sale or a checkout that collected booking balances
      * @description `saleID` is a sales-list entry id: a product sale's, or a balance-only checkout's. Once only (409 on a second void). Requires an open cash session (409 otherwise).
      *     A product-only sale: in one transaction, restores stock for every tracked item this sale originally moved (even if the product is now inactive or no longer tracks stock), and voids the sale's own income movement (opposite kind, same amount/method/category, landing in the currently open session, which may not be the sale's own) — the same shape cashMovementsVoid gives an ordinary cash movement. A 'sale' category income movement can only be voided through this endpoint, never through cashMovementsVoid directly.
-     *     A checkout that collected booking balances (with or without products) is voided only while the cash session it was collected in is the open one (409 otherwise), and all or nothing: each balance's payment becomes `voided` (it stops counting as money received, so the till's expected cash drops by it; no expense movement is written for it), each booking goes back to the collection status it had before and owes that balance again, and the sale, if any, is voided as above. A booking that was cancelled, refunded or whose payment changed since refuses the whole void (409). The bookings' panels are refreshed and each reversal is audited; no email is sent.
+     *     A checkout that collected booking balances (with or without products) is voided only while the cash session it was collected in is the open one (409 otherwise), and all or nothing: each balance's payment becomes `voided` (it stops counting as money received, so the till's expected cash drops by it; no expense movement is written for it), each booking goes back to the collection status it had before and owes that balance again, and the sale, if any, is voided as above. A booking that was cancelled, refunded or whose payment changed since refuses the whole void (409), and so does a checkout recorded before voiding existed (it has no record of what each booking held). The bookings' panels are refreshed and each reversal is audited; no email is sent.
      */
     post: operations['salesVoid'];
     delete?: never;
@@ -10635,7 +10635,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      /** @description No cash session is open; this entry has already been voided; it collected booking payments in a cash session that is not the open one; or a booking it collected was cancelled, refunded or changed since. Nothing is changed. */
+      /** @description No cash session is open; this entry has already been voided; it collected booking payments in a cash session that is not the open one; or a booking it collected was cancelled, refunded or changed since; or it was recorded before booking payments could be voided. Nothing is changed. */
       409: {
         headers: {
           [name: string]: unknown;

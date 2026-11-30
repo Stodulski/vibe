@@ -152,8 +152,8 @@ func TestVoidOfABalanceAuditsEachBookingAndRefreshesPanels(t *testing.T) {
 		byID:     entry,
 		voidSale: &salestore.Sale{ID: entry.ID},
 		voidReversals: []*salestore.BookingReversal{
-			{PaymentID: uuid.New(), BookingID: b1, Amount: 9000, CollectionBefore: "unpaid", CollectionAfter: "fully_paid"},
-			{PaymentID: uuid.New(), BookingID: b2, Amount: 4000, CollectionBefore: "deposit_paid", CollectionAfter: "fully_paid"},
+			{PaymentID: uuid.New(), BookingID: b1, Amount: 9000, CollectionBefore: "fully_paid", CollectionAfter: "unpaid"},
+			{PaymentID: uuid.New(), BookingID: b2, Amount: 4000, CollectionBefore: "fully_paid", CollectionAfter: "deposit_paid"},
 		},
 	}
 	rec := &stubRecorder{}

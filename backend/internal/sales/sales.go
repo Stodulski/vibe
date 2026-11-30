@@ -89,6 +89,7 @@ var refusals = httpx.Refusals{
 	salestore.ErrAlreadyVoided:          httpx.Conflict("this sale has already been voided"),
 	salestore.ErrIncomeAlreadyVoided:    httpx.Conflict("this sale's income movement was already voided and cannot be voided again"),
 	salestore.ErrCheckoutSessionClosed:  httpx.Conflict("this sale collected booking payments in a cash session that is no longer open, so it cannot be voided"),
+	salestore.ErrCheckoutNotVoidable:    httpx.Conflict("this sale was recorded before sales with booking payments could be voided, so it cannot be voided"),
 	salestore.ErrBalanceNotReversible:   httpx.Conflict("a booking collected in this sale was refunded, cancelled or changed since, so its payment cannot be voided"),
 	salestore.ErrBookingBalanceMismatch: httpx.Conflict("a booking's balance changed since the cart was loaded, reload the balances and try again"),
 	salestore.ErrBookingAlreadyPaid:     httpx.Conflict("this booking is already fully paid"),
