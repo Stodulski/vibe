@@ -483,7 +483,7 @@ func cashCollected(t *testing.T, f *datatest.Fixture, from time.Time) int {
 	total := 0
 	for _, r := range rows {
 		if r.Method == "cash" {
-			total += int(r.Amount + r.ServiceFee)
+			total += r.Amount + r.ServiceFee
 		}
 	}
 	return total
