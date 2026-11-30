@@ -335,6 +335,12 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 		pool = jobs.NewPool(d.models.Jobs, jobs.Config{
 			Workers:    4,
 			JobTimeout: 10 * time.Second,
+			// Every enqueue in this process goes through d.models.Jobs, the
+			// pool's own store, and wakes a worker at once. The poll only
+			// finds retries coming due and jobs another instance enqueued
+			// during a rolling deploy, so it can be slow: at 1s the four
+			// idle workers were most of the database's work.
+			PollInterval: 15 * time.Second,
 			// The payments export gets its own ceiling instead of running
 			// under the shared 10s JobTimeout above: it does everything the
 			// synchronous route does (see exportBudgetFor) plus an R2
