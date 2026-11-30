@@ -36,7 +36,10 @@ type Config struct {
 	// every other type.
 	Timeouts map[string]time.Duration
 	// PollInterval is how long a worker waits after finding nothing before it
-	// asks again. Default: 1s.
+	// asks again. Default: 1s. An enqueue on the pool's own Store wakes a
+	// waiting worker early, so the interval only bounds how late a job no
+	// enqueue announced is found: a retry coming due, or a job another
+	// instance enqueued.
 	PollInterval time.Duration
 	// Lease is how long a claim may go unfinished before another worker may
 	// take the job back. Default: 60s, and never less than six times the
@@ -211,14 +214,21 @@ func (p *Pool) stopping() bool {
 	}
 }
 
-// sleep waits for d, returning true if shutdown came first.
+// sleep waits for d, or until an enqueue on the store signals a job due now,
+// returning true if shutdown came first.
 func (p *Pool) sleep(d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
+	var wake chan struct{} // nil without a store: never ready
+	if p.store != nil {
+		wake = p.store.wakeups()
+	}
 	select {
 	case <-p.shutdown:
 		return true
 	case <-timer.C:
+		return false
+	case <-wake:
 		return false
 	}
 }
