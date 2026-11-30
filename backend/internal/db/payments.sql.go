@@ -379,6 +379,28 @@ func (q *Queries) RecordPaymentRejection(ctx context.Context, arg RecordPaymentR
 	return result.RowsAffected(), nil
 }
 
+const sumCollectedPaymentsOfBookingExcept = `-- name: SumCollectedPaymentsOfBookingExcept :one
+SELECT COALESCE(SUM(amount), 0)::bigint FROM payments
+WHERE booking_id = $1
+  AND id <> $2
+  AND status IN ('deposit_paid', 'fully_paid', 'refund_pending', 'partial_refund')
+`
+
+type SumCollectedPaymentsOfBookingExceptParams struct {
+	BookingID       pgtype.UUID `json:"booking_id"`
+	ExceptPaymentID pgtype.UUID `json:"except_payment_id"`
+}
+
+// What a booking holds from payments other than one: the rows whose status says
+// money stayed collected. The voided checkout payment is excluded by id, so the
+// booking can be returned to what it was before that collection.
+func (q *Queries) SumCollectedPaymentsOfBookingExcept(ctx context.Context, arg SumCollectedPaymentsOfBookingExceptParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sumCollectedPaymentsOfBookingExcept, arg.BookingID, arg.ExceptPaymentID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const takePaymentRow = `-- name: TakePaymentRow :one
 UPDATE payments
 SET status = $1,
@@ -523,6 +545,45 @@ func (q *Queries) UpdatePaymentUnlessRefundPending(ctx context.Context, arg Upda
 		arg.StatusDetail,
 		arg.ID,
 	)
+	var i Payment
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.ComplexID,
+		&i.Amount,
+		&i.ServiceFee,
+		&i.Method,
+		&i.Status,
+		&i.MpPaymentID,
+		&i.MpPreferenceID,
+		&i.RefundAmount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.StatusDetail,
+		&i.ManualRefundAmount,
+		&i.ManualRefundedAt,
+		&i.RegistrationID,
+	)
+	return i, err
+}
+
+const voidCounterPayment = `-- name: VoidCounterPayment :one
+UPDATE payments
+SET status = 'voided'
+WHERE id = $1 AND complex_id = $2 AND status = 'fully_paid'
+RETURNING id, booking_id, complex_id, amount, service_fee, method, status, mp_payment_id, mp_preference_id, refund_amount, created_at, updated_at, status_detail, manual_refund_amount, manual_refunded_at, registration_id
+`
+
+type VoidCounterPaymentParams struct {
+	ID        pgtype.UUID `json:"id"`
+	ComplexID pgtype.UUID `json:"complex_id"`
+}
+
+// A counter payment's reversal (Store.Void in internal/sales/store): the row stops
+// counting as money received anywhere. Only a payment still 'fully_paid' qualifies;
+// zero rows means it was refunded or changed since the checkout.
+func (q *Queries) VoidCounterPayment(ctx context.Context, arg VoidCounterPaymentParams) (Payment, error) {
+	row := q.db.QueryRow(ctx, voidCounterPayment, arg.ID, arg.ComplexID)
 	var i Payment
 	err := row.Scan(
 		&i.ID,

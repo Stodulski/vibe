@@ -313,10 +313,11 @@ func TestIntegration_VoidRestoresStockAndVoidsTheIncome(t *testing.T) {
 	newSession := openSession(t, f, 1000)
 
 	note := "customer changed their mind"
-	voided, err := f.Stores.Sales.Void(ctx, f.ComplexID, sale.ID, f.UserID, &note)
+	result, err := f.Stores.Sales.Void(ctx, f.ComplexID, sale.ID, f.UserID, &note)
 	if err != nil {
 		t.Fatalf("Void: %v", err)
 	}
+	voided := result.Sale
 	if !voided.IsVoided() {
 		t.Fatal("want the sale marked voided")
 	}

@@ -35,7 +35,7 @@ type Store interface {
 	ListItemsBySale(ctx context.Context, complexID, saleID uuid.UUID) ([]*salestore.SaleItem, error)
 	ListItemsBySaleIDs(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) ([]*salestore.SaleItem, error)
 	ListByComplex(ctx context.Context, complexID uuid.UUID, sessionID *uuid.UUID, filters data.Filters) ([]*salestore.Sale, data.Metadata, error)
-	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error)
+	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error)
 }
 
 // SaleWithItems is a sale together with its line items — what every read and
@@ -88,7 +88,8 @@ var refusals = httpx.Refusals{
 	salestore.ErrTotalExceedsCap:        httpx.Unprocessable("sale total must not exceed 2000000000"),
 	salestore.ErrAlreadyVoided:          httpx.Conflict("this sale has already been voided"),
 	salestore.ErrIncomeAlreadyVoided:    httpx.Conflict("this sale's income movement was already voided and cannot be voided again"),
-	salestore.ErrSaleHasBookingPayments: httpx.Conflict("this sale collected booking payments, which cannot be voided from the sell page"),
+	salestore.ErrCheckoutSessionClosed:  httpx.Conflict("this sale collected booking payments in a cash session that is no longer open, so it cannot be voided"),
+	salestore.ErrBalanceNotReversible:   httpx.Conflict("a booking collected in this sale was refunded, cancelled or changed since, so its payment cannot be voided"),
 	salestore.ErrBookingBalanceMismatch: httpx.Conflict("a booking's balance changed since the cart was loaded, reload the balances and try again"),
 	salestore.ErrBookingAlreadyPaid:     httpx.Conflict("this booking is already fully paid"),
 	salestore.ErrBookingNotPayable:      httpx.Conflict("this booking cannot take a payment: it is cancelled, a no-show, or not confirmed yet"),

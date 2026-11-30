@@ -1672,7 +1672,7 @@ type mockSalesStore struct {
 	ListItemsBySaleFn    func(ctx context.Context, complexID, saleID uuid.UUID) ([]*salestore.SaleItem, error)
 	ListItemsBySaleIDsFn func(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) ([]*salestore.SaleItem, error)
 	ListByComplexFn      func(ctx context.Context, complexID uuid.UUID, sessionID *uuid.UUID, filters data.Filters) ([]*salestore.Sale, data.Metadata, error)
-	VoidFn               func(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error)
+	VoidFn               func(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error)
 	CheckoutFn           func(ctx context.Context, complexID, actorID uuid.UUID, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error)
 	BalancesDueFn        func(ctx context.Context, complexID uuid.UUID, day time.Time) ([]*salestore.BalanceDue, error)
 }
@@ -1730,7 +1730,7 @@ func (m *mockSalesStore) ListByComplex(ctx context.Context, complexID uuid.UUID,
 	return nil, data.Metadata{}, nil
 }
 
-func (m *mockSalesStore) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error) {
+func (m *mockSalesStore) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error) {
 	if m.VoidFn != nil {
 		return m.VoidFn(ctx, complexID, saleID, actorID, note)
 	}

@@ -128,6 +128,11 @@ func TestIntegration_ManualRefundSummaryByMethodWindowFiltersOnManualRefundedAt(
 // window (same statuses, same half-open bounds), newest first, each with the
 // amount the client paid and the booking it paid for. A list that disagreed
 // with the totals above it would show the owner two different answers.
+//
+// A voided payment (a counter balance the owner reversed) is the one exception
+// to "lists what the totals count": it is listed, flagged by its status, so the
+// till explains itself, and left out of every total. The list's total of the
+// counted items must still equal the summary.
 func TestIntegration_PaymentItemsWindowListsWhatTheSummaryTotals(t *testing.T) {
 	f := datatest.Isolated(t)
 	ctx := context.Background()
@@ -139,6 +144,7 @@ func TestIntegration_PaymentItemsWindowListsWhatTheSummaryTotals(t *testing.T) {
 	newer := f.CreatePayment(t, booking.ID, 20000, 1500, &mpID)
 	beforeWindow := f.CreatePayment(t, booking.ID, 40000, 0, nil)
 	notCollected := f.CreatePayment(t, booking.ID, 90000, 0, nil)
+	voided := f.CreatePayment(t, booking.ID, 50000, 0, nil)
 
 	from := time.Now().Add(-1 * time.Hour)
 	to := time.Now().Add(1 * time.Hour)
@@ -151,23 +157,27 @@ func TestIntegration_PaymentItemsWindowListsWhatTheSummaryTotals(t *testing.T) {
 	exec(`UPDATE payments SET created_at = $2 WHERE id = $1`, newer.ID, time.Now())
 	exec(`UPDATE payments SET created_at = $2 WHERE id = $1`, beforeWindow.ID, from.Add(-time.Minute))
 	exec(`UPDATE payments SET status = 'unpaid' WHERE id = $1`, notCollected.ID)
+	exec(`UPDATE payments SET status = 'voided', created_at = $2 WHERE id = $1`, voided.ID, time.Now().Add(-5*time.Minute))
 
 	store := &reportstore.Store{DB: f.DB}
 	items, err := store.PaymentItemsWindow(f.Scoped(ctx), f.ComplexID, from, to)
 	if err != nil {
 		t.Fatalf("PaymentItemsWindow: %v", err)
 	}
-	if len(items) != 2 {
-		t.Fatalf("want the two collected in-window payments; got %d: %+v", len(items), items)
+	if len(items) != 3 {
+		t.Fatalf("want the two collected in-window payments and the voided one; got %d: %+v", len(items), items)
 	}
-	if items[0].ID != newer.ID || items[1].ID != older.ID {
-		t.Fatalf("want newest first (%s, %s); got (%s, %s)", newer.ID, older.ID, items[0].ID, items[1].ID)
+	if items[0].ID != newer.ID || items[1].ID != voided.ID || items[2].ID != older.ID {
+		t.Fatalf("want newest first (%s, %s, %s); got (%s, %s, %s)", newer.ID, voided.ID, older.ID, items[0].ID, items[1].ID, items[2].ID)
+	}
+	if items[1].Status != "voided" || items[1].Amount != 50000 {
+		t.Errorf("want the voided payment listed with its status and amount; got %+v", items[1])
 	}
 	if items[0].Amount != 21500 || items[0].Method != "mercadopago" {
 		t.Errorf("want the MercadoPago payment at amount plus fee (21500); got %+v", items[0])
 	}
-	if items[1].Amount != 30000 || items[1].Method != "cash" {
-		t.Errorf("want the cash payment at 30000; got %+v", items[1])
+	if items[2].Amount != 30000 || items[2].Method != "cash" {
+		t.Errorf("want the cash payment at 30000; got %+v", items[2])
 	}
 	for _, it := range items {
 		if it.ClientName == "" || it.CourtName == "" || it.StartsAt == nil {
@@ -184,6 +194,9 @@ func TestIntegration_PaymentItemsWindowListsWhatTheSummaryTotals(t *testing.T) {
 		totalSummary += s.Amount + s.ServiceFee
 	}
 	for _, it := range items {
+		if it.Status == "voided" {
+			continue
+		}
 		totalItems += it.Amount
 	}
 	if totalItems != totalSummary {

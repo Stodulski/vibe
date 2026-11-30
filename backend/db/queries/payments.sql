@@ -137,3 +137,21 @@ SELECT EXISTS (
 SELECT * FROM payments
 WHERE registration_id = $1
 ORDER BY created_at ASC;
+
+-- name: VoidCounterPayment :one
+-- A counter payment's reversal (Store.Void in internal/sales/store): the row stops
+-- counting as money received anywhere. Only a payment still 'fully_paid' qualifies;
+-- zero rows means it was refunded or changed since the checkout.
+UPDATE payments
+SET status = 'voided'
+WHERE id = $1 AND complex_id = $2 AND status = 'fully_paid'
+RETURNING *;
+
+-- name: SumCollectedPaymentsOfBookingExcept :one
+-- What a booking holds from payments other than one: the rows whose status says
+-- money stayed collected. The voided checkout payment is excluded by id, so the
+-- booking can be returned to what it was before that collection.
+SELECT COALESCE(SUM(amount), 0)::bigint FROM payments
+WHERE booking_id = sqlc.arg(booking_id)
+  AND id <> sqlc.arg(except_payment_id)
+  AND status IN ('deposit_paid', 'fully_paid', 'refund_pending', 'partial_refund');

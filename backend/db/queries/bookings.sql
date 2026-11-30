@@ -115,6 +115,20 @@ SET status = $2,
 WHERE id = $1
 RETURNING *;
 
+-- name: RevertBookingCollection :one
+-- The inverse of a counter collection (Store.Void in internal/sales/store): the
+-- booking's collection_status goes back to what it was before. Only a booking
+-- that is still fully_paid with no refund started qualifies; zero rows means it
+-- changed since the checkout. Moving to 'unpaid' is refused by
+-- bookings_forbid_status_reversal unless the transaction set
+-- app.allow_collection_reversal, which only the void does. deposit_amount is not
+-- written: a counter collection never changes it.
+UPDATE bookings
+SET collection_status = sqlc.arg(collection_status)::text
+WHERE id = sqlc.arg(id) AND complex_id = sqlc.arg(complex_id)
+  AND collection_status = 'fully_paid' AND refund_status = 'none'
+RETURNING *;
+
 -- name: UpdateBookingIfUnchanged :one
 -- The owner's edit, applied only while the row is still the one the owner read.
 -- updated_at is stamped by the set_updated_at trigger on every write, so an

@@ -81,8 +81,8 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING *;
 
 -- name: InsertSaleBookingPayment :one
-INSERT INTO sale_booking_payments (complex_id, checkout_id, booking_id, payment_id, amount)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO sale_booking_payments (complex_id, checkout_id, booking_id, payment_id, amount, collection_before)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: ListSaleBookingPaymentsByEntryIDs :many
@@ -126,18 +126,12 @@ LEFT JOIN clients cl ON cl.id = b.client_id
 WHERE p.id = ANY(sqlc.arg(payment_ids)::uuid[]) AND p.complex_id = sqlc.arg(complex_id)::uuid
 ORDER BY p.created_at ASC, p.id ASC;
 
--- name: CountSaleBookingPayments :one
--- The balance lines a sale's checkout collected. A void refuses while any exist.
-SELECT COUNT(*)::bigint FROM sale_booking_payments sbp
-JOIN checkouts ch ON ch.id = sbp.checkout_id AND ch.complex_id = sbp.complex_id
-WHERE ch.sale_id = $1 AND sbp.complex_id = $2;
-
 -- name: ListBalanceOnlyCheckoutsByComplex :many
 -- The checkouts of this complex that collected booking balances and no product
 -- lines. They have no sales row, so the sales list merges them in (see
 -- Store.ListByComplex). Same keyset and session filter as ListSalesByComplex.
 -- total is what the checkout collected.
-SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at,
+SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at, ch.voided_at, ch.voided_by,
        (SELECT COALESCE(SUM(sbp.amount), 0) FROM sale_booking_payments sbp
         WHERE sbp.checkout_id = ch.id)::int AS total
 FROM checkouts ch
@@ -152,7 +146,7 @@ LIMIT sqlc.arg(page_limit)::int;
 -- name: GetBalanceOnlyCheckoutByID :one
 -- One balance-only checkout of this complex, read as a list entry. No row means
 -- the id is a sale's, or none at all.
-SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at,
+SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at, ch.voided_at, ch.voided_by,
        (SELECT COALESCE(SUM(sbp.amount), 0) FROM sale_booking_payments sbp
         WHERE sbp.checkout_id = ch.id)::int AS total
 FROM checkouts ch
@@ -186,3 +180,30 @@ WHERE b.complex_id = sqlc.arg(complex_id)::uuid
   AND b.collection_status <> 'fully_paid'
   AND b.price > CASE WHEN b.collection_status = 'deposit_paid' THEN b.deposit_amount ELSE 0 END
 ORDER BY lower(b.span) ASC, c.name ASC, b.id ASC;
+
+-- name: GetCheckoutBySaleID :one
+-- The checkout a sale was part of, when the sale collected booking balances
+-- beside its products. No row means a product-only sale.
+SELECT * FROM checkouts
+WHERE sale_id = $1 AND complex_id = $2;
+
+-- name: GetCheckoutByIDForUpdate :one
+-- Void locks the checkout row so two voids of it cannot both read voided_at IS
+-- NULL; the open cash session is already locked by then (see Store.Void).
+SELECT * FROM checkouts
+WHERE id = $1 AND complex_id = $2
+FOR UPDATE;
+
+-- name: ListCheckoutBookingPayments :many
+-- The balances one checkout collected: which booking, which payment and how much.
+SELECT * FROM sale_booking_payments
+WHERE checkout_id = $1 AND complex_id = $2
+ORDER BY booking_id;
+
+-- name: VoidCheckout :one
+-- WHERE voided_at IS NULL is the second guard behind GetCheckoutByIDForUpdate's
+-- lock, the same pairing VoidSale uses.
+UPDATE checkouts
+SET voided_at = $1, voided_by = $2
+WHERE id = $3 AND complex_id = $4 AND voided_at IS NULL
+RETURNING *;

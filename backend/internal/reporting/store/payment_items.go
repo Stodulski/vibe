@@ -33,7 +33,10 @@ type PaymentItem struct {
 
 // PaymentItemsWindow lists, newest first, the payments PaymentSummaryByMethodWindow
 // totals for the same window: same statuses, same created_at bounds, so the
-// list and the totals on one screen always add up to each other.
+// list and the totals on one screen always add up to each other. It also lists
+// the voided ones (status 'voided', a counter payment the owner reversed): they
+// are shown so the till explains itself, flagged by their status, and are in no
+// total. A reader summing the list adds every item but the voided ones.
 func (m *Store) PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]PaymentItem, error) {
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
@@ -51,7 +54,7 @@ func (m *Store) PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, fro
 		LEFT JOIN courts co ON co.id = b.court_id
 		LEFT JOIN clients cl ON cl.id = b.client_id
 		WHERE p.complex_id = $1
-		  AND p.status IN `+countedPaymentStatuses+`
+		  AND (p.status IN `+countedPaymentStatuses+` OR p.status = 'voided')
 		  AND p.created_at >= $2
 		  AND p.created_at < $3
 		ORDER BY p.created_at DESC, p.id DESC

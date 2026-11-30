@@ -135,8 +135,6 @@ type Querier interface {
 	// registration being decided about, which never counts against itself (NULL
 	// excludes nothing).
 	CountOpenPlaySpotsTaken(ctx context.Context, arg CountOpenPlaySpotsTakenParams) (int32, error)
-	// The balance lines a sale's checkout collected. A void refuses while any exist.
-	CountSaleBookingPayments(ctx context.Context, arg CountSaleBookingPaymentsParams) (int64, error)
 	// How many places one address is still waiting for at one complex; the join
 	// caps it.
 	CountWaitingPlaceEntriesOfEmail(ctx context.Context, arg CountWaitingPlaceEntriesOfEmailParams) (int32, error)
@@ -306,6 +304,12 @@ type Querier interface {
 	// cannot land in a session that is being closed concurrently and a session
 	// cannot be closed twice.
 	GetCashSessionByIDForUpdate(ctx context.Context, arg GetCashSessionByIDForUpdateParams) (CashSession, error)
+	// Void locks the checkout row so two voids of it cannot both read voided_at IS
+	// NULL; the open cash session is already locked by then (see Store.Void).
+	GetCheckoutByIDForUpdate(ctx context.Context, arg GetCheckoutByIDForUpdateParams) (Checkout, error)
+	// The checkout a sale was part of, when the sale collected booking balances
+	// beside its products. No row means a product-only sale.
+	GetCheckoutBySaleID(ctx context.Context, arg GetCheckoutBySaleIDParams) (Checkout, error)
 	// Tenant-scoped: see the note on GetBookingByID in bookings.sql for why the
 	// predicate is optional.
 	GetClientByID(ctx context.Context, arg GetClientByIDParams) (GetClientByIDRow, error)
@@ -567,6 +571,8 @@ type Querier interface {
 	ListCashSessionsByComplex(ctx context.Context, arg ListCashSessionsByComplexParams) ([]CashSession, error)
 	ListCategoryMatches(ctx context.Context, categoryID pgtype.UUID) ([]TournamentMatch, error)
 	ListCategoryPairs(ctx context.Context, categoryID pgtype.UUID) ([]TournamentPair, error)
+	// The balances one checkout collected: which booking, which payment and how much.
+	ListCheckoutBookingPayments(ctx context.Context, arg ListCheckoutBookingPaymentsParams) ([]SaleBookingPayment, error)
 	// A city keeps its hub after its last switched-on complex goes, so the hub read
 	// needs every city a complex was ever recorded in. This reads the complexes table
 	// itself, not active_complexes, so a switched-off or soft-deleted venue still
@@ -831,6 +837,14 @@ type Querier interface {
 	// Undoes a claim whose email never reached the queue, so the next pass retries it.
 	ReleaseOwnerNudge(ctx context.Context, arg ReleaseOwnerNudgeParams) error
 	ReleaseRegistrationLeadNudge(ctx context.Context, email string) error
+	// The inverse of a counter collection (Store.Void in internal/sales/store): the
+	// booking's collection_status goes back to what it was before. Only a booking
+	// that is still fully_paid with no refund started qualifies; zero rows means it
+	// changed since the checkout. Moving to 'unpaid' is refused by
+	// bookings_forbid_status_reversal unless the transaction set
+	// app.allow_collection_reversal, which only the void does. deposit_amount is not
+	// written: a counter collection never changes it.
+	RevertBookingCollection(ctx context.Context, arg RevertBookingCollectionParams) (Booking, error)
 	// Records a container the moment Meta creates it, before it is checked or
 	// published, and keeps the run's lease: whatever happens next, a later run
 	// finds this container instead of creating (and publishing) another.
@@ -866,6 +880,10 @@ type Querier interface {
 	// this query's rows, not a WHERE clause here, because the summary needs the
 	// other methods' rows too).
 	SumCashMovementsBySession(ctx context.Context, arg SumCashMovementsBySessionParams) ([]SumCashMovementsBySessionRow, error)
+	// What a booking holds from payments other than one: the rows whose status says
+	// money stayed collected. The voided checkout payment is excluded by id, so the
+	// booking can be returned to what it was before that collection.
+	SumCollectedPaymentsOfBookingExcept(ctx context.Context, arg SumCollectedPaymentsOfBookingExceptParams) (int64, error)
 	// UpdatePayment for an approved MercadoPago payment written onto a booking's
 	// existing row, only while that row still takes it: a checkout no money has
 	// reached (unpaid, nothing refunded; a rejected attempt's id may be on it), or
@@ -962,6 +980,13 @@ type Querier interface {
 	// a later capture with an empty field never erases an earlier, fuller one.
 	UpsertRegistrationLead(ctx context.Context, arg UpsertRegistrationLeadParams) error
 	UpsertSchedule(ctx context.Context, arg UpsertScheduleParams) (ComplexSchedule, error)
+	// WHERE voided_at IS NULL is the second guard behind GetCheckoutByIDForUpdate's
+	// lock, the same pairing VoidSale uses.
+	VoidCheckout(ctx context.Context, arg VoidCheckoutParams) (Checkout, error)
+	// A counter payment's reversal (Store.Void in internal/sales/store): the row stops
+	// counting as money received anywhere. Only a payment still 'fully_paid' qualifies;
+	// zero rows means it was refunded or changed since the checkout.
+	VoidCounterPayment(ctx context.Context, arg VoidCounterPaymentParams) (Payment, error)
 	// WHERE voided_at IS NULL is a second, cheap guard against the same race
 	// GetSaleByIDForUpdate's lock already closes — see that query's comment and
 	// sales_forbid_update_after_void (db/migrations/005_pos_sales.sql) for the
