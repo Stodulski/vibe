@@ -67,7 +67,8 @@ function useBookingDetailState(complexId: string, open: boolean, booking: Bookin
     series: seriesQuery.data?.series,
     isSeriesPending: seriesQuery.isPending && !!b?.series_id,
     client: detail?.client,
-    payments: detail?.payments ?? [],
+    // A voided payment (a counter balance the owner reversed) is not money the booking holds.
+    payments: (detail?.payments ?? []).filter((payment) => payment.status !== 'voided'),
     isDetailPending,
     isDetailError,
     refetchDetail,

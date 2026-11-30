@@ -155,7 +155,7 @@ const cashSessionPaymentSchema = exact<CashSessionPayment>(
       created_at: z.string(),
       method: z.enum(['mercadopago', 'cash', 'transfer', 'debit_card', 'credit_card', 'qr_wallet']),
       amount: z.number(),
-      status: z.enum(['deposit_paid', 'fully_paid', 'refunded', 'refund_pending']),
+      status: z.enum(['deposit_paid', 'fully_paid', 'refunded', 'refund_pending', 'voided']),
       client_name: z.string(),
       court_name: z.string(),
       starts_at: z.string().nullable(),

@@ -61,7 +61,10 @@ const SERVER_ERROR_TEXT: Record<string, string> = {
   // All three mean the same thing to the cashier: the day's list moved. The
   // sell page refetches it and drops the stale balance line.
   ...BOOKING_BALANCE_CONFLICT_TEXT,
-  'this sale collected booking payments, which cannot be voided from the sell page': ES_AR.cash.saleVoidBookingBlocked,
+  'this sale collected booking payments in a cash session that is no longer open, so it cannot be voided':
+    ES_AR.cash.saleVoidSessionClosed,
+  'a booking collected in this sale was refunded, cancelled or changed since, so its payment cannot be voided':
+    ES_AR.cash.saleVoidBookingChanged,
   'add at least one product or booking payment': ES_AR.cash.checkoutNothingToCharge,
   'booking not found in this complex': ES_AR.cash.bookingNotInComplex,
   'duplicate booking in the same checkout': ES_AR.cash.bookingDuplicateInCheckout,

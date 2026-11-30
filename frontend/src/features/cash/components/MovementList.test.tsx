@@ -128,6 +128,26 @@ describe('MovementList: booking payments', () => {
     expect(screen.getByText('+$42.000')).toBeInTheDocument();
   });
 
+  // A voided counter payment stays in the list so the till explains itself, but it
+  // is struck through, badged and not styled as income.
+  it('shows a voided payment struck through with an "Anulado" badge, and not as income', () => {
+    render(<MovementList movements={[]} payments={[{ ...payment, status: 'voided' }]} onVoid={vi.fn()} />);
+
+    expect(screen.getByText('Anulado')).toBeInTheDocument();
+    const amount = screen.getByText('+$42.000');
+    expect(amount).toHaveClass('line-through');
+    expect(amount).not.toHaveClass('text-success-text');
+  });
+
+  it('shows a live cash payment as income, without the voided badge', () => {
+    render(<MovementList movements={[]} payments={[payment]} onVoid={vi.fn()} />);
+
+    expect(screen.queryByText('Anulado')).not.toBeInTheDocument();
+    const amount = screen.getByText('+$42.000');
+    expect(amount).toHaveClass('text-success-text');
+    expect(amount).not.toHaveClass('line-through');
+  });
+
   it('interleaves payments and movements, newest first', () => {
     const movements = [makeCashMovement({ id: 'm1', category: 'supplies', created_at: '2026-11-29T20:23:00Z' })];
     const older = { ...payment, id: 'p0', client_name: 'Ana', created_at: '2026-11-29T20:10:00Z' };

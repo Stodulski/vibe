@@ -58,25 +58,36 @@ describe('SaleRow — booking balances', () => {
     expect(screen.getByText('Saldo turno · Cancha 2 19:00 · Juan Pérez · $3.500')).toBeInTheDocument();
   });
 
-  it('disables Anular for a sale with booking balances and explains why', async () => {
+  it('lets a sale with booking balances be voided', async () => {
     const user = userEvent.setup();
     const onVoid = vi.fn();
     const sale = makeSale({ voided_at: null, booking_payments: [makeSaleBookingPayment()] });
     render(<SaleRow sale={sale} onVoid={onVoid} />);
 
     const anular = screen.getByRole('button', { name: 'Anular' });
-    expect(anular).toBeDisabled();
-    expect(screen.getByText('Esta venta incluye el saldo de un turno y no se puede anular.')).toBeInTheDocument();
+    expect(anular).toBeEnabled();
 
     await user.click(anular);
-    expect(onVoid).not.toHaveBeenCalled();
+    expect(onVoid).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a voided balance entry as voided, with no Anular and a struck-through total', () => {
+    const sale = makeSale({
+      voided_at: '2026-01-01T16:00:00Z',
+      total: 350000,
+      booking_payments: [makeSaleBookingPayment({ amount: 350000 })],
+    });
+    render(<SaleRow sale={sale} onVoid={vi.fn()} />);
+
+    expect(screen.getByText('Anulada')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument();
+    expect(screen.getByText('$3.500', { selector: 'span' })).toHaveClass('line-through');
   });
 
   it('keeps Anular for a sale with no booking balances', () => {
     render(<SaleRow sale={makeSale({ voided_at: null, booking_payments: [] })} onVoid={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: 'Anular' })).toBeEnabled();
-    expect(screen.queryByText('Esta venta incluye el saldo de un turno y no se puede anular.')).not.toBeInTheDocument();
   });
 });
 
@@ -105,10 +116,9 @@ describe('SaleRow — a checkout that collected only booking balances', () => {
     expect(screen.getByText(/Transferencia/)).toBeInTheDocument();
   });
 
-  it('cannot be voided, and says why', () => {
+  it('can be voided', () => {
     render(<SaleRow sale={entry} onVoid={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: 'Anular' })).toBeDisabled();
-    expect(screen.getByText('Esta venta incluye el saldo de un turno y no se puede anular.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anular' })).toBeEnabled();
   });
 });

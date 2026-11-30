@@ -1,9 +1,8 @@
-import { useId } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { formatVenueDayTime } from '@/shared/lib/formatVenueDayTime';
-import { formatPrice } from '@/shared/lib/utils';
+import { cn, formatPrice } from '@/shared/lib/utils';
 import type { Sale } from '@/shared/types/api.types';
 import { bookingBalanceLabel } from '../../lib/balanceCart';
 
@@ -16,8 +15,6 @@ interface SaleRowProps {
 
 export function SaleRow({ sale, onVoid }: SaleRowProps) {
   const isVoided = !!sale.voided_at;
-  const hasBookingPayments = sale.booking_payments.length > 0;
-  const voidBlockedNoteId = useId();
 
   return (
     <div
@@ -40,23 +37,19 @@ export function SaleRow({ sale, onVoid }: SaleRowProps) {
             </li>
           ))}
         </ul>
-        {hasBookingPayments && !isVoided && (
-          <p id={voidBlockedNoteId} className="text-text-tertiary text-xs">
-            {t.cash.saleVoidBookingBlocked}
-          </p>
-        )}
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5">
-        <span className="text-text-primary text-sm font-semibold whitespace-nowrap">{formatPrice(sale.total)}</span>
+        <span
+          className={cn(
+            'text-sm font-semibold whitespace-nowrap',
+            isVoided ? 'text-text-tertiary line-through' : 'text-text-primary',
+          )}
+        >
+          {formatPrice(sale.total)}
+        </span>
         {!isVoided && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={onVoid}
-            disabled={hasBookingPayments}
-            aria-describedby={hasBookingPayments ? voidBlockedNoteId : undefined}
-          >
+          <Button variant="ghost" size="xs" onClick={onVoid}>
             {t.cash.saleVoidAction}
           </Button>
         )}
