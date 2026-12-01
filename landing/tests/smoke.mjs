@@ -305,60 +305,6 @@ async function testMobileMenu() {
   await p.context().close();
 }
 
-async function testComparisonTabs() {
-  console.log('\nTABS DE COMPARACIÓN (mobile)');
-  const p = await newPage('Pixel 7');
-  await p.goto(BASE + '/', { waitUntil: 'load' });
-  await p.locator('#comparacion').scrollIntoViewIfNeeded();
-  await p.waitForTimeout(700);
-  const tabs = p.locator('.comparison-tab');
-  check('los tabs se ven en mobile', await tabs.first().isVisible());
-  await tabs.nth(2).click();
-  await p.waitForTimeout(500);
-  check('al tocar un tab se marca activo', await tabs.nth(2).getAttribute('aria-selected') === 'true');
-  const vista = await p.evaluate(() => {
-    const celdas = [...document.querySelectorAll('.comparison-table td')].filter(c => c.offsetParent !== null);
-    return { celdas: celdas.length, columnas: new Set(celdas.map(c => c.dataset.col)).size };
-  });
-  check('se muestra una sola columna por vez', vista.columnas === 1, `${vista.columnas} columnas`);
-  check('la columna elegida muestra sus cinco criterios', vista.celdas === 5, `${vista.celdas} celdas`);
-
-  /* The column separator belongs to the desktop layout. It survived on mobile for
-     the second and third columns because the rule that draws it uses
-     :not(:first-child) and a media query adds no specificity, so a plainer
-     selector could not override it. Every tab has to be checked: the default one
-     is the first column, which never had the border. */
-  for (const [i, nombre] of [[0, 'Vibe'], [1, 'WhatsApp'], [2, 'ATC Sports']]) {
-    await tabs.nth(i).click();
-    await p.waitForTimeout(350);
-    const bordes = await p.evaluate(() => [...new Set(
-      [...document.querySelectorAll('.comparison-table th, .comparison-table td')]
-        .filter(c => c.offsetParent !== null)
-        .map(c => getComputedStyle(c).borderLeftWidth))]);
-    check(`sin línea vertical en la columna ${nombre}`, bordes.every(b => b === '0px'), bordes.join(','));
-  }
-
-  /* The role checks belong on desktop: on a phone the tabs hide two of the three
-     columns, so only one column header is exposed and that is correct. */
-  const d = await newPage();
-  await d.goto(BASE + '/', { waitUntil: 'load' });
-  await d.locator('#comparacion').scrollIntoViewIfNeeded();
-  await d.waitForTimeout(600);
-  check('la comparación es una tabla accesible', await d.getByRole('table').count() === 1);
-  check('expone 6 filas (cabecera + 5 criterios)', await d.getByRole('row').count() === 6,
-        `${await d.getByRole('row').count()}`);
-  /* Criterio, Vibe, WhatsApp y ATC Sports: the first column holds each row's label. */
-  check('expone 4 encabezados de columna', await d.getByRole('columnheader').count() === 4,
-        `${await d.getByRole('columnheader').count()}`);
-  check('cada criterio es el encabezado de su fila', await d.getByRole('rowheader').count() === 5,
-        `${await d.getByRole('rowheader').count()}`);
-  check('expone las 15 celdas', await d.getByRole('cell').count() === 15,
-        `${await d.getByRole('cell').count()}`);
-  await d.context().close();
-  await p.context().close();
-}
-
-/* ------------------------------------------------------------------ agentes */
 async function testAgents() {
   console.log('\nCONTENIDO PARA AGENTES');
   const p = await newPage();
@@ -1038,7 +984,6 @@ try {
   await testImages();
   await testResponsive();
   await testMobileMenu();
-  await testComparisonTabs();
   await testAgents();
   await testContacto();
   await testRegistro();

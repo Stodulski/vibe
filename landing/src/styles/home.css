@@ -64,26 +64,17 @@
 .section-divider::after { opacity: 0.45; }
 
 /* Section headers: left-aligned, the eyebrow underlined by a short green rule. */
-.problems-header, .features-header, .how-header, .comparison-header { text-align: left; }
-.problems-header .section-label,
-.features-header .section-label,
-.how-header .section-label,
-.comparison-header .section-label {
+.problems-header, .features-header, .how-header { text-align: left; }
+.problems-header .section-label, .features-header .section-label, .how-header .section-label {
   display: inline-block; width: fit-content;
   padding-bottom: 14px; margin-bottom: 20px;
   border-bottom: 1px solid var(--border-hover);
 }
-.problems-header .section-title,
-.features-header .section-title,
-.how-header .section-title,
-.comparison-header .section-title { margin: 0 0 16px; max-width: 640px; }
+.problems-header .section-title, .features-header .section-title, .how-header .section-title { margin: 0 0 16px; max-width: 640px; }
 /* Wide enough for "Siete módulos en un solo panel," on one line, as the original's
    two-line title was. */
 .features-header .section-title { max-width: 880px; }
-.problems-header .section-desc,
-.features-header .section-desc,
-.how-header .section-desc,
-.comparison-header .section-desc { margin: 0; max-width: 560px; }
+.problems-header .section-desc, .features-header .section-desc, .how-header .section-desc { margin: 0; max-width: 560px; }
 
 /* ========== SCROLL REVEALS ========== */
 /* The original motion: a longer rise and a slower fade than the rest of the site. */
@@ -610,51 +601,13 @@
 .pricing-processor { margin-top: 24px; }
 
 /* ========== COMPARISON ========== */
-.comparison { padding: 100px 24px; position: relative; }
-.comparison-header { margin-bottom: 48px; }
-.comparison-tabs { display: none; }
 /* Laid out as a grid rather than by the table algorithm, so the three option columns
    stay equal; the markup stays a real table, so the row and column relationships
    survive for a screen reader. */
-.comparison-table {
-  display: grid; grid-template-columns: minmax(120px, max-content) repeat(3, minmax(0, 1fr));
-  width: 100%;
-}
-.comparison-table thead,
-.comparison-table tbody,
-.comparison-table tr { display: contents; }
-.comparison-table th,
-.comparison-table td { padding-left: 24px; padding-right: 24px; text-align: center; }
-.comparison-table th:first-child,
-.comparison-table td:first-child { padding-left: 0; }
-.comparison-table th:last-child,
-.comparison-table td:last-child { padding-right: 0; }
 /* Each cell draws its own left edge; together they make one full-height separator
    between the options. */
-.comparison-table [data-col] { border-left: 1px solid rgba(255, 255, 255, 0.14); }
-.comparison-table thead th { padding-top: 0; padding-bottom: 0; font-weight: inherit; vertical-align: top; }
-.comparison-th-inner {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px;
-  height: 104px; margin-bottom: 24px;
-}
-.comparison-th-inner img { display: block; height: 56px; width: auto; }
-.comparison-th-inner .comparison-th-rival { height: 40px; }
-.comparison-th-inner svg { color: #25D366; width: 52px; height: 52px; }
-.comparison-th-name { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
-
-.comparison-table tbody th,
-.comparison-table tbody td {
-  position: relative;
-  padding-top: 20px; padding-bottom: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  font-size: 0.9375rem; line-height: 1.6;
-}
 /* The row label: what the three answers beside it are about. */
-.comparison-table .comparison-criterio { text-align: left; font-weight: 700; color: var(--text); }
-.comparison-table td.comparison-neutral { color: var(--muted); }
 /* An answer that does the job: green, with a check beside it. */
-.comparison-table td.comparison-good { color: var(--green); }
-.comparison-check { display: inline-block; vertical-align: -4px; margin-right: 6px; }
 
 /* ========== FAQ ========== */
 .faq { padding: 120px 24px; position: relative; }
@@ -709,7 +662,7 @@
   .hero { padding: 120px 16px 80px; min-height: 0; }
   .hero-subtitle { font-size: 1rem; }
   .hero-ctas { margin-bottom: 16px; }
-  .problems, .features, .how, .pricing, .comparison, .faq { padding: 60px 0; }
+  .problems, .features, .how, .pricing, .faq { padding: 60px 0; }
   .final-cta { padding: 80px 0; }
   .final-cta .section-title { font-size: clamp(1.75rem, 5vw, 2.75rem); }
   .features-header, .how-header { margin-bottom: 40px; }
@@ -754,35 +707,7 @@
   .pricing-top { padding: 40px 24px 32px; }
   .pricing-trust { gap: 14px; }
 
-  /* Comparison: one option at a time, picked with the tabs; each answer under the
-     label of what it answers. */
-  .comparison-tabs {
-    display: flex; gap: 4px; padding: 4px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    width: 100vw; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw);
-  }
-  .comparison-tab {
-    flex: 1; min-height: 48px; padding: 4px 8px; border: none;
-    background: transparent; color: var(--muted);
-    font-family: inherit; font-size: 0.875rem; font-weight: 600; line-height: 1.2;
-    cursor: pointer; transition: background 0.2s, color 0.2s;
-  }
-  .comparison-tab.active { background: var(--green); color: var(--bg); }
-  .comparison-table { margin-top: 28px; grid-template-columns: minmax(0, 1fr); }
-  .comparison-table th,
-  .comparison-table td { padding-left: 0; padding-right: 0; text-align: left; }
-  .comparison-table [data-col] { border-left: none; }
-  .comparison-corner { display: none; }
-  .comparison-th-inner { height: auto; flex-direction: row; justify-content: flex-start; margin-bottom: 8px; }
-  .comparison-th-inner img { height: 40px; }
-  .comparison-th-inner .comparison-th-rival { height: 30px; }
-  .comparison-th-inner svg { width: 40px; height: 40px; }
-  .comparison-table .comparison-criterio { padding-top: 16px; padding-bottom: 0; font-size: 0.875rem; color: var(--muted); }
-  .comparison-table tbody td { padding-top: 4px; padding-bottom: 16px; border-top: none; }
-  .comparison-table[data-shown="vibe"] [data-col]:not([data-col="vibe"]),
-  .comparison-table[data-shown="whatsapp"] [data-col]:not([data-col="whatsapp"]),
-  .comparison-table[data-shown="atc"] [data-col]:not([data-col="atc"]) { display: none; }
+  
 
   .faq-inner { grid-template-columns: 1fr; gap: 40px; }
   .faq-header { position: static; text-align: center; }
