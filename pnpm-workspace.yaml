@@ -35,6 +35,8 @@ overrides:
   # Reached through @astrojs/vercel (high): brace-expansion recursion DoS, path-to-regexp backtracking.
   'brace-expansion@5': '>=5.0.11 <6'
   'path-to-regexp@6': '>=6.3.0 <7'
+  # GHSA-25mm-r35j-6hgm (high): reached through @astrojs/vercel > @vercel/nft > @mapbox/node-pre-gyp.
+  'tar@>=7.5.22 <8': '>=8.0.0 <9'
   'tmp@<0.2.6': '>=0.2.6 <0.3'
   '@babel/plugin-transform-modules-systemjs@7': '>=7.29.4 <8'
   'uuid@8': '>=11.1.1 <12'
