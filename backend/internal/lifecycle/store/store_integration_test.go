@@ -688,10 +688,10 @@ func weeklyFor(t *testing.T, st *store.Store, ctx context.Context) map[uuid.UUID
 }
 
 // bookOn creates a panel booking at the given hour and moves it to date.
-func bookOn(t *testing.T, f *datatest.Fixture, ctx context.Context, date string, opts datatest.BookingOptions) uuid.UUID {
+func bookOn(t *testing.T, f *datatest.Fixture, date string, opts datatest.BookingOptions) uuid.UUID {
 	t.Helper()
 	b := f.CreateBooking(t, opts)
-	if _, err := f.DB.Exec(ctx, `UPDATE bookings SET date = $2::date WHERE id = $1`, b.ID, date); err != nil {
+	if _, err := f.DB.Exec(t.Context(), `UPDATE bookings SET date = $2::date WHERE id = $1`, b.ID, date); err != nil {
 		t.Fatalf("setup: dating the booking: %v", err)
 	}
 	return b.ID
@@ -699,10 +699,10 @@ func bookOn(t *testing.T, f *datatest.Fixture, ctx context.Context, date string,
 
 // payAt records a payment of amount in status for a booking, stamped at the
 // Argentine wall-clock instant at ("2026-12-06 23:30").
-func payAt(t *testing.T, f *datatest.Fixture, ctx context.Context, bookingID uuid.UUID, amount int, status, at string) {
+func payAt(t *testing.T, f *datatest.Fixture, bookingID uuid.UUID, amount int, status, at string) {
 	t.Helper()
 	p := f.CreatePayment(t, bookingID, amount, 0, nil)
-	if _, err := f.DB.Exec(ctx, `UPDATE payments SET status = $2::payment_status,
+	if _, err := f.DB.Exec(t.Context(), `UPDATE payments SET status = $2::payment_status,
 		created_at = ($3::timestamp AT TIME ZONE 'America/Argentina/Buenos_Aires') WHERE id = $1`, p.ID, status, at); err != nil {
 		t.Fatalf("setup: stamping the payment: %v", err)
 	}
@@ -745,14 +745,14 @@ func TestWeeklySummaryCountsOnlyTheBookingsOfThePreviousWeekThatTookTheCourt(t *
 	st := newLifecycleStore(f)
 	ctx := f.Scoped(context.Background())
 
-	bookOn(t, f, ctx, "2026-11-30", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})                      // Monday: counts
-	bookOn(t, f, ctx, "2026-12-06", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "completed"}) // Sunday: counts
-	bookOn(t, f, ctx, "2026-12-03", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "pending"})   // still pending, panel: counts
-	bookOn(t, f, ctx, "2026-12-02", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
-	bookOn(t, f, ctx, "2026-12-02", datatest.BookingOptions{StartTime: "12:00", EndTime: "13:30", Status: "no_show"})
-	bookOn(t, f, ctx, "2026-12-04", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "pending", Public: true, CollectionStatus: bookingstore.CollectionStatusUnpaid})
-	bookOn(t, f, ctx, "2026-11-29", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"}) // the Sunday before
-	bookOn(t, f, ctx, "2026-12-07", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"}) // the Monday after
+	bookOn(t, f, "2026-11-30", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})                      // Monday: counts
+	bookOn(t, f, "2026-12-06", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "completed"}) // Sunday: counts
+	bookOn(t, f, "2026-12-03", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "pending"})   // still pending, panel: counts
+	bookOn(t, f, "2026-12-02", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
+	bookOn(t, f, "2026-12-02", datatest.BookingOptions{StartTime: "12:00", EndTime: "13:30", Status: "no_show"})
+	bookOn(t, f, "2026-12-04", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "pending", Public: true, CollectionStatus: bookingstore.CollectionStatusUnpaid})
+	bookOn(t, f, "2026-11-29", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"}) // the Sunday before
+	bookOn(t, f, "2026-12-07", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"}) // the Monday after
 
 	c, ok := weeklyFor(t, st, ctx)[f.UserID]
 	if !ok {
@@ -772,13 +772,13 @@ func TestWeeklySummaryExcludesOwnersWithoutBookingsThatWeekOrWhoOptedOut(t *test
 	ctx := f.Scoped(context.Background())
 
 	// Only a cancelled booking in the week, and a live one outside it.
-	bookOn(t, f, ctx, "2026-12-02", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
-	bookOn(t, f, ctx, "2026-12-09", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
+	bookOn(t, f, "2026-12-02", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30", Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusUnpaid})
+	bookOn(t, f, "2026-12-09", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
 	if _, ok := weeklyFor(t, st, ctx)[f.UserID]; ok {
 		t.Fatal("an owner with no live booking in the week was listed")
 	}
 
-	bookOn(t, f, ctx, "2026-12-02", datatest.BookingOptions{StartTime: "14:00", EndTime: "15:30"})
+	bookOn(t, f, "2026-12-02", datatest.BookingOptions{StartTime: "14:00", EndTime: "15:30"})
 	if _, ok := weeklyFor(t, st, ctx)[f.UserID]; !ok {
 		t.Fatal("setup: the owner should be listed with a live booking")
 	}
@@ -817,17 +817,17 @@ func TestWeeklySummaryCollectedAddsCollectedPaymentsAndLiveSalesInTheArgentineWe
 	st := newLifecycleStore(f)
 	ctx := f.Scoped(context.Background())
 
-	booking := bookOn(t, f, ctx, "2026-12-01", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
-	payAt(t, f, ctx, booking, 100_000, "deposit_paid", "2026-12-01 10:00") // counts
-	payAt(t, f, ctx, booking, 50_000, "fully_paid", "2026-12-06 23:30")    // Sunday 23:30 ART is already Monday in UTC: counts
-	payAt(t, f, ctx, booking, 7_000, "partial_refund", "2026-12-02 10:00") // collected, partly returned: counted as the dashboard does
-	payAt(t, f, ctx, booking, 900_000, "unpaid", "2026-12-02 10:00")       // an abandoned checkout: no
-	payAt(t, f, ctx, booking, 800_000, "refunded", "2026-12-02 10:00")     // returned in full: no
-	payAt(t, f, ctx, booking, 700_000, "deposit_paid", "2026-12-07 00:30") // Monday 00:30 ART: next week
-	payAt(t, f, ctx, booking, 600_000, "deposit_paid", "2026-11-29 23:59") // Sunday before
-	sellAt(t, f, ctx, 20_000, false, "2026-12-03 18:00")                   // counts
-	sellAt(t, f, ctx, 30_000, true, "2026-12-03 19:00")                    // voided: no
-	sellAt(t, f, ctx, 40_000, false, "2026-12-08 12:00")                   // next week
+	booking := bookOn(t, f, "2026-12-01", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
+	payAt(t, f, booking, 100_000, "deposit_paid", "2026-12-01 10:00") // counts
+	payAt(t, f, booking, 50_000, "fully_paid", "2026-12-06 23:30")    // Sunday 23:30 ART is already Monday in UTC: counts
+	payAt(t, f, booking, 7_000, "partial_refund", "2026-12-02 10:00") // collected, partly returned: counted as the dashboard does
+	payAt(t, f, booking, 900_000, "unpaid", "2026-12-02 10:00")       // an abandoned checkout: no
+	payAt(t, f, booking, 800_000, "refunded", "2026-12-02 10:00")     // returned in full: no
+	payAt(t, f, booking, 700_000, "deposit_paid", "2026-12-07 00:30") // Monday 00:30 ART: next week
+	payAt(t, f, booking, 600_000, "deposit_paid", "2026-11-29 23:59") // Sunday before
+	sellAt(t, f, ctx, 20_000, false, "2026-12-03 18:00")              // counts
+	sellAt(t, f, ctx, 30_000, true, "2026-12-03 19:00")               // voided: no
+	sellAt(t, f, ctx, 40_000, false, "2026-12-08 12:00")              // next week
 
 	c, ok := weeklyFor(t, st, ctx)[f.UserID]
 	if !ok {
@@ -856,7 +856,7 @@ func TestWeeklySummaryNeverCountsAnotherComplexsMoneyOrSendsOnMoneyAlone(t *test
 	other := insertUser(t, f, true, 10*day)
 	otherComplex := insertComplex(t, f, other, "Otro Complejo", 10*day)
 	insertCourt(t, f, otherComplex, true)
-	bookOn(t, f, ctx, "2026-12-01", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
+	bookOn(t, f, "2026-12-01", datatest.BookingOptions{StartTime: "10:00", EndTime: "11:30"})
 	got := weeklyFor(t, st, ctx)
 	if _, ok := got[other]; ok {
 		t.Error("an owner with no booking was listed because of another complex's activity")

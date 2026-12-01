@@ -88,7 +88,7 @@ func run(args []string, stdout io.Writer) error {
 	publicBase := fs.String("public-url", "https://vibe.com.ar", "storefront origin")
 	appBase := fs.String("app-url", "https://app.vibe.com.ar", "panel origin")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return fmt.Errorf("parsing flags: %w", err)
 	}
 	if *out == "" {
 		return errors.New("-out is required")
@@ -98,7 +98,7 @@ func run(args []string, stdout io.Writer) error {
 	if *inputPath != "" {
 		raw, err := os.ReadFile(*inputPath)
 		if err != nil {
-			return err
+			return fmt.Errorf("reading %s: %w", *inputPath, err)
 		}
 		if err := json.Unmarshal(raw, &in); err != nil {
 			return fmt.Errorf("reading %s: %w", *inputPath, err)
@@ -145,21 +145,7 @@ func run(args []string, stdout io.Writer) error {
 	}
 	weekly := m.RenderWeeklySummary(summary, strings.TrimSuffix(*appBase, "/")+"/bookings", optOut)
 
-	if err := os.MkdirAll(*out, 0o755); err != nil {
-		return err
-	}
-	for name, r := range map[string]mailer.Rendered{"share-link": share, "weekly-summary": weekly} {
-		html := filepath.Join(*out, name+".html")
-		meta := filepath.Join(*out, name+".txt")
-		if err := os.WriteFile(html, []byte(r.HTML), 0o644); err != nil {
-			return err
-		}
-		if err := os.WriteFile(meta, []byte("Subject: "+r.Subject+"\nPreheader: "+r.Preheader+"\n"), 0o644); err != nil {
-			return err
-		}
-		fmt.Fprintf(stdout, "%s\n  subject:   %s\n  preheader: %s\n  html:      %s\n", name, r.Subject, r.Preheader, html)
-	}
-	return nil
+	return write(*out, map[string]mailer.Rendered{"share-link": share, "weekly-summary": weekly}, stdout)
 }
 
 // parseFree reads "Cancha 1=18:00,19:30;Cancha 2=20:00".
@@ -183,4 +169,24 @@ func parseFree(s string) ([]mailer.CourtFreeSlots, error) {
 		out = append(out, mailer.CourtFreeSlots{Court: strings.TrimSpace(court), Starts: list})
 	}
 	return out, nil
+}
+
+// write saves each email's HTML and its subject and preheader under dir. The
+// files are only for the person previewing, so they are private to them.
+func write(dir string, emails map[string]mailer.Rendered, stdout io.Writer) error {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return fmt.Errorf("creating %s: %w", dir, err)
+	}
+	for name, r := range emails {
+		html := filepath.Join(dir, name+".html")
+		meta := filepath.Join(dir, name+".txt")
+		if err := os.WriteFile(html, []byte(r.HTML), 0o600); err != nil {
+			return fmt.Errorf("writing %s: %w", html, err)
+		}
+		if err := os.WriteFile(meta, []byte("Subject: "+r.Subject+"\nPreheader: "+r.Preheader+"\n"), 0o600); err != nil {
+			return fmt.Errorf("writing %s: %w", meta, err)
+		}
+		fmt.Fprintf(stdout, "%s\n  subject:   %s\n  preheader: %s\n  html:      %s\n", name, r.Subject, r.Preheader, html)
+	}
+	return nil
 }
