@@ -13,7 +13,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import ComplexCard from '../../components/ComplexCard.astro';
 import { ApiError, API_TIMEOUT_MS, createPublicApi } from '../../lib/api.ts';
-import { toHubView } from '../../lib/hub.ts';
+import { pageCanonical, toHubView } from '../../lib/hub.ts';
 import { robotsDirective } from '../../lib/storefront.ts';
 
 export const prerender = false;
@@ -64,7 +64,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
 <BookingLayout
   title={view ? view.title : copy!.title}
   description={view ? view.description : copy!.lead}
-  canonical={view?.canonical}
+  canonical={view ? pageCanonical(view) : undefined}
   robots={robots}
   ogImage={view?.ogImage ?? undefined}
   jsonLd={view ? view.jsonLd : []}

@@ -55,11 +55,12 @@ export function complexCanonical(slug: string): string {
 /**
  * "{Complex}: canchas de {sports} en {City} | Vibe". When that is over 60 characters the
  * top sport alone is named; when that still does not fit, or there is no city or no
- * sport, the title is the generic "{Complex} en {City} - Reservá tu cancha | Vibe".
+ * sport, the title is the generic "{Complex} en {City} - Reservá tu cancha | Vibe". Every
+ * step keeps the 60-character limit Google cuts at: the generic copy drops the city when
+ * it does not fit, and at last the title is only "{Complex} | Vibe".
  */
 function complexTitle(name: string, city: string, sports: readonly string[]): string {
-  const place = city ? `${name} en ${city}` : name;
-  const generic = `${place} - Reservá tu cancha | ${APP_NAME}`;
+  const generic = genericTitle(name, city);
   if (!city || sports.length === 0) return generic;
 
   const full = `${name}: canchas de ${joinSpanish(sports)} en ${city} | ${APP_NAME}`;
@@ -67,6 +68,14 @@ function complexTitle(name: string, city: string, sports: readonly string[]): st
 
   const top = `${name}: canchas de ${sports[0]} en ${city} | ${APP_NAME}`;
   return top.length <= TITLE_MAX ? top : generic;
+}
+
+function genericTitle(name: string, city: string): string {
+  const candidates = [
+    ...(city ? [`${name} en ${city} - Reservá tu cancha | ${APP_NAME}`] : []),
+    `${name} - Reservá tu cancha | ${APP_NAME}`,
+  ];
+  return candidates.find((title) => title.length <= TITLE_MAX) ?? `${name} | ${APP_NAME}`;
 }
 
 /** The alt text of the generated card: the complex, its city and the sports it has courts for. */
