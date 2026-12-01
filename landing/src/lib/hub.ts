@@ -335,7 +335,11 @@ export function hubTitle(city: string, province: string, sports: readonly string
   const plain = `Canchas de ${phrase} en ${name} | Vibe`;
   if (runeLength(plain) <= TITLE_MAX) return plain;
 
-  return `Canchas de ${sportsPhrase(sports.slice(0, 1))} en ${name} | Vibe`;
+  const topSport = `Canchas de ${sportsPhrase(sports.slice(0, 1))} en ${name} | Vibe`;
+  if (runeLength(topSport) <= TITLE_MAX) return topSport;
+
+  /* A long city name can leave no room for even one sport. */
+  return `Canchas en ${name} | Vibe`;
 }
 
 /** "Canchas de {sports} en {City}", or "Canchas en {City}" with no sports. */
@@ -431,6 +435,16 @@ export function hubFaq(
 export function hubRobots(complexCount: number, status = 200): string {
   const directive = robotsDirective(status);
   return directive === 'index, follow' && complexCount < MIN_INDEXABLE_HUB_COMPLEXES ? 'noindex, follow' : directive;
+}
+
+/**
+ * The canonical the hub page declares in its head: the city URL while the page is indexable,
+ * none when it is noindex. A page that asks not to be indexed must not present itself as the
+ * canonical version of anything (the same rule BaseLayout and the SEO gate apply). The view
+ * keeps `canonical` either way, for the breadcrumb.
+ */
+export function pageCanonical(view: Pick<HubView, 'canonical' | 'robots'>): string | undefined {
+  return view.robots.startsWith('index') ? view.canonical : undefined;
 }
 
 /** Relative path of a city hub. */

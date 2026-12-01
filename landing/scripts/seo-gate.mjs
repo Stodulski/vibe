@@ -167,8 +167,19 @@ async function leerDist() {
   return { paginas, sitemap, mds };
 }
 
+/* Todos los sitemaps que declara robots.txt, no solo sitemap.xml: los complejos y
+   las ciudades viven en sitemap-storefront.xml, y leyendo uno solo cada una de esas
+   paginas salia como "indexable y no esta en el sitemap". */
+async function leerSitemaps(base) {
+  const robots = await (await fetch(`${base}/robots.txt`)).text();
+  const urls = [...robots.matchAll(/^Sitemap:\s*(\S+)/gim)].map(m => m[1]);
+  if (urls.length === 0) urls.push(`${base}/sitemap.xml`);
+  const xmls = await Promise.all(urls.map(async url => (await fetch(url)).text()));
+  return xmls.join('\n');
+}
+
 async function leerProduccion(base) {
-  const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+  const sitemap = await leerSitemaps(base);
   const enSitemap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => m[1].replace(base, '').replace(/\/+$/, '') || '/');
 
@@ -182,6 +193,10 @@ async function leerProduccion(base) {
     const ruta = pendientes.shift();
     if (paginas.has(ruta)) continue;
     const res = await fetch(`${base}${ruta === '/' ? '/' : ruta}`, { redirect: 'manual' });
+    /* Un enlace a una captura o a un JSON no es una pagina: no tiene title ni H1 que
+       revisar, y tratarlo como una llenaba el reporte de cientos de falsos rechazos. */
+    const tipo = res.headers.get('content-type') ?? '';
+    if (res.status < 300 && !tipo.includes('text/html')) continue;
     const html = res.status < 300 ? await res.text() : '';
     paginas.set(ruta, {
       html,

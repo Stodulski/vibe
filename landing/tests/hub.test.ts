@@ -16,6 +16,7 @@ import {
   hubTitle,
   jsonLdScript,
   MIN_INDEXABLE_HUB_COMPLEXES,
+  pageCanonical,
   parseHubData,
   sportLabel,
   toHubView,
@@ -68,10 +69,10 @@ test('the title drops the province when it would exceed 60 characters', () => {
   );
 });
 
-test('the title keeps only the top sport when the city name alone is too long', () => {
+test('the title keeps only the top sport when all of them do not fit', () => {
   assert.equal(
-    hubTitle('Villa Gobernador Gálvez con nombre largo de ciudad', 'Santa Fe', ['Fútbol', 'Pádel', 'Tenis']),
-    'Canchas de fútbol en Villa Gobernador Gálvez con nombre largo de ciudad | Vibe',
+    hubTitle('Villa Gobernador Gálvez', 'Santa Fe', ['Fútbol', 'Pádel', 'Tenis']),
+    'Canchas de fútbol en Villa Gobernador Gálvez | Vibe',
   );
 });
 
@@ -576,11 +577,29 @@ test('an empty hub is a view with no complexes, no FAQ and only the breadcrumb a
   assert.ok(!view.jsonLd.some((block) => block.includes('ItemList')));
 });
 
-test('an empty hub is followed but not indexed, and keeps the city URL as canonical', () => {
+test('an empty hub is followed but not indexed, and its page declares no canonical', () => {
   const view = toHubView(emptyCosquin);
 
   assert.equal(view.robots, 'noindex, follow');
+  /* The view keeps the city URL for the breadcrumb; the page head drops it, because a page
+     that asks not to be indexed must not present itself as the canonical version of anything. */
   assert.equal(view.canonical, 'https://vibe.com.ar/canchas/cosquin');
+  assert.equal(pageCanonical(view), undefined);
+});
+
+test('an indexable hub page declares its city URL as canonical', () => {
+  const view = toHubView(
+    parseHubData({
+      hub: { slug: 'banfield', name: 'Banfield' },
+      complexes: [
+        { slug: 'a', name: 'A' },
+        { slug: 'b', name: 'B' },
+      ],
+    }),
+  );
+
+  assert.equal(view.robots, 'index, follow');
+  assert.equal(pageCanonical(view), 'https://vibe.com.ar/canchas/banfield');
 });
 
 test('an empty hub is titled with its city and province, and its H1 names no sports', () => {
@@ -679,4 +698,10 @@ test('a hub with complexes has no empty block and keeps the other cities in the 
 
   assert.equal(view.empty, null);
   assert.deepEqual(view.otherHubs.map((hub) => hub.name), ['Rosario', 'Córdoba']);
+});
+
+test('a hub title drops the sport when even one sport leaves it over the 60-character limit', () => {
+  const title = hubTitle('San Fernando del Valle de Catamarca', 'Catamarca', ['Fútbol']);
+  assert.equal(title, 'Canchas en San Fernando del Valle de Catamarca | Vibe');
+  assert.ok(title.length <= 60);
 });

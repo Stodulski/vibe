@@ -37,16 +37,27 @@ test('title falls back to the top sport when the full title is over 60 character
 });
 
 test('title keeps the generic copy when even the top sport does not fit, or there are no sports', () => {
-  assert.equal(
-    complexHead({
-      ...base,
-      name: 'Complejo Muy Largo Con Nombre Extenso Para Probar',
-      city: 'Ciudad Con Nombre Muy Largo Tambien',
-      sports: ['Pádel', 'Tenis'],
-    }).title,
-    'Complejo Muy Largo Con Nombre Extenso Para Probar en Ciudad Con Nombre Muy Largo Tambien - Reservá tu cancha | Vibe',
-  );
   assert.equal(complexHead({ ...base, sports: [] }).title, 'Club Sur en Banfield - Reservá tu cancha | Vibe');
+});
+
+test('title drops the city when the generic copy with it is over 60 characters', () => {
+  const title = complexHead({
+    ...base,
+    name: 'Primer tiempo',
+    city: 'San Fernando del Valle de Catamarca',
+    sports: ['Fútbol', 'Pádel', 'Tenis', 'Vóley'],
+  }).title;
+  assert.equal(title, 'Primer tiempo - Reservá tu cancha | Vibe');
+});
+
+test('title is only the complex and the app when even the short generic copy is over 60 characters', () => {
+  const title = complexHead({
+    ...base,
+    name: 'Complejo Muy Largo Con Nombre Extenso Para Probar',
+    city: 'Ciudad Con Nombre Muy Largo Tambien',
+    sports: ['Pádel', 'Tenis'],
+  }).title;
+  assert.equal(title, 'Complejo Muy Largo Con Nombre Extenso Para Probar | Vibe');
 });
 
 // Owner rule: the description carries only facts that hold for months (no
