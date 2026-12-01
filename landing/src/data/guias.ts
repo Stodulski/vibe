@@ -1477,8 +1477,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     title: 'Qué es una cancha abierta en pádel y cómo funciona',
     seoTitle: 'Qué es una cancha abierta en pádel',
     metaDescription:
-      'Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan sueltos hasta '
-      + 'completar la cancha. Cómo funciona para el jugador y cómo la arma el club.',
+      'Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan de a uno hasta '
+      + 'completar la cancha. Cómo funciona para el jugador y cómo la arma un club.',
     excerpt:
       'Un turno donde te anotás solo y el club completa la cancha. Qué es, para quién sirve y cómo se '
       + 'arma una.',
