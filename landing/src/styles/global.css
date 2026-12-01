@@ -898,7 +898,7 @@ body {
 .tutorial-cta-registro p { font-size: 0.9375rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
 .tutorial-relacionados { list-style: none; padding: 0; margin: 0 0 20px; display: flex; flex-direction: column; gap: 10px; }
 .tutorial-relacionados li { font-size: 0.9375rem; line-height: 1.6; }
-.tutorial-volver { color: var(--muted); font-size: 0.875rem; text-decoration: underline; text-underline-offset: 2px; }
+.tutorial-volver { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 0.875rem; text-decoration: underline; text-underline-offset: 2px; }
 .tutorial-volver:hover, .tutorial-volver:focus-visible { color: var(--green); }
 
 @media (max-width: 640px) {
