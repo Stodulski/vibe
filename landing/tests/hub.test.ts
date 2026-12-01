@@ -739,3 +739,53 @@ test('a payload without indoor counts adds no covered-courts question', () => {
   const faq = toHubView(banfield).faq;
   assert.ok(!faq.some((item) => item.question.includes('techadas')));
 });
+
+test('a complex card shows "desde $X la hora" from its lowest priced band, and nothing without one', () => {
+  const view = toHubView(
+    parseHubData({
+      hub: { slug: 'banfield', name: 'Banfield' },
+      complexes: [
+        { slug: 'a', name: 'Club Norte', sports: ['Pádel'], min_hourly_price: 3000000 },
+        { slug: 'b', name: 'Club Sur', sports: ['Pádel'], min_hourly_price: 1250050 },
+        { slug: 'c', name: 'Club Este', sports: ['Pádel'], min_hourly_price: null },
+        { slug: 'd', name: 'Club Oeste', sports: ['Pádel'], min_hourly_price: 0 },
+        { slug: 'e', name: 'Club Viejo', sports: ['Pádel'] },
+      ],
+    }),
+  );
+  assert.deepEqual(
+    view.complexes.map((complex) => complex.priceLine),
+    ['desde $30.000 la hora', 'desde $12.500,50 la hora', null, null, null],
+  );
+});
+
+test('the FAQ says where to celebrate a birthday with a sport, only from complexes that list the amenity', () => {
+  const data = parseHubData({
+    hub: { slug: 'banfield', name: 'Banfield' },
+    complexes: [
+      { slug: 'a', name: 'Club Norte', sports: ['Pádel'], amenities: ['birthdays', 'parking'] },
+      { slug: 'b', name: 'Club Sur', sports: ['Pádel', 'Tenis'], amenities: ['parking'] },
+      { slug: 'c', name: 'Club Este', sports: ['Pádel'], amenities: ['birthdays'] },
+      { slug: 'd', name: 'Club Tenis', sports: ['Tenis'], amenities: ['birthdays'] },
+    ],
+  });
+  const view = toHubView(data);
+
+  const birthday = view.faq.find((item) => item.question === '¿Dónde festejar un cumpleaños con pádel en Banfield?');
+  assert.ok(birthday, 'the pádel birthday question is in the FAQ');
+  assert.equal(birthday.answer, 'En Banfield podés festejar un cumpleaños con pádel en Club Norte y Club Este.');
+  const tenis = view.faq.find((item) => item.question === '¿Dónde festejar un cumpleaños con tenis en Banfield?');
+  assert.equal(tenis?.answer, 'En Banfield podés festejar un cumpleaños con tenis en Club Tenis.');
+
+  const faqLd = jsonLdOf(view).find((block) => block['@type'] === 'FAQPage');
+  assert.ok(
+    faqLd.mainEntity.some((q: { name: string }) => q.name === birthday.question),
+    'the JSON-LD FAQPage carries the birthday question',
+  );
+});
+
+test('a payload without prices or amenities adds no price line and no birthday question', () => {
+  const view = toHubView(banfield);
+  assert.ok(view.complexes.every((complex) => complex.priceLine === null));
+  assert.ok(!view.faq.some((item) => item.question.includes('cumpleaños')));
+});

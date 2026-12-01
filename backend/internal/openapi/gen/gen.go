@@ -4543,6 +4543,9 @@ type PublicHub struct {
 type PublicHubComplex struct {
 	Address string `json:"address"`
 
+	// Amenities The complex's amenity keys. Empty when it has none.
+	Amenities []string `json:"amenities"`
+
 	// City The city's display name.
 	City string `json:"city"`
 
@@ -4557,7 +4560,10 @@ type PublicHubComplex struct {
 
 	// LogoUrl The complex's logo image, or null when it has none.
 	LogoUrl *string `json:"logo_url"`
-	Name    string  `json:"name"`
+
+	// MinHourlyPrice The lowest priced band of any switched-on court, in centavos ARS per hour (the figure the complex page shows as "desde $X la hora"), or null when no band is priced.
+	MinHourlyPrice *int   `json:"min_hourly_price"`
+	Name           string `json:"name"`
 
 	// Province The province's display name. Empty when the complex names none.
 	Province string `json:"province"`

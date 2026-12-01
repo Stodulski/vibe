@@ -43,6 +43,7 @@ export const TEMAS_GUIAS: Tema[] = [
     slugs: [
       'como-llenar-los-horarios-vacios-de-un-complejo',
       'como-organizar-un-torneo-de-padel',
+      'que-es-una-cancha-abierta-en-padel',
     ],
   },
 ];

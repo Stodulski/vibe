@@ -37,7 +37,21 @@ SELECT
           AND ac.is_active
           AND ac.court_type = 'indoor'
         ORDER BY ac.sport::text
-    )::text[] AS indoor_court_sports
+    )::text[] AS indoor_court_sports,
+    -- The lowest price of any band of a switched-on court, in centavos per hour,
+    -- the figure the complex page shows as "desde $X la hora". A band at zero is
+    -- not a price, so it is left out and a complex with none reads 0 (sqlc types
+    -- a bare subquery as non-null; no priced band is never a real price of 0).
+    COALESCE((
+        SELECT MIN(cp.price)
+        FROM court_prices cp
+        JOIN active_courts ac ON ac.id = cp.court_id
+        WHERE ac.complex_id = cx.id
+          AND ac.is_active
+          AND cp.price > 0
+    ), 0)::int AS min_hourly_price,
+    -- The amenity keys the owner ticked, as the complex page shows them.
+    cx.amenities
 FROM active_complexes cx
 WHERE cx.is_active
 ORDER BY cx.city, cx.name;

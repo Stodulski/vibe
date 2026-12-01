@@ -280,6 +280,15 @@
       ]
     },
     {
+      "source": "/guias/que-es-una-cancha-abierta-en-padel",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-que-es-una-cancha-abierta-en-padel.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
       "source": "/tutoriales/conectar-mercado-pago",
       "headers": [
         {

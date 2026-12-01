@@ -2921,6 +2921,10 @@ export interface components {
       sports: string[];
       /** @description The complex's switched-on courts counted by sport, most-courted first, then by label. */
       courts_by_sport: components['schemas']['PublicHubSport'][];
+      /** @description The lowest priced band of any switched-on court, in centavos ARS per hour (the figure the complex page shows as "desde $X la hora"), or null when no band is priced. */
+      min_hourly_price: number | null;
+      /** @description The complex's amenity keys. Empty when it has none. */
+      amenities: string[];
     };
     PublicHubList: {
       hubs: components['schemas']['PublicHubSummary'][];

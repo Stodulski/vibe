@@ -7211,7 +7211,7 @@ components:
     PublicHubComplex:
       type: object
       description: A switched-on complex as its city hub lists it.
-      required: [slug, name, address, city, province, cover_url, logo_url, court_count, sports, courts_by_sport]
+      required: [slug, name, address, city, province, cover_url, logo_url, court_count, sports, courts_by_sport, min_hourly_price, amenities]
       properties:
         slug: {type: string}
         name: {type: string}
@@ -7238,6 +7238,14 @@ components:
           type: array
           description: The complex's switched-on courts counted by sport, most-courted first, then by label.
           items: {$ref: "#/components/schemas/PublicHubSport"}
+        min_hourly_price:
+          type: [integer, "null"]
+          minimum: 1
+          description: The lowest priced band of any switched-on court, in centavos ARS per hour (the figure the complex page shows as "desde $X la hora"), or null when no band is priced.
+        amenities:
+          type: array
+          description: The complex's amenity keys. Empty when it has none.
+          items: {type: string}
 
     PublicHubList:
       type: object

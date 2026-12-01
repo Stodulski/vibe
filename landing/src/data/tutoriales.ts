@@ -1183,8 +1183,8 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
   },
   {
     slug: 'abrir-y-cerrar-la-caja',
-    title: 'Cómo abrir y cerrar la caja',
-    seoTitle: 'Cómo abrir y cerrar la caja de tu complejo | Vibe',
+    title: 'Cómo abrir y cerrar la caja y hacer el arqueo',
+    seoTitle: 'Cómo abrir, cerrar y hacer el arqueo de caja | Vibe',
     metaDescription:
       'Abrís la caja con el efectivo del cajón. Al cerrar, cargás lo que contaste y ves si sobra o falta, '
       + 'sin sacar la cuenta a mano.',
@@ -1194,7 +1194,8 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
       'Abrís la caja cargando el efectivo con el que arrancás el turno. Mientras está abierta, ves el '
       + 'efectivo esperado en cualquier momento: lo que debería haber en el cajón según lo que entró y '
       + 'salió. Al cerrar, contás el efectivo real y lo cargás; Vibe lo compara contra lo esperado y te '
-      + 'muestra la diferencia, sobrante o faltante. Una caja cerrada no se puede reabrir ni editar: es el '
+      + 'muestra la diferencia, sobrante o faltante: ese es el arqueo de caja. Una caja cerrada no se puede '
+      + 'reabrir ni editar: es el '
       + 'corte del turno.',
     bloques: [
       {

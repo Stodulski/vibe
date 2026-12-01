@@ -39,16 +39,18 @@ type cityHubSummaryBody struct {
 }
 
 type hubComplexBody struct {
-	Slug          string         `json:"slug"`
-	Name          string         `json:"name"`
-	Address       string         `json:"address"`
-	City          string         `json:"city"`
-	Province      string         `json:"province"`
-	CoverURL      *string        `json:"cover_url"`
-	LogoURL       *string        `json:"logo_url"`
-	CourtCount    int            `json:"court_count"`
-	Sports        []string       `json:"sports"`
-	CourtsBySport []hubSportBody `json:"courts_by_sport"`
+	Slug           string         `json:"slug"`
+	Name           string         `json:"name"`
+	Address        string         `json:"address"`
+	City           string         `json:"city"`
+	Province       string         `json:"province"`
+	CoverURL       *string        `json:"cover_url"`
+	LogoURL        *string        `json:"logo_url"`
+	CourtCount     int            `json:"court_count"`
+	Sports         []string       `json:"sports"`
+	CourtsBySport  []hubSportBody `json:"courts_by_sport"`
+	MinHourlyPrice *int           `json:"min_hourly_price"`
+	Amenities      []string       `json:"amenities"`
 }
 
 type cityHubBody struct {
@@ -165,12 +167,14 @@ func TestCityHubJSONIsServedWithItsCacheHeader(t *testing.T) {
 				Slug: "club-norte", Name: "Club Norte", Address: "Av. Rivadavia 100", City: "Banfield",
 				Province: "Buenos Aires", CoverURL: nil, CourtCount: 1, Sports: []string{"Pádel"},
 				CourtsBySport: []hubSportBody{{Sport: "Pádel", CourtCount: 1}},
+				Amenities:     []string{},
 			},
 			{
 				Slug: "canchas-sur", Name: "Canchas Sur", Address: "Calle 9 200", City: "Banfield",
 				Province: "Buenos Aires", CoverURL: strPtr("https://cdn.example.test/sur.jpg"), CourtCount: 2,
 				Sports:        []string{"Tenis", "squash"},
 				CourtsBySport: []hubSportBody{{Sport: "Tenis", CourtCount: 1}, {Sport: "squash", CourtCount: 1}},
+				Amenities:     []string{},
 			},
 		},
 		OtherHubs: []hubLinkBody{{Slug: "rosario", Name: "Rosario", Province: "Santa Fe", ComplexCount: 1}},
@@ -423,5 +427,35 @@ func TestCityHubJSONCountsTheIndoorCourtsOfEachSport(t *testing.T) {
 	wantNorte := []hubSportBody{{Sport: "Pádel", CourtCount: 2, IndoorCourtCount: 1}}
 	if !reflect.DeepEqual(body.Complexes[0].CourtsBySport, wantNorte) {
 		t.Errorf("club-norte courts = %+v; want %+v", body.Complexes[0].CourtsBySport, wantNorte)
+	}
+}
+
+func TestCityHubJSONCarriesEachComplexsLowestHourlyPriceAndAmenities(t *testing.T) {
+	jan := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	price := 3000000
+	norte := hubRow("Club Norte", "club-norte", "Av. Rivadavia 100", "Banfield", []string{"padel"}, jan, true)
+	norte.MinHourlyPrice = &price
+	norte.Amenities = []string{"birthdays", "parking"}
+	sur := hubRow("Canchas Sur", "canchas-sur", "Calle 9 200", "Banfield", []string{"tennis"}, jan, true)
+	store := &stubStore{hubs: []complexstore.HubComplex{norte, sur}}
+
+	w := serveHubJSON(newHubHandler(store), "banfield")
+	var body cityHubBody
+	decodeHubBody(t, w, &body)
+
+	if got := body.Complexes[0].MinHourlyPrice; got == nil || *got != price {
+		t.Errorf("club-norte min_hourly_price = %v; want %d", got, price)
+	}
+	if want := []string{"birthdays", "parking"}; !reflect.DeepEqual(body.Complexes[0].Amenities, want) {
+		t.Errorf("club-norte amenities = %v; want %v", body.Complexes[0].Amenities, want)
+	}
+	if body.Complexes[1].MinHourlyPrice != nil {
+		t.Errorf("canchas-sur min_hourly_price = %d; want null, no band is priced", *body.Complexes[1].MinHourlyPrice)
+	}
+	if body.Complexes[1].Amenities == nil || len(body.Complexes[1].Amenities) != 0 {
+		t.Errorf("canchas-sur amenities = %#v; want [] on the wire, never null", body.Complexes[1].Amenities)
+	}
+	if !strings.Contains(w.Body.String(), `"min_hourly_price":null`) || !strings.Contains(w.Body.String(), `"amenities":[]`) {
+		t.Errorf("body %s lacks the null price or the empty amenities list", w.Body.String())
 	}
 }
