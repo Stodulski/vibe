@@ -5,7 +5,7 @@
  *
  * This is the home's original design: a centered hero with the floating sport emojis
  * and a green glow, green eyebrow labels over big headings, court-line dividers between
- * sections, the modules on a full-width carousel, the steps on a timeline and the price
+ * sections, the modules on a full-width carousel, the steps in a grid and the price
  * on a centered card. Every product capture sits in a .shot--focus frame, so the app's
  * own text reads at about 12px at every width.
  */
@@ -71,8 +71,7 @@
   border-bottom: 1px solid var(--border-hover);
 }
 .problems-header .section-title, .features-header .section-title, .how-header .section-title { margin: 0 0 16px; max-width: 640px; }
-/* Wide enough for "Siete módulos en un solo panel," on one line, as the original's
-   two-line title was. */
+/* Wide enough for the first line of the title on one line from tablet up. */
 .features-header .section-title { max-width: 880px; }
 .problems-header .section-desc, .features-header .section-desc, .how-header .section-desc { margin: 0; max-width: 560px; }
 
@@ -397,161 +396,105 @@
 .ft-tutoriales a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
 .hero-proof-text a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
-/* ========== HOW IT WORKS: VERTICAL TIMELINE ========== */
+/* ========== HOW IT WORKS: FOUR STEPS ========== */
 .how { padding: 120px 24px; position: relative; }
 .how-header { margin-bottom: 64px; }
 
-.how-timeline {
-  position: relative; padding: 20px 0 0;
-  /* The right-hand card enters from translateX(50px), which reaches past the viewport
-     between 1024px and 1199px. `clip` rather than `hidden` so this does not become a
-     scroll container. */
-  overflow-x: clip;
+/* One column on a phone, 2x2 from 640px, one row of four from 1024px. */
+.how-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: 1fr; gap: 36px 28px;
 }
-
-/* Vertical spine, filled in green as the page scrolls (main.js). */
-.how-spine {
-  position: absolute; left: 50%; top: 0; bottom: 0;
-  width: 2px; background: var(--border);
-  transform: translateX(-50%);
-}
-.how-spine-fill {
-  width: 100%; height: 0%;
-  background: var(--green);
-  box-shadow: 0 0 8px rgba(29, 185, 84, 0.4);
-  transition: height 0.15s linear;
-  border-radius: 0 0 1px 1px;
-}
-
-.how-step {
-  display: grid; grid-template-columns: 1fr 48px 1fr;
-  align-items: center; gap: 0;
-  margin-bottom: 100px; position: relative;
-}
-.how-step:last-child { margin-bottom: 0; }
-
-.how-step-node { grid-column: 2; justify-self: center; position: relative; z-index: 2; }
+.how-step { display: block; }
 .how-step-num {
-  width: 48px; height: 48px; border-radius: 50%;
-  background: var(--surface-solid); border: 2px solid var(--border);
+  width: 44px; height: 44px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 1rem; color: var(--muted);
-  position: relative; z-index: 1;
-  transition: border-color 0.5s var(--ease), color 0.5s var(--ease), background 0.5s var(--ease);
+  margin-bottom: 20px;
+  font-weight: 800; font-size: 1rem; color: var(--green);
+  background: #0e1710; border: 1px solid rgba(29, 185, 84, 0.35);
 }
-.how-step.visible .how-step-num {
-  border-color: rgba(29, 185, 84, 0.6); color: var(--green);
-  background: #0e1710;
-  box-shadow: 0 0 16px rgba(29, 185, 84, 0.2);
+.how-step h3 {
+  font-weight: 800; font-size: clamp(1.125rem, 2.5vw, 1.25rem);
+  margin-bottom: 10px; line-height: 1.2; text-align: left;
 }
-
-/* Pulsing ring */
-.how-step-pulse {
-  position: absolute; inset: -8px; border-radius: 50%;
-  border: 2px solid rgba(29, 185, 84, 0.3);
-  opacity: 0; pointer-events: none;
-}
-.how-step.visible .how-step-pulse { animation: step-pulse 2.5s ease-out infinite; }
-@keyframes step-pulse {
-  0% { transform: scale(1); opacity: 0.5; }
-  100% { transform: scale(2); opacity: 0; }
-}
-
-.how-step-card {
-  position: relative; padding: 36px 40px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border); border-radius: 20px;
-  overflow: hidden;
-  transition: transform 0.7s var(--ease), opacity 0.7s var(--ease);
-}
-.how-step-card::before {
-  content: ''; position: absolute; top: 0; left: 0; right: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(29, 185, 84, 0.35), transparent);
-  opacity: 0; transition: opacity 0.6s;
-}
-.how-step.visible .how-step-card::before { opacity: 1; }
-
-/* Steps 1 and 3: card on the left */
-.how-step[data-step="1"] .how-step-card,
-.how-step[data-step="3"] .how-step-card {
-  grid-column: 1; grid-row: 1;
-  text-align: right; margin-right: 24px;
-  transform: translateX(-50px); opacity: 0;
-}
-.how-step[data-step="1"] .how-step-card .how-step-icon,
-.how-step[data-step="3"] .how-step-card .how-step-icon { margin-left: auto; }
-/* Steps 2 and 4: card on the right */
-.how-step[data-step="2"] .how-step-card,
-.how-step[data-step="4"] .how-step-card {
-  grid-column: 3; grid-row: 1;
-  text-align: left; margin-left: 24px;
-  transform: translateX(50px); opacity: 0;
-}
-.how-step.visible .how-step-card { transform: translateX(0); opacity: 1; }
-
-/* Large background numeral */
-.how-step-big {
-  position: absolute; font-weight: 900;
-  font-size: clamp(80px, 12vw, 140px);
-  color: rgba(29, 185, 84, 0.04); line-height: 1;
-  pointer-events: none; user-select: none; top: -20px;
-}
-.how-step[data-step="1"] .how-step-big,
-.how-step[data-step="3"] .how-step-big { right: 40px; }
-.how-step[data-step="2"] .how-step-big,
-.how-step[data-step="4"] .how-step-big { left: 40px; }
-
-.how-step-card h3 {
-  font-weight: 800; font-size: clamp(1.25rem, 3vw, 1.5rem);
-  margin-bottom: 12px; line-height: 1.2;
-}
-.how-step-card p { font-size: 1rem; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+.how-step p { font-size: 1rem; color: var(--muted); line-height: 1.7; margin-bottom: 16px; text-align: left; }
 
 .step-detail {
   display: inline-block; margin-top: 4px; max-width: 100%;
   font-size: 0.8125rem; font-weight: 600; color: var(--green);
   background: #0e1710; padding: 6px 16px;
   border-radius: 100px; border: 1px solid rgba(29, 185, 84, 0.15);
-  box-shadow: 0 0 12px rgba(29, 185, 84, 0.06);
   overflow-wrap: anywhere;
 }
 
-.how-step-icon {
-  width: 48px; height: 48px; margin-bottom: 16px;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 14px;
-  background: rgba(29, 185, 84, 0.06);
+@media (min-width: 640px) {
+  .how-steps { grid-template-columns: repeat(2, 1fr); gap: 48px 40px; }
 }
-.how-step-icon svg {
-  width: 26px; height: 26px; stroke: var(--green); fill: none;
-  stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+@media (min-width: 1024px) {
+  .how-steps { grid-template-columns: repeat(4, 1fr); gap: 32px; }
 }
 
-/* Each icon moves a few times once its step is in view. */
-.how-step[data-step="1"].visible .how-step-icon svg { animation: gear-spin 8s linear 3; }
-@keyframes gear-spin { to { transform: rotate(360deg); } }
-.how-step[data-step="2"].visible .how-step-icon svg { animation: link-float 2.5s var(--ease) 3; }
-@keyframes link-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+/* ========== RESERVATION PAGE, SPORTS, GUIDES ========== */
+.respage, .sports, .guides-teaser { padding: 120px 24px; position: relative; }
+.respage-header, .sports-header, .guides-teaser-header { text-align: left; margin-bottom: 48px; }
+.respage-header .section-label, .sports-header .section-label, .guides-teaser-header .section-label {
+  display: inline-block; width: fit-content;
+  padding-bottom: 14px; margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-hover);
 }
-.how-step[data-step="3"].visible .how-step-icon svg {
-  animation: bell-ring 2s var(--ease-spring) 3;
-  transform-origin: top center;
+.respage-header .section-title, .sports-header .section-title, .guides-teaser-header .section-title { margin: 0 0 16px; max-width: 700px; }
+.respage-header .section-desc, .sports-header .section-desc { margin: 0; max-width: 620px; }
+
+.respage-body { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: start; }
+.respage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.respage-list li {
+  font-size: 1.0625rem; line-height: 1.6; color: var(--text);
+  padding-left: 20px; border-left: 2px solid rgba(29, 185, 84, 0.45);
 }
-@keyframes bell-ring {
-  0%, 80%, 100% { transform: rotate(0); }
-  10% { transform: rotate(12deg); }
-  20% { transform: rotate(-10deg); }
-  30% { transform: rotate(6deg); }
-  40% { transform: rotate(-3deg); }
+.respage-shot {
+  width: 100%; max-width: 280px; aspect-ratio: 640 / 900; overflow: hidden;
+  border: 1px solid var(--border-hover); border-radius: 24px; background: var(--surface-solid);
+}
+.respage-shot img { display: block; width: 100%; height: auto; }
+@media (min-width: 768px) {
+  .respage-body { grid-template-columns: 1fr 280px; gap: 64px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .how-step-pulse { animation: none !important; opacity: 0 !important; }
-  .how-step-icon svg { animation: none !important; }
-  .how-step-card { transition: none !important; opacity: 1 !important; transform: none !important; }
+.sports-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.sport-card {
+  display: flex; flex-direction: column; gap: 10px; min-height: 44px;
+  padding: 28px 24px; text-decoration: none; color: inherit;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border); border-radius: 20px;
+  transition: border-color 0.3s var(--ease);
+}
+.sport-card:hover { border-color: rgba(29, 185, 84, 0.4); }
+.sport-card:focus-visible { outline-offset: 3px; }
+.sport-card h3 { font-weight: 800; font-size: 1.25rem; line-height: 1.2; }
+.sport-card p { color: var(--muted); line-height: 1.6; margin: 0; }
+.sport-card-link { margin-top: auto; padding-top: 6px; font-weight: 600; font-size: 0.9375rem; color: var(--green); }
+@media (min-width: 768px) {
+  .sports-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+}
+
+.guides-teaser-list { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 4px; }
+.guides-teaser-list a {
+  display: block; padding: 14px 0; min-height: 44px; text-decoration: none; color: inherit;
+  border-bottom: 1px solid var(--border);
+}
+.guides-teaser-list a:hover .guide-title { color: var(--green); }
+.guide-title { display: block; font-weight: 700; font-size: 1.0625rem; line-height: 1.3; }
+.guide-excerpt { display: block; margin-top: 4px; color: var(--muted); line-height: 1.6; font-size: 0.9375rem; }
+.guides-teaser-all {
+  display: inline-flex; align-items: center; min-height: 44px;
+  font-weight: 600; color: var(--green); text-decoration: underline; text-underline-offset: 3px;
+}
+@media (min-width: 768px) {
+  .guides-teaser-list { grid-template-columns: repeat(2, 1fr); gap: 4px 40px; }
+}
+@media (max-width: 768px) {
+  .respage, .sports, .guides-teaser { padding: 60px 0; }
+  .respage-header, .sports-header, .guides-teaser-header { margin-bottom: 32px; }
 }
 
 /* ========== PRICING: CENTERED CARD ========== */
@@ -681,23 +624,6 @@
   .ft-block-text h3, .ft-block-title { font-size: 1.25rem; }
   .ft-arrow, .ft-dots { display: none; }
 
-  /* Timeline: the spine down the left, every card to its right. */
-  .how-spine { left: 24px; }
-  .how-step { grid-template-columns: 48px 1fr; margin-bottom: 48px; }
-  .how-step-spacer { display: none; }
-  .how-step[data-step="1"] .how-step-card,
-  .how-step[data-step="2"] .how-step-card,
-  .how-step[data-step="3"] .how-step-card,
-  .how-step[data-step="4"] .how-step-card {
-    grid-column: 2; grid-row: 1;
-    text-align: left; margin: 0 0 0 20px;
-    transform: translateX(0);
-  }
-  .how-step[data-step="1"] .how-step-card .how-step-icon,
-  .how-step[data-step="3"] .how-step-card .how-step-icon { margin-left: 0; }
-  .how-step-node { grid-column: 1; grid-row: 1; }
-  .how-step-card { padding: 24px 20px; }
-  .how-step-big { display: none; }
 
   /* Pricing: full bleed; side borders and rounding only read as clutter edge to edge. */
   .pricing-card {
@@ -723,12 +649,6 @@
   .section-label { font-size: 0.75rem; }
   .ft-block { gap: 20px; }
   .ft-block-text h3, .ft-block-title { font-size: 1.125rem; }
-  .how-step { grid-template-columns: 40px 1fr; }
-  .how-step-card { padding: 20px 16px; }
-  .how-step-card h3 { font-size: 1.0625rem; }
-  .how-step-num { width: 40px; height: 40px; font-size: 0.875rem; }
-  .how-step-pulse { inset: -6px; }
-  .how-spine { left: 20px; }
   .pricing-amount { font-size: clamp(3rem, 16vw, 4rem); }
   .pricing-top { padding: 32px 16px 24px; }
   .final-cta .section-title { font-size: clamp(1.5rem, 6vw, 2rem); }
@@ -736,12 +656,5 @@
 
 @media (max-width: 360px) {
   .hero h1 { font-size: 1.625rem; }
-  .how-step { grid-template-columns: 36px 1fr; }
-  .how-step-num { width: 36px; height: 36px; font-size: 0.75rem; }
-  .how-step-card { padding: 16px 14px; border-radius: 14px; }
-  .how-step-card h3 { font-size: 1rem; }
-  .how-spine { left: 18px; }
-  .how-step-icon { width: 40px; height: 40px; }
-  .how-step-icon svg { width: 22px; height: 22px; }
   .step-detail { padding: 4px 12px; }
 }
