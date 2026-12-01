@@ -57,7 +57,7 @@ function CourtSelect({
             return (
               <SelectItem key={court.court_id} value={court.court_id}>
                 {keepTogether(court.court_name)}
-                {facts && <span className="text-text-tertiary"> · {facts}</span>}
+                {facts && <span className="text-text-tertiary"> - {facts}</span>}
               </SelectItem>
             );
           })}

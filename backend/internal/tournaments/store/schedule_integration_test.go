@@ -66,7 +66,7 @@ func TestAScheduledMatchHoldsItsCourt(t *testing.T) {
 
 	// The owner's calendar reads it as a match, labelled with the tournament.
 	occs, err := f.Stores.Bookings.EventOccupancies(f.ctx, &f.ComplexID, nil, start(), start())
-	if err != nil || len(occs) != 1 || occs[0].Kind != bookingstore.OccupancyMatch || occs[0].Name != "Torneo · 6ta" || occs[0].ParentID == nil {
+	if err != nil || len(occs) != 1 || occs[0].Kind != bookingstore.OccupancyMatch || occs[0].Name != "Torneo - 6ta" || occs[0].ParentID == nil {
 		t.Fatalf("calendar read = %+v (%v)", occs, err)
 	}
 	// ...and names its two pairs by surname, payer first.

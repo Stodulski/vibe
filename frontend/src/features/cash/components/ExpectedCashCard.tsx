@@ -76,7 +76,7 @@ export function ExpectedCashCard({ session, summary, movements = [] }: ExpectedC
     >
       <p className="text-sm">
         {t.cash.openedAt} {formatVenueDayTime(session.opened_at)}
-        {closed && ` · ${t.cash.closedAt} ${formatVenueDayTime(session.closed_at)}`}
+        {closed && ` - ${t.cash.closedAt} ${formatVenueDayTime(session.closed_at)}`}
       </p>
 
       <div>

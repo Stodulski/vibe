@@ -31,7 +31,7 @@ export function ScheduleList({ matches, pairs, groupNames }: ScheduleListProps) 
                 match={match}
                 pairs={lookup}
                 groupNames={groupNames}
-                caption={`${match.schedule ? scheduleLabel(match.schedule) : ''} \u00b7 ${matchStage(match, groupNames, rounds)}`}
+                caption={`${match.schedule ? scheduleLabel(match.schedule) : ''} - ${matchStage(match, groupNames, rounds)}`}
               />
             ))}
           </ul>

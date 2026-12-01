@@ -46,7 +46,7 @@ func (m *Mailer) SendSeriesCreated(ctx context.Context, to, complexName, courtNa
 // weekly booking from a date on. keptPaid says some already-booked dates carry a
 // payment and stand.
 func (m *Mailer) SendSeriesCancelled(ctx context.Context, to, complexName, courtName, weekdays, hours, from string, keptPaid bool, bookURL string, contact Contact) error {
-	subject := "Turno fijo cancelado · " + complexName
+	subject := "Turno fijo cancelado - " + complexName
 
 	weekdaysEsc, hoursEsc := html.EscapeString(weekdays), html.EscapeString(hours)
 	courtEsc, complexEsc := html.EscapeString(courtName), html.EscapeString(complexName)
@@ -72,7 +72,7 @@ func (m *Mailer) SendSeriesCancelled(ctx context.Context, to, complexName, court
 // decided those dates were lost, so this is the only place the owner learns
 // the client has no court on them.
 func (m *Mailer) SendOwnerSeriesDatesLost(ctx context.Context, to, complexName, courtName, clientName, weekdays, hours string, lines []string) error {
-	subject := "No pudimos reservar fechas de un turno fijo · " + complexName
+	subject := "No pudimos reservar fechas de un turno fijo - " + complexName
 
 	clientEsc, courtEsc := html.EscapeString(clientName), html.EscapeString(courtName)
 	weekdaysEsc, hoursEsc := html.EscapeString(weekdays), html.EscapeString(hours)

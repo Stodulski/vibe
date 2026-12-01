@@ -51,7 +51,7 @@ export function CardHeader({ court, onToggleActive, isTogglePending }: CardHeade
         */}
         <p className="text-text-tertiary mt-1 truncate text-xs">
           <span className="text-primary-400 font-medium">{t.courts.sportTypes[court.sport]}</span>
-          {' · '}
+          {' - '}
           <span className="text-primary-400 font-medium">{t.courts.courtTypes[court.court_type]}</span>
         </p>
         {/* Surface and lighting, only when known. Truncated like the lines

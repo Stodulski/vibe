@@ -13,8 +13,8 @@ interface SubmitFooterProps {
 }
 
 /**
- * The button used to read `` `${payDepositAmount} · ${formatPrice(totalOnline)}` ``
- * — "Pagar · $1.010" — which wrapped onto two lines on a phone-width button.
+ * The button used to read `` `${payDepositAmount} - ${formatPrice(totalOnline)}` ``
+ * — "Pagar - $1.010" — which wrapped onto two lines on a phone-width button.
  * The owner's fix: a padlock plus "Pagar de manera segura", always one line,
  * with the amount moved beside the button instead of concatenated into its
  * label. `BookingSummaryCard` already states the total above the form, but

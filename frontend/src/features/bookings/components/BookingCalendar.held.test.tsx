@@ -50,10 +50,10 @@ describe('BookingCalendar — hours that started the evening before', () => {
     );
 
     // 00:00 to 01:00 is 1/24 of the grid, from the very top.
-    const block = screen.getByRole('button', { name: /Turno fijo · Ana Gomez/ });
-    expect(block.style.top).toContain('calc(0%');
+    const block = screen.getByRole('button', { name: /Turno fijo - Ana Gomez/ });
+    expect(block.style.top).toBe('0%');
     expect(block.style.height).toContain('4.16');
-    expect(screen.queryByRole('button', { name: /Crear reserva · Cancha 1 · 00:30/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Crear reserva - Cancha 1 - 00:30/ })).not.toBeInTheDocument();
   });
 
   it('draws the tail of an event and of a tournament match', () => {
@@ -67,7 +67,7 @@ describe('BookingCalendar — hours that started the evening before', () => {
             match_id: 'm1',
             tournament_id: 't1',
             court_id: 'ct1',
-            name: 'Copa Vibe · 6ta',
+            name: 'Copa Vibe - 6ta',
             pair1: null,
             pair2: null,
             ...tail,
@@ -76,9 +76,9 @@ describe('BookingCalendar — hours that started the evening before', () => {
       />,
     );
 
-    for (const name of [/Canchas abiertas · Americano/, /Torneo · Copa Vibe · 6ta/]) {
+    for (const name of [/Canchas abiertas - Americano/, /Torneo - Copa Vibe - 6ta/]) {
       const block = screen.getByRole('button', { name });
-      expect(block.style.top).toContain('calc(0%');
+      expect(block.style.top).toBe('0%');
       expect(block.style.height).toContain('4.16');
     }
   });
@@ -91,7 +91,7 @@ describe('BookingCalendar — hours that started the evening before', () => {
         fixedBlocks={[{ series_id: 'ser1', court_id: 'ct1', client_name: 'Ana Gomez', ...tail }]}
       />,
     );
-    expect(screen.getAllByRole('button', { name: /Turno fijo · Ana Gomez/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /Turno fijo - Ana Gomez/ })).toHaveLength(1);
   });
 });
 
@@ -113,7 +113,7 @@ describe('BookingCalendar, a fixed booking next to a booking', () => {
       />,
     );
 
-    const block = screen.getByRole('button', { name: /19:00 a 20:30, Turno fijo · Ana Gomez/ });
+    const block = screen.getByRole('button', { name: /19:00 a 20:30, Turno fijo - Ana Gomez/ });
     const lines = Array.from(block.querySelectorAll('[data-line]')).map((line) => line.textContent);
     expect(lines).toEqual(['19:00 a 20:30', 'Ana Gomez']);
     expect(block).not.toHaveTextContent('Turno fijo');

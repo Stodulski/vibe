@@ -158,7 +158,7 @@ turndown.addRule('guia-meta', {
         return `${prefijo ? esc(prefijo) + ' ' : ''}[${esc(txt(enlace))}](${enlace.getAttribute('href')})`;
       })
       .filter(Boolean);
-    return partes.length ? `\n\n${partes.join(' · ')}\n\n` : '';
+    return partes.length ? `\n\n${partes.join(' - ')}\n\n` : '';
   },
 });
 

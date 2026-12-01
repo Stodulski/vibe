@@ -36,7 +36,7 @@ export function complexMarkdown(facts: ComplexFacts, origin: string = SITE): str
     heading(1, facts.name),
     escapeInline(facts.intro),
     where ? `Dirección: ${escapeInline(where)}.` : null,
-    facts.phone ? `Teléfono: ${escapeInline(facts.phone)}${wa ? ` · ${link('WhatsApp', wa)}` : ''}` : null,
+    facts.phone ? `Teléfono: ${escapeInline(facts.phone)}${wa ? ` - ${link('WhatsApp', wa)}` : ''}` : null,
     heading(2, 'Canchas'),
     facts.sports.length > 0
       ? bullets(facts.sports.map((sport) => `${escapeInline(sport.label)}: ${plural(sport.courts)}`))

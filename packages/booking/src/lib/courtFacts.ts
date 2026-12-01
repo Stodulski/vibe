@@ -27,9 +27,9 @@ export function courtFactParts(court: CourtFactsInput): string[] {
   return parts;
 }
 
-/** "Techada · Césped sintético · Con iluminación". */
+/** "Techada - Césped sintético - Con iluminación". */
 export function courtFactsLine(court: CourtFactsInput): string {
-  return courtFactParts(court).join(' · ');
+  return courtFactParts(court).join(' - ');
 }
 
 /**

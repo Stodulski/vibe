@@ -170,7 +170,7 @@ func digestLines(hits []digestHit, keywords []string) []string {
 		lines = append(lines, "Palabra clave: "+kw)
 		for _, h := range group {
 			p := h.post
-			lines = append(lines, "@"+p.Username+" · "+p.Timestamp.In(timezone.Argentina).Format("02/01/2006")+" · "+p.Permalink)
+			lines = append(lines, "@"+p.Username+" - "+p.Timestamp.In(timezone.Argentina).Format("02/01/2006")+" - "+p.Permalink)
 			lines = append(lines, excerpt(p.Text))
 		}
 	}

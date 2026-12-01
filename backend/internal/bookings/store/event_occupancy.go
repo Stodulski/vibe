@@ -24,7 +24,7 @@ type EventOccupancy struct {
 	StartsAt time.Time
 	EndsAt   time.Time
 	// Name is what the owner's calendar labels it: the event's name, or
-	// "tournament · category" for a match.
+	// "tournament - category" for a match.
 	Name string
 	// Kind is OccupancyEvent or OccupancyMatch. For a match, EventID is the
 	// match's id.

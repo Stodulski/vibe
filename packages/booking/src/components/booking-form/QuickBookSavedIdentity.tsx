@@ -24,7 +24,7 @@ export function QuickBookSavedIdentity({ saved, onEdit }: QuickBookSavedIdentity
           </p>
           <p className="text-text-tertiary truncate text-xs">
             {DEFAULT_PHONE_PREFIX} {saved.client_phone}
-            {saved.client_email ? ` · ${saved.client_email}` : ''}
+            {saved.client_email ? ` - ${saved.client_email}` : ''}
           </p>
         </div>
       </div>

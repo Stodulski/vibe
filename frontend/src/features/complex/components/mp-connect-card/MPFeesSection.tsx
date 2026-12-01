@@ -73,7 +73,7 @@ export function MPFeesSection({ province }: { province: string }) {
 
       <p className="text-micro text-text-tertiary">{t.mp.feesDisclaimer}</p>
       <p className="text-micro text-text-tertiary">
-        {t.mp.feesValidFrom} {formatDateLong(data.vigente_desde)} · <SourceLink href={data.fuente} />
+        {t.mp.feesValidFrom} {formatDateLong(data.vigente_desde)} - <SourceLink href={data.fuente} />
       </p>
     </div>
   );

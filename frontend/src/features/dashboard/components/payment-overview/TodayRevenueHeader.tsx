@@ -31,7 +31,7 @@ export function TodayRevenueHeader({ totals }: TodayRevenueHeaderProps) {
       <p className="text-text-inverse mt-1 flex flex-wrap gap-x-2 text-xs font-medium">
         {parts.map((part, index) => (
           <span key={part.label} className="whitespace-nowrap">
-            {index > 0 && <span aria-hidden="true">· </span>}
+            {index > 0 && <span aria-hidden="true">- </span>}
             {part.label} <span className="score-text text-text-inverse font-semibold">{formatPrice(part.value)}</span>
           </span>
         ))}

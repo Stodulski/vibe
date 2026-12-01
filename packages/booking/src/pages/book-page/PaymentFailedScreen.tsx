@@ -55,7 +55,7 @@ export function PaymentFailedScreen({ slug, token }: { slug: string; token?: str
           </p>
           <p className="text-text-primary mt-2 text-sm font-semibold whitespace-nowrap">{keepTogether(booking.courtName)}</p>
           <p className="text-text-secondary mt-0.5 text-sm">
-            {formatDateFull(booking.date)} · {formatHourRange(booking.startsAt, booking.endsAt, ' a ')}
+            {formatDateFull(booking.date)} - {formatHourRange(booking.startsAt, booking.endsAt, ' a ')}
           </p>
           <p className="text-text-secondary mt-0.5 text-sm tabular-nums">{formatPrice(booking.price)}</p>
         </div>

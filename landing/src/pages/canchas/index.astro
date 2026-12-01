@@ -80,7 +80,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
                   >
                     <span class="text-base font-semibold">{hub.label}</span>
                     <span class="text-sm text-vibe-muted">
-                      {hub.sportsLine ? `${hub.sportsLine} · ${hub.complexLine}` : hub.complexLine}
+                      {hub.sportsLine ? `${hub.sportsLine} - ${hub.complexLine}` : hub.complexLine}
                     </span>
                   </a>
                 </li>

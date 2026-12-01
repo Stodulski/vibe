@@ -110,7 +110,7 @@ export interface HubComplexView {
   logoAlt?: string;
   /** Spanish labels, in the API's order. */
   sports: string[];
-  /** "2 canchas de tenis · 1 de pádel", or null when the payload has no courts per sport. */
+  /** "2 canchas de tenis - 1 de pádel", or null when the payload has no courts per sport. */
   courtsLine: string | null;
   /** "desde $30.000 la hora", or null when the complex has no priced band. */
   priceLine: string | null;
@@ -580,7 +580,7 @@ export function breadcrumbJsonLd(trail: readonly Crumb[]): string {
   });
 }
 
-/** "2 canchas de tenis · 1 de pádel": the first part in full, the rest short. */
+/** "2 canchas de tenis - 1 de pádel": the first part in full, the rest short. */
 function courtsLine(entries: readonly SportCount[] | null): string | null {
   const parts = (entries ?? []).flatMap((entry) =>
     entry.courtCount !== null && entry.courtCount > 0
@@ -592,7 +592,7 @@ function courtsLine(entries: readonly SportCount[] | null): string | null {
     .map((part, index) =>
       index === 0 ? `${plural(part.courtCount, 'cancha', 'canchas')} de ${part.sport}` : `${part.courtCount} de ${part.sport}`,
     )
-    .join(' · ');
+    .join(' - ');
 }
 
 function complexView(complex: HubComplex): HubComplexView {

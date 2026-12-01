@@ -52,7 +52,7 @@ export function PriceConfig({ open, onClose, complexId, court }: PriceConfigProp
       <DialogContent className="sm:max-h-[90dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {t.courts.prices} · {keepTogether(court.name)}
+            {t.courts.prices} - {keepTogether(court.name)}
           </DialogTitle>
         </DialogHeader>
 

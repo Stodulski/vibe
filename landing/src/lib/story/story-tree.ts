@@ -115,7 +115,7 @@ function freedCard(text: StoryText): ReactElement {
         WebkitBoxOrient: 'vertical',
         textOverflow: 'ellipsis',
       },
-      slot.sport ? `${slot.court} · ${slot.sport}` : slot.court,
+      slot.sport ? `${slot.court} - ${slot.sport}` : slot.court,
     ),
   );
 }

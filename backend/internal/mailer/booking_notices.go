@@ -25,7 +25,7 @@ func bookButton(bookURL string) string {
 // and how to reach the complex if it was a mistake, and nothing about
 // consequences.
 func (m *Mailer) SendBookingNoShow(ctx context.Context, to, complexName, courtName, date, startTime, bookURL string, contact Contact) error {
-	subject := "Tu reserva quedó como no asistida · " + complexName
+	subject := "Tu reserva quedó como no asistida - " + complexName
 
 	complexEsc, dateEsc := html.EscapeString(complexName), html.EscapeString(date)
 	content := title("Tu reserva quedó como no asistida.") +
@@ -43,7 +43,7 @@ func (m *Mailer) SendBookingNoShow(ctx context.Context, to, complexName, courtNa
 // at the counter. method is how it was paid, already a phrase ("en
 // efectivo"); balanceAmount is what is still owed, empty when nothing is.
 func (m *Mailer) SendPaymentReceived(ctx context.Context, to, complexName, courtName, date, startTime, amount, method, balanceAmount, bookURL string, contact Contact) error {
-	subject := "Recibimos tu pago · " + complexName
+	subject := "Recibimos tu pago - " + complexName
 
 	amountEsc, complexEsc := html.EscapeString(amount), html.EscapeString(complexName)
 	paid := "<strong>" + amountEsc + "</strong>"
@@ -68,7 +68,7 @@ func (m *Mailer) SendPaymentReceived(ctx context.Context, to, complexName, court
 // and returns it directly, because that money was not paid through
 // MercadoPago and nothing automatic can send it.
 func (m *Mailer) SendRefundOwedByVenue(ctx context.Context, to, complexName, courtName, date, startTime, amount, bookURL string, contact Contact) error {
-	subject := "Tu devolución · " + complexName
+	subject := "Tu devolución - " + complexName
 
 	amountEsc, complexEsc := html.EscapeString(amount), html.EscapeString(complexName)
 	content := title("El complejo te va a devolver tu dinero.") +

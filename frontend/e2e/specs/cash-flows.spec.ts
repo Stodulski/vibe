@@ -178,7 +178,7 @@ test.describe('Cash flows', () => {
 
     await recordIncome(page, '5000', 'Transferencia');
     // The ledger lists the transfer; expected cash and its cash income term do not move.
-    await expect(page.getByText('Ingreso · Transferencia', { exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText('Ingreso - Transferencia', { exact: true })).toBeVisible({ timeout: 5_000 });
     await expect(page.getByText('+$5.000', { exact: true })).toBeVisible();
     await expect(expectedCard(page).getByText('$10.000')).toHaveCount(2);
 

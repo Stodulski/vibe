@@ -24,7 +24,7 @@ export function SaleRow({ sale, onVoid }: SaleRowProps) {
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-text-tertiary text-xs">{formatVenueDayTime(sale.created_at)}</span>
-          <span className="text-text-tertiary text-xs">· {t.bookings.paymentMethods[sale.method]}</span>
+          <span className="text-text-tertiary text-xs">- {t.bookings.paymentMethods[sale.method]}</span>
           {isVoided && <Badge variant="outline">{t.cash.saleVoidedBadge}</Badge>}
         </div>
         <ul className="text-text-secondary text-sm">
@@ -33,7 +33,7 @@ export function SaleRow({ sale, onVoid }: SaleRowProps) {
           ))}
           {sale.booking_payments.map((payment) => (
             <li key={payment.payment_id}>
-              {`${bookingBalanceLabel(payment.court_name, payment.start_time, payment.client_name)} · ${formatPrice(payment.amount)}`}
+              {`${bookingBalanceLabel(payment.court_name, payment.start_time, payment.client_name)} - ${formatPrice(payment.amount)}`}
             </li>
           ))}
         </ul>

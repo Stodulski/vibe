@@ -49,7 +49,7 @@ describe('SellCart — booking balances', () => {
 
     const row = screen.getByTestId('sell-balance-line');
     expect(within(row).getByText('Saldo del turno')).toBeInTheDocument();
-    expect(within(row).getByText('Cancha 2 · 19:00 · Juan Pérez')).toBeInTheDocument();
+    expect(within(row).getByText('Cancha 2 - 19:00 - Juan Pérez')).toBeInTheDocument();
     expect(within(row).getByText(formatPrice(350000))).toBeInTheDocument();
     expect(within(row).queryByRole('button', { name: /Sumar/ })).not.toBeInTheDocument();
   });
@@ -60,7 +60,7 @@ describe('SellCart — booking balances', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: `${t.cash.cartRemove}: Saldo turno · ${keepTogether('Cancha 2')} 19:00 · Juan Pérez`,
+        name: `${t.cash.cartRemove}: Saldo turno - ${keepTogether('Cancha 2')} 19:00 - Juan Pérez`,
       }),
     );
 

@@ -30,15 +30,15 @@ export function TodayBookingRow({ booking, onSelect, hiddenOnMobile }: TodayBook
           {/* Mobile: name on its own line, time/court below. */}
           <p className="text-text-primary truncate text-sm font-medium md:hidden">{booking.client_name}</p>
           <p className="text-text-tertiary mt-0.5 truncate text-sm md:hidden">
-            <span className="score-text">{formatTime(booking.start_time)}</span> · {keepTogether(booking.court_name)}
+            <span className="score-text">{formatTime(booking.start_time)}</span> - {keepTogether(booking.court_name)}
           </p>
 
           {/* Desktop: time, name, court in one line. */}
           <p className="hidden truncate text-sm md:block">
             <span className="score-text text-text-tertiary">{formatTime(booking.start_time)}</span>
-            {' · '}
+            {' - '}
             <span className="text-text-primary font-medium">{booking.client_name}</span>
-            {' · '}
+            {' - '}
             <span className="text-text-tertiary">{keepTogether(booking.court_name)}</span>
           </p>
         </div>

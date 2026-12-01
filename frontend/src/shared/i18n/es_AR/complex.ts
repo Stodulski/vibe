@@ -128,7 +128,7 @@ export const complex = {
   complexCreated: 'Complejo creado exitosamente',
   complexUpdated: 'Complejo actualizado',
   logoLabel: 'Logo',
-  imageSpecs: 'Logo 512x512px · Portada 1280x720px (16:9)',
+  imageSpecs: 'Logo 512x512px - Portada 1280x720px (16:9)',
   imageFormats: 'JPG, PNG o WebP. Máximo 5 MB.',
   cropTitle: 'Recortá la imagen',
   cropHint: 'Mové y hacé zoom para elegir qué se ve.',

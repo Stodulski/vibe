@@ -31,7 +31,7 @@ interface MatchActions {
   onResult: (matchId: string) => void;
 }
 
-/** "Pádel 1 · Dom 22/11 · 09:00": the court, the day in figures and the time, on one line. */
+/** "Pádel 1 - Dom 22/11 - 09:00": the court, the day in figures and the time, on one line. */
 function whenText(match: TournamentOwnerMatch): string {
   const schedule = match.schedule;
   if (!schedule) return t.unscheduled;

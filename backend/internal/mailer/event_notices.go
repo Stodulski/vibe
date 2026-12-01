@@ -21,7 +21,7 @@ type OwnerEventNotice struct {
 // event or a tournament category.
 func (m *Mailer) SendOwnerEventRegistered(ctx context.Context, to string, n OwnerEventNotice) error {
 	nameEsc, eventEsc := html.EscapeString(n.ParticipantName), html.EscapeString(n.EventName)
-	subject := "Nueva inscripción · " + n.EventName
+	subject := "Nueva inscripción - " + n.EventName
 
 	lead := fmt.Sprintf("<strong>%s</strong> se anotó en <strong>%s</strong> (%s)", nameEsc, eventEsc, ownerWhen(n))
 	if n.Amount != "" {
@@ -37,7 +37,7 @@ func (m *Mailer) SendOwnerEventRegistered(ctx context.Context, to string, n Owne
 // spot, so it is free again.
 func (m *Mailer) SendOwnerEventCancelled(ctx context.Context, to string, n OwnerEventNotice) error {
 	nameEsc, eventEsc := html.EscapeString(n.ParticipantName), html.EscapeString(n.EventName)
-	subject := "Se liberó un lugar · " + n.EventName
+	subject := "Se liberó un lugar - " + n.EventName
 
 	content := title("Se liberó un lugar.") +
 		p(fmt.Sprintf("<strong>%s</strong> canceló su inscripción a <strong>%s</strong> (%s). El lugar ya está disponible para otra persona.",
@@ -60,7 +60,7 @@ func ownerWhen(n OwnerEventNotice) string {
 // came back, while the spot itself stays theirs.
 func (m *Mailer) SendEventRefunded(ctx context.Context, to, firstName, complexName, eventName, date, amount, eventURL string, contact Contact) error {
 	eventEsc, complexEsc := html.EscapeString(eventName), html.EscapeString(complexName)
-	subject := "Te devolvimos dinero · " + eventName
+	subject := "Te devolvimos dinero - " + eventName
 
 	content := title("Te devolvimos dinero.") +
 		p(fmt.Sprintf("Hola %s, el complejo te devolvió <strong>%s</strong> de tu inscripción a <strong>%s</strong> en <strong>%s</strong> (%s). Lo vas a ver acreditado en los próximos días.",
@@ -71,7 +71,7 @@ func (m *Mailer) SendEventRefunded(ctx context.Context, to, firstName, complexNa
 	}
 	content += contactLine(contact)
 
-	preheader := fmt.Sprintf("%s · %s.", eventEsc, html.EscapeString(amount))
+	preheader := fmt.Sprintf("%s - %s.", eventEsc, html.EscapeString(amount))
 	return m.sendToClient(ctx, to, subject, m.wrap("Devolución", preheader, content), contact)
 }
 
@@ -80,7 +80,7 @@ func (m *Mailer) SendEventRefunded(ctx context.Context, to, firstName, complexNa
 // a las 19:00").
 func (m *Mailer) SendEventReminder(ctx context.Context, to, firstName, complexName, eventName, when, address, mapsURL, eventURL string, contact Contact) error {
 	eventEsc, complexEsc, whenEsc := html.EscapeString(eventName), html.EscapeString(complexName), html.EscapeString(when)
-	subject := "Te esperamos · " + eventName
+	subject := "Te esperamos - " + eventName
 
 	content := title("Te esperamos.") +
 		p(fmt.Sprintf("Hola %s, te recordamos que <strong>%s</strong> en <strong>%s</strong> es <strong>%s</strong>.",
@@ -93,7 +93,7 @@ func (m *Mailer) SendEventReminder(ctx context.Context, to, firstName, complexNa
 	}
 	content += contactLine(contact)
 
-	preheader := fmt.Sprintf("%s · %s.", eventEsc, whenEsc)
+	preheader := fmt.Sprintf("%s - %s.", eventEsc, whenEsc)
 	return m.sendToClient(ctx, to, subject, m.wrap("Recordatorio", preheader, content), contact)
 }
 
@@ -133,7 +133,7 @@ type TournamentNotice struct {
 func (m *Mailer) SendTournamentNotice(ctx context.Context, to string, n TournamentNotice, contact Contact) error {
 	what := html.EscapeString(n.CategoryName)
 	if n.TournamentName != "" {
-		what = html.EscapeString(n.TournamentName) + " · " + what
+		what = html.EscapeString(n.TournamentName) + " - " + what
 	}
 	hello := "Hola " + html.EscapeString(n.FirstName) + ", "
 	match := fmt.Sprintf("contra <strong>%s</strong>, <strong>%s</strong> en <strong>%s</strong>",
@@ -142,19 +142,19 @@ func (m *Mailer) SendTournamentNotice(ctx context.Context, to string, n Tourname
 	var subject, heading, lead, label string
 	switch n.Kind {
 	case TournamentDrawPublished:
-		subject, heading, label = "Ya salió el cuadro · "+n.CategoryName, "Ya salió el cuadro.", "Cuadro publicado"
+		subject, heading, label = "Ya salió el cuadro - "+n.CategoryName, "Ya salió el cuadro.", "Cuadro publicado"
 		lead = hello + fmt.Sprintf("ya está el cuadro de <strong>%s</strong>. Entrá a ver tu grupo y tus partidos.", what)
 	case TournamentDrawRemade:
-		subject, heading, label = "El cuadro cambió · "+n.CategoryName, "El cuadro cambió.", "Cuadro actualizado"
+		subject, heading, label = "El cuadro cambió - "+n.CategoryName, "El cuadro cambió.", "Cuadro actualizado"
 		lead = hello + fmt.Sprintf("el complejo armó de nuevo el cuadro de <strong>%s</strong>. Revisá tu grupo y tus partidos.", what)
 	case TournamentMatchMoved:
-		subject, heading, label = "Tu partido cambió de horario · "+n.CategoryName, "Tu partido cambió de horario.", "Partido reprogramado"
+		subject, heading, label = "Tu partido cambió de horario - "+n.CategoryName, "Tu partido cambió de horario.", "Partido reprogramado"
 		lead = hello + fmt.Sprintf("tu partido de <strong>%s</strong> ahora es %s.", what, match)
 	case TournamentMatchReminder:
-		subject, heading, label = "Hoy jugás · "+n.CategoryName, "Se viene tu partido.", "Recordatorio"
+		subject, heading, label = "Hoy jugás - "+n.CategoryName, "Se viene tu partido.", "Recordatorio"
 		lead = hello + fmt.Sprintf("te recordamos tu partido de <strong>%s</strong>: %s.", what, match)
 	default:
-		subject, heading, label = "Tu partido ya tiene horario · "+n.CategoryName, "Tu partido ya tiene horario.", "Partido programado"
+		subject, heading, label = "Tu partido ya tiene horario - "+n.CategoryName, "Tu partido ya tiene horario.", "Partido programado"
 		lead = hello + fmt.Sprintf("tu partido de <strong>%s</strong> es %s.", what, match)
 	}
 
@@ -169,7 +169,7 @@ func (m *Mailer) SendTournamentNotice(ctx context.Context, to string, n Tourname
 
 	preheader := what
 	if n.When != "" {
-		preheader += " · " + html.EscapeString(n.When)
+		preheader += " - " + html.EscapeString(n.When)
 	}
 	return m.sendToClient(ctx, to, subject, m.wrap(label, preheader+".", content), contact)
 }

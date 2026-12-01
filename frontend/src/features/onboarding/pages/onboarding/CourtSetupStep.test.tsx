@@ -204,7 +204,7 @@ describe('CourtSetupStep court list', () => {
         ]}
       />,
     );
-    expect(screen.getByText('Césped sintético · Con iluminación')).toBeInTheDocument();
+    expect(screen.getByText('Césped sintético - Con iluminación')).toBeInTheDocument();
     expect(screen.getAllByText(/Césped|iluminación/)).toHaveLength(1);
   });
 });

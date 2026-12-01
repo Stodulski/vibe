@@ -88,7 +88,7 @@ function SinglePaymentRows({
     <>
       <InfoRow label={singlePaymentLabel(payment, bookingPrice, depositAmount)}>
         <span className="score-text font-medium">
-          {formatPrice(payment.amount)} · {methodLabel(payment.method)}
+          {formatPrice(payment.amount)} - {methodLabel(payment.method)}
         </span>
       </InfoRow>
       <PaymentExtraRows payment={payment} />
@@ -108,7 +108,7 @@ function MultiPaymentRows({ payments, total }: { payments: Payment[]; total: num
           <Fragment key={payment.id}>
             <InfoRow label={role}>
               <span className="score-text font-medium">
-                {formatPrice(payment.amount)} · {methodLabel(payment.method)}
+                {formatPrice(payment.amount)} - {methodLabel(payment.method)}
               </span>
             </InfoRow>
             <PaymentExtraRows payment={payment} prefix={role} />

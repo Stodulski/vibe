@@ -7925,7 +7925,7 @@ components:
       type: object
       description: >-
         Hours an open-play event holds on one court, as the owner's calendar draws them
-        ("Canchas abiertas · {día} {hora}"). `end_time` may be earlier than `start_time` when the hours
+        ("Canchas abiertas - {día} {hora}"). `end_time` may be earlier than `start_time` when the hours
         run past midnight.
       required: [event_id, court_id, date, start_time, end_time, duration_minutes, name]
       properties:
@@ -7941,7 +7941,7 @@ components:
       type: object
       description: >-
         Hours a scheduled tournament match holds on one court, as the owner's calendar draws them
-        ("{tournament} · {category}"). `end_time` may be earlier than `start_time` when the hours run
+        ("{tournament} - {category}"). `end_time` may be earlier than `start_time` when the hours run
         past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null
         while no pair fills that slot of the match.
       required: [match_id, tournament_id, court_id, date, start_time, end_time, duration_minutes, name, pair1, pair2]
@@ -8323,7 +8323,7 @@ components:
       type: object
       description: >-
         A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar
-        draws it ("Bloqueo por turno fijo · client"). `end_time` may be earlier than `start_time`
+        draws it ("Bloqueo por turno fijo - client"). `end_time` may be earlier than `start_time`
         when the hours run past midnight.
       required: [series_id, court_id, date, start_time, end_time, duration_minutes, client_name]
       properties:

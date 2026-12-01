@@ -142,8 +142,8 @@ describe('SeriesConflictsPanel, what to do each day', () => {
     const day = screen.getByRole('combobox', { name: named('Ese día: Lunes 7 de diciembre de 2026') });
     expect(await optionsOf(user, day)).toEqual([
       'No reservar ese día',
-      'Cancha 2 · Techada · Polvo de ladrillo · Con iluminación',
-      'Cancha 3 · Descubierta',
+      'Cancha 2 - Techada - Polvo de ladrillo - Con iluminación',
+      'Cancha 3 - Descubierta',
     ]);
   });
 

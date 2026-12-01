@@ -95,7 +95,7 @@ describe('reconcileBalances', () => {
 describe('bookingBalanceLabel', () => {
   it('reads as the cart line the cashier taps: prefix, court and start time, then the client', () => {
     expect(bookingBalanceLabel('Cancha 2', '19:00', 'Juan Pérez')).toBe(
-      `Saldo turno · ${keepTogether('Cancha 2')} 19:00 · Juan Pérez`,
+      `Saldo turno - ${keepTogether('Cancha 2')} 19:00 - Juan Pérez`,
     );
   });
 });

@@ -13,7 +13,7 @@ import (
 
 // SendPasswordChanged tells an account its password was just changed.
 func (m *Mailer) SendPasswordChanged(ctx context.Context, to, firstName string) error {
-	const subject = "Cambiaste tu contraseña · Vibe"
+	const subject = "Cambiaste tu contraseña - Vibe"
 	forgot := m.appURL + "/forgot-password"
 
 	content := title("Cambiaste tu contraseña.") +
@@ -28,7 +28,7 @@ func (m *Mailer) SendPasswordChanged(ctx context.Context, to, firstName string) 
 // SendEmailChanged tells the account's PREVIOUS address that the account now
 // answers at newEmail.
 func (m *Mailer) SendEmailChanged(ctx context.Context, to, firstName, newEmail string) error {
-	const subject = "Cambiaste el email de tu cuenta · Vibe"
+	const subject = "Cambiaste el email de tu cuenta - Vibe"
 
 	content := title("Cambiaste el email de tu cuenta.") +
 		p(fmt.Sprintf("%s Desde ahora tu cuenta de Vibe usa <strong>%s</strong>. A esta dirección no te vamos a escribir más.",
@@ -42,7 +42,7 @@ func (m *Mailer) SendEmailChanged(ctx context.Context, to, firstName, newEmail s
 
 // SendAccountDeleted confirms an account was deleted.
 func (m *Mailer) SendAccountDeleted(ctx context.Context, to, firstName string) error {
-	const subject = "Eliminaste tu cuenta · Vibe"
+	const subject = "Eliminaste tu cuenta - Vibe"
 
 	content := title("Eliminaste tu cuenta.") +
 		p(greeting(firstName)+" Tu cuenta de Vibe y los datos de tu complejo se eliminaron.", 16, 16) +
@@ -59,7 +59,7 @@ func (m *Mailer) SendAccountDeleted(ctx context.Context, to, firstName string) e
 
 // SendOwnerMPConnected tells the owner the complex can take payments online.
 func (m *Mailer) SendOwnerMPConnected(ctx context.Context, to, complexName string) error {
-	subject := fmt.Sprintf("Conectaste MercadoPago · %s", complexName)
+	subject := fmt.Sprintf("Conectaste MercadoPago - %s", complexName)
 	complexEsc := html.EscapeString(complexName)
 
 	content := title("Conectaste MercadoPago.") +
@@ -74,7 +74,7 @@ func (m *Mailer) SendOwnerMPConnected(ctx context.Context, to, complexName strin
 // SendOwnerMPDisconnected tells the owner the complex stopped taking payments
 // online.
 func (m *Mailer) SendOwnerMPDisconnected(ctx context.Context, to, complexName string) error {
-	subject := fmt.Sprintf("Desconectaste MercadoPago · %s", complexName)
+	subject := fmt.Sprintf("Desconectaste MercadoPago - %s", complexName)
 	complexEsc := html.EscapeString(complexName)
 
 	content := title("Desconectaste MercadoPago.") +
@@ -90,7 +90,7 @@ func (m *Mailer) SendOwnerMPDisconnected(ctx context.Context, to, complexName st
 // SendOwnerMPRefreshFailed tells the owner MercadoPago stopped renewing the
 // connection, so online payments stop until they reconnect.
 func (m *Mailer) SendOwnerMPRefreshFailed(ctx context.Context, to, complexName string) error {
-	subject := fmt.Sprintf("Volvé a conectar MercadoPago · %s", complexName)
+	subject := fmt.Sprintf("Volvé a conectar MercadoPago - %s", complexName)
 	complexEsc := html.EscapeString(complexName)
 
 	content := title("Volvé a conectar MercadoPago.") +
@@ -106,7 +106,7 @@ func (m *Mailer) SendOwnerMPRefreshFailed(ctx context.Context, to, complexName s
 // SendOwnerInstagramReconnect tells the owner the complex's Instagram account
 // stopped accepting Vibe, so stories pause until they reconnect.
 func (m *Mailer) SendOwnerInstagramReconnect(ctx context.Context, to, complexName string) error {
-	subject := fmt.Sprintf("Volvé a conectar Instagram · %s", complexName)
+	subject := fmt.Sprintf("Volvé a conectar Instagram - %s", complexName)
 	complexEsc := html.EscapeString(complexName)
 
 	content := title("Volvé a conectar Instagram.") +

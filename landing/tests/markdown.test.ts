@@ -91,7 +91,7 @@ test('every link in a city hub is absolute and points at the storefront', () => 
 test('a complex line states the address and the court counts per sport', () => {
   const md = hubMarkdown(toHubView(parseHubData(hubRaw)));
   assert.match(md, /La Zona F5\]\(https:\/\/vibe\.com\.ar\/c\/la-zona-f5\)[^\n]*Av\. Pellegrini 1234/);
-  assert.match(md, /3 canchas de pádel · 2 de tenis/);
+  assert.match(md, /3 canchas de pádel - 2 de tenis/);
 });
 
 test('names with markdown syntax are escaped so the link text stays a link', () => {
@@ -224,7 +224,7 @@ test('a complex page lists active courts by sport and leaves out inactive ones',
 
 test('a complex page states each court roof type always, its surface when set, and its lighting when true', () => {
   const md = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(md.includes('- Cancha 1 (Pádel): Techada · Césped sintético · Con iluminación'));
+  assert.ok(md.includes('- Cancha 1 (Pádel): Techada - Césped sintético - Con iluminación'));
   assert.ok(md.includes('- Cancha 2 (Pádel): Descubierta\n'));
 });
 

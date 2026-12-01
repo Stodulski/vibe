@@ -537,7 +537,7 @@ const (
 // the sentence: a booking entered with nothing collected says what is owed and
 // promises no refund, and one paid in full is not called a "seña".
 func (m *Mailer) SendBookingConfirmation(ctx context.Context, to, complexName, courtName, date, startTime, address, mapsURL, cancelURL, depositAmount, balanceAmount, cancellationLine, paymentState string, contact Contact) error {
-	subject := fmt.Sprintf("Reserva confirmada · %s", complexName)
+	subject := fmt.Sprintf("Reserva confirmada - %s", complexName)
 
 	courtEsc, complexEsc := html.EscapeString(courtName), html.EscapeString(complexName)
 	dateEsc, startEsc := html.EscapeString(date), html.EscapeString(startTime)
@@ -580,7 +580,7 @@ func (m *Mailer) SendBookingConfirmation(ctx context.Context, to, complexName, c
 // does; balanceAmount is the plain formatted amount from internal/notifications'
 // BalanceAmount.
 func (m *Mailer) SendReminder2h(ctx context.Context, to, complexName, courtName, date, startTime, when, address, mapsURL, balanceAmount, cancelURL string, contact Contact) error {
-	subject := fmt.Sprintf("Tu turno es %s · %s", when, complexName)
+	subject := fmt.Sprintf("Tu turno es %s - %s", when, complexName)
 
 	courtEsc, complexEsc := html.EscapeString(courtName), html.EscapeString(complexName)
 	dateEsc, startEsc := html.EscapeString(date), html.EscapeString(startTime)
@@ -616,7 +616,7 @@ func (m *Mailer) SendReminder2h(ctx context.Context, to, complexName, courtName,
 // since the sentence around it is fixed text a client's inbox preview line
 // need not repeat.
 func (m *Mailer) SendBookingCancelled(ctx context.Context, to, complexName, courtName, date, startTime, refundLine, refundAmount, bookURL string, contact Contact) error {
-	subject := fmt.Sprintf("Reserva cancelada · %s", complexName)
+	subject := fmt.Sprintf("Reserva cancelada - %s", complexName)
 
 	content := title("Tu reserva se canceló.") +
 		p(fmt.Sprintf("<strong>%s</strong> en <strong>%s</strong>, el %s de %s.",
@@ -667,7 +667,7 @@ func (m *Mailer) SendOwnerBookingRefunded(ctx context.Context, to, complexName, 
 // SendEmailVerification emails the user a link to verify their account, valid
 // for 24 hours.
 func (m *Mailer) SendEmailVerification(ctx context.Context, to, firstName, verifyURL string) error {
-	const subject = "Confirmá tu email · Vibe"
+	const subject = "Confirmá tu email - Vibe"
 
 	content := title("Confirmá tu email.") +
 		p(greeting(firstName)+" Para activar tu cuenta, tocá el botón:", 16, 16) +
@@ -695,13 +695,13 @@ func (m *Mailer) SendEmailVerification(ctx context.Context, to, firstName, verif
 // says the complex returned it directly rather than through MercadoPago, so
 // the line about the payment method's processing days does not apply.
 func (m *Mailer) SendDepositRefunded(ctx context.Context, to, complexName, amount, bookURL string, cancelled bool, courtName, date, startTime, reason string, byHand bool, contact Contact) error {
-	subject := fmt.Sprintf("Devolución realizada · %s", complexName)
+	subject := fmt.Sprintf("Devolución realizada - %s", complexName)
 	heading := "Te devolvimos el pago."
 	amountEsc, complexEsc := html.EscapeString(amount), html.EscapeString(complexName)
 
 	var content string
 	if cancelled {
-		subject = fmt.Sprintf("Reserva cancelada y pago devuelto · %s", complexName)
+		subject = fmt.Sprintf("Reserva cancelada y pago devuelto - %s", complexName)
 		heading = "Tu reserva se canceló y te devolvimos el pago."
 		content = title(heading) +
 			p(fmt.Sprintf("Tu reserva de <strong>%s</strong> en <strong>%s</strong>, el %s de %s, se canceló porque el pago se devolvió por MercadoPago.",
@@ -732,7 +732,7 @@ func (m *Mailer) SendDepositRefunded(ctx context.Context, to, complexName, amoun
 // SendPasswordReset emails the user a link to reset their password, valid for
 // 1 hour.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, firstName, resetURL string) error {
-	const subject = "Cambiá tu contraseña · Vibe"
+	const subject = "Cambiá tu contraseña - Vibe"
 
 	content := title("Cambiá tu contraseña.") +
 		p(greeting(firstName)+" Recibimos un pedido para cambiar tu contraseña.", 16, 16) +
@@ -752,7 +752,7 @@ func (m *Mailer) SendPasswordReset(ctx context.Context, to, firstName, resetURL 
 // email leaves the account's address untouched; only following it and
 // completing the confirmation moves it.
 func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, firstName, newEmail, confirmURL, expiresIn string) error {
-	const subject = "Confirmá el cambio de email · Vibe"
+	const subject = "Confirmá el cambio de email - Vibe"
 
 	content := title("Confirmá el cambio de email.") +
 		p(fmt.Sprintf("%s Alguien con acceso a tu cuenta pidió cambiar el email a <strong>%s</strong>.",
@@ -772,7 +772,7 @@ func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, firstName, ne
 // firstName is the name on the existing account, or empty. It must never be
 // the name the person attempting the registration typed: see greeting.
 func (m *Mailer) SendDuplicateRegistration(ctx context.Context, to, firstName, loginURL, resetURL string) error {
-	const subject = "Intento de registro · Vibe"
+	const subject = "Intento de registro - Vibe"
 
 	content := title("Intento de registro.") +
 		p(greeting(firstName)+" Alguien intentó crear una cuenta con tu email. Si fuiste vos, tu cuenta ya existe.", 16, 16) +
@@ -791,7 +791,7 @@ func (m *Mailer) SendDuplicateRegistration(ctx context.Context, to, firstName, l
 // the dashboard origin — rather than the client-facing booking page every
 // other button here links to.
 func (m *Mailer) SendOwnerNewBooking(ctx context.Context, to, complexName, courtName, clientName, date, startTime string) error {
-	subject := fmt.Sprintf("Nueva reserva · %s, %s %s", courtName, date, startTime)
+	subject := fmt.Sprintf("Nueva reserva - %s, %s %s", courtName, date, startTime)
 
 	clientEsc, courtEsc := html.EscapeString(clientName), html.EscapeString(courtName)
 	complexEsc := html.EscapeString(complexName)

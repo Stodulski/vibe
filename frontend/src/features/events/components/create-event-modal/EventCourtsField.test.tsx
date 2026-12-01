@@ -40,7 +40,7 @@ describe('EventCourtsField', () => {
     );
 
     expect(screen.getByRole('checkbox', { name: 'Cancha 1' })).toHaveAccessibleDescription(
-      'Techada · Polvo de ladrillo · Con iluminación',
+      'Techada - Polvo de ladrillo - Con iluminación',
     );
     expect(screen.getByRole('checkbox', { name: 'Cancha 2' })).toHaveAccessibleDescription('Descubierta');
   });

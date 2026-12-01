@@ -219,7 +219,7 @@ export function storyText(
       time: request.time,
       day: dayLabel(request.date, today),
       court: courtName,
-      // "Pádel 2 · Pádel" says the sport twice: a court named after its sport shows the name alone.
+      // "Pádel 2 - Pádel" says the sport twice: a court named after its sport shows the name alone.
       sport: courtName.toLowerCase().includes(sport.toLowerCase()) ? '' : sport,
     },
   };

@@ -29,7 +29,7 @@ export function formatLabel(format: string): string {
 const STANDARD_GAMES_PER_SET = 6;
 
 /**
- * How a category's matches are played, e.g. "Al mejor de 3 sets · super
+ * How a category's matches are played, e.g. "Al mejor de 3 sets - super
  * tie-break" or "A 1 set de 4 games". The games are named only when they are
  * not the standard 6 of a best of three.
  */
@@ -39,7 +39,7 @@ export function matchFormatLabel(
   const games = `${t.matchGamesPrefix} ${String(category.games_per_set)} ${t.matchGamesSuffix}`;
   if (category.sets_to_win === 1) return `${t.matchSingleSet} ${games}`;
   const sets = category.games_per_set === STANDARD_GAMES_PER_SET ? t.matchBestOfThree : `${t.matchBestOfThree} ${games}`;
-  return category.super_tiebreak_decider ? `${sets} \u00b7 ${t.matchSuperTiebreak}` : sets;
+  return category.super_tiebreak_decider ? `${sets} - ${t.matchSuperTiebreak}` : sets;
 }
 
 export function spotsLeftLabel(spotsLeft: number): string {
@@ -249,9 +249,9 @@ export function tournamentDates(tournament: Pick<PublicTournament, 'start_date' 
   return `${first.number} ${first.month} ${t.datesSeparator} ${last.number} ${last.month}`;
 }
 
-/** "Cancha 1 · sábado 12 de diciembre · 10:00": one way to write when and where a match is played. The court never breaks. */
+/** "Cancha 1 - sábado 12 de diciembre - 10:00": one way to write when and where a match is played. The court never breaks. */
 export function scheduleLabel(schedule: Pick<PublicTournamentSchedule, 'court_name' | 'date' | 'start_time'>): string {
   const court = keepTogether(schedule.court_name);
-  return `${court} \u00b7 ${formatDateFull(schedule.date)} \u00b7 ${schedule.start_time}`;
+  return `${court} - ${formatDateFull(schedule.date)} - ${schedule.start_time}`;
 }
 

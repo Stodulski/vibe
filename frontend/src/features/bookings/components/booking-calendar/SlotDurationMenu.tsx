@@ -65,7 +65,7 @@ export function SlotDurationMenu({
         {open && (
           <>
             <p className="score-text text-text-tertiary mb-1.5 px-1 text-xs">
-              {keepTogether(open.courtName)} · {formatTime(open.slot)}
+              {keepTogether(open.courtName)} - {formatTime(open.slot)}
             </p>
             <DurationChoices durations={open.durations} onPreview={onPreview} onPick={onPick} />
           </>

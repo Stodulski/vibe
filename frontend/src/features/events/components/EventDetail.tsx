@@ -81,7 +81,7 @@ function EventBody({
       <EventFacts event={event} />
       <section className="pt-2">
         <h3 className="text-text-primary mb-1 text-sm font-semibold">
-          {t.detail.participants} · {t.detail.confirmedCount(paidCount(participants))}
+          {t.detail.participants} - {t.detail.confirmedCount(paidCount(participants))}
         </h3>
         <ParticipantList
           participants={sortParticipants(participants)}

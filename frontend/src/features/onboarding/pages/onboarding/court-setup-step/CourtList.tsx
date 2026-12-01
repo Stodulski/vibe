@@ -51,7 +51,7 @@ export function CourtList<T extends CourtLike>({
             <div className="min-w-0 flex-1">
               <p className="text-text-primary truncate text-sm font-medium">{court.name}</p>
               <p className="text-text-tertiary text-xs">
-                {t.courts.sportTypes[court.sport]} · {t.courts.courtTypes[court.court_type]}
+                {t.courts.sportTypes[court.sport]} - {t.courts.courtTypes[court.court_type]}
               </p>
               {courtFactsLine({ surface: court.surface, has_lighting: court.has_lighting }) && (
                 <p className="text-text-tertiary truncate text-xs">

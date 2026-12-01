@@ -7,7 +7,7 @@ import { tickDepth } from './wheelMath';
 
 const t = BOOKING_MESSAGES.publicBooking;
 
-/** What one hour costs and how many courts it has: "$32.000 · 2 canchas", "desde $28.000 · Última cancha". */
+/** What one hour costs and how many courts it has: "$32.000 - 2 canchas", "desde $28.000 - Última cancha". */
 function priceLine(option: TimeOption, severalCourts: boolean): string {
   const price = formatPrice(option.minPrice);
   const courts =
@@ -16,7 +16,7 @@ function priceLine(option: TimeOption, severalCourts: boolean): string {
       : option.courts.length === 1
         ? t.courtsFreeOne
         : `${String(option.courts.length)} ${t.courtsFreeMany}`;
-  return `${option.priceVaries ? `${t.priceFrom} ` : ''}${price} · ${courts}`;
+  return `${option.priceVaries ? `${t.priceFrom} ` : ''}${price} - ${courts}`;
 }
 
 interface RulerTickProps {

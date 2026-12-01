@@ -65,7 +65,7 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
             <span>Actualizado el {fechaEnTexto(guia.dateModified)}</span>
             {guia.fuente && (
               <>
-                <span aria-hidden="true">·</span>
+                <span aria-hidden="true">-</span>
                 <span>Fuente: <a href={guia.fuente.url} rel={guia.fuente.nofollow ? 'nofollow noopener' : 'noopener'} target="_blank">{guia.fuente.nombre}</a></span>
               </>
             )}

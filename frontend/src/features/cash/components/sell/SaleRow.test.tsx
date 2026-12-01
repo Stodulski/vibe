@@ -55,7 +55,7 @@ describe('SaleRow — booking balances', () => {
     });
     render(<SaleRow sale={sale} onVoid={vi.fn()} />);
 
-    expect(screen.getByText('Saldo turno · Cancha 2 19:00 · Juan Pérez · $3.500')).toBeInTheDocument();
+    expect(screen.getByText('Saldo turno - Cancha 2 19:00 - Juan Pérez - $3.500')).toBeInTheDocument();
   });
 
   it('lets a sale with booking balances be voided', async () => {
@@ -111,7 +111,7 @@ describe('SaleRow — a checkout that collected only booking balances', () => {
   it('shows its balance line, the method and the total', () => {
     render(<SaleRow sale={entry} onVoid={vi.fn()} />);
 
-    expect(screen.getByText('Saldo turno · Cancha 2 19:00 · Juan Pérez · $3.500')).toBeInTheDocument();
+    expect(screen.getByText('Saldo turno - Cancha 2 19:00 - Juan Pérez - $3.500')).toBeInTheDocument();
     expect(screen.getByText('$3.500', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText(/Transferencia/)).toBeInTheDocument();
   });

@@ -282,7 +282,7 @@ test('scheduling a match puts it on the grid; a booking, or another match, in th
   await dialog.getByRole('button', { name: 'Guardar horario' }).click();
   await expect(page.getByText('Partido programado')).toBeVisible({ timeout: 10_000 });
   // The court name is kept on one line with no-break spaces (keepTogether), hence `\s`.
-  await expect(page.getByText(/Cancha\s1 · .* · 10:00/).first()).toBeVisible();
+  await expect(page.getByText(/Cancha\s1 - .* - 10:00/).first()).toBeVisible();
 
   // A second match overlapping 10:00-11:00 on the same court.
   await page
@@ -299,8 +299,8 @@ test('scheduling a match puts it on the grid; a booking, or another match, in th
 
   await page.goto(`/bookings?date=${DAY1}`);
   await expect(page.getByRole('heading', { name: 'Reservas', exact: true })).toBeVisible({ timeout: 10_000 });
-  // EventBlockBar: "{cancha}, 10:00 a 11:00, Torneo · {nombre}" (ranges are spelled with "a").
-  await expect(page.getByRole('button', { name: /Cancha\s1, 10:00 a 11:00, Torneo · / })).toBeVisible({
+  // EventBlockBar: "{cancha}, 10:00 a 11:00, Torneo - {nombre}" (ranges are spelled with "a").
+  await expect(page.getByRole('button', { name: /Cancha\s1, 10:00 a 11:00, Torneo - / })).toBeVisible({
     timeout: 10_000,
   });
 });
@@ -390,7 +390,7 @@ test('a court fee is charged with the open till and shows up in Caja', async () 
   await dialog.getByRole('button', { name: 'Cobrar $2.000' }).click();
   await expect(page.getByText('Cobro registrado en la caja')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Pagó $2.000').first()).toBeVisible();
-  await expect(page.getByText(/Cobrado \$2\.000 · Pendiente/)).toBeVisible();
+  await expect(page.getByText(/Cobrado \$2\.000 - Pendiente/)).toBeVisible();
 
   await page.goto('/cash');
   await expect(page.getByRole('heading', { name: 'Caja', exact: true })).toBeVisible({ timeout: 10_000 });
@@ -431,6 +431,6 @@ test('cancelling a category shows the paid pairs it refunds', async () => {
   await confirm.getByRole('button', { name: ES_AR.tournaments.cancel.categoryConfirmLabel }).click();
   await expect(page.getByText(/^Categoría cancelada/)).toBeVisible({ timeout: 10_000 });
   await expect(
-    page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: /Mixto · Cancelada/ }),
+    page.getByRole('group', { name: 'Categorías' }).getByRole('button', { name: /Mixto - Cancelada/ }),
   ).toBeVisible();
 });

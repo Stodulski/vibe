@@ -40,13 +40,13 @@ describe('SlotHeaderRow — sport and court type line', () => {
   it('renders neither line when sport and court type are both absent', () => {
     render(<SlotHeaderRow slotInfo={baseSlotInfo} />);
 
-    expect(screen.queryByText(/·/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ - /)).not.toBeInTheDocument();
   });
 
   it('shows the sport alone, with no separator, when the court type is absent', () => {
     render(<SlotHeaderRow slotInfo={{ ...baseSlotInfo, sport: 'padel' }} />);
 
     expect(screen.getByText('Pádel')).toBeInTheDocument();
-    expect(screen.queryByText(/·/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ - /)).not.toBeInTheDocument();
   });
 });

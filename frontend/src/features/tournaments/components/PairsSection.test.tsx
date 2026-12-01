@@ -62,7 +62,7 @@ describe('PairsSection payment badge', () => {
 describe('PairsSection row', () => {
   it('shows the zone and seed under the names when they are set', () => {
     renderPairs([makePair({ id: 'p1', seed: 7, groupId: 'g1' })]);
-    expect(screen.getByText('Zona B · Serie 7')).toBeInTheDocument();
+    expect(screen.getByText('Zona B - Serie 7')).toBeInTheDocument();
   });
 
   it('shows each player’s declared gender and category on the detail line', () => {
@@ -76,7 +76,7 @@ describe('PairsSection row', () => {
         ],
       }),
     ]);
-    expect(screen.getByText('Caballero · 7ma / Dama · 6ta')).toBeInTheDocument();
+    expect(screen.getByText('Caballero - 7ma / Dama - 6ta')).toBeInTheDocument();
   });
 
   it('shows nothing extra for a pair that signed up before the traits', () => {

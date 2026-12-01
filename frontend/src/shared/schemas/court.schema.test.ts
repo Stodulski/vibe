@@ -93,7 +93,7 @@ describe('courtsApi blocked-slots held hours', () => {
       start_time: '19:00',
       end_time: '20:30',
       duration_minutes: 90,
-      name: 'Copa Vibe · 6ta',
+      name: 'Copa Vibe - 6ta',
       pair1: 'Pérez / Gómez',
       pair2: null,
     };

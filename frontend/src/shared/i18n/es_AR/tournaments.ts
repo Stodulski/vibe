@@ -8,8 +8,8 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? `1 $
 export const tournaments = {
   title: 'Torneos',
   create: 'Crear torneo',
-  // The grid bar: "Torneo · {torneo} · {categoría}".
-  blockLabel: (name: string) => `Torneo · ${name}`,
+  // The grid bar: "Torneo - {torneo} - {categoría}".
+  blockLabel: (name: string) => `Torneo - ${name}`,
   blockLabelCompact: 'Torneo',
   upcoming: 'Próximos',
   past: 'Pasados',
@@ -115,7 +115,7 @@ export const tournaments = {
     withdrawDrawnNote: 'Ya está en el cuadro: los partidos que le faltan los gana el rival por W.O.',
     withdrawConfirm: 'Sí, dar de baja',
     withdrawBack: 'Volver',
-    withdrawSuccess: (refunded: boolean) => (refunded ? 'Baja hecha · reembolso en curso' : 'Baja hecha'),
+    withdrawSuccess: (refunded: boolean) => (refunded ? 'Baja hecha - reembolso en curso' : 'Baja hecha'),
     withdrawError: 'No pudimos dar de baja a la pareja',
   },
 
@@ -188,7 +188,7 @@ export const tournaments = {
     pending: 'Pendiente',
     completed: 'Jugado',
     unscheduled: 'Sin horario',
-    scheduledAt: (court: string, date: string, time: string) => `${court} · ${date} · ${time}`,
+    scheduledAt: (court: string, date: string, time: string) => `${court} - ${date} - ${time}`,
     schedule: 'Programar',
     reschedule: 'Cambiar horario',
     unschedule: 'Sacar de la cancha',
@@ -242,7 +242,7 @@ export const tournaments = {
     modeLabel: 'Cómo se definió',
     columnsLabel: 'Parejas del partido',
     set: (n: number) => `Set ${String(n)}`,
-    superTiebreakSet: (n: number) => `Set ${String(n)} · súper tie-break`,
+    superTiebreakSet: (n: number) => `Set ${String(n)} - súper tie-break`,
     games: (name: string) => `Games de ${name}`,
     points: (name: string) => `Puntos de ${name}`,
     optionalSet: 'Solo si hizo falta',
@@ -288,7 +288,7 @@ export const tournaments = {
     success: (refunded: number) =>
       refunded === 0
         ? 'Torneo cancelado'
-        : `Torneo cancelado · ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
+        : `Torneo cancelado - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
     error: 'No pudimos cancelar el torneo',
     categoryAction: 'Cancelar categoría',
     categoryTitle: (name: string) => `Cancelar la categoría ${name}`,
@@ -301,7 +301,7 @@ export const tournaments = {
     categorySuccess: (refunded: number) =>
       refunded === 0
         ? 'Categoría cancelada'
-        : `Categoría cancelada · ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
+        : `Categoría cancelada - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
     categoryError: 'No pudimos cancelar la categoría',
   },
 } as const;

@@ -6,12 +6,12 @@ import type { CashSessionPayment } from '@/shared/types/api.types';
 
 const t = ES_AR;
 
-/** "Pedro · Cancha 1 20:00", leaving out whatever the payment does not have. */
+/** "Pedro - Cancha 1 20:00", leaving out whatever the payment does not have. */
 function paidFor(payment: CashSessionPayment): string {
   const court = [payment.court_name, payment.starts_at ? formatInstantTime(payment.starts_at) : '']
     .filter(Boolean)
     .join(' ');
-  return [payment.client_name, court].filter(Boolean).join(' · ');
+  return [payment.client_name, court].filter(Boolean).join(' - ');
 }
 
 /**
@@ -38,7 +38,7 @@ export function BookingPaymentRow({ payment }: { payment: CashSessionPayment }) 
         </div>
         {detail && <p className="text-text-secondary text-xs">{detail}</p>}
         <p className="text-text-secondary text-xs">
-          {t.bookings.paymentMethods[payment.method]} · {formatInstantTime(payment.created_at)}
+          {t.bookings.paymentMethods[payment.method]} - {formatInstantTime(payment.created_at)}
         </p>
       </div>
       <span

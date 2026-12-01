@@ -300,7 +300,7 @@ test('a complex card carries its cover, labelled sports and the courts per sport
   assert.equal(complex.coverUrl, 'https://img.example.com/club-sur.jpg');
   assert.equal(complex.coverAlt, 'Club Sur en Banfield');
   assert.deepEqual(complex.sports, ['Tenis', 'Pádel']);
-  assert.equal(complex.courtsLine, '2 canchas de tenis · 1 de pádel');
+  assert.equal(complex.courtsLine, '2 canchas de tenis - 1 de pádel');
 });
 
 test('the cover alt of a complex card names the club and its city, or the club alone without a city', () => {

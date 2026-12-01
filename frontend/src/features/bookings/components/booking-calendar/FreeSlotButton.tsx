@@ -73,7 +73,7 @@ export function FreeSlotButton({
   return (
     <button
       type="button"
-      aria-label={`${t.bookings.timelineFreeSlot} · ${keepTogether(courtName)} · ${formatTime(slot)}`}
+      aria-label={`${t.bookings.timelineFreeSlot} - ${keepTogether(courtName)} - ${formatTime(slot)}`}
       aria-haspopup="menu"
       aria-expanded={isOpen}
       onClick={() => {

@@ -123,8 +123,8 @@ describe('MovementList: booking payments', () => {
 
     expect(screen.queryByText('Todavía no hay movimientos en esta caja')).not.toBeInTheDocument();
     expect(screen.getByText('Cobro de reserva')).toBeInTheDocument();
-    expect(screen.getByText('Pedro · Cancha 1 20:00')).toBeInTheDocument();
-    expect(screen.getByText('Efectivo · 17:22')).toBeInTheDocument();
+    expect(screen.getByText('Pedro - Cancha 1 20:00')).toBeInTheDocument();
+    expect(screen.getByText('Efectivo - 17:22')).toBeInTheDocument();
     expect(screen.getByText('+$42.000')).toBeInTheDocument();
   });
 
@@ -157,6 +157,6 @@ describe('MovementList: booking payments', () => {
     const titles = screen.getAllByText(/^(Insumos|Cobro de reserva)$/).map((el) => el.textContent);
     expect(titles).toEqual(['Insumos', 'Cobro de reserva', 'Cobro de reserva']);
     const who = screen.getAllByText(/Cancha 1/).map((el) => el.textContent);
-    expect(who).toEqual(['Pedro · Cancha 1 20:00', 'Ana · Cancha 1 20:00']);
+    expect(who).toEqual(['Pedro - Cancha 1 20:00', 'Ana - Cancha 1 20:00']);
   });
 });

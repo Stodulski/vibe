@@ -10,7 +10,7 @@ export function complexLine(complex: HubComplexView): string {
   const details = [complex.address, complex.courtsLine ?? (complex.sports.length ? complex.sports.join(', ') : '')]
     .filter((part) => part !== '')
     .map(escapeInline);
-  const tail = details.length ? `: ${details.join(' · ')}` : '';
+  const tail = details.length ? `: ${details.join(' - ')}` : '';
   return `- ${link(complex.name, absolute(complex.href))}${tail}`;
 }
 

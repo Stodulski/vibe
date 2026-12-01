@@ -92,7 +92,7 @@ describe('EventDetail', () => {
   it('shows the event facts', async () => {
     await renderDetail();
 
-    expect(await screen.findByText('Cancha abierta de pádel · Caballeros · 6ta a 8va')).toBeInTheDocument();
+    expect(await screen.findByText('Cancha abierta de pádel - Caballeros - 6ta a 8va')).toBeInTheDocument();
     expect(screen.getByText('Cancha 1, Cancha 2')).toBeInTheDocument();
     expect(screen.getByText('19:00 a 21:00')).toBeInTheDocument();
     expect(screen.getByText(t.spotsTaken(2, 20))).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe('EventDetail — header and participants', () => {
   it('counts only the confirmed people in the heading', async () => {
     await renderDetail();
 
-    expect(await screen.findByText(`${t.detail.participants} · 1 confirmado`)).toBeInTheDocument();
+    expect(await screen.findByText(`${t.detail.participants} - 1 confirmado`)).toBeInTheDocument();
   });
 
   it('shows the event date in Spanish under the name', async () => {
@@ -255,7 +255,7 @@ describe('EventDetail cancel', () => {
   it('offers no cancel for an event whose day is over', async () => {
     await renderDetail({ ...EVENT, date: '2020-01-02' });
 
-    await screen.findByText('Cancha abierta de pádel · Caballeros · 6ta a 8va');
+    await screen.findByText('Cancha abierta de pádel - Caballeros - 6ta a 8va');
     expect(screen.queryByRole('button', { name: t.cancel.action })).not.toBeInTheDocument();
   });
 });

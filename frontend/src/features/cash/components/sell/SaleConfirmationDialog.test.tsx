@@ -29,7 +29,7 @@ describe('SaleConfirmationDialog — mixed checkout', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('2× Agua 500ml')).toBeInTheDocument();
-    expect(within(dialog).getByText('Saldo turno · Cancha 2 19:00 · Juan Pérez')).toBeInTheDocument();
+    expect(within(dialog).getByText('Saldo turno - Cancha 2 19:00 - Juan Pérez')).toBeInTheDocument();
     expect(within(dialog).getByText(formatPrice(650000))).toBeInTheDocument();
     expect(within(dialog).getByText(t.bookings.paymentMethods.transfer)).toBeInTheDocument();
   });

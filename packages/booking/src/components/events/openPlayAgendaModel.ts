@@ -18,7 +18,7 @@ export interface OpenPlayRow {
   date: string;
   /** "Cancha abierta de pádel" */
   label: string;
-  /** "Damas · 6ta a 8va", "Masculino" or "Abierta a todos". */
+  /** "Damas - 6ta a 8va", "Masculino" or "Abierta a todos". */
   title: string;
 }
 
@@ -49,7 +49,7 @@ export function openPlayDetail(row: OpenPlayRow, slug: string): AgendaDetail {
   const courts = event.court_names.map(keepTogether);
   return {
     title: row.label,
-    when: `${longDayLabel(row.date)} · ${eventTimeRange(event)}`,
+    when: `${longDayLabel(row.date)} - ${eventTimeRange(event)}`,
     facts: [
       { term: t.detailPriceLabel, value: `${formatPrice(event.price)} ${t.perPerson}` },
       ...(courts.length > 0 ? [{ term: t.courtsLabel, value: courtNamesLine(courts) }] : []),

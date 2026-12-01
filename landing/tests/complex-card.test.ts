@@ -24,7 +24,7 @@ test('the place keeps whichever of city and province the complex has', () => {
 });
 
 test('the sports line joins the sports with a middle dot, in the order given', () => {
-  assert.equal(complexCardText(facts).sports, 'Pádel · Fútbol');
+  assert.equal(complexCardText(facts).sports, 'Pádel - Fútbol');
 });
 
 test('the sports line is empty when the complex has no active sport', () => {

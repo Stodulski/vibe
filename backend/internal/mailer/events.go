@@ -11,7 +11,7 @@ import (
 // person reads it, amount what they paid. The copy uses voseo, like every other
 // client email, and closes with the complex's contact.
 func (m *Mailer) SendEventRegistered(ctx context.Context, to, firstName, complexName, eventName, date, hours, address, mapsURL, amount, eventURL string, contact Contact) error {
-	subject := "Tu lugar en " + eventName + " · " + complexName
+	subject := "Tu lugar en " + eventName + " - " + complexName
 
 	nameEsc, eventEsc, complexEsc := html.EscapeString(firstName), html.EscapeString(eventName), html.EscapeString(complexName)
 	dateEsc, hoursEsc := html.EscapeString(date), html.EscapeString(hours)
@@ -34,9 +34,9 @@ func (m *Mailer) SendEventRegistered(ctx context.Context, to, firstName, complex
 	}
 	content += contactLine(contact)
 
-	preheader := fmt.Sprintf("%s · %s, %s.", eventEsc, dateEsc, hoursEsc)
+	preheader := fmt.Sprintf("%s - %s, %s.", eventEsc, dateEsc, hoursEsc)
 	if hours == "" {
-		preheader = fmt.Sprintf("%s · desde el %s.", eventEsc, dateEsc)
+		preheader = fmt.Sprintf("%s - desde el %s.", eventEsc, dateEsc)
 	}
 	return m.sendToClient(ctx, to, subject, m.wrap("Inscripción confirmada", preheader, content), contact)
 }
@@ -46,10 +46,10 @@ func (m *Mailer) SendEventRegistered(ctx context.Context, to, firstName, complex
 // the sentence about their money, refundAmount the figure when something is
 // coming back.
 func (m *Mailer) SendEventCancelled(ctx context.Context, to, firstName, complexName, eventName, date, hours string, byOwner bool, refundLine, refundAmount, eventsURL string, contact Contact) error {
-	subject := "Inscripción cancelada · " + eventName
+	subject := "Inscripción cancelada - " + eventName
 	heading := "Tu inscripción se canceló."
 	if byOwner {
-		subject = "Evento cancelado · " + eventName
+		subject = "Evento cancelado - " + eventName
 		heading = "El evento se canceló."
 	}
 
@@ -79,6 +79,6 @@ func (m *Mailer) SendEventCancelled(ctx context.Context, to, firstName, complexN
 		content += button(eventsURL, "Ver la agenda")
 	}
 
-	preheader := fmt.Sprintf("%s · %s.", eventEsc, dateEsc)
+	preheader := fmt.Sprintf("%s - %s.", eventEsc, dateEsc)
 	return m.sendToClient(ctx, to, subject, m.wrap("Inscripción cancelada", preheader, content), contact)
 }

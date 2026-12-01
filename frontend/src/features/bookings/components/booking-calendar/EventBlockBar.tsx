@@ -15,15 +15,15 @@ const t = ES_AR;
 // this tall, the short label alone below it.
 const TWO_LINE_MIN_HEIGHT_PX = 56;
 
-/** The category is what follows the last " · " of a match block's name. */
+/** The category is what follows the last " - " of a match block's name. */
 function categoryOf(name: string): string {
-  const at = name.lastIndexOf(' · ');
+  const at = name.lastIndexOf(' - ');
   return at === -1 ? name : name.slice(at + 3);
 }
 
 /**
  * What a block says under its hours, kind and name on lines of their own:
- * "Canchas abiertas" over the event's name; "Torneo · {categoría}" over
+ * "Canchas abiertas" over the event's name; "Torneo - {categoría}" over
  * "{pareja} vs {pareja}" for a match whose pairs are known, else "Torneo" over
  * the tournament's name. The accessible name keeps everything on one line.
  */

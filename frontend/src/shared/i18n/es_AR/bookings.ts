@@ -205,7 +205,7 @@ export const bookings = {
     createSuccess: (weekdayPlural: string, time: string, skipped: number) => {
       const created = `Turno fijo creado: todos los ${weekdayPlural} a las ${time}`;
       if (skipped === 0) return created;
-      return `${created} · ${String(skipped)} ${skipped === 1 ? 'fecha salteada' : 'fechas salteadas'}`;
+      return `${created} - ${String(skipped)} ${skipped === 1 ? 'fecha salteada' : 'fechas salteadas'}`;
     },
     createError: 'Error al crear el turno fijo',
     // The last step's button when the booking repeats every week.
@@ -243,12 +243,12 @@ export const bookings = {
           : []),
         ...(kept > 0 ? [`${String(kept)} ${kept === 1 ? 'paga se mantiene' : 'pagas se mantienen'}`] : []),
       ];
-      return [ended, ...parts].join(' · ');
+      return [ended, ...parts].join(' - ');
     },
     skipSuccess: (dayMonth: string) => `Fecha liberada: ${dayMonth}`,
     skipError: 'Error al liberar la fecha',
     // The blocked slot of a date no booking exists for yet.
-    blockLabel: (client: string) => `Turno fijo · ${client}`,
+    blockLabel: (client: string) => `Turno fijo - ${client}`,
     blockTitle: 'Turno fijo',
     blockLabelCompact: 'Turno fijo',
     blockDetailTitle: 'Turno fijo',

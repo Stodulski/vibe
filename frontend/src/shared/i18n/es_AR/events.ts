@@ -44,12 +44,12 @@ export const events = {
   fullBadge: 'Completo',
   pricePerPerson: (price: string) => `${price} por persona`,
   endsNextDay: 'Termina al día siguiente',
-  // The grid bar, under the hours: "Canchas abiertas · {nombre}".
-  blockLabel: (name: string) => `Canchas abiertas · ${name}`,
+  // The grid bar, under the hours: "Canchas abiertas - {nombre}".
+  blockLabel: (name: string) => `Canchas abiertas - ${name}`,
   blockLabelCompact: 'Canchas abiertas',
-  // The grid bar of a tournament match whose pairs are known: "{categoría} · {pareja} vs {pareja}".
+  // The grid bar of a tournament match whose pairs are known: "{categoría} - {pareja} vs {pareja}".
   matchPairs: (pair1: string, pair2: string) => `${pair1} vs ${pair2}`,
-  matchBlockLine: (category: string, pair1: string, pair2: string) => `${category} · ${pair1} vs ${pair2}`,
+  matchBlockLine: (category: string, pair1: string, pair2: string) => `${category} - ${pair1} vs ${pair2}`,
 
   // Create form
   form: {
@@ -137,7 +137,7 @@ export const events = {
       'Se libera su lugar. Todavía no pagó, así que no hay nada que devolver. Le avisamos por email.',
     confirmLabel: 'Sí, dar de baja',
     back: 'Volver',
-    success: (refunded: boolean) => (refunded ? 'Baja hecha · reembolso en curso' : 'Baja hecha'),
+    success: (refunded: boolean) => (refunded ? 'Baja hecha - reembolso en curso' : 'Baja hecha'),
     error: 'No pudimos dar de baja a la persona',
   },
 
@@ -156,7 +156,7 @@ export const events = {
     success: (refunded: number) =>
       refunded === 0
         ? 'Evento cancelado'
-        : `Evento cancelado · ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
+        : `Evento cancelado - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
     error: 'No pudimos cancelar el evento',
   },
 } as const;

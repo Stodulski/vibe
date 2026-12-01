@@ -11,7 +11,7 @@ export function categoryFormTitle(category: CategoryFormValues, sport: string): 
   return categoryTitle({ sport, modality: category.modality, level: category.level, suma: category.suma });
 }
 
-/** "Sáb 21 nov · 18:00 · Zonas y cuadro · 16 parejas · $20.000": when it starts, how it plays and what it costs. */
+/** "Sáb 21 nov - 18:00 - Zonas y cuadro - 16 parejas - $20.000": when it starts, how it plays and what it costs. */
 export function categorySummaryLine(category: CategoryFormValues): string {
   return [
     categoryStartLabel(category.starts_on, category.starts_at),
@@ -20,5 +20,5 @@ export function categorySummaryLine(category: CategoryFormValues): string {
     formatPrice(pesosToCentavos(category.price)),
   ]
     .filter((part): part is string => !!part)
-    .join(' · ');
+    .join(' - ');
 }

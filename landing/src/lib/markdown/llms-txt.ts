@@ -46,7 +46,7 @@ const label = (text: string): string => text.replace(/\[/g, '(').replace(/\]/g, 
 
 function entry({ title, url, md, note }: LlmsEntry): string {
   const tail = note ? `: ${note}` : '';
-  const twin = md ? ` · Markdown: ${md}` : '';
+  const twin = md ? ` - Markdown: ${md}` : '';
   return `- [${label(title)}](${url})${tail}${twin}`;
 }
 
@@ -107,7 +107,7 @@ export async function dynamicLlmsEntries(
   const complexes: LlmsEntry[] = [];
 
   index.hubs.forEach((hub, i) => {
-    const province = hub.province ? `${hub.province} · ` : '';
+    const province = hub.province ? `${hub.province} - ` : '';
     cities.push({
       title: `Canchas en ${hub.name}`,
       url: `${STOREFRONT_ORIGIN}${cityPath(hub.slug)}`,

@@ -69,7 +69,7 @@ export interface ComplexFacts {
   sports: Array<{ label: string; courts: number }>;
   hours: Array<{ day: string; text: string }>;
   prices: string[];
-  /** One entry per active court: its name and sport, and its facts line ("Techada · Césped sintético · Con iluminación"). */
+  /** One entry per active court: its name and sport, and its facts line ("Techada - Césped sintético - Con iluminación"). */
   courts: Array<{ name: string; sport: string; facts: string }>;
   amenities: string[];
 }
@@ -129,7 +129,7 @@ export function complexFactsOf(slug: string, payload: ComplexPayload, labels: Co
       })),
     prices: priceLines(active, labels),
     courts: active.flatMap((court) => {
-      const facts = labels.courtFacts(court).join(' · ');
+      const facts = labels.courtFacts(court).join(' - ');
       return facts === '' ? [] : [{ name: court.name, sport: labels.sport(court.sport), facts }];
     }),
     amenities: complex.amenities.map((amenity) => labels.amenity(amenity)).filter((label) => label !== ''),

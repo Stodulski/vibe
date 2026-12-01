@@ -68,7 +68,7 @@ export function reconcileBalances(
   return { lines: kept, dropped: kept.length < lines.length };
 }
 
-/** The cart and sales-row label for a balance: "Saldo turno · Cancha 2 19:00 · Juan Pérez". */
+/** The cart and sales-row label for a balance: "Saldo turno - Cancha 2 19:00 - Juan Pérez". */
 export function bookingBalanceLabel(courtName: string, startTime: string, clientName: string): string {
-  return `${t.cash.balanceLinePrefix} · ${keepTogether(courtName)} ${startTime} · ${clientName}`;
+  return `${t.cash.balanceLinePrefix} - ${keepTogether(courtName)} ${startTime} - ${clientName}`;
 }

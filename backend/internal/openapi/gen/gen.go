@@ -3881,7 +3881,7 @@ type DayMoneyTotals struct {
 	TotalIncome int `json:"total_income"`
 }
 
-// EventBlock Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas · {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight.
+// EventBlock Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas - {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight.
 type EventBlock struct {
 	CourtId openapi_types.UUID `json:"court_id"`
 
@@ -3903,7 +3903,7 @@ type FieldError struct {
 	Message string `json:"message"`
 }
 
-// FixedBlock A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo · client"). `end_time` may be earlier than `start_time` when the hours run past midnight.
+// FixedBlock A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo - client"). `end_time` may be earlier than `start_time` when the hours run past midnight.
 type FixedBlock struct {
 	ClientName string             `json:"client_name"`
 	CourtId    openapi_types.UUID `json:"court_id"`
@@ -3930,7 +3930,7 @@ type HealthStatusImpaired string
 // HealthStatusStatus defines model for HealthStatus.Status.
 type HealthStatusStatus string
 
-// MatchBlock Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} · {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match.
+// MatchBlock Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} - {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match.
 type MatchBlock struct {
 	CourtId openapi_types.UUID `json:"court_id"`
 
