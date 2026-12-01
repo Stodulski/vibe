@@ -82,8 +82,6 @@ type Mailer interface {
 	SendWelcome(ctx context.Context, to, firstName string) error
 	// SendBenefitsCampaign is the one-off benefits email. See campaign.go.
 	SendBenefitsCampaign(ctx context.Context, to, firstName, segment, segmentURL, panelURL, unsubscribeURL, optOutURL string) error
-	// SendSocialKitCampaign is the one-off social kit email. See campaign.go.
-	SendSocialKitCampaign(ctx context.Context, to, firstName, imageURL, kitURL, unsubscribeURL, optOutURL string) error
 	// The booking notices of booking_notices.go.
 	SendBookingNoShow(ctx context.Context, to, complexName, courtName, date, startTime, bookURL string, contact mailer.Contact) error
 	SendPaymentReceived(ctx context.Context, to, complexName, courtName, date, startTime, amount, method, balanceAmount, bookURL string, contact mailer.Contact) error

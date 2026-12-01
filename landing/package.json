@@ -28,7 +28,6 @@
     "@vibe/ui": "workspace:*",
     "astro": "^7.4.13",
     "jpeg-js": "0.4.4",
-    "qrcode-generator": "2.0.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "satori": "^0.47.1",

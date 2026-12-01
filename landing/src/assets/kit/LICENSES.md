@@ -1,4 +1,4 @@
-# Social kit backgrounds
+# Story backgrounds
 
 Photos from Pexels under the Pexels License (https://www.pexels.com/license/): free for commercial use, no attribution required, modification allowed. Cropped to 1080x1920 and recompressed.
 
