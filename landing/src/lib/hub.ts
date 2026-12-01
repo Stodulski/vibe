@@ -47,6 +47,8 @@ export interface SportCount {
   sport: string;
   /** Null when the payload does not carry court counts. */
   courtCount: number | null;
+  /** How many of those courts are indoor (techadas). Absent when the payload does not say. */
+  indoorCourtCount?: number;
 }
 
 export interface HubComplex {
@@ -211,7 +213,12 @@ function sportCounts(value: unknown[]): SportCount[] {
   const counts: SportCount[] = [];
   for (const item of value) {
     if (isRecord(item) && typeof item.sport === 'string' && normalizeText(item.sport) !== '') {
-      counts.push({ sport: normalizeText(item.sport), courtCount: countField(item.court_count) });
+      const indoor = countField(item.indoor_court_count);
+      counts.push({
+        sport: normalizeText(item.sport),
+        courtCount: countField(item.court_count),
+        ...(indoor === null ? {} : { indoorCourtCount: indoor }),
+      });
     }
   }
   return counts;
@@ -396,10 +403,37 @@ export function hubIntro(
  * The FAQ, built only from data: where each of the top sports is played (from the
  * complexes that offer it), how to book, and how many complexes take bookings.
  */
+/**
+ * "¿Hay canchas de {sport} techadas en {City}?", answered from the indoor counts each
+ * complex reports for that sport. Null when no complex has an indoor court of it, or the
+ * payload carries no counts: the question is never asked to answer "no".
+ */
+function coveredCourtsFaq(
+  city: string,
+  sport: string,
+  complexes: ReadonlyArray<{ name: string; courtsBySport?: SportCount[] | null }>,
+): FaqItem | null {
+  let total = 0;
+  const names: string[] = [];
+  for (const complex of complexes) {
+    const indoor = complex.courtsBySport?.find((entry) => entry.sport === sport)?.indoorCourtCount ?? 0;
+    if (indoor > 0) {
+      total += indoor;
+      names.push(normalizeText(complex.name));
+    }
+  }
+  if (total === 0) return null;
+  const lower = sport.toLowerCase();
+  return {
+    question: `¿Hay canchas de ${lower} techadas en ${city}?`,
+    answer: `Sí. En ${city} hay ${plural(total, `cancha de ${lower} techada`, `canchas de ${lower} techadas`)}, en ${joinSpanish(names)}.`,
+  };
+}
+
 export function hubFaq(
   city: string,
   sports: readonly string[],
-  complexes: ReadonlyArray<{ name: string; sports: readonly string[] }>,
+  complexes: ReadonlyArray<{ name: string; sports: readonly string[]; courtsBySport?: SportCount[] | null }>,
 ): FaqItem[] {
   if (complexes.length === 0) return [];
   const name = normalizeText(city);
@@ -413,6 +447,8 @@ export function hubFaq(
       question: `¿Dónde hay canchas de ${lower} en ${name}?`,
       answer: `En ${name} podés reservar canchas de ${lower} en ${joinSpanish(names)}.`,
     });
+    const covered = coveredCourtsFaq(name, sport, complexes);
+    if (covered) faq.push(covered);
   }
 
   faq.push({
@@ -596,7 +632,11 @@ export function toHubView(data: HubData, origin: string = STOREFRONT_ORIGIN): Hu
   const empty = complexes.length === 0;
   const h1 = hubH1(city, empty ? [] : sports);
   const canonical = `${origin}${cityPath(slug)}`;
-  const faq = hubFaq(city, sports, complexes);
+  const faq = hubFaq(
+    city,
+    sports,
+    complexes.map((complex, index) => ({ ...complex, courtsBySport: data.complexes[index]?.courtsBySport ?? null })),
+  );
 
   const collectionJsonLd = jsonLdScript({
     '@context': 'https://schema.org',
