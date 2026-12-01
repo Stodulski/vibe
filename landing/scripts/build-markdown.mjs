@@ -43,10 +43,10 @@ const DROP_CLASSES = [
   'ft-dots',
   'skip-link',
   /* Eyebrow labels ("Precio", "Funcionalidades") only repeat the heading that
-     follows them. */
+     follows them, and the numbered node is decoration for an ordered list. */
   'section-label',
-  /* The numbered circle repeats the order of the list. */
-  'how-step-num',
+  'how-step-node',
+  'how-step-spacer',
 ];
 
 const turndown = new TurndownService({
