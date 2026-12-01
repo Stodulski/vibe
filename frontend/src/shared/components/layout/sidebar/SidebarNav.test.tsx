@@ -28,19 +28,6 @@ describe('SidebarNav — Eventos', () => {
   });
 });
 
-describe('SidebarNav — Kit para redes', () => {
-  it('links Kit para redes to /kit', () => {
-    renderAt('/dashboard');
-    expect(screen.getByRole('link', { name: 'Kit para redes' })).toHaveAttribute('href', '/kit');
-  });
-
-  it('marks Kit para redes active on /kit only', () => {
-    renderAt('/kit');
-    expect(screen.getByRole('link', { name: 'Kit para redes' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: 'Configuración' })).not.toHaveAttribute('aria-current', 'page');
-  });
-});
-
 describe('SidebarNav — active path resolution', () => {
   it('marks Caja active on the exact /cash route', () => {
     renderAt('/cash');

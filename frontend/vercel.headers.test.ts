@@ -132,10 +132,6 @@ describe('vercel.json CSP third-party origins', () => {
     // packages/booking/src/components/ComplexHeader.tsx.
     ['img-src', 'https://*.r2.dev'],
     ['img-src', 'https://*.vibe.com.ar'],
-    // Social kit previews: the landing renders each complex's share images
-    // at https://vibe.com.ar/kit/c/<slug>/*.png (src/shared/lib/publicPaths.ts),
-    // shown on /kit. The apex host is not covered by `*.vibe.com.ar`.
-    ['img-src', 'https://vibe.com.ar'],
     // Logo/cover cropper: the picked file is decoded and previewed from a
     // blob: URL before upload — src/features/complex/components/useImageSlot.ts.
     ['img-src', 'blob:'],
