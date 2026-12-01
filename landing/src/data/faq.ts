@@ -84,4 +84,17 @@ export const faq: FaqItem[] = [
     answer: 'La seña filtra a quien no piensa ir. Y dos horas antes del turno, Vibe le manda un '
       + 'recordatorio automático al mail que dejó al reservar.',
   },
+  {
+    anim: 'anim-d10',
+    question: '¿Hay un software gratis para administrar canchas?',
+    answer: 'Sí. Vibe es un software para administrar canchas que no le cobra al complejo: turnos, reservas '
+      + 'con seña, caja y reportes en un mismo panel. Quien reserva online paga un cargo de servicio y lo '
+      + 've antes de pagar.',
+  },
+  {
+    anim: 'anim-d10',
+    question: '¿Vibe es una app? ¿Hay que instalar algo?',
+    answer: 'No hace falta instalar nada: funciona desde el navegador del celular o de la computadora. Si '
+      + 'querés, lo agregás a la pantalla de inicio del celular y se abre como una app.',
+  },
 ];
