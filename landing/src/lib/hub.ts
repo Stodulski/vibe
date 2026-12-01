@@ -67,6 +67,10 @@ export interface HubComplex {
   courtCount: number | null;
   /** Courts per sport, when the payload carries them. */
   courtsBySport: SportCount[] | null;
+  /** The lowest priced band of a switched-on court, in centavos per hour; null when absent or not positive. */
+  minHourlyPrice: number | null;
+  /** The complex's amenity keys ("birthdays", "parking"); empty when the payload has none. */
+  amenities: string[];
 }
 
 export interface HubOther {
@@ -108,6 +112,8 @@ export interface HubComplexView {
   sports: string[];
   /** "2 canchas de tenis · 1 de pádel", or null when the payload has no courts per sport. */
   courtsLine: string | null;
+  /** "desde $30.000 la hora", or null when the complex has no priced band. */
+  priceLine: string | null;
 }
 
 export interface HubOtherView {
@@ -239,7 +245,37 @@ function parseComplex(input: unknown): HubComplex {
     sports: labelList(input.sports),
     courtCount: countField(input.court_count),
     courtsBySport: Array.isArray(input.courts_by_sport) ? sportCounts(input.courts_by_sport) : null,
+    minHourlyPrice: priceField(input.min_hourly_price),
+    amenities: amenityList(input.amenities),
   };
+}
+
+/** A price in centavos: a positive integer, or null. Absent, null or 0 never reads as "desde $0". */
+function priceField(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** The amenity keys the payload lists; anything else is dropped. */
+function amenityList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item !== '');
+}
+
+/**
+ * "$30.000" from centavos, the way the complex page's formatPrice writes it: whole pesos
+ * with no decimals, two decimals when the amount carries centavos, no space after "$".
+ * It is not imported from @vibe/ui because that package is bundled, not run by node --test.
+ */
+export function formatHourlyPrice(cents: number): string {
+  const hasCentavos = cents % 100 !== 0;
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: hasCentavos ? 2 : 0,
+    maximumFractionDigits: hasCentavos ? 2 : 0,
+  })
+    .format(cents / 100)
+    .replace(/\s/, '');
 }
 
 /** Another city. One without a slug or a name is skipped: it must not fail this page. */
@@ -430,10 +466,36 @@ function coveredCourtsFaq(
   };
 }
 
+/**
+ * "¿Dónde festejar un cumpleaños con {sport} en {City}?", answered with the complexes that
+ * offer the sport and list the "birthdays" amenity. Null when none does, or the payload
+ * carries no amenities.
+ */
+function birthdayFaq(
+  city: string,
+  sport: string,
+  complexes: ReadonlyArray<{ name: string; sports: readonly string[]; amenities?: readonly string[] }>,
+): FaqItem | null {
+  const names = complexes
+    .filter((complex) => complex.sports.includes(sport) && complex.amenities?.includes('birthdays'))
+    .map((complex) => normalizeText(complex.name));
+  if (names.length === 0) return null;
+  const lower = sport.toLowerCase();
+  return {
+    question: `¿Dónde festejar un cumpleaños con ${lower} en ${city}?`,
+    answer: `En ${city} podés festejar un cumpleaños con ${lower} en ${joinSpanish(names)}.`,
+  };
+}
+
 export function hubFaq(
   city: string,
   sports: readonly string[],
-  complexes: ReadonlyArray<{ name: string; sports: readonly string[]; courtsBySport?: SportCount[] | null }>,
+  complexes: ReadonlyArray<{
+    name: string;
+    sports: readonly string[];
+    courtsBySport?: SportCount[] | null;
+    amenities?: readonly string[];
+  }>,
 ): FaqItem[] {
   if (complexes.length === 0) return [];
   const name = normalizeText(city);
@@ -449,6 +511,8 @@ export function hubFaq(
     });
     const covered = coveredCourtsFaq(name, sport, complexes);
     if (covered) faq.push(covered);
+    const birthday = birthdayFaq(name, sport, complexes);
+    if (birthday) faq.push(birthday);
   }
 
   faq.push({
@@ -542,6 +606,7 @@ function complexView(complex: HubComplex): HubComplexView {
     coverAlt: complex.city ? `${name} en ${complex.city}` : name,
     sports: complex.sports.map(sportLabel),
     courtsLine: courtsLine(complex.courtsBySport),
+    priceLine: complex.minHourlyPrice === null ? null : `desde ${formatHourlyPrice(complex.minHourlyPrice)} la hora`,
     // A complex without a logo has no logo keys at all: the card then reads them as undefined.
     ...(complex.logoUrl ? { logoUrl: complex.logoUrl, logoAlt: `Logo de ${name}` } : {}),
   };
@@ -635,7 +700,11 @@ export function toHubView(data: HubData, origin: string = STOREFRONT_ORIGIN): Hu
   const faq = hubFaq(
     city,
     sports,
-    complexes.map((complex, index) => ({ ...complex, courtsBySport: data.complexes[index]?.courtsBySport ?? null })),
+    complexes.map((complex, index) => ({
+      ...complex,
+      courtsBySport: data.complexes[index]?.courtsBySport ?? null,
+      amenities: data.complexes[index]?.amenities ?? [],
+    })),
   );
 
   const collectionJsonLd = jsonLdScript({

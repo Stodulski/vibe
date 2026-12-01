@@ -65,6 +65,7 @@ const logoInline = Boolean(complex.logoUrl && !complex.coverUrl);
       <h3 class="text-lg font-semibold leading-snug">{complex.name}</h3>
       {complex.address && <p class="text-sm text-vibe-muted">{complex.address}</p>}
       {complex.courtsLine && <p class="text-sm text-vibe-muted">{complex.courtsLine}</p>}
+      {complex.priceLine && <p class="text-sm font-medium text-vibe-green">{complex.priceLine}</p>}
       {!complex.courtsLine && complex.sports.length > 0 && (
         <div class="flex flex-wrap gap-2 pt-1">
           {complex.sports.map((sport) => (
