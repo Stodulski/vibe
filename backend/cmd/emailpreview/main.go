@@ -211,7 +211,7 @@ func load(path string) (input, error) {
 	if path == "" {
 		return in, nil
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := os.ReadFile(filepath.Clean(path)) // the operator names their own input file
 	if err != nil {
 		return in, fmt.Errorf("reading %s: %w", path, err)
 	}
