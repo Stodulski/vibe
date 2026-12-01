@@ -169,7 +169,7 @@
   margin: 0 auto 40px; max-width: 560px;
 }
 
-.hero-ctas { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
+.hero-ctas { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 40px; }
 .hero-ctas .btn-primary { padding: 14px 36px; box-shadow: 0 2px 12px rgba(29, 185, 84, 0.15); }
 
 /* Secondary hero action: a link, not a competing button. A full 48px target; the
@@ -184,12 +184,6 @@
 }
 .hero-link-secondary:hover { color: var(--text); text-decoration-color: var(--border-hover); }
 .hero-link-secondary:focus-visible { outline-offset: 3px; border-radius: 4px; }
-
-/* Small clarifying note under the hero CTAs: who actually pays */
-.hero-note {
-  font-size: 0.875rem; color: var(--muted); line-height: 1.6;
-  max-width: 480px; margin: 0 auto 32px;
-}
 
 .hero-proof { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .hero-proof-text { font-size: 0.875rem; color: var(--muted); }
@@ -666,7 +660,6 @@
 }
 .pricing-period { font-size: 1.125rem; color: var(--muted); font-weight: 500; }
 .pricing-body { max-width: 480px; margin: 0 auto; }
-.pricing-desc { font-size: 0.9375rem; color: var(--muted); line-height: 1.7; margin-bottom: 28px; }
 .pricing-top .btn-primary { width: 100%; justify-content: center; font-size: 1.0625rem; padding: 14px 40px; margin-top: 24px; }
 
 .pricing-trust { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
@@ -735,7 +728,7 @@
   .section-desc { font-size: 1rem; }
   .hero { padding: 120px 16px 80px; min-height: 0; }
   .hero-subtitle { font-size: 1rem; }
-  .hero-ctas { margin-bottom: 16px; }
+  .hero-ctas { margin-bottom: 32px; }
   .problems, .features, .how, .pricing, .faq { padding: 60px 0; }
   .final-cta { padding: 80px 0; }
   .final-cta .section-title { font-size: clamp(1.75rem, 5vw, 2.75rem); }

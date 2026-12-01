@@ -453,7 +453,7 @@ body {
   .nav-toggle { display: flex; }
   .mobile-menu { display: flex; }
   .footer-inner { grid-template-columns: 1fr; gap: 24px; }
-  .footer-nav { grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .footer-nav { grid-template-columns: 1fr; gap: 16px; }
   /* The extra bottom padding clears the fixed WhatsApp button (56px tall, 24px from
      the bottom), which otherwise sits on top of the last line once scrolled to the end. */
   .footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 24px; padding-bottom: 72px; }

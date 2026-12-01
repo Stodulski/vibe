@@ -1291,7 +1291,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           'El efectivo esperado se arma solo mientras trabajás: cada cobro en efectivo, cada venta y '
             + 'cada ingreso o egreso que cargás durante el turno va sumando en tiempo real.',
           'Al cerrar, solo contás el cajón y comparás contra ese número. Si hay una diferencia, la ves '
-            + 'al toque, con el detalle del turno completo a la vista.',
+            + 'en el momento, con el detalle del turno completo a la vista.',
         ],
       },
     ],
@@ -1460,7 +1460,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
         heading: 'Categorías, no un cajón de "otros"',
         parrafos: [
           'Cada movimiento se carga con su categoría propia (clases, sueldos, insumos y las demás), así '
-            + 'que sabés al toque cuánto entró por cada una.',
+            + 'que sabés enseguida cuánto entró por cada una.',
           'El desglose por categoría de la caja y del reporte del mes sale solo, sin tener que releer '
             + 'cada nota.',
         ],
