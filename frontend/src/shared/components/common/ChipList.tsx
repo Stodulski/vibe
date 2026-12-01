@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { Button } from '@/shared/components/ui/button';
 import { useDragScroll } from '@/shared/hooks/useDragScroll';
+import { useEdgeFade } from '@/shared/hooks/useEdgeFade';
 import { cn } from '@/shared/lib/utils';
 
 interface ChipListProps {
@@ -31,6 +32,7 @@ interface ChipListProps {
 export function ChipList({ 'aria-label': ariaLabel, children, wrap = false }: ChipListProps) {
   const ref = useRef<HTMLDivElement>(null);
   const { dragging, dragHandlers } = useDragScroll(ref);
+  useEdgeFade(ref, !wrap);
 
   if (wrap) {
     return (
@@ -44,7 +46,7 @@ export function ChipList({ 'aria-label': ariaLabel, children, wrap = false }: Ch
     <div
       ref={ref}
       className={cn(
-        'scrollbar-accent flex gap-1.5 overflow-x-auto pb-3 select-none',
+        'edge-fade scrollbar-accent flex gap-1.5 overflow-x-auto pb-3 select-none',
         dragging ? 'cursor-grabbing snap-none' : 'snap-x',
       )}
       role="group"

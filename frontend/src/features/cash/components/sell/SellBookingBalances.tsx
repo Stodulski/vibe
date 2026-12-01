@@ -3,6 +3,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, Check, Search } from 'lucide-react';
 import { IconInput } from '@/shared/components/common/IconInput';
 import { useDragScroll } from '@/shared/hooks/useDragScroll';
+import { useEdgeFade } from '@/shared/hooks/useEdgeFade';
 import { cn } from '@/shared/lib/utils';
 import { EmptyState } from '@/shared/components/common/EmptyState';
 import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
@@ -89,12 +90,13 @@ function BookingsRow({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { dragging, dragHandlers } = useDragScroll(ref);
+  useEdgeFade(ref);
 
   return (
     <div
       ref={ref}
       className={cn(
-        'scrollbar-accent overflow-x-auto overscroll-x-contain pb-3 select-none',
+        'edge-fade scrollbar-accent overflow-x-auto overscroll-x-contain pb-3 select-none',
         dragging ? 'cursor-grabbing snap-none' : 'snap-x snap-mandatory',
       )}
       {...dragHandlers}
