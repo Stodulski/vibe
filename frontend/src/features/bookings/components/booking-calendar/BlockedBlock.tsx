@@ -36,7 +36,7 @@ export function BlockedBlock({
       // thing. `-bg` was tried and rejected there for being near-black: on a
       // dark grid it is indistinguishable from an empty cell.
       className="focus-self border-error-icon bg-error-border absolute inset-x-[3px] flex cursor-pointer items-center justify-center rounded-md border transition-[filter] focus-visible:brightness-150"
-      style={{ top: `${String(topPct)}%`, height: `${String(heightPct)}%` }}
+      style={{ top: `calc(${String(topPct)}% - 1px)`, height: `calc(${String(heightPct)}% + 1px)` }}
     >
       {/* White, not `error-text`: that salmon was picked to sit on the page's
           near-black, and on this solid red it drops to about 2:1. */}
