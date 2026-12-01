@@ -1083,9 +1083,10 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
           + 'corresponde.',
       },
       {
-        question: '¿Sirve si tengo canchas de distintos tamaños?',
+        question: '¿Sirve si tengo canchas de distintos tamaños o de césped sintético?',
         answer:
-          'Sí. Cada cancha se carga por separado, con su nombre, sus horarios y sus precios.',
+          'Sí. Cada cancha se carga por separado, con su nombre, su superficie, sus horarios y sus '
+          + 'precios. La superficie puede ser césped sintético, césped natural u otra.',
       },
     ],
   },
