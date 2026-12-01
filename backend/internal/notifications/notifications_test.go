@@ -196,10 +196,6 @@ func (m *stubMailer) SendBenefitsCampaign(_ context.Context, to, firstName, segm
 	return m.record("benefits_campaign", to, firstName+"|"+segment)
 }
 
-func (m *stubMailer) SendSocialKitCampaign(_ context.Context, to, firstName, imageURL, _, _, _ string) error {
-	return m.record("social_kit_campaign", to, firstName+"|"+imageURL)
-}
-
 func (m *stubMailer) SendBookingNoShow(_ context.Context, to, complexName, courtName, date, startTime, bookURL string, contact mailer.Contact) error {
 	return m.record("booking_no_show", to, complexName, courtName, date, startTime, bookURL, contact)
 }

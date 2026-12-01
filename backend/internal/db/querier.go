@@ -619,13 +619,6 @@ type Querier interface {
 	// refreshed before refreshed_before (Meta refuses a token younger than 24 h),
 	// and that have not expired yet (an expired token cannot be refreshed).
 	ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error)
-	// One-off campaign (2026-11). Remove after it has been sent.
-	// The owners the social kit email has not reached yet, oldest account first, at
-	// most max_rows. Only owners whose complex is live and switched on: the email shows
-	// that complex's own kit image, which the landing renders only for a public page.
-	// complexes_owner_id_key allows one live complex per owner, so the join yields at
-	// most one row per owner.
-	ListKitCampaignRecipients(ctx context.Context, arg ListKitCampaignRecipientsParams) ([]ListKitCampaignRecipientsRow, error)
 	ListOpenPlayEventCourts(ctx context.Context, eventID pgtype.UUID) ([]ListOpenPlayEventCourtsRow, error)
 	// The events of one complex whose date is in the window, soonest first, with
 	// how many spots are taken: confirmed registrations plus the holds still
