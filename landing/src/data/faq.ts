@@ -97,4 +97,24 @@ export const faq: FaqItem[] = [
     answer: 'No hace falta instalar nada: funciona desde el navegador del celular o de la computadora. Si '
       + 'querés, lo agregás a la pantalla de inicio del celular y se abre como una app.',
   },
+  {
+    anim: 'anim-d10',
+    question: '¿Vibe sirve como sistema de turnos online gratis?',
+    answer: 'Sí. Tus clientes sacan turno desde la página de tu complejo, con la seña por Mercado Pago, y vos ves todo en la grilla. Vibe no le cobra al complejo: quien reserva online paga un cargo de servicio y lo ve antes de pagar.',
+  },
+  {
+    anim: 'anim-d10',
+    question: '¿Necesito una página web para que mis clientes reserven?',
+    answer: 'No. Cada complejo tiene su propia página en Vibe, con un link para compartir en Instagram, Google Maps o WhatsApp.',
+  },
+  {
+    anim: 'anim-d10',
+    question: '¿Cómo se conecta Mercado Pago?',
+    answer: 'Desde la configuración del panel, con tu propia cuenta de Mercado Pago. Las señas online caen directo ahí, y la comisión de Mercado Pago es aparte. Sin conectarlo igual podés usar la grilla, la caja y el bar.',
+  },
+  {
+    anim: 'anim-d10',
+    question: '¿Sirve para un club con socios y cuotas?',
+    answer: 'Vibe no maneja socios ni cuotas mensuales. Sirve para el alquiler de canchas por turno, los torneos, la caja y el bar.',
+  },
 ];
