@@ -894,6 +894,288 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
       },
     ],
   },
+  {
+    slug: 'software-para-canchas-de-padel',
+    tutorial: { slug: 'canchas-abiertas', texto: 'Cómo publicar una cancha abierta para que los jugadores se anoten' },
+    title: 'Software para canchas de pádel: qué tiene que resolver en tu club',
+    seoTitle: 'Software para canchas de pádel, gratis',
+    metaDescription:
+      'Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, '
+      + 'torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis.',
+    excerpt:
+      'Reservas con seña, partidos que se arman solos, torneos por parejas y la caja del día. Lo que '
+      + 'tiene que resolver el sistema de un club de pádel.',
+    respuesta:
+      'Un software para canchas de pádel tiene que resolver cuatro cosas del día a día de un club. Que '
+      + 'tus clientes reserven y paguen la seña sin escribirte. Que los que no tienen con quién jugar '
+      + 'se anoten a un partido y completen la cancha. Que un torneo por parejas se arme sin planillas. '
+      + 'Y que la caja cierre sin sumar a mano. Vibe hace las cuatro en un mismo panel y es gratis para '
+      + 'el club: el cargo de servicio lo paga quien reserva online.',
+    datePublished: '2026-11-30',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Reservas con seña, desde el celular',
+        parrafos: [
+          'Tu club tiene una página propia con tus canchas y tus horarios libres. El jugador elige cancha '
+            + 'y hora, paga la seña o el total con Mercado Pago y la reserva queda confirmada. No necesita '
+            + 'bajarse una app ni crearse una cuenta.',
+          'La plata de la seña cae directo en tu cuenta de Mercado Pago. Si el jugador cancela dentro del '
+            + 'plazo que fijaste, la seña le vuelve sola. Si cancela tarde, la seña queda en el club.',
+          'Los precios pueden cambiar según el día y el horario. La cancha con luz de la noche puede '
+            + 'costar distinto que la de la siesta, y la página muestra el precio que corresponde.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Partidos abiertos para completar la cancha',
+        parrafos: [
+          'En pádel pasa mucho: dos amigos quieren jugar y les faltan dos. Con las canchas abiertas '
+            + 'publicás un horario con las canchas que quieras, el cupo y el precio. Los jugadores se '
+            + 'anotan desde tu página y pagan al anotarse.',
+          'Esas canchas quedan bloqueadas para otras reservas mientras dura la convocatoria. Si al final '
+            + 'cancelás, a cada jugador le vuelve lo que pagó.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Torneos por parejas, con cuadro y resultados',
+        parrafos: [
+          'Armás las categorías y las parejas se inscriben y pagan desde tu página. Vibe arma las zonas '
+            + 'y la eliminación directa, y cada partido ocupa su cancha en la grilla, así no se pisa con '
+            + 'una reserva.',
+          'Los jugadores siguen el cuadro y los resultados desde tu página, sin preguntarte por WhatsApp '
+            + 'a qué hora juegan.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        heading: 'El resto del club, en el mismo panel',
+        items: [
+          'Turnos fijos: el grupo de todos los martes se carga una vez y queda reservado cada semana.',
+          'Caja por turno: abrís con el efectivo del cajón y al cerrar ves si sobra o falta.',
+          'Bar: cada venta descuenta stock y entra en la caja del turno.',
+          'Reportes: el día en el dashboard y el mes en Excel, por cancha y por medio de pago.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cuánto cuesta',
+        parrafos: [
+          'Vibe es gratis para el club: no hay abono ni costo por cancha. Quien reserva online paga un '
+            + 'cargo de servicio y lo ve antes de pagar. La comisión de Mercado Pago es aparte y la '
+            + 'explicamos en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
+            + 'Mercado Pago por una seña</a>.',
+          'Vibe sirve para cualquier deporte: pádel, fútbol, tenis, básquet, vóley, hockey y '
+            + 'pickleball. Si tu complejo tiene varios, todo va en la misma cuenta. Lo que sirve para '
+            + 'fútbol está en <a href="/guias/software-para-canchas-de-futbol-5">software para canchas '
+            + 'de fútbol 5</a>.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Los jugadores tienen que bajarse una app?',
+        answer:
+          'No. Entran al link de tu club, eligen cancha y horario y pagan la seña. No necesitan app ni '
+          + 'cuenta.',
+      },
+      {
+        question: '¿Puedo cargar las reservas que me llegan por WhatsApp?',
+        answer:
+          'Sí. Tocás el horario libre en la grilla y cargás la reserva con los datos del cliente, sin '
+          + 'cobro, con seña o con el pago completo.',
+      },
+      {
+        question: '¿Sirve si mi club tiene una sola cancha?',
+        answer:
+          'Sí. Cargás una cancha o las que tengas, y cada una tiene sus horarios y sus precios.',
+      },
+    ],
+  },
+  {
+    slug: 'software-para-canchas-de-futbol-5',
+    tutorial: { slug: 'turnos-fijos', texto: 'Cómo crear un turno fijo semanal' },
+    title: 'Software para canchas de fútbol 5: qué tiene que resolver en tu complejo',
+    seoTitle: 'Software para canchas de fútbol 5, gratis',
+    metaDescription:
+      'Qué tiene que hacer un software para un complejo de fútbol 5: turnos fijos, reservas con seña, '
+      + 'asistencia, caja y bar. Y cómo lo resuelve Vibe, gratis.',
+    excerpt:
+      'Los turnos fijos de cada semana, la seña que asegura el partido y la caja de la noche. Lo que '
+      + 'tiene que resolver el sistema de un complejo de fútbol 5.',
+    respuesta:
+      'Un software para canchas de fútbol 5 tiene que resolver lo que más tiempo te lleva. Los turnos '
+      + 'fijos de cada semana, que se cargan una vez. Las reservas sueltas, que entran con seña y sin '
+      + 'llamadas. Los que no vienen, que quedan anotados. Y la caja del turno con el bar, que cierra '
+      + 'sola. Vibe hace todo eso en un mismo panel y es gratis para el complejo: el cargo de servicio '
+      + 'lo paga quien reserva online.',
+    datePublished: '2026-11-30',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Turnos fijos, cargados una vez',
+        parrafos: [
+          'El grupo que juega todos los jueves a las nueve se carga una sola vez. Vibe lo reserva cada '
+            + 'semana y la cancha queda tomada en la grilla.',
+          'Si un jueves no juegan, cancelás esa fecha sin tocar las demás. Si el grupo se disuelve, '
+            + 'terminás el turno fijo desde la fecha que elijas. Cada fecha se cobra como una reserva '
+            + 'más.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Reservas sueltas con seña',
+        parrafos: [
+          'Tu complejo tiene una página propia con las canchas y los horarios libres. El que quiere '
+            + 'jugar elige cancha y hora y paga la seña con Mercado Pago. La reserva queda confirmada '
+            + 'sin que tengas que contestar un mensaje.',
+          'Vibe nunca deja dos reservas en el mismo turno. Y si cancelan dentro del plazo que fijaste, '
+            + 'la seña vuelve sola.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Los que reservan y no vienen',
+        parrafos: [
+          'La seña filtra al que no piensa ir. Dos horas antes del turno, Vibe le manda un recordatorio '
+            + 'al mail que dejó al reservar.',
+          'Al terminar cada turno marcás si el grupo vino. La ficha del cliente suma las ausencias, y '
+            + 'si alguien falta seguido podés bloquearlo para que no reserve online.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        heading: 'La caja y el bar de la noche',
+        items: [
+          'Caja por turno: abrís con el efectivo del cajón y al cerrar ves si sobra o falta.',
+          'Bar: cada bebida que vendés descuenta stock y entra en la caja del turno.',
+          'Aviso de stock bajo en el dashboard, con el mínimo que vos definís.',
+          'Reportes: el mes en Excel por cancha y por medio de pago, para tu contador.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cuánto cuesta',
+        parrafos: [
+          'Vibe es gratis para el complejo: no hay abono ni costo por cancha. Quien reserva online paga '
+            + 'un cargo de servicio y lo ve antes de pagar. La comisión de Mercado Pago es aparte y la '
+            + 'explicamos en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
+            + 'Mercado Pago por una seña</a>.',
+          'Vibe sirve para cualquier deporte: fútbol, pádel, tenis, básquet, vóley, hockey y '
+            + 'pickleball. Si tu complejo tiene varios, todo va en la misma cuenta. Lo que sirve para '
+            + 'un club de pádel está en <a href="/guias/software-para-canchas-de-padel">software para '
+            + 'canchas de pádel</a>.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Puedo seguir anotando los turnos que me piden por WhatsApp?',
+        answer:
+          'Sí. Tocás el horario libre en la grilla y cargás la reserva con los datos del cliente, sin '
+          + 'cobro, con seña o con el pago completo.',
+      },
+      {
+        question: '¿Puedo cobrar distinto la cancha de la noche?',
+        answer:
+          'Sí. Cargás precios distintos según el día y el horario, y la página muestra el que '
+          + 'corresponde.',
+      },
+      {
+        question: '¿Sirve si tengo canchas de distintos tamaños?',
+        answer:
+          'Sí. Cada cancha se carga por separado, con su nombre, sus horarios y sus precios.',
+      },
+    ],
+  },
+  {
+    slug: 'como-cobrar-la-sena-online-y-evitar-ausencias',
+    tutorial: { slug: 'conectar-mercado-pago', texto: 'Cómo conectar Mercado Pago y definir la política de cancelación' },
+    title: 'Cómo cobrar la seña online y que no te falten al turno',
+    seoTitle: 'Cobrar la seña online y evitar ausencias',
+    metaDescription:
+      'Cómo pedir seña online para tus canchas con Mercado Pago, qué hacer con las cancelaciones y '
+      + 'cómo bajar los turnos que quedan vacíos porque alguien no vino.',
+    excerpt:
+      'La seña, la regla de cancelación, el recordatorio y la ficha de cada cliente. Lo que hace falta '
+      + 'para que un turno reservado sea un turno jugado.',
+    respuesta:
+      'Para cobrar la seña online necesitás tres cosas: una página donde el cliente reserve y pague en '
+      + 'el mismo paso, una regla de cancelación escrita y una forma de anotar quién no vino. La seña '
+      + 'separa al que va a ir del que estaba tanteando. La regla de cancelación decide qué pasa con la '
+      + 'plata sin discutir. Y la ficha de cada cliente te muestra a quién no conviene darle otro turno. '
+      + 'Con Vibe las tres cosas están en el mismo panel y la seña cae directo en tu Mercado Pago.',
+    datePublished: '2026-11-30',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Que la seña se pague al reservar',
+        parrafos: [
+          'Si la seña se pide por transferencia después de reservar, tenés que perseguirla. Hay que '
+            + 'mandar el alias, esperar el comprobante y confirmar a mano. Y mientras tanto el turno '
+            + 'queda tomado sin plata.',
+          'Lo que funciona es que reservar y pagar sean el mismo paso. El cliente elige cancha y '
+            + 'horario, paga con Mercado Pago y recién ahí el turno queda confirmado. En Vibe elegís el '
+            + 'porcentaje de seña en la configuración del complejo, y el cliente puede pagar la seña o '
+            + 'el total.',
+          'La plata va directo a tu cuenta de Mercado Pago. Vibe no la toca. Lo que cobra Mercado Pago '
+            + 'por cada pago está en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
+            + 'Mercado Pago por una seña</a>.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Una regla de cancelación escrita',
+        parrafos: [
+          'Definí hasta cuántas horas antes se puede cancelar con devolución. Si el cliente cancela '
+            + 'dentro de ese plazo, Mercado Pago le devuelve la seña solo y vos no hacés nada. Si cancela '
+            + 'después, la seña queda para el complejo.',
+          'Escribí la regla donde la gente reserva. Una regla que el cliente leyó antes de pagar se '
+            + 'discute mucho menos que una que hay que explicar por teléfono.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Recordar el turno antes de que se olviden',
+        parrafos: [
+          'Muchas ausencias no son mala intención: el cliente se olvidó. Dos horas antes del turno, '
+            + 'Vibe le manda un recordatorio automático al mail que dejó al reservar.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Anotar quién no vino',
+        parrafos: [
+          'Al terminar cada turno marcás si el cliente vino o no se presentó. Cada ausencia queda en su '
+            + 'ficha, así ves quién falta seguido.',
+          'Si un cliente falta una y otra vez, podés bloquearlo para que no reserve online. Lo seguís '
+            + 'atendiendo por teléfono si querés, pero ya no toma un turno sin avisarte.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Qué porcentaje de seña conviene pedir?',
+        answer:
+          'Depende de tu complejo y no hay un número que sirva para todos. Lo importante es que la seña '
+          + 'pese lo suficiente para que nadie reserve por las dudas. Podés cambiar el porcentaje cuando '
+          + 'quieras desde la configuración.',
+      },
+      {
+        question: '¿Puedo pedir el pago completo en vez de la seña?',
+        answer:
+          'El cliente elige al reservar si paga la seña o el total. Lo que quede pendiente lo cobrás en '
+          + 'el mostrador.',
+      },
+      {
+        question: '¿Y si llueve o tengo que cerrar una cancha?',
+        answer:
+          'Cancelás la reserva desde el panel y lo que el cliente pagó con Mercado Pago le vuelve solo. '
+          + 'Lo que cobraste a mano lo devolvés vos.',
+      },
+    ],
+  },
 ];
 
 /* La fecha sale del contenido de cada guia. `datePublished` queda afuera del

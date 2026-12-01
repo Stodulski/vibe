@@ -1,20 +1,26 @@
 {
   "title": "Vibe",
-  "description": "Gestioná tu complejo gratis: reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes en un solo panel.",
-  "summary": "Vibe es el sistema de gestión gratis para complejos deportivos de Argentina. Tiene reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes. Sirve para canchas de pádel, tenis, fútbol, básquet, vóley, hockey y pickleball. Creás tu cuenta y podés recibir reservas el mismo día. Tus clientes reservan desde el celular, con la seña por Mercado Pago.",
+  "description": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes.",
+  "summary": "Vibe es el sistema de gestión y reservas gratis para canchas y complejos deportivos de Argentina. Tiene reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes. Sirve para canchas de [pádel](https://vibe.com.ar/guias/software-para-canchas-de-padel), [fútbol](https://vibe.com.ar/guias/software-para-canchas-de-futbol-5), tenis, básquet, vóley, hockey y pickleball, y para complejos que tienen varios deportes. Creás tu cuenta y podés recibir reservas el mismo día. Tus clientes reservan desde el celular, con la seña por Mercado Pago.",
   "updated": "2026-11-30",
   "pages": [
     {
-      "title": "Sistema de gestión gratis para complejos deportivos | Vibe",
+      "title": "Sistema gratis de gestión de canchas y complejos | Vibe",
       "url": "https://vibe.com.ar/",
       "md": "https://vibe.com.ar/index.md",
-      "note": "Gestioná tu complejo gratis: reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes en un solo panel."
+      "note": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes."
     },
     {
       "title": "Guías para dueños de complejos deportivos | Vibe",
       "url": "https://vibe.com.ar/guias",
       "md": "https://vibe.com.ar/guias.md",
       "note": "Respuestas directas, con números y fuente, a lo que te preguntás antes de sumar un sistema de gestión a tu complejo deportivo."
+    },
+    {
+      "title": "Cobrar la seña online y evitar ausencias | Vibe",
+      "url": "https://vibe.com.ar/guias/como-cobrar-la-sena-online-y-evitar-ausencias",
+      "md": "https://vibe.com.ar/guias-como-cobrar-la-sena-online-y-evitar-ausencias.md",
+      "note": "Cómo pedir seña online para tus canchas con Mercado Pago, qué hacer con las cancelaciones y cómo bajar los turnos que quedan vacíos porque alguien no vino."
     },
     {
       "title": "Horarios vacíos en tu complejo: cómo llenarlos | Vibe",
@@ -33,6 +39,18 @@
       "url": "https://vibe.com.ar/guias/cuanto-cuesta-un-sistema-de-reservas-para-canchas",
       "md": "https://vibe.com.ar/guias-cuanto-cuesta-un-sistema-de-reservas-para-canchas.md",
       "note": "Abono fijo desde 50 USD por mes o un cargo por reserva que paga el cliente: los dos modelos con números reales, según tu volumen."
+    },
+    {
+      "title": "Software para canchas de fútbol 5, gratis | Vibe",
+      "url": "https://vibe.com.ar/guias/software-para-canchas-de-futbol-5",
+      "md": "https://vibe.com.ar/guias-software-para-canchas-de-futbol-5.md",
+      "note": "Qué tiene que hacer un software para un complejo de fútbol 5: turnos fijos, reservas con seña, asistencia, caja y bar. Y cómo lo resuelve Vibe, gratis."
+    },
+    {
+      "title": "Software para canchas de pádel, gratis | Vibe",
+      "url": "https://vibe.com.ar/guias/software-para-canchas-de-padel",
+      "md": "https://vibe.com.ar/guias-software-para-canchas-de-padel.md",
+      "note": "Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis."
     },
     {
       "title": "Vibe o ATC Sports: abono fijo o $0 para tu complejo | Vibe",

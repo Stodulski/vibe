@@ -384,7 +384,7 @@
 .ft-dots .ft-dot.active { background-color: var(--green); width: 24px; }
 .ft-dot:focus-visible { outline-offset: -12px; border-radius: 24px; }
 
-.ft-block-text h3 { font-weight: 700; font-size: 1.5rem; line-height: 1.25; margin-bottom: 12px; }
+.ft-block-text h3, .ft-block-title { font-weight: 700; font-size: 1.5rem; line-height: 1.25; margin-bottom: 12px; }
 .ft-block-text > p { font-size: 1rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
 .ft-bullets { list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .ft-bullets li {
@@ -404,6 +404,7 @@
   font-size: 0.875rem; color: var(--muted); line-height: 1.6;
 }
 .ft-tutoriales a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.hero-proof-text a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ========== HOW IT WORKS: VERTICAL TIMELINE ========== */
 .how { padding: 120px 24px; position: relative; }
@@ -724,7 +725,7 @@
   .ft-block { width: 100%; opacity: 1; transform: none; }
   .ft-block--clone { display: none; }
   .ft-block:not(.ft-block--clone) + .ft-block:not(.ft-block--clone) { border-top: 1px solid var(--border); padding-top: 56px; }
-  .ft-block-text h3 { font-size: 1.25rem; }
+  .ft-block-text h3, .ft-block-title { font-size: 1.25rem; }
   .ft-arrow, .ft-dots { display: none; }
 
   /* Timeline: the spine down the left, every card to its right. */
@@ -796,7 +797,7 @@
   .section-title { font-size: clamp(1.5rem, 6vw, 2rem); }
   .section-label { font-size: 0.75rem; }
   .ft-block { gap: 20px; }
-  .ft-block-text h3 { font-size: 1.125rem; }
+  .ft-block-text h3, .ft-block-title { font-size: 1.125rem; }
   .how-step { grid-template-columns: 40px 1fr; }
   .how-step-card { padding: 20px 16px; }
   .how-step-card h3 { font-size: 1.0625rem; }

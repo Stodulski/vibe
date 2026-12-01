@@ -13,7 +13,8 @@ import Screenshot from './Screenshot.astro';
  * Every module is in the markup, so the page reads complete without JavaScript and in
  * the Markdown twin. The clones around them only exist for the loop: they repeat a
  * slide a reader already met, so they are hidden from assistive tech, their captures
- * carry no alt, and scripts/build-markdown.mjs drops them (ft-block--clone).
+ * carry no alt, their title is not a heading (one h3 per module for search engines and
+ * screen readers), and scripts/build-markdown.mjs drops them (ft-block--clone).
  */
 const MODULES = [
   {
@@ -118,7 +119,7 @@ const after: Array<{ m: Module; kind: string }> = [
      {before.map(({ m, kind }) => (
       <div class="ft-block ft-block--clone" data-clone={kind} aria-hidden="true">
        <div class="ft-block-text">
-        <h3>{m.title}</h3>
+        <div class="ft-block-title">{m.title}</div>
         <p>{m.text}</p>
         <ul class="ft-bullets">{m.bullets.map(b => <li>{b}</li>)}</ul>
        </div>
@@ -148,7 +149,7 @@ const after: Array<{ m: Module; kind: string }> = [
      {after.map(({ m, kind }) => (
       <div class="ft-block ft-block--clone" data-clone={kind} aria-hidden="true">
        <div class="ft-block-text">
-        <h3>{m.title}</h3>
+        <div class="ft-block-title">{m.title}</div>
         <p>{m.text}</p>
         <ul class="ft-bullets">{m.bullets.map(b => <li>{b}</li>)}</ul>
        </div>
