@@ -34,7 +34,10 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	}
 
 	insertHubCourt(ctx, t, f, live, "Cancha 1", "padel", true)
-	insertHubCourt(ctx, t, f, live, "Cancha 2", "padel", true)
+	outdoor := insertHubCourt(ctx, t, f, live, "Cancha 2", "padel", true)
+	if _, err := f.DB.Exec(ctx, `UPDATE courts SET court_type = 'outdoor' WHERE id = $1`, outdoor); err != nil {
+		t.Fatalf("making a court outdoor: %v", err)
+	}
 	insertHubCourt(ctx, t, f, live, "Cancha 3", "tennis", true)
 	insertHubCourt(ctx, t, f, live, "Cancha 4", "soccer", false)
 	softDeleted := insertHubCourt(ctx, t, f, live, "Cancha 5", "hockey", true)
@@ -84,6 +87,10 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	// The switched-off and the soft-deleted court contribute nothing.
 	if want := []string{"padel", "padel", "tennis"}; !slices.Equal(got.CourtSports, want) {
 		t.Errorf("court sports = %v; want %v", got.CourtSports, want)
+	}
+	// The indoor ones only: one padel court (the other is outdoor) and the tennis court.
+	if want := []string{"padel", "tennis"}; !slices.Equal(got.IndoorCourtSports, want) {
+		t.Errorf("indoor court sports = %v; want %v", got.IndoorCourtSports, want)
 	}
 }
 

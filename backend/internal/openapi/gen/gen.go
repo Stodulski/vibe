@@ -4590,6 +4590,9 @@ type PublicHubSport struct {
 	// CourtCount How many switched-on courts of this sport.
 	CourtCount int `json:"court_count"`
 
+	// IndoorCourtCount How many of those courts are indoor (techadas).
+	IndoorCourtCount int `json:"indoor_court_count"`
+
 	// Sport The Spanish label of the sport. A sport with no label is shown as stored.
 	Sport string `json:"sport"`
 }

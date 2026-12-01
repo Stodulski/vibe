@@ -2842,6 +2842,8 @@ export interface components {
       sport: string;
       /** @description How many switched-on courts of this sport. */
       court_count: number;
+      /** @description How many of those courts are indoor (techadas). */
+      indoor_court_count: number;
     };
     /** @description A city hub as another hub's document names it. */
     PublicHubLink: {
