@@ -5,14 +5,14 @@
  */
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { BG, FONT_FAMILY, GREEN, MUTED, TEXT, box, glow } from '../og/render.ts';
-import { kitLayout } from '../kit/kit-image.ts';
+import { STORY_LAYOUT } from '../kit/kit-image.ts';
 import { GLASS, SHADOW, backdrop, brandMark, type KitArt } from '../kit/kit-tree.ts';
 import type { SportHours, StoryText } from './story-text.ts';
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
 
-const LAYOUT = kitLayout('historia');
+const LAYOUT = STORY_LAYOUT;
 
 /**
  * Darkens the top of the photo behind the name and the headline: a story's photo can put a
