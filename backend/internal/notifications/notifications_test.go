@@ -160,6 +160,14 @@ func (m *stubMailer) SendLifecycleNudge(_ context.Context, to, kind, firstName, 
 	return m.record("lifecycle_nudge", to, kind, firstName, complexName, ctaURL, unsubscribeURL, optOutURL)
 }
 
+func (m *stubMailer) SendShareLinkNudge(_ context.Context, to, firstName, complexName, publicURL, ctaURL, unsubscribeURL, optOutURL string) error {
+	return m.record("share_link_nudge", to, firstName, complexName, publicURL, ctaURL, unsubscribeURL, optOutURL)
+}
+
+func (m *stubMailer) SendWeeklySummary(_ context.Context, to string, s mailer.WeeklySummary, ctaURL, unsubscribeURL, optOutURL string) error {
+	return m.record("weekly_summary", to, s.FirstName, s.ComplexName, s.Collected, ctaURL, unsubscribeURL, optOutURL)
+}
+
 func (m *stubMailer) SendWelcome(_ context.Context, to, firstName string) error {
 	return m.record("welcome", to, firstName)
 }
@@ -494,7 +502,7 @@ func TestWorkersDeliverEachTaskType(t *testing.T) {
 		TaskEmailBookingConfirmation, TaskEmailReminder2h, TaskEmailBookingCancelled,
 		TaskEmailDepositRefunded, TaskEmailOwnerNewBooking, TaskEmailOwnerBookingCancelled, TaskEmailOwnerBookingRefunded, TaskEmailVerification,
 		TaskEmailPasswordReset, TaskEmailDuplicateRegistration, TaskEmailChangeRequested,
-		TaskEmailLifecycleNudge, TaskEmailWelcome,
+		TaskEmailLifecycleNudge, TaskEmailOwnerWeeklySummary, TaskEmailWelcome,
 		TaskEmailPasswordChanged, TaskEmailEmailChanged, TaskEmailAccountDeleted,
 		TaskEmailOwnerMPConnected, TaskEmailOwnerMPDisconnected, TaskEmailOwnerMPRefreshFailed, TaskEmailOwnerInstagramReconnect,
 	} {
@@ -965,5 +973,61 @@ func TestTheExpiryNoticeDoesNotSwallowALaterCancellationOfTheSameBooking(t *test
 	}
 	if keys[1] != keys[2] {
 		t.Errorf("owner and client cancellations of one booking are one notice and must keep sharing a key: %q", keys)
+	}
+}
+
+func TestShareLinkNudgeIsDeliveredWithItsPublicLink(t *testing.T) {
+	s, q, mailer, _ := newTestService(t)
+	s.RegisterWorkers()
+
+	e := LifecycleNudgeEmail{
+		Kind: "share_link", Email: "ana@example.com", FirstName: "Ana", ComplexName: "Padel Norte",
+		PublicURL: "https://vibe.test/c/padel-norte", CTAURL: "https://app.vibe.test/dashboard",
+		UnsubscribeURL: "https://api.vibe.test/u?token=t", OptOutURL: "https://vibe.test/baja?token=t",
+	}
+	payload, _ := json.Marshal(e)
+	if err := q.handlers[TaskEmailLifecycleNudge](t.Context(), payload); err != nil {
+		t.Fatalf("delivering the nudge: %v", err)
+	}
+	if len(mailer.sent) != 1 || mailer.sent[0].kind != "share_link_nudge" {
+		t.Fatalf("delivered %+v, want one share_link_nudge", mailer.sent)
+	}
+	if got := mailer.sent[0].args[2]; got != "https://vibe.test/c/padel-norte" {
+		t.Fatalf("public link = %v, want it to reach the mailer", got)
+	}
+}
+
+func TestWeeklySummaryIsQueuedOncePerOwnerAndISOWeekAndDelivered(t *testing.T) {
+	s, q, mailer, _ := newTestService(t)
+	s.RegisterWorkers()
+
+	e := OwnerWeeklySummaryEmail{Email: "ana@example.com", CTAURL: "https://app.vibe.test/bookings", OptOutURL: "https://vibe.test/baja?token=t"}
+	e.Summary.FirstName, e.Summary.Bookings, e.Summary.Collected = "Ana", 4, "$1.000"
+
+	s.OwnerWeeklySummary(e, "owner-1", 2026, 50)
+	s.OwnerWeeklySummary(e, "owner-1", 2026, 50)
+	s.OwnerWeeklySummary(e, "owner-2", 2026, 50)
+	s.OwnerWeeklySummary(e, "owner-1", 2026, 51)
+	s.OwnerWeeklySummary(e, "owner-1", 2027, 50)
+	keys := map[string]int{}
+	for _, task := range q.tasks {
+		if task.taskType != TaskEmailOwnerWeeklySummary || task.dedupKey == "" {
+			t.Fatalf("task %+v is not a keyed weekly summary", task)
+		}
+		keys[task.dedupKey]++
+	}
+	if len(keys) != 4 {
+		t.Fatalf("%d distinct keys, want 4: one owner and week share a key, another owner, week or ISO year does not", len(keys))
+	}
+	if WeeklySummaryDedupKey("owner-1", 2026, 50) == WeeklySummaryDedupKey("owner-1", 2026, 5) {
+		t.Fatal("week 5 and week 50 collide")
+	}
+
+	payload, _ := json.Marshal(e)
+	if err := q.handlers[TaskEmailOwnerWeeklySummary](t.Context(), payload); err != nil {
+		t.Fatalf("delivering the summary: %v", err)
+	}
+	if len(mailer.sent) != 1 || mailer.sent[0].kind != "weekly_summary" || mailer.sent[0].args[2] != "$1.000" {
+		t.Fatalf("delivered %+v, want one weekly_summary carrying the amount", mailer.sent)
 	}
 }

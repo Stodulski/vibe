@@ -69,6 +69,8 @@ type application struct {
 	emailUnsubscribe *lifecycle.UnsubscribeHandler
 	// lifecycleNudger is the cron's handle on the owner and lead nudges.
 	lifecycleNudger *lifecycle.Nudger
+	// weeklySummarizer is the cron's handle on the Monday summary of the owner's week.
+	weeklySummarizer *lifecycle.WeeklySummarizer
 	// campaignBenefits is the cron's handle on the one-off benefits email (2026-10).
 	// Nil without a durable queue. Remove with the campaign.
 	campaignBenefits *campaign.Campaign

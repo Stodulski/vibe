@@ -148,8 +148,7 @@ func (m *Mailer) SendLifecycleNudge(ctx context.Context, to, kind, firstName, co
 	content := p(c.body, 16, 16) +
 		button(ctaURL, c.cta) +
 		fallback(ctaURL) +
-		p("Máximo, de Vibe", 16, 24) +
-		p("Si no querés recibir más estos mails, "+link(optOutURL, "date de baja acá")+".", 13, 0)
+		nudgeFooter(optOutURL)
 
 	return m.sendWith(ctx, to, c.subject, m.wrap(c.subject, c.preheader, content), outbound{
 		headers: listHeaders(unsubscribeURL),

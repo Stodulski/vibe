@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/url"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -11,8 +12,12 @@ import (
 )
 
 // ownerKinds is the order of precedence. A pass sends an owner at most one nudge,
-// the first of these that is due for them.
-var ownerKinds = []Kind{KindVerifyEmail, KindCreateComplex, KindAddCourts, KindFirstBookings, KindConnectMP, KindInactive}
+// the first of these that is due for them. share_link follows connect_mp because
+// both fit an owner who uses the agenda and connecting MercadoPago is the bigger
+// step; the share_link query keeps three days after any other nudge, so the two
+// never arrive back to back. It precedes inactive, which is a nudge for owners who
+// left, and share_link is for owners who are loading bookings.
+var ownerKinds = []Kind{KindVerifyEmail, KindCreateComplex, KindAddCourts, KindFirstBookings, KindConnectMP, KindShareLink, KindInactive}
 
 // perKindLimit bounds one pass's work per kind, so a backlog cannot turn into a
 // burst of email. The next pass takes the rest.
@@ -138,6 +143,14 @@ func (n *Nudger) ownerEmail(ctx context.Context, kind Kind, c Candidate) (notifi
 		cta = n.cfg.FrontendURL + "/bookings"
 	case KindConnectMP:
 		cta = n.cfg.FrontendURL + "/settings?tab=billing"
+	case KindShareLink:
+		// The dashboard is where the owner sees and copies the public link.
+		if c.Slug == "" {
+			return notifications.LifecycleNudgeEmail{}, false
+		}
+		e := n.email(kind, c.Email, c.FirstName, c.ComplexName, n.cfg.FrontendURL+"/dashboard")
+		e.PublicURL = publicComplexURL(n.cfg.PublicBaseURL, c.Slug)
+		return e, true
 	case KindInactive:
 		cta = n.cfg.FrontendURL + "/dashboard"
 	case KindFinishSignup:
@@ -165,14 +178,28 @@ func (n *Nudger) nudgeLead(ctx context.Context, l LeadCandidate) bool {
 
 // email assembles one nudge, with both opt-out links signed for its recipient.
 func (n *Nudger) email(kind Kind, to, firstName, complexName, cta string) notifications.LifecycleNudgeEmail {
-	token := n.signer.Sign(to)
+	unsubscribeURL, optOutURL := optOutLinks(n.signer, n.cfg, to)
 	return notifications.LifecycleNudgeEmail{
 		Kind:           string(kind),
 		Email:          to,
 		FirstName:      firstName,
 		ComplexName:    complexName,
 		CTAURL:         cta,
-		UnsubscribeURL: n.cfg.BackendURL + "/api/v1/public/email/unsubscribe?token=" + url.QueryEscape(token),
-		OptOutURL:      n.cfg.PublicBaseURL + "/baja?token=" + url.QueryEscape(token),
+		UnsubscribeURL: unsubscribeURL,
+		OptOutURL:      optOutURL,
 	}
+}
+
+// optOutLinks signs the one-click unsubscribe endpoint and the /baja page for one
+// recipient. Every lifecycle email carries both.
+func optOutLinks(signer *Signer, cfg NudgeConfig, to string) (unsubscribeURL, optOutURL string) {
+	token := signer.Sign(to)
+	return cfg.BackendURL + "/api/v1/public/email/unsubscribe?token=" + url.QueryEscape(token),
+		cfg.PublicBaseURL + "/baja?token=" + url.QueryEscape(token)
+}
+
+// publicComplexURL is a complex's public page on the storefront origin. The /c/
+// prefix keeps a slug off the platform's own routes (internal/publicsite).
+func publicComplexURL(publicBaseURL, slug string) string {
+	return strings.TrimSuffix(publicBaseURL, "/") + "/c/" + url.PathEscape(slug)
 }

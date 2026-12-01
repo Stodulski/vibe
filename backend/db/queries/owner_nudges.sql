@@ -96,6 +96,30 @@ WHERE c.deleted_at IS NULL
 ORDER BY c.created_at
 LIMIT sqlc.arg(max_rows)::int;
 
+-- name: ListShareLinkNudgeCandidates :many
+-- A live complex that already uses the panel (at least three bookings that were
+-- not cancelled) and has never taken a booking from its public page. A public
+-- booking is one with created_by NULL (the storefront; the panel always stamps
+-- the owner), and one that was cancelled does not count, the same reading of
+-- "live booking" as connect_mp. The complex is at least three days old, and no
+-- other nudge went to the owner in the last three days, so this email does not
+-- land minutes after connect_mp.
+SELECT u.id, u.email::text AS email, u.first_name, c.name AS complex_name, c.slug AS slug
+FROM complexes c
+JOIN users u ON u.id = c.owner_id
+WHERE c.deleted_at IS NULL
+  AND c.is_active
+  AND u.role = 'owner'
+  AND u.is_active
+  AND c.created_at <= NOW() - INTERVAL '3 days'
+  AND (SELECT count(*) FROM bookings b WHERE b.complex_id = c.id AND b.status <> 'cancelled') >= 3
+  AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.complex_id = c.id AND b.created_by IS NULL AND b.status <> 'cancelled')
+  AND NOT EXISTS (SELECT 1 FROM owner_nudges n WHERE n.user_id = u.id AND n.kind = 'share_link')
+  AND NOT EXISTS (SELECT 1 FROM owner_nudges n WHERE n.user_id = u.id AND n.sent_at > NOW() - INTERVAL '3 days')
+  AND NOT EXISTS (SELECT 1 FROM email_suppressions s WHERE s.email = lower(u.email::text))
+ORDER BY c.created_at
+LIMIT sqlc.arg(max_rows)::int;
+
 -- name: ListInactiveNudgeCandidates :many
 -- An owner counts as active from the last request they made, or from account
 -- creation when they have never made one. A booking from any source (the
