@@ -1,0 +1,63 @@
+---
+/**
+ * The map of /canchas: one pin per city with coordinates. The markup is an empty,
+ * hidden box; src/scripts/canchas-index.ts loads Leaflet on idle and fills it, so the
+ * list paints first and without JavaScript the page is the list alone. The pins ride
+ * along as JSON, and the script reads them again from each list row's data attributes.
+ */
+import type { MapPin } from '../lib/hub-index.ts';
+
+export interface Props {
+  pins: MapPin[];
+}
+
+const { pins } = Astro.props;
+---
+{pins.length > 0 && (
+  <div
+    class="city-map"
+    data-city-map
+    data-pins={JSON.stringify(pins)}
+    role="region"
+    aria-label="Mapa de ciudades con canchas"
+    hidden
+  >
+  </div>
+)}
+
+<style is:global>
+  .city-map {
+    height: 18rem; width: 100%; overflow: hidden; border-radius: 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.08); background: #111;
+  }
+  .city-map[hidden] { display: none; }
+  @media (min-width: 640px) { .city-map { height: 26rem; } }
+  .city-map .leaflet-container { height: 100%; width: 100%; background: #111; font: inherit; }
+  /* OpenStreetMap tiles are light; darken only the tile pane, as the storefront map does. */
+  .city-map .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+  }
+  .city-map .leaflet-bar a {
+    background-color: #1e1e1e; color: #fff; border-bottom-color: rgb(255 255 255 / 0.08);
+    width: 2.75rem; height: 2.75rem; line-height: 2.75rem;
+  }
+  .city-map .leaflet-bar a:focus { background-color: #2a2a2a; }
+  @media (hover: hover) { .city-map .leaflet-bar a:hover { background-color: #2a2a2a; } }
+  .city-map .leaflet-control-attribution { background-color: rgb(23 23 23 / 0.8); color: #b0b0b0; }
+  .city-map .leaflet-control-attribution a { color: #b0b0b0; }
+  .city-map .leaflet-popup-content-wrapper,
+  .city-map .leaflet-popup-tip { background: #1e1e1e; color: #fff; }
+  .city-map .leaflet-popup-content { margin: 0.75rem 1rem; line-height: 1.4; }
+  .city-map .leaflet-popup-content a { color: #6ee7a0; font-weight: 600; }
+  .city-map .leaflet-tooltip { background: #1e1e1e; color: #fff; border-color: rgb(255 255 255 / 0.15); }
+  .city-map .leaflet-tooltip-top::before { border-top-color: #1e1e1e; }
+  /* The pin: a 44px hit area around a green dot. */
+  .city-pin { display: flex; align-items: center; justify-content: center; background: none; border: 0; }
+  .city-pin span {
+    display: block; width: 1rem; height: 1rem; border-radius: 999px; background: #1db954;
+    border: 2px solid #0b0b0b; box-shadow: 0 0 0 2px rgb(29 185 84 / 0.45);
+    transition: transform 0.15s;
+  }
+  .city-pin:hover span, .city-pin:focus-visible span { transform: scale(1.35); }
+  .city-pin:focus-visible { outline: 2px solid #1db954; outline-offset: -4px; border-radius: 999px; }
+</style>

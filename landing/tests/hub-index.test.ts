@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHubIndex, toHubIndexView } from '../src/lib/hub-index.ts';
+import { foldSearch } from '../src/scripts/fold.ts';
 
 const index = parseHubIndex({
   hubs: [
@@ -38,7 +39,15 @@ test('a city name with stray spaces is trimmed before it reaches the links', () 
 test('a city without counts or sports still parses, with empty defaults', () => {
   const [hub] = parseHubIndex({ hubs: [{ slug: 'x', name: 'X' }] }).hubs;
 
-  assert.deepEqual(hub, { slug: 'x', name: 'X', province: '', complexCount: 0, sports: [] });
+  assert.deepEqual(hub, {
+    slug: 'x',
+    name: 'X',
+    province: '',
+    complexCount: 0,
+    sports: [],
+    latitude: null,
+    longitude: null,
+  });
 });
 
 test('the index has its fixed title, H1 and canonical, and an intro from the data', () => {
@@ -98,22 +107,62 @@ test('each city links its hub with its sports and its complex count', () => {
     sports: ['Pádel'],
     sportsLine: 'Pádel',
     complexLine: '2 complejos',
+    latitude: null,
+    longitude: null,
+    searchKey: 'banfield buenos aires',
   });
   assert.equal(santaCruz.hubs[0].sportsLine, 'Fútbol y Pádel');
   assert.equal(santaCruz.hubs[0].complexLine, '1 complejo');
   assert.equal(santaFe.hubs[0].sportsLine, '');
 });
 
-test('the sport filter lists the sport in most cities first, ties in Spanish order', () => {
-  const view = toHubIndexView({
+test('a city keeps the coordinates the API averaged, and ignores invalid ones', () => {
+  const parsed = parseHubIndex({
     hubs: [
-      { slug: 'a', name: 'A', province: 'P', complexCount: 1, sports: ['Tenis'] },
-      { slug: 'b', name: 'B', province: 'P', complexCount: 1, sports: ['Pádel', 'Tenis'] },
-      { slug: 'c', name: 'C', province: 'P', complexCount: 1, sports: ['Fútbol'] },
+      { slug: 'a', name: 'A', latitude: -32.9442, longitude: -60.6505 },
+      { slug: 'b', name: 'B', latitude: null, longitude: null },
+      { slug: 'c', name: 'C', latitude: -32.9 },
+      { slug: 'd', name: 'D', latitude: 95, longitude: 10 },
+      { slug: 'e', name: 'E', latitude: '1', longitude: '2' },
+      { slug: 'f', name: 'F', latitude: Number.NaN, longitude: 3 },
     ],
   });
-  assert.deepEqual(view.sports, ['Tenis', 'Fútbol', 'Pádel']);
-  assert.deepEqual(toHubIndexView({ hubs: [] }).sports, []);
+
+  assert.deepEqual(
+    parsed.hubs.map((hub) => [hub.latitude, hub.longitude]),
+    [[-32.9442, -60.6505], [null, null], [null, null], [null, null], [null, null], [null, null]],
+  );
+});
+
+test('the map pins only the cities with coordinates, in list order', () => {
+  const view = toHubIndexView(
+    parseHubIndex({
+      hubs: [
+        { slug: 'rosario', name: 'Rosario', province: 'Santa Fe', complex_count: 1, latitude: -32.9, longitude: -60.6 },
+        { slug: 'sin', name: 'Sin Mapa', province: 'Santa Fe', complex_count: 1 },
+        { slug: 'banfield', name: 'Banfield', province: 'Buenos Aires', complex_count: 1, latitude: -34.7, longitude: -58.4 },
+      ],
+    }),
+  );
+
+  assert.deepEqual(view.pins, [
+    { slug: 'banfield', name: 'Banfield', href: '/canchas/banfield', latitude: -34.7, longitude: -58.4 },
+    { slug: 'rosario', name: 'Rosario', href: '/canchas/rosario', latitude: -32.9, longitude: -60.6 },
+  ]);
+  assert.deepEqual(toHubIndexView({ hubs: [] }).pins, []);
+});
+
+test('the search key folds accents and case over the city and its province', () => {
+  const view = toHubIndexView(
+    parseHubIndex({ hubs: [{ slug: 'cordoba', name: 'Córdoba', province: 'Córdoba', complex_count: 1 },
+      { slug: 'vl', name: 'Vicente López', province: 'Buenos Aires', complex_count: 1 }] }),
+  );
+  const keys = view.groups.flatMap((group) => group.hubs.map((hub) => hub.searchKey));
+
+  assert.deepEqual(keys, ['vicente lopez buenos aires', 'cordoba cordoba']);
+  assert.equal(foldSearch('  CÓRDOBA  '), 'cordoba');
+  assert.equal(foldSearch('Ñandú   Neuquén'), 'nandu neuquen');
+  assert.ok(keys[0].includes(foldSearch('lópez')));
 });
 
 test('the JSON-LD is an ItemList in display order, and a breadcrumb', () => {

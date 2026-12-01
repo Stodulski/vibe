@@ -15,6 +15,7 @@ import {
   sportLabel,
   textField,
 } from './hub.ts';
+import { foldSearch } from '../scripts/fold.ts';
 import { STOREFRONT_ORIGIN } from './storefront.ts';
 
 const INDEX_TITLE = 'Canchas para reservar por ciudad | Vibe';
@@ -29,6 +30,9 @@ export interface IndexHub {
   complexCount: number;
   /** Spanish labels of the sports the city's complexes offer. */
   sports: string[];
+  /** Average position of the city's complexes, null when the API has none for it. */
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface HubIndex {
@@ -42,12 +46,25 @@ export interface IndexHubView {
   label: string;
   /** The city's province, empty when it has none on record. */
   province: string;
-  /** Spanish labels of the city's sports, for the cards' chips and the filter. */
+  /** Spanish labels of the city's sports. */
   sports: string[];
   /** The sports, joined "a y b". Empty when the city has none on record. */
   sportsLine: string;
   /** "1 complejo" or "2 complejos". */
   complexLine: string;
+  /** Where the map pins the city, null when it has no position. */
+  latitude: number | null;
+  longitude: number | null;
+  /** The city and its province, folded for the search box. */
+  searchKey: string;
+}
+
+export interface MapPin {
+  slug: string;
+  name: string;
+  href: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface IndexGroup {
@@ -63,14 +80,26 @@ export interface HubIndexView {
   description: string;
   canonical: string;
   groups: IndexGroup[];
-  /** Every sport offered somewhere, most cities first, for the filter chips. */
-  sports: string[];
+  /** The cities the map can pin, in list order. */
+  pins: MapPin[];
   /** Serialized JSON-LD: the ItemList of the cities and the BreadcrumbList. */
   jsonLd: string[];
 }
 
 function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** A coordinate pair from the API: both finite and on the globe, else neither. */
+function coordinates(latitude: unknown, longitude: unknown): { latitude: number | null; longitude: number | null } {
+  const valid =
+    typeof latitude === 'number' &&
+    typeof longitude === 'number' &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180;
+  return valid ? { latitude, longitude } : { latitude: null, longitude: null };
 }
 
 function parseIndexHub(input: unknown): IndexHub {
@@ -83,6 +112,7 @@ function parseIndexHub(input: unknown): IndexHub {
     province: textField(input.province),
     complexCount: countField(input.complex_count) ?? 0,
     sports: labelList(input.sports).map((sport) => sportLabel(sport)),
+    ...coordinates(input.latitude, input.longitude),
   };
 }
 
@@ -120,14 +150,18 @@ function indexHubView(hub: IndexHub): IndexHubView {
     sports: hub.sports,
     sportsLine: joinSpanish(hub.sports),
     complexLine: plural(hub.complexCount, 'complejo', 'complejos'),
+    latitude: hub.latitude,
+    longitude: hub.longitude,
+    searchKey: foldSearch(`${hub.name} ${hub.province}`),
   };
 }
 
-/** Every sport on offer, the one in most cities first; ties in Spanish order. */
-function sportsByReach(hubs: IndexHubView[]): string[] {
-  const reach = new Map<string, number>();
-  for (const hub of hubs) for (const sport of hub.sports) reach.set(sport, (reach.get(sport) ?? 0) + 1);
-  return [...reach.keys()].sort((a, b) => (reach.get(b) ?? 0) - (reach.get(a) ?? 0) || a.localeCompare(b, 'es'));
+function mapPins(hubs: readonly IndexHubView[]): MapPin[] {
+  return hubs.flatMap((hub) =>
+    hub.latitude === null || hub.longitude === null
+      ? []
+      : [{ slug: hub.slug, name: hub.name, href: hub.href, latitude: hub.latitude, longitude: hub.longitude }],
+  );
 }
 
 /** Maps the list of cities to the index page, with its copy and JSON-LD. */
@@ -148,7 +182,7 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
       description: intro,
       canonical,
       groups: [],
-      sports: [],
+      pins: [],
       jsonLd: emptyIndexJsonLd(origin, canonical),
     };
   }
@@ -183,7 +217,7 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
     description,
     canonical,
     groups,
-    sports: sportsByReach(ordered),
+    pins: mapPins(ordered),
     jsonLd: [
       itemList,
       breadcrumbJsonLd([
