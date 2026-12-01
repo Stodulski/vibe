@@ -1369,7 +1369,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     title: 'Vibe o Playtomic: en qué se diferencian para tu club',
     seoTitle: 'Vibe o Playtomic Manager: en qué se diferencian',
     metaDescription:
-      'Playtomic Manager es software para clubes de raqueta con planes mensuales; Vibe es gratis para el '
+      'Playtomic Manager es software para clubes de raqueta con planes pagos; Vibe es gratis para el '
       + 'complejo y sirve para cualquier deporte. Qué comparten y qué cambia.',
     excerpt:
       'Las dos toman reservas online y arman partidos. Cambian el modelo de cobro, los deportes y dónde '
