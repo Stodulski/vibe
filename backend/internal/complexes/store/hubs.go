@@ -26,7 +26,9 @@ type HubComplex struct {
 	// CourtSports has one entry per switched-on court, sorted by sport, so a
 	// sport's court count is how many times it appears.
 	CourtSports []string
-	UpdatedAt   time.Time
+	// IndoorCourtSports is CourtSports for the indoor (techada) courts only.
+	IndoorCourtSports []string
+	UpdatedAt         time.Time
 }
 
 // accentFold maps the accented letters a city name can carry onto their base
@@ -79,17 +81,18 @@ func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, e
 	complexes := make([]HubComplex, 0, len(rows))
 	for _, row := range rows {
 		complexes = append(complexes, HubComplex{
-			ID:          data.PgToUUID(row.ID),
-			Name:        row.Name,
-			Slug:        row.Slug,
-			Address:     row.Address,
-			City:        row.City,
-			Province:    row.Province,
-			CoverURL:    data.PgToTextPtr(row.CoverUrl),
-			LogoURL:     data.PgToTextPtr(row.LogoUrl),
-			IsActive:    row.IsActive,
-			CourtSports: row.CourtSports,
-			UpdatedAt:   data.PgToTime(row.UpdatedAt),
+			ID:                data.PgToUUID(row.ID),
+			Name:              row.Name,
+			Slug:              row.Slug,
+			Address:           row.Address,
+			City:              row.City,
+			Province:          row.Province,
+			CoverURL:          data.PgToTextPtr(row.CoverUrl),
+			LogoURL:           data.PgToTextPtr(row.LogoUrl),
+			IsActive:          row.IsActive,
+			CourtSports:       row.CourtSports,
+			IndoorCourtSports: row.IndoorCourtSports,
+			UpdatedAt:         data.PgToTime(row.UpdatedAt),
 		})
 	}
 	return complexes, nil

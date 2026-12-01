@@ -158,6 +158,15 @@ func (h cityHub) courtSports() []string {
 	return all
 }
 
+// indoorCourtSports is courtSports for the indoor courts only.
+func (h cityHub) indoorCourtSports() []string {
+	var all []string
+	for _, c := range h.Complexes {
+		all = append(all, c.IndoorCourtSports...)
+	}
+	return all
+}
+
 // hubSportLabelList returns the distinct label of each sport in courtSports, in the
 // order they first appear. The result is never nil, so it encodes as an empty list
 // rather than null.
@@ -178,6 +187,20 @@ func hubSportLabelList(courtSports []string) []string {
 type hubSportCount struct {
 	Sport      string
 	CourtCount int
+	// IndoorCourtCount is how many of those courts are indoor (techadas).
+	IndoorCourtCount int
+}
+
+// withIndoorCounts fills IndoorCourtCount from the sport of each indoor court.
+func withIndoorCounts(counts []hubSportCount, indoorSports []string) []hubSportCount {
+	indoor := make(map[string]int)
+	for _, sport := range indoorSports {
+		indoor[sports.Label(sport)]++
+	}
+	for i := range counts {
+		counts[i].IndoorCourtCount = indoor[counts[i].Sport]
+	}
+	return counts
 }
 
 // courtCountsBySport counts the courts of each sport, most-courted first and then by

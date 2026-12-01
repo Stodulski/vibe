@@ -18,8 +18,9 @@ type hubLinkJSON struct {
 
 // hubSportJSON is how many switched-on courts of one sport a hub or complex has.
 type hubSportJSON struct {
-	Sport      string `json:"sport"`
-	CourtCount int    `json:"court_count"`
+	Sport            string `json:"sport"`
+	CourtCount       int    `json:"court_count"`
+	IndoorCourtCount int    `json:"indoor_court_count"`
 }
 
 // cityHubJSON is the hub a city's document opens with: its link fields, its court
@@ -71,7 +72,7 @@ func cityHubOf(hub cityHub) cityHubJSON {
 	return cityHubJSON{
 		hubLinkJSON: hubLinkOf(hub),
 		CourtCount:  len(courtSports),
-		Sports:      hubSportsOf(courtCountsBySport(courtSports)),
+		Sports:      hubSportsOf(withIndoorCounts(courtCountsBySport(courtSports), hub.indoorCourtSports())),
 	}
 }
 
@@ -97,7 +98,7 @@ func hubComplexesOf(hub cityHub) []hubComplexJSON {
 			LogoURL:       c.LogoURL,
 			CourtCount:    len(c.CourtSports),
 			Sports:        hubSportLabelList(c.CourtSports),
-			CourtsBySport: hubSportsOf(courtCountsBySport(c.CourtSports)),
+			CourtsBySport: hubSportsOf(withIndoorCounts(courtCountsBySport(c.CourtSports), c.IndoorCourtSports)),
 		})
 	}
 	return complexes

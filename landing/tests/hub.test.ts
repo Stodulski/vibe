@@ -705,3 +705,37 @@ test('a hub title drops the sport when even one sport leaves it over the 60-char
   assert.equal(title, 'Canchas en San Fernando del Valle de Catamarca | Vibe');
   assert.ok(title.length <= 60);
 });
+
+test('the FAQ says where the covered courts of a sport are, only when some complex has them', () => {
+  const data = parseHubData({
+    hub: { slug: 'banfield', name: 'Banfield' },
+    complexes: [
+      {
+        slug: 'a',
+        name: 'Club Norte',
+        sports: ['Pádel'],
+        courts_by_sport: [{ sport: 'Pádel', court_count: 3, indoor_court_count: 2 }],
+      },
+      {
+        slug: 'b',
+        name: 'Club Sur',
+        sports: ['Pádel', 'Tenis'],
+        courts_by_sport: [
+          { sport: 'Pádel', court_count: 2, indoor_court_count: 1 },
+          { sport: 'Tenis', court_count: 2, indoor_court_count: 0 },
+        ],
+      },
+    ],
+  });
+  const faq = toHubView(data).faq;
+
+  const covered = faq.find((item) => item.question === '¿Hay canchas de pádel techadas en Banfield?');
+  assert.ok(covered, 'the pádel covered-courts question is in the FAQ');
+  assert.equal(covered.answer, 'Sí. En Banfield hay 3 canchas de pádel techadas, en Club Norte y Club Sur.');
+  assert.ok(!faq.some((item) => item.question.includes('tenis techadas')), 'no question for a sport with none');
+});
+
+test('a payload without indoor counts adds no covered-courts question', () => {
+  const faq = toHubView(banfield).faq;
+  assert.ok(!faq.some((item) => item.question.includes('techadas')));
+});

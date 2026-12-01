@@ -29,24 +29,37 @@ SELECT
         WHERE ac.complex_id = cx.id
           AND ac.is_active
         ORDER BY ac.sport::text
-    )::text[] AS court_sports
+    )::text[] AS court_sports,
+    -- The same, for the indoor (techada) courts only: a hub can say how many of a
+    -- sport's courts are covered, a fact players search for ("canchas de pádel
+    -- techadas en ..."). The court form defaults to outdoor, so indoor is a choice
+    -- the owner made, not a default.
+    ARRAY(
+        SELECT ac.sport::text
+        FROM active_courts ac
+        WHERE ac.complex_id = cx.id
+          AND ac.is_active
+          AND ac.court_type = 'indoor'
+        ORDER BY ac.sport::text
+    )::text[] AS indoor_court_sports
 FROM active_complexes cx
 WHERE cx.is_active
 ORDER BY cx.city, cx.name
 `
 
 type ListActiveComplexesForHubsRow struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	Address     string             `json:"address"`
-	City        string             `json:"city"`
-	Province    string             `json:"province"`
-	CoverUrl    pgtype.Text        `json:"cover_url"`
-	LogoUrl     pgtype.Text        `json:"logo_url"`
-	IsActive    bool               `json:"is_active"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	CourtSports []string           `json:"court_sports"`
+	ID                pgtype.UUID        `json:"id"`
+	Name              string             `json:"name"`
+	Slug              string             `json:"slug"`
+	Address           string             `json:"address"`
+	City              string             `json:"city"`
+	Province          string             `json:"province"`
+	CoverUrl          pgtype.Text        `json:"cover_url"`
+	LogoUrl           pgtype.Text        `json:"logo_url"`
+	IsActive          bool               `json:"is_active"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	CourtSports       []string           `json:"court_sports"`
+	IndoorCourtSports []string           `json:"indoor_court_sports"`
 }
 
 // The public city hubs and the sitemap read this. It reads active_complexes, so
@@ -79,6 +92,7 @@ func (q *Queries) ListActiveComplexesForHubs(ctx context.Context) ([]ListActiveC
 			&i.IsActive,
 			&i.UpdatedAt,
 			&i.CourtSports,
+			&i.IndoorCourtSports,
 		); err != nil {
 			return nil, err
 		}

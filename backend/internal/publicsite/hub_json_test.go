@@ -17,8 +17,9 @@ import (
 // The JSON documents below spell their field names out, so the wire contract is
 // pinned here rather than read back from the encoder it would be checking.
 type hubSportBody struct {
-	Sport      string `json:"sport"`
-	CourtCount int    `json:"court_count"`
+	Sport            string `json:"sport"`
+	CourtCount       int    `json:"court_count"`
+	IndoorCourtCount int    `json:"indoor_court_count"`
 }
 
 type hubLinkBody struct {
@@ -402,5 +403,25 @@ func TestHubListJSONStoreFailureAnswersUnavailableWithRetryAfter(t *testing.T) {
 	}
 	if got := w.Header().Get("Cache-Control"); got == hubCacheControl {
 		t.Errorf("a 503 carries the hub's public Cache-Control %q", got)
+	}
+}
+
+func TestCityHubJSONCountsTheIndoorCourtsOfEachSport(t *testing.T) {
+	jan := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	norte := hubRow("Club Norte", "club-norte", "Av. Rivadavia 100", "Banfield", []string{"padel", "padel"}, jan, true)
+	norte.IndoorCourtSports = []string{"padel"}
+	sur := hubRow("Canchas Sur", "canchas-sur", "Calle 9 200", "Banfield", []string{"tennis"}, jan, true)
+	store := &stubStore{hubs: []complexstore.HubComplex{norte, sur}}
+
+	var body cityHubBody
+	decodeHubBody(t, serveHubJSON(newHubHandler(store), "banfield"), &body)
+
+	wantHub := []hubSportBody{{Sport: "Pádel", CourtCount: 2, IndoorCourtCount: 1}, {Sport: "Tenis", CourtCount: 1}}
+	if !reflect.DeepEqual(body.Hub.Sports, wantHub) {
+		t.Errorf("hub sports = %+v; want %+v", body.Hub.Sports, wantHub)
+	}
+	wantNorte := []hubSportBody{{Sport: "Pádel", CourtCount: 2, IndoorCourtCount: 1}}
+	if !reflect.DeepEqual(body.Complexes[0].CourtsBySport, wantNorte) {
+		t.Errorf("club-norte courts = %+v; want %+v", body.Complexes[0].CourtsBySport, wantNorte)
 	}
 }

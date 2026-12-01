@@ -7138,7 +7138,7 @@ components:
 
     PublicHubSport:
       type: object
-      required: [sport, court_count]
+      required: [sport, court_count, indoor_court_count]
       properties:
         sport:
           type: string
@@ -7147,6 +7147,10 @@ components:
           type: integer
           minimum: 1
           description: How many switched-on courts of this sport.
+        indoor_court_count:
+          type: integer
+          minimum: 0
+          description: How many of those courts are indoor (techadas).
 
     PublicHubLink:
       type: object
