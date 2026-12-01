@@ -901,7 +901,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Software para canchas de pádel, gratis',
     metaDescription:
       'Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, '
-      + 'torneos por parejas, turnos fijos y caja. Y cómo lo resuelve Vibe, gratis.',
+      + 'torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis.',
     excerpt:
       'Reservas con seña, partidos que se arman solos, torneos por parejas y la caja del día. Lo que '
       + 'tiene que resolver el sistema de un club de pádel.',
