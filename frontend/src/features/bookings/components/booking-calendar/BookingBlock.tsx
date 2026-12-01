@@ -121,10 +121,9 @@ export function BookingBlock({ booking, courtName, date, onSelect }: BookingBloc
         styles.bg,
         styles.border,
       )}
-      // Inset 1px per side on the time axis: two back-to-back bookings share
-      // an edge, and two 1px borders meeting there read as a doubled line
-      // instead of a seam.
-      style={{ top: `calc(${String(topPct)}% + 1px)`, height: `calc(${String(heightPct)}% - 2px)` }}
+      // No inset on the time axis: back-to-back bookings touch, so a full
+      // stretch of the day reads as one solid run (owner's call, 2026-12-01).
+      style={{ top: `${String(topPct)}%`, height: `${String(heightPct)}%` }}
     >
       {showBoth && (
         // No status icon here: the block's own fill already carries the state,
