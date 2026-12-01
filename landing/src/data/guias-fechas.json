@@ -48,8 +48,8 @@
     "date": "2026-10-11"
   },
   "tutorial:abrir-y-cerrar-la-caja": {
-    "hash": "2fc52bdbd8c7683d",
-    "date": "2026-11-30"
+    "hash": "565bd6d916bf840c",
+    "date": "2026-12-01"
   },
   "tutorial:ingresos-egresos-y-anulaciones": {
     "hash": "9d791eda3bd9ec49",
@@ -120,7 +120,7 @@
     "date": "2026-11-30"
   },
   "como-organizar-un-torneo-de-padel": {
-    "hash": "8330a30053d847a5",
+    "hash": "bbf238b55602a076",
     "date": "2026-12-01"
   },
   "software-para-canchas-de-tenis": {
@@ -129,6 +129,10 @@
   },
   "vibe-o-playtomic-en-que-se-diferencian": {
     "hash": "ae343a6ea67a7d2a",
+    "date": "2026-12-01"
+  },
+  "que-es-una-cancha-abierta-en-padel": {
+    "hash": "5c4e542175137357",
     "date": "2026-12-01"
   }
 }

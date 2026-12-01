@@ -1187,7 +1187,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Cómo organizar un torneo de pádel',
     metaDescription:
       'Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 '
-      + 'o 10 parejas, la inscripción con pago y la grilla de canchas.',
+      + 'o 10 parejas, la inscripción con pago y el fixture.',
     excerpt:
       'Categorías, cupo, zonas, cuadro y canchas. Cómo armar un torneo de pádel sin planillas, con las '
       + 'cuentas de partidos para 8 y 10 parejas.',
@@ -1245,6 +1245,18 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'pagaron, y podés ordenar las cabezas de serie para separar a las mejores.',
           'Cada zona tiene su tabla con partidos jugados, ganados y perdidos, sets y games. Las parejas '
             + 'que clasifican y las que ganan cada partido del cuadro avanzan solas.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'El fixture y el torneo americano',
+        parrafos: [
+          'El fixture es el orden de los partidos: quién juega contra quién, en qué cancha y a qué hora. '
+            + 'Con zonas, cada pareja juega contra todas las de su zona, y el cuadro empieza cuando '
+            + 'terminan las zonas. En Vibe programás cada partido en una cancha y la grilla lo muestra.',
+          'El torneo americano es otro formato: los jugadores rotan de compañero, cada uno suma sus '
+            + 'propios puntos y se juega en una tarde, sin cuadro. Vibe no arma americanos: sus formatos '
+            + 'son zonas y cuadro o eliminación directa.',
         ],
       },
       {
@@ -1456,6 +1468,81 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         answer:
           'Sí. Vibe sirve para fútbol, pádel, tenis, básquet, vóley, hockey y pickleball, todo en una '
           + 'misma cuenta.',
+      },
+    ],
+  },
+  {
+    slug: 'que-es-una-cancha-abierta-en-padel',
+    tutorial: { slug: 'canchas-abiertas', texto: 'Cómo publicar una cancha abierta para que los jugadores se anoten' },
+    title: 'Qué es una cancha abierta en pádel y cómo funciona',
+    seoTitle: 'Qué es una cancha abierta en pádel',
+    metaDescription:
+      'Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan sueltos hasta '
+      + 'completar la cancha. Cómo funciona para el jugador y cómo la arma un club.',
+    excerpt:
+      'Un turno donde te anotás solo y el club completa la cancha. Qué es, para quién sirve y cómo se '
+      + 'arma una.',
+    respuesta:
+      'Una cancha abierta es un turno que el club publica para que se anoten jugadores sueltos, uno por '
+      + 'uno, hasta completar la cancha. En pádel se juega de a cuatro: el que no tiene con quién jugar '
+      + 'se anota, paga su lugar y el club arma los partidos. Para el jugador es la forma de jugar sin '
+      + 'conseguir tres compañeros. Para el club es una forma de llenar un horario que nadie reservó '
+      + 'entero.',
+    datePublished: '2026-12-01',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Para el jugador',
+        parrafos: [
+          'Te anotás a un horario, pagás tu lugar y vas. No hace falta tener pareja ni grupo: los '
+            + 'compañeros y los rivales son otros jugadores que también se anotaron.',
+          'Muchos clubes abren canchas por nivel o por categoría, así el partido queda parejo. Antes de '
+            + 'anotarte, fijate qué nivel pide el club para ese horario.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Para el club',
+        parrafos: [
+          'Una cancha abierta sirve para vender horarios que no se reservan enteros. En vez de esperar a '
+            + 'que un grupo de cuatro llame, el club publica el horario, define cuántos lugares hay y '
+            + 'cuánto cuesta cada uno, y los jugadores completan la cancha.',
+          'Funciona mejor con el pago al anotarse: el lugar pagado es un jugador que va a ir, y el '
+            + 'cupo se llena con gente que confirmó. Más ideas para los horarios vacíos están en '
+            + '<a href="/guias/como-llenar-los-horarios-vacios-de-un-complejo">cómo llenar los '
+            + 'horarios vacíos de tu complejo</a>.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cómo se arma en Vibe',
+        parrafos: [
+          'En Vibe una cancha abierta es un evento con horario, canchas, cupo y precio por persona. Las '
+            + 'canchas que elegís quedan bloqueadas para otras reservas durante ese horario.',
+          'El evento aparece en la página de tu club. Cada jugador se anota con sus datos y paga su '
+            + 'lugar con Mercado Pago, y en el detalle ves quién se anotó y quién pagó. Si cancelás el '
+            + 'evento, las canchas quedan libres y a cada persona que pagó se le devuelve todo.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Qué diferencia hay entre una cancha abierta y un turno común?',
+        answer:
+          'Un turno común lo reserva una persona para su grupo. En una cancha abierta cada jugador se '
+          + 'anota y paga su propio lugar, y el club completa la cancha.',
+      },
+      {
+        question: '¿Una cancha abierta sirve para principiantes?',
+        answer:
+          'Depende del club. Muchos abren horarios por nivel, así que conviene buscar uno pensado para '
+          + 'principiantes.',
+      },
+      {
+        question: '¿Qué pasa si el club cancela la cancha abierta?',
+        answer:
+          'En Vibe, si el club cancela el evento, a cada jugador que pagó se le devuelve todo por Mercado '
+          + 'Pago.',
       },
     ],
   },

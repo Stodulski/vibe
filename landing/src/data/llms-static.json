@@ -32,7 +32,7 @@
       "title": "Cómo organizar un torneo de pádel | Vibe",
       "url": "https://vibe.com.ar/guias/como-organizar-un-torneo-de-padel",
       "md": "https://vibe.com.ar/guias-como-organizar-un-torneo-de-padel.md",
-      "note": "Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 o 10 parejas, la inscripción con pago y la grilla de canchas."
+      "note": "Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 o 10 parejas, la inscripción con pago y el fixture."
     },
     {
       "title": "Cuánto cobra MercadoPago por una seña: la tabla | Vibe",
@@ -45,6 +45,12 @@
       "url": "https://vibe.com.ar/guias/cuanto-cuesta-un-sistema-de-reservas-para-canchas",
       "md": "https://vibe.com.ar/guias-cuanto-cuesta-un-sistema-de-reservas-para-canchas.md",
       "note": "Abono fijo desde 50 USD por mes o un cargo por reserva que paga el cliente: los dos modelos con números reales, según tu volumen."
+    },
+    {
+      "title": "Qué es una cancha abierta en pádel | Vibe",
+      "url": "https://vibe.com.ar/guias/que-es-una-cancha-abierta-en-padel",
+      "md": "https://vibe.com.ar/guias-que-es-una-cancha-abierta-en-padel.md",
+      "note": "Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan sueltos hasta completar la cancha. Cómo funciona para el jugador y cómo la arma un club."
     },
     {
       "title": "Software y sistema de turnos para canchas de fútbol 5 | Vibe",
@@ -107,7 +113,7 @@
       "note": "Tutoriales del panel de Vibe, pantalla por pantalla: grilla, precios, clientes, caja, ventas, stock, reportes y configuración."
     },
     {
-      "title": "Cómo abrir y cerrar la caja de tu complejo | Vibe",
+      "title": "Cómo abrir, cerrar y hacer el arqueo de caja | Vibe",
       "url": "https://vibe.com.ar/tutoriales/abrir-y-cerrar-la-caja",
       "md": "https://vibe.com.ar/tutoriales-abrir-y-cerrar-la-caja.md",
       "note": "Abrís la caja con el efectivo del cajón. Al cerrar, cargás lo que contaste y ves si sobra o falta, sin sacar la cuenta a mano."
