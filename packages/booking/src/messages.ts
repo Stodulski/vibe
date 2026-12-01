@@ -299,7 +299,9 @@ export const BOOKING_MESSAGES = {
   layout: {
     backHome: 'Volver al inicio',
     skipToContent: 'Ir al contenido principal',
-    poweredBy: 'Powered by Vibe',
+    // The storefront footer doubles as Vibe's ad to complex owners among the players.
+    madeWith: 'Reservas con Vibe',
+    ownerPitch: '¿Tenés un complejo? Sumalo gratis',
   },
   bookings: {
     court: 'Cancha',

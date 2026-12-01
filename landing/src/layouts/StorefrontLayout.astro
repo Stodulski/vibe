@@ -3,7 +3,8 @@
  * Layout of the storefront routes (/c/*). It mirrors the app's PublicLayout and the
  * head of frontend/index.html, so a player sees the same page on vibe.com.ar as on
  * app.vibe.com.ar today: the mesh backdrop, the skip link, the header with the logo,
- * the main column and the "powered by" footer. The only stylesheet it imports is the
+ * the main column and the "Reservas con Vibe" footer, which points complex owners
+ * among the players to the home. The only stylesheet it imports is the
  * storefront one, so the hand-written pages never get the utilities.
  */
 import '../styles/storefront.css';
@@ -106,8 +107,10 @@ const criticalCss = `body{margin:0;background:#0b0b0b;color:#fff;font-family:'In
         <slot />
       </main>
 
-      <footer class="border-border-subtle text-text-tertiary border-t py-8 text-center text-xs leading-4">
-        {t.poweredBy}
+      <footer class="border-border-subtle text-text-tertiary flex flex-col items-center justify-center gap-x-3 border-t sm:flex-row px-4 py-4 text-center text-xs leading-4">
+        <span>{t.madeWith}</span>
+        <span aria-hidden="true" class="hidden sm:inline">·</span>
+        <a href="/" class="hover:text-text-secondary inline-flex min-h-11 items-center underline underline-offset-2">{t.ownerPitch}</a>
       </footer>
     </div>
     {beacon && <script is:inline defer src={CF_BEACON_SRC} data-cf-beacon={beacon}></script>}
