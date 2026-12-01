@@ -271,6 +271,15 @@
       ]
     },
     {
+      "source": "/guias/vibe-o-playtomic-en-que-se-diferencian",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-vibe-o-playtomic-en-que-se-diferencian.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
       "source": "/tutoriales/conectar-mercado-pago",
       "headers": [
         {

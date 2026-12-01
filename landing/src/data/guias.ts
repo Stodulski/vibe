@@ -26,6 +26,7 @@ import {
 import { ejemplo, pesos, dolares } from './precio.ts';
 import { fechaDeContenido, guardarFechas } from './fecha-de-contenido.ts';
 import {
+  PLAYTOMIC_PLANES, PLAYTOMIC_PRECIOS_FUENTE,
   ATC_PLANES, ATC_FUENTE, ATC_VERIFICADO, ATC_PRUEBA_GRATIS_DIAS,
   ATC_DESCUENTO_ANUAL_PORCENTAJE,
   ATC_DESCUENTO_SEGUN_TABLA_PORCENTAJE,
@@ -1358,6 +1359,103 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         answer:
           'No. Entran al link de tu club, eligen cancha y horario y pagan la seña. No necesitan app ni '
           + 'cuenta.',
+      },
+    ],
+  },
+  {
+    slug: 'vibe-o-playtomic-en-que-se-diferencian',
+    comparacion: true,
+    tutorial: { slug: 'perfil-del-complejo-y-link-publico', texto: 'Cómo armar el perfil del complejo y compartir tu link' },
+    title: 'Vibe o Playtomic: en qué se diferencian para tu club',
+    seoTitle: 'Vibe o Playtomic Manager: en qué se diferencian',
+    metaDescription:
+      'Playtomic Manager es software para clubes de raqueta con planes mensuales; Vibe es gratis para el '
+      + 'complejo y sirve para cualquier deporte. Qué comparten y qué cambia.',
+    excerpt:
+      'Las dos toman reservas online y arman partidos. Cambian el modelo de cobro, los deportes y dónde '
+      + 'reserva tu cliente.',
+    respuesta:
+      'Las dos toman reservas online, arman partidos abiertos y torneos. La diferencia está en tres '
+      + 'cosas. Playtomic Manager es un software para clubes de deportes de raqueta y pádel, con planes '
+      + `que se pagan por mes o por año (${PLAYTOMIC_PLANES.join(', ')}), y su página no publica los `
+      + 'montos. Vibe es gratis para el complejo y sirve para cualquier deporte, fútbol incluido. Y en '
+      + 'Playtomic el jugador reserva a través de su aplicación, mientras que en Vibe reserva desde la '
+      + 'página de tu club, sin bajarse nada.',
+    datePublished: '2026-12-01',
+    fuente: { nombre: 'Playtomic Manager, planes', url: PLAYTOMIC_PRECIOS_FUENTE, nofollow: true },
+    bloques: [
+      {
+        tipo: 'lista',
+        heading: 'Lo que hacen las dos',
+        intro: 'En esto, elegir una u otra no cambia lo que vas a poder hacer:',
+        items: [
+          'Reservas online que no se pisan entre sí',
+          'Partidos abiertos para que se completen las canchas',
+          'Torneos',
+          'Cobro online de las reservas',
+          'Reportes de lo que facturaste',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Quién paga',
+        parrafos: [
+          `Playtomic Manager tiene cuatro planes: ${PLAYTOMIC_PLANES.join(', ')}. Se pagan por mes o `
+            + 'por año, y los más altos suman funciones como punto de venta, membresías y facturas. Su '
+            + 'página de precios no muestra los montos.',
+          'Vibe no cobra abono. Quien reserva online paga un cargo de servicio y lo ve antes de pagar. '
+            + 'La comisión de Mercado Pago la paga el complejo, como con cualquier cobro online: está en '
+            + '<a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra Mercado Pago por una '
+            + 'seña</a>.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Qué deportes cubre cada una',
+        parrafos: [
+          'Playtomic se presenta como software para deportes de raqueta y pádel. Vibe sirve para pádel, '
+            + 'fútbol, tenis, básquet, vóley, hockey y pickleball, y para complejos que tienen varios '
+            + 'deportes en una misma cuenta.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Dónde reserva tu cliente',
+        parrafos: [
+          'Playtomic tiene una aplicación con una comunidad grande de jugadores, y presenta la reserva y '
+            + 'los partidos abiertos a través de esa aplicación. Si tu club quiere aparecer ahí, es un '
+            + 'motivo real para elegirla.',
+          'En Vibe, tu club tiene su propia página con un link para compartir. El cliente entra, elige '
+            + 'cancha y horario y paga la seña con Mercado Pago, sin bajarse una app ni crearse una cuenta. '
+            + 'La plata cae directo en tu cuenta de Mercado Pago.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cómo elegir',
+        parrafos: [
+          'Si tu club es de pádel o tenis y te importa aparecer en una aplicación con muchos jugadores, '
+            + 'Playtomic tiene eso. Si tu complejo tiene fútbol u otros deportes, si preferís no pagar '
+            + 'abono, o si querés que tus clientes reserven desde tu propio link, Vibe encaja mejor.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Cuánto cuesta Playtomic Manager?',
+        answer:
+          `Su página de precios lista cuatro planes (${PLAYTOMIC_PLANES.join(', ')}) con pago mensual o `
+          + 'anual, pero no publica los montos. Vibe es gratis para el complejo.',
+      },
+      {
+        question: '¿Mis clientes tienen que bajarse una app para reservar en Vibe?',
+        answer: 'No. Reservan desde el link de tu club, sin app y sin crear una cuenta.',
+      },
+      {
+        question: '¿Vibe sirve para fútbol?',
+        answer:
+          'Sí. Vibe sirve para fútbol, pádel, tenis, básquet, vóley, hockey y pickleball, todo en una '
+          + 'misma cuenta.',
       },
     ],
   },
