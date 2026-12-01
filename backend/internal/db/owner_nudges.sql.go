@@ -286,6 +286,65 @@ func (q *Queries) ListInactiveNudgeCandidates(ctx context.Context, maxRows int32
 	return items, nil
 }
 
+const listShareLinkNudgeCandidates = `-- name: ListShareLinkNudgeCandidates :many
+SELECT u.id, u.email::text AS email, u.first_name, c.name AS complex_name, c.slug AS slug
+FROM complexes c
+JOIN users u ON u.id = c.owner_id
+WHERE c.deleted_at IS NULL
+  AND c.is_active
+  AND u.role = 'owner'
+  AND u.is_active
+  AND c.created_at <= NOW() - INTERVAL '3 days'
+  AND (SELECT count(*) FROM bookings b WHERE b.complex_id = c.id AND b.status <> 'cancelled') >= 3
+  AND NOT EXISTS (SELECT 1 FROM bookings b WHERE b.complex_id = c.id AND b.created_by IS NULL AND b.status <> 'cancelled')
+  AND NOT EXISTS (SELECT 1 FROM owner_nudges n WHERE n.user_id = u.id AND n.kind = 'share_link')
+  AND NOT EXISTS (SELECT 1 FROM owner_nudges n WHERE n.user_id = u.id AND n.sent_at > NOW() - INTERVAL '3 days')
+  AND NOT EXISTS (SELECT 1 FROM email_suppressions s WHERE s.email = lower(u.email::text))
+ORDER BY c.created_at
+LIMIT $1::int
+`
+
+type ListShareLinkNudgeCandidatesRow struct {
+	ID          pgtype.UUID `json:"id"`
+	Email       string      `json:"email"`
+	FirstName   string      `json:"first_name"`
+	ComplexName string      `json:"complex_name"`
+	Slug        string      `json:"slug"`
+}
+
+// A live complex that already uses the panel (at least three bookings that were
+// not cancelled) and has never taken a booking from its public page. A public
+// booking is one with created_by NULL (the storefront; the panel always stamps
+// the owner), and one that was cancelled does not count, the same reading of
+// "live booking" as connect_mp. The complex is at least three days old, and no
+// other nudge went to the owner in the last three days, so this email does not
+// land minutes after connect_mp.
+func (q *Queries) ListShareLinkNudgeCandidates(ctx context.Context, maxRows int32) ([]ListShareLinkNudgeCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listShareLinkNudgeCandidates, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListShareLinkNudgeCandidatesRow
+	for rows.Next() {
+		var i ListShareLinkNudgeCandidatesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.FirstName,
+			&i.ComplexName,
+			&i.Slug,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listVerifyEmailNudgeCandidates = `-- name: ListVerifyEmailNudgeCandidates :many
 SELECT u.id, u.email::text AS email, u.first_name, ''::text AS complex_name
 FROM users u

@@ -352,3 +352,66 @@ func TestNudgeFirstBookingsRanksAfterAddCourtsAndBeforeConnectMP(t *testing.T) {
 		}
 	}
 }
+
+func TestShareLinkNudgeCarriesThePublicPageAndTheDashboard(t *testing.T) {
+	owners := newFakeOwners()
+	u := uuid.New()
+	owners.candidates[KindShareLink] = []Candidate{{UserID: u, Email: "ana@example.com", FirstName: "Ana", ComplexName: "Padel Norte", Slug: "padel norte/1"}}
+	sender := &fakeNudgeSender{}
+
+	if sent := newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background()); sent != 1 {
+		t.Fatalf("sent %d, want 1", sent)
+	}
+	e := sender.sent[0]
+	if e.Kind != "share_link" {
+		t.Fatalf("kind = %q, want share_link", e.Kind)
+	}
+	if want := "https://vibe.test/c/padel%20norte%2F1"; e.PublicURL != want {
+		t.Errorf("PublicURL = %q, want %q (the storefront /c/ page, slug path-escaped)", e.PublicURL, want)
+	}
+	if want := "https://app.vibe.test/dashboard"; e.CTAURL != want {
+		t.Errorf("CTAURL = %q, want %q, where the owner copies the link", e.CTAURL, want)
+	}
+	if e.UnsubscribeURL == "" || e.OptOutURL == "" {
+		t.Error("the share_link email lost its opt-out links")
+	}
+}
+
+// connect_mp and share_link both fit an owner who uses the agenda; the owner gets
+// connect_mp first, and share_link only after connect_mp was already sent.
+func TestShareLinkComesAfterConnectMPAndBeforeInactive(t *testing.T) {
+	owners := newFakeOwners()
+	u := uuid.New()
+	c := Candidate{UserID: u, Email: "ana@example.com", FirstName: "Ana", ComplexName: "Padel Norte", Slug: "padel-norte"}
+	owners.candidates[KindConnectMP] = []Candidate{c}
+	owners.candidates[KindShareLink] = []Candidate{c}
+	owners.candidates[KindInactive] = []Candidate{c}
+	sender := &fakeNudgeSender{}
+
+	newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background())
+	if len(sender.sent) != 1 || sender.sent[0].Kind != "connect_mp" {
+		t.Fatalf("sent %+v, want only connect_mp", sender.sent)
+	}
+
+	owners.candidates[KindConnectMP] = nil
+	owners.claimed = map[string]bool{u.String() + "/connect_mp": true}
+	sender = &fakeNudgeSender{}
+	newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background())
+	if len(sender.sent) != 1 || sender.sent[0].Kind != "share_link" {
+		t.Fatalf("sent %+v, want share_link before inactive", sender.sent)
+	}
+}
+
+func TestShareLinkWithoutASlugIsNotSentAndItsClaimIsReleased(t *testing.T) {
+	owners := newFakeOwners()
+	u := uuid.New()
+	owners.candidates[KindShareLink] = []Candidate{{UserID: u, Email: "ana@example.com", ComplexName: "Padel Norte"}}
+	sender := &fakeNudgeSender{}
+
+	if sent := newTestNudger(owners, &fakeLeads{}, sender, &fakeIssuer{}).Run(context.Background()); sent != 0 {
+		t.Fatalf("sent %d, want 0: there is no page to share", sent)
+	}
+	if owners.claimed[u.String()+"/share_link"] {
+		t.Fatal("the claim of an email that never queued must be released")
+	}
+}

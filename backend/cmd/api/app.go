@@ -771,6 +771,14 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 			PublicBaseURL: cfg.PublicBaseURL(),
 			BackendURL:    cfg.BackendURL,
 		}, d.logger)
+	// The Monday summary reads its free hours from the storefront's own
+	// availability grid, so it can never offer an hour a visitor could not book.
+	weeklySummarizer := lifecycle.NewWeeklySummarizer(d.models.Lifecycle, lifecycle.CourtsFreeSlots{Grid: courtsService},
+		notify, lifecycleSigner, lifecycle.NudgeConfig{
+			FrontendURL:   cfg.FrontendURL,
+			PublicBaseURL: cfg.PublicBaseURL(),
+			BackendURL:    cfg.BackendURL,
+		}, nil, d.logger)
 
 	// The one-off benefits email (2026-10). It schedules each owner's email on the
 	// durable queue, so it exists only when there is one, and the cron sends nothing
@@ -985,6 +993,7 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 	app.leads = leadsHandler
 	app.emailUnsubscribe = unsubscribeHandler
 	app.lifecycleNudger = lifecycleNudger
+	app.weeklySummarizer = weeklySummarizer
 	app.campaignBenefits = campaignBenefits
 	app.reporting = reportingHandler
 	app.queues = queues

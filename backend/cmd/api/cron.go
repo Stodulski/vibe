@@ -74,6 +74,7 @@ func (app *application) cronJobs() []scheduler.Job {
 		job("notify_place_waitlist", time.Minute, app.placeWaitlistService.Sweep),
 		job("clean_place_waitlist_entries", 24*time.Hour, app.cronCleanPlaceWaitlistEntries),
 		job("send_lifecycle_nudges", 15*time.Minute, app.cronLifecycleNudges),
+		job("send_weekly_summaries", time.Hour, app.cronWeeklySummaries),
 		// One-off campaign (2026-10). Remove after it has been sent.
 		job("campaign_benefits_2026_10", 10*time.Minute, app.cronCampaignBenefits),
 		job("clean_registration_leads", 24*time.Hour, app.cronCleanRegistrationLeads),
@@ -262,6 +263,15 @@ func (app *application) cronCleanPlaceWaitlistEntries(ctx context.Context) {
 func (app *application) cronLifecycleNudges(ctx context.Context) {
 	sent := app.lifecycleNudger.Run(ctx)
 	app.logger.Info("cron_lifecycle_nudges: completed", "sent", sent)
+}
+
+// cronWeeklySummaries queues the owners' Monday summary. It runs hourly and answers
+// only on Monday morning in Buenos Aires (lifecycle.WeeklySummarizer), so a restart
+// or a missed tick inside the window is made up by the next one, and the queue's
+// per-owner, per-ISO-week deduplication key keeps it to one email a week.
+func (app *application) cronWeeklySummaries(ctx context.Context) {
+	outcome, queued := app.weeklySummarizer.Run(ctx)
+	app.logger.Info("cron_weekly_summaries: completed", "outcome", outcome, "queued", queued)
 }
 
 // cronCampaignBenefits schedules the one-off benefits email (2026-10). Each owner is

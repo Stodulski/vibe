@@ -228,13 +228,15 @@ type RegistrationLeadStore interface {
 }
 
 // LifecycleStore is the state the owner lifecycle emails read and write: the
-// suppression list, the nudge claims for owners and leads, and the owner
-// activity stamp. Each part is the small interface its consumer declares.
+// suppression list, the nudge claims for owners and leads, the owner
+// activity stamp and the weekly summary candidates. Each part is the small
+// interface its consumer declares.
 type LifecycleStore interface {
 	lifecycle.OwnerNudgeStore
 	lifecycle.LeadNudgeStore
 	lifecycle.SuppressionStore
 	lifecycle.ActivityStore
+	lifecycle.WeeklySummaryStore
 }
 
 // WaitlistStore holds the days players asked to hear about when a slot frees

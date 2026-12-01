@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -62,6 +63,13 @@ func (s *Store) ListCandidates(ctx context.Context, kind lifecycle.Kind, limit i
 		rows, err := s.Q.ListConnectMPNudgeCandidates(ctx, limit)
 		return collect(rows, err, func(r db.ListConnectMPNudgeCandidatesRow) lifecycle.Candidate {
 			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
+	case lifecycle.KindShareLink:
+		rows, err := s.Q.ListShareLinkNudgeCandidates(ctx, limit)
+		return collect(rows, err, func(r db.ListShareLinkNudgeCandidatesRow) lifecycle.Candidate {
+			c := candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+			c.Slug = r.Slug
+			return c
 		})
 	case lifecycle.KindInactive:
 		rows, err := s.Q.ListInactiveNudgeCandidates(ctx, limit)
@@ -153,4 +161,27 @@ func (s *Store) TouchOwnerLastActive(ctx context.Context, id uuid.UUID) (bool, e
 
 	n, err := s.Q.TouchOwnerLastActive(ctx, data.UUIDToPg(id))
 	return n == 1, err
+}
+
+// ListWeeklySummaryCandidates returns the owners with at least one booking dated
+// from weekStart to weekEnd, with that week's booking count and money collected.
+func (s *Store) ListWeeklySummaryCandidates(ctx context.Context, weekStart, weekEnd time.Time, limit int32) ([]lifecycle.WeeklySummaryCandidate, error) {
+	ctx, cancel := data.QueryContext(ctx)
+	defer cancel()
+
+	rows, err := s.Q.ListWeeklySummaryCandidates(ctx, db.ListWeeklySummaryCandidatesParams{
+		WeekStart: data.DateToPg(weekStart), WeekEnd: data.DateToPg(weekEnd), MaxRows: limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]lifecycle.WeeklySummaryCandidate, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, lifecycle.WeeklySummaryCandidate{
+			UserID: data.PgToUUID(r.ID), Email: r.Email, FirstName: r.FirstName,
+			ComplexID: data.PgToUUID(r.ComplexID), ComplexName: r.ComplexName, Slug: r.Slug,
+			Bookings: int(r.Bookings), CollectedCentavos: r.Collected,
+		})
+	}
+	return out, nil
 }

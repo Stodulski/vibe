@@ -689,6 +689,14 @@ type Querier interface {
 	// sales; the OR's left side short-circuits instead of comparing against a
 	// zero-value uuid.
 	ListSalesByComplex(ctx context.Context, arg ListSalesByComplexParams) ([]Sale, error)
+	// A live complex that already uses the panel (at least three bookings that were
+	// not cancelled) and has never taken a booking from its public page. A public
+	// booking is one with created_by NULL (the storefront; the panel always stamps
+	// the owner), and one that was cancelled does not count, the same reading of
+	// "live booking" as connect_mp. The complex is at least three days old, and no
+	// other nudge went to the owner in the last three days, so this email does not
+	// land minutes after connect_mp.
+	ListShareLinkNudgeCandidates(ctx context.Context, maxRows int32) ([]ListShareLinkNudgeCandidatesRow, error)
 	// Keyset pagination, same shape as cash_sessions' own ListCashSessionsByComplex.
 	ListStockMovementsByProduct(ctx context.Context, arg ListStockMovementsByProductParams) ([]StockMovement, error)
 	// The categories of a tournament with what their sign-up container says: the
@@ -728,6 +736,18 @@ type Querier interface {
 	// wrapping round, so every entry is inspected however many are still taken: an
 	// entry is never starved behind older ones.
 	ListWaitingSlotGrids(ctx context.Context, arg ListWaitingSlotGridsParams) ([]ListWaitingSlotGridsRow, error)
+	// The owners due the Monday summary: a live complex with at least one booking
+	// dated in the week [week_start, week_end] that took the court's hours and was
+	// not an abandoned storefront checkout. The booking test is the dashboard's:
+	// status outside ('cancelled', 'no_show') (slotguard.ReleasedBookingStatuses)
+	// and not slotguard.UnpaidPublicBooking.
+	//
+	// collected is what the venue took in the week, by the Argentine calendar day of
+	// the record: booking payments in a collected status (paymentstatus.CollectedStatuses,
+	// the dashboard's revenue rule: MercadoPago, cash and transfer, including a
+	// booking balance paid at a counter sale) plus the products of sales that were not
+	// voided. A sale's total holds its products only, so nothing is counted twice.
+	ListWeeklySummaryCandidates(ctx context.Context, arg ListWeeklySummaryCandidatesParams) ([]ListWeeklySummaryCandidatesRow, error)
 	// Whether the tournament category an event is the sign-up container of has its
 	// draw, read under the category's row lock: the lock the draw itself holds, taken
 	// after the event's (payment confirmation takes them in the same order).
