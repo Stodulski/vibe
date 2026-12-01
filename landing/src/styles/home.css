@@ -130,6 +130,14 @@
 }
 .shot-canvas picture { display: block; }
 .shot-canvas img { display: block; width: 100%; height: auto; }
+/* On a phone the capture's own wide shape left a frame about 200px tall, enough for
+   one corner of the screen. A taller frame at the same scale shows the module itself. */
+@media (max-width: 768px) {
+  .shot--focus { aspect-ratio: 1 / 1; }
+}
+@media (max-width: 480px) {
+  .shot--focus { aspect-ratio: 4 / 5; }
+}
 
 /* ========== HERO ========== */
 .hero {
@@ -394,7 +402,9 @@
   font-size: 0.875rem; color: var(--muted); line-height: 1.6;
 }
 .ft-tutoriales a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
-.hero-proof-text a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+/* Inline in a short line of text: the vertical padding gives each link a 44px tap area
+   without moving the line. */
+.hero-proof-text a { color: inherit; text-decoration: underline; text-underline-offset: 3px; padding: 13px 0; }
 
 /* ========== HOW IT WORKS: VERTICAL TIMELINE ========== */
 .how { padding: 120px 24px; position: relative; }

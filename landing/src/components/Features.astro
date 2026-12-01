@@ -24,8 +24,8 @@ const MODULES = [
     text: 'Un sistema de turnos online en tu propia página: tus clientes eligen cancha y horario sin escribirte. Pagan la seña o el total con Mercado Pago al reservar.',
     bullets: ['Sin app ni registro para el que reserva', 'Nunca dos reservas en el mismo turno', 'Si cancela a tiempo, la seña vuelve sola'],
     shot: 'panel-reservas-canchas',
-    alt: 'Panel real de reservas de Vibe con turnos confirmados y seña pagada, agrupados por mañana, tarde y noche',
-    focus: { x: 196, y: 64 },
+    alt: 'Panel real de reservas de Vibe: la grilla del día con las canchas en columnas, los turnos confirmados y los turnos fijos marcados',
+    focus: { x: 118, y: 64 },
   },
   {
     id: 'turnos-fijos',
@@ -34,8 +34,8 @@ const MODULES = [
     text: 'Cargás el turno fijo de un cliente y Vibe lo reserva cada semana. La cancha queda tomada en la grilla.',
     bullets: ['Cancelás una fecha sin tocar las demás', 'Terminás el turno fijo desde la fecha que elijas', 'Cada fecha se cobra como una reserva más'],
     shot: 'turnos-fijos',
-    alt: 'Grilla de reservas de Vibe con un turno fijo semanal que ocupa la misma cancha y el mismo horario cada semana',
-    focus: { x: 1150, y: 0 },
+    alt: 'Detalle de un turno fijo en Vibe sobre la grilla de reservas: todos los martes a las 20:00 en la misma cancha, con el pago completo',
+    focus: { x: 1150, y: 64 },
   },
   {
     id: 'canchas-abiertas',
@@ -44,7 +44,7 @@ const MODULES = [
     text: 'Publicás un horario con las canchas que quieras y los jugadores se anotan desde tu página. Pagan al anotarse con Mercado Pago.',
     bullets: ['Elegís cupo, precio y canchas', 'Esas canchas quedan bloqueadas para otras reservas', 'Si cancelás, a cada uno le vuelve lo que pagó'],
     shot: 'canchas-abiertas',
-    alt: 'Cancha abierta publicada en Vibe con su horario, sus canchas, el cupo y la lista de jugadores anotados',
+    alt: 'Cancha abierta publicada en Vibe con su horario, sus canchas, el cupo de 14 de 16 anotados y los jugadores que ya pagaron',
     focus: { x: 1150, y: 0 },
   },
   {
@@ -54,8 +54,8 @@ const MODULES = [
     text: 'Armás las categorías, las parejas se inscriben y pagan desde tu página, y Vibe arma el cuadro.',
     bullets: ['Zonas y eliminación directa', 'Cada partido ocupa su cancha en la grilla', 'Los jugadores siguen el cuadro y los resultados desde tu página'],
     shot: 'torneos-cuadro',
-    alt: 'Torneo en Vibe con las zonas de una categoría, sus resultados y las parejas que clasifican',
-    focus: { x: 200, y: 60 },
+    alt: 'Torneo en Vibe con las posiciones de las dos zonas de una categoría, los resultados y las parejas que clasifican',
+    focus: { x: 200, y: 232 },
   },
   {
     id: 'caja',
@@ -64,7 +64,7 @@ const MODULES = [
     text: 'Abrís el turno con el efectivo del cajón. Al cerrar, Vibe ya hizo la cuenta.',
     bullets: ['Ingresos y egresos por categoría: insumos, sueldos, servicios, retiros', 'Los cobros en efectivo y las ventas entran solos', 'Al cerrar: esperado contra contado, con sobrante o faltante'],
     shot: 'caja-turno',
-    alt: 'Caja abierta en Vibe con el efectivo inicial, los movimientos del turno y el efectivo esperado',
+    alt: 'Caja abierta en Vibe con el efectivo inicial, los ingresos y egresos del turno y el efectivo esperado',
     focus: { x: 196, y: 84 },
   },
   {
@@ -74,7 +74,7 @@ const MODULES = [
     text: 'Cargás tu catálogo una vez. Cada venta descuenta stock y entra en la caja del turno.',
     bullets: ['Armás el carrito y cobrás en el mostrador', 'Si un producto quedó en cero, te avisa y la venta sale igual', 'Aviso de stock bajo en el dashboard, con el mínimo que vos definís'],
     shot: 'vender-mostrador',
-    alt: 'Pantalla Vender de Vibe con el catálogo, el carrito y un aviso de stock',
+    alt: 'Pantalla Vender de Vibe con el catálogo de productos y un carrito armado con su total',
     focus: { x: 1246, y: 144 },
   },
   {
