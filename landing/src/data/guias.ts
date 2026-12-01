@@ -898,7 +898,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     slug: 'software-para-canchas-de-padel',
     tutorial: { slug: 'canchas-abiertas', texto: 'Cómo publicar una cancha abierta para que los jugadores se anoten' },
     title: 'Software para canchas de pádel: qué tiene que resolver en tu club',
-    seoTitle: 'Software para canchas de pádel, gratis',
+    seoTitle: 'Software y sistema de turnos para canchas de pádel',
     metaDescription:
       'Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, '
       + 'torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis.',
@@ -909,7 +909,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
       'Un software para canchas de pádel tiene que resolver cuatro cosas del día a día de un club. Que '
       + 'tus clientes reserven y paguen la seña sin escribirte. Que los que no tienen con quién jugar '
       + 'se anoten a un partido y completen la cancha. Que un torneo por parejas se arme sin planillas. '
-      + 'Y que la caja cierre sin sumar a mano. Vibe hace las cuatro en un mismo panel y es gratis para '
+      + 'Y que la caja cierre sin sumar a mano. Vibe es un sistema de turnos y gestión que hace las cuatro '
+      + 'en un mismo panel, y es gratis para '
       + 'el club: el cargo de servicio lo paga quien reserva online.',
     datePublished: '2026-11-30',
     bloques: [
@@ -997,7 +998,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     slug: 'software-para-canchas-de-futbol-5',
     tutorial: { slug: 'turnos-fijos', texto: 'Cómo crear un turno fijo semanal' },
     title: 'Software para canchas de fútbol 5: qué tiene que resolver en tu complejo',
-    seoTitle: 'Software para canchas de fútbol 5, gratis',
+    seoTitle: 'Software y sistema de turnos para canchas de fútbol 5',
     metaDescription:
       'Qué tiene que hacer un software para un complejo de fútbol 5: turnos fijos, reservas con seña, '
       + 'asistencia, caja y bar. Y cómo lo resuelve Vibe, gratis.',
@@ -1008,7 +1009,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
       'Un software para canchas de fútbol 5 tiene que resolver lo que más tiempo te lleva. Los turnos '
       + 'fijos de cada semana, que se cargan una vez. Las reservas sueltas, que entran con seña y sin '
       + 'llamadas. Los que no vienen, que quedan anotados. Y la caja del turno con el bar, que cierra '
-      + 'sola. Vibe hace todo eso en un mismo panel y es gratis para el complejo: el cargo de servicio '
+      + 'sola. Vibe es un sistema de turnos y gestión que hace todo eso en un mismo panel, y es gratis '
+      + 'para el complejo: el cargo de servicio '
       + 'lo paga quien reserva online.',
     datePublished: '2026-11-30',
     bloques: [
@@ -1174,6 +1176,188 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         answer:
           'Cancelás la reserva desde el panel y lo que el cliente pagó con Mercado Pago le vuelve solo. '
           + 'Lo que cobraste a mano lo devolvés vos.',
+      },
+    ],
+  },
+  {
+    slug: 'como-organizar-un-torneo-de-padel',
+    tutorial: { slug: 'torneos', texto: 'Cómo armar un torneo con inscripción, zonas y cuadro' },
+    title: 'Cómo organizar un torneo de pádel en tu club',
+    seoTitle: 'Cómo organizar un torneo de pádel',
+    metaDescription:
+      'Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 '
+      + 'o 10 parejas, la inscripción con pago y la grilla de canchas.',
+    excerpt:
+      'Categorías, cupo, zonas, cuadro y canchas. Cómo armar un torneo de pádel sin planillas, con las '
+      + 'cuentas de partidos para 8 y 10 parejas.',
+    respuesta:
+      'Para organizar un torneo de pádel definís primero las categorías, el cupo de parejas y el precio '
+      + 'por pareja. Después elegís el formato: zonas y después cuadro, o eliminación directa. Abrís la '
+      + 'inscripción con pago, así la pareja que se anota ya está confirmada. Al cerrar, sorteás las zonas '
+      + 'y armás el cuadro. Por último, programás cada partido en una cancha y cargás los resultados. Con '
+      + 'Vibe, la inscripción, el sorteo, el cuadro y las canchas quedan en el mismo panel.',
+    datePublished: '2026-12-01',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Categorías, cupo y precio',
+        parrafos: [
+          'Cada categoría es un torneo aparte dentro del mismo evento: tiene su cupo de parejas, su precio '
+            + 'y su formato. Armá las categorías según el nivel de tus jugadores y no abras más de las que '
+            + 'podés llenar.',
+          'El cupo depende de cuántas canchas tenés y de cuántos días dura el torneo. Primero contá los '
+            + 'partidos que salen del formato y después mirá si entran en tus canchas.',
+        ],
+      },
+      {
+        tipo: 'tabla',
+        heading: 'Cuántos partidos salen con 8 y con 10 parejas',
+        intro:
+          'Con zonas, cada pareja juega contra todas las de su zona. Una zona de 4 tiene 6 partidos y una '
+          + 'de 5 tiene 10. Al cuadro pasan las dos primeras de cada zona.',
+        columnas: ['Parejas', 'Zonas', 'Partidos de zona', 'Pasan al cuadro', 'Partidos de cuadro', 'Total'],
+        filas: [
+          ['8', '2 zonas de 4', '12', '4', '3 (semifinales y final)', '15'],
+          ['10', '2 zonas de 5', '20', '4', '3 (semifinales y final)', '23'],
+          ['10', '2 zonas de 3 y 1 de 4', '12', '6', '5 (con 2 parejas libres en cuartos)', '17'],
+        ],
+        nota:
+          'Con eliminación directa, 8 parejas juegan 7 partidos en total: cada partido elimina a una '
+          + 'pareja hasta que queda la campeona.',
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Inscripción con pago',
+        parrafos: [
+          'Si la inscripción se paga al anotarse, el cupo se llena con parejas que van a jugar. Una lista '
+            + 'de nombres sin pago se cae la semana del torneo.',
+          'En Vibe, las parejas se inscriben desde la página de tu club y paga una sola persona por la '
+            + 'pareja con Mercado Pago. Ves cada pareja con sus teléfonos y lo que pagó, y el cupo dice '
+            + 'cuántas se anotaron.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Sorteo, zonas y cuadro',
+        parrafos: [
+          'Cuando cerrás la inscripción, sorteás. Vibe arma las zonas y el cuadro con las parejas que '
+            + 'pagaron, y podés ordenar las cabezas de serie para separar a las mejores.',
+          'Cada zona tiene su tabla con partidos jugados, ganados y perdidos, sets y games. Las parejas '
+            + 'que clasifican y las que ganan cada partido del cuadro avanzan solas.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Las canchas durante el torneo',
+        parrafos: [
+          'Cada partido programado ocupa su cancha en la grilla de reservas, así no se pisa con un turno '
+            + 'que alguien reservó. Los jugadores siguen las posiciones y el cuadro desde tu página, sin '
+            + 'preguntarte por WhatsApp a qué hora juegan.',
+          'El torneo sirve para pádel y para cualquier deporte que se juegue por parejas. Los formatos en '
+            + 'Vibe son zonas y cuadro o eliminación directa.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Cuántas parejas conviene por zona?',
+        answer:
+          'Zonas de 3 o 4 parejas son las más usadas: cada pareja juega 2 o 3 partidos antes del cuadro. '
+          + 'Con zonas de 5 cada pareja juega 4, y el torneo necesita más canchas o más días.',
+      },
+      {
+        question: '¿Puedo cobrar la inscripción online?',
+        answer:
+          'Sí. La pareja paga al inscribirse con Mercado Pago y la plata cae en tu cuenta. El sorteo usa '
+          + 'solo las parejas que pagaron.',
+      },
+      {
+        question: '¿Vibe arma torneos americanos?',
+        answer:
+          'No. Los formatos de torneo en Vibe son zonas y cuadro o eliminación directa.',
+      },
+    ],
+  },
+  {
+    slug: 'software-para-canchas-de-tenis',
+    tutorial: { slug: 'precios-por-horario', texto: 'Cómo cargar precios distintos según el día y el horario' },
+    title: 'Software para canchas de tenis: qué tiene que resolver en tu club',
+    seoTitle: 'Software y sistema de turnos para canchas de tenis',
+    metaDescription:
+      'Qué tiene que hacer un software para un club de tenis: turnos online con seña, turnos fijos, '
+      + 'precios por horario, torneos y caja. Y cómo lo resuelve Vibe, gratis.',
+    excerpt:
+      'Turnos online con seña, el turno fijo de cada semana, la cancha con luz y la caja del club. Lo '
+      + 'que tiene que resolver el sistema de un club de tenis.',
+    respuesta:
+      'Un software para canchas de tenis tiene que ordenar los turnos de cada cancha. Que los jugadores '
+      + 'reserven y paguen la seña sin escribirte. Que el turno fijo de cada semana se '
+      + 'cargue una vez. Que la cancha con luz cueste distinto que la de la tarde. Y que la caja cierre '
+      + 'sin sumar a mano. Vibe es un sistema de turnos y gestión que hace todo eso en un mismo panel, y '
+      + 'es gratis para el club: el cargo de servicio lo paga quien reserva online.',
+    datePublished: '2026-12-01',
+    bloques: [
+      {
+        tipo: 'parrafos',
+        heading: 'Turnos online con seña',
+        parrafos: [
+          'Tu club tiene una página propia con las canchas y los horarios libres. El jugador elige cancha '
+            + 'y hora y paga la seña o el total con Mercado Pago. No necesita bajarse una app ni crearse '
+            + 'una cuenta.',
+          'Vibe nunca deja dos reservas en el mismo turno. Si el jugador cancela dentro del plazo que '
+            + 'fijaste, la seña vuelve sola.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cada cancha con su superficie y su precio',
+        parrafos: [
+          'Cargás cada cancha con su superficie, como polvo de ladrillo o cemento, y si tiene luz. Los '
+            + 'precios cambian según el día y el horario, así la cancha de la noche puede costar distinto '
+            + 'que la de la tarde.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        heading: 'El resto del club, en el mismo panel',
+        items: [
+          'Turnos fijos: el turno de todas las semanas se carga una vez y queda reservado.',
+          'Torneos por parejas con inscripción, zonas y cuadro.',
+          'Caja por turno: abrís con el efectivo del cajón y al cerrar ves si sobra o falta.',
+          'Reportes: el día en el dashboard y el mes en Excel, por cancha y por medio de pago.',
+        ],
+      },
+      {
+        tipo: 'parrafos',
+        heading: 'Cuánto cuesta',
+        parrafos: [
+          'Vibe es gratis para el club: no hay abono ni costo por cancha. Quien reserva online paga un '
+            + 'cargo de servicio y lo ve antes de pagar. La comisión de Mercado Pago es aparte y la '
+            + 'explicamos en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
+            + 'Mercado Pago por una seña</a>.',
+          'Vibe sirve para cualquier deporte. Si tu club también tiene pádel, todo va en la misma cuenta: '
+            + 'lo que sirve para pádel está en <a href="/guias/software-para-canchas-de-padel">software '
+            + 'para canchas de pádel</a>.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        question: '¿Sirve para un club con canchas de polvo de ladrillo y de cemento?',
+        answer:
+          'Sí. Cada cancha se carga por separado, con su superficie, sus horarios y sus precios.',
+      },
+      {
+        question: '¿Puedo seguir anotando los turnos que me piden por teléfono?',
+        answer:
+          'Sí. Tocás el horario libre en la grilla y cargás la reserva con los datos del cliente, sin '
+          + 'cobro, con seña o con el pago completo.',
+      },
+      {
+        question: '¿Los jugadores tienen que bajarse una app?',
+        answer:
+          'No. Entran al link de tu club, eligen cancha y horario y pagan la seña. No necesitan app ni '
+          + 'cuenta.',
       },
     ],
   },
