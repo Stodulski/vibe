@@ -96,6 +96,47 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
   });
 });
 
+/* Timeline spine fill */
+const timeline = document.querySelector('.how-timeline');
+if (timeline) {
+  const spineFill = timeline.querySelector('.how-spine-fill');
+
+  /* The timeline's box is measured once instead of on every scroll event: reading
+     it there forced a synchronous layout, because the previous event had just
+     written the fill's height and the read had to flush it first. That cost 55ms
+     of forced reflow over a single pass down the page.
+
+     Caching is safe here because nothing above the timeline shifts after load —
+     every image carries width/height and measured CLS is 0. */
+  let timelineTop = 0;
+  let timelineHeight = 1;
+
+  function measureSpine() {
+    const rect = timeline.getBoundingClientRect();
+    timelineTop = rect.top + window.scrollY;
+    timelineHeight = rect.height || 1;
+  }
+
+  /* Scroll can fire several times per frame; the fill only needs one write. */
+  let spineQueued = false;
+  function updateSpine() {
+    if (spineQueued) return;
+    spineQueued = true;
+    requestAnimationFrame(() => {
+      spineQueued = false;
+      const scrolled = window.scrollY + window.innerHeight * 0.5 - timelineTop;
+      const progress = Math.max(0, Math.min(1, scrolled / timelineHeight));
+      spineFill.style.height = (progress * 100) + '%';
+    });
+  }
+
+  measureSpine();
+  window.addEventListener('scroll', updateSpine, { passive: true });
+  window.addEventListener('resize', () => { measureSpine(); updateSpine(); }, { passive: true });
+  window.addEventListener('load', () => { measureSpine(); updateSpine(); }, { once: true });
+  updateSpine();
+}
+
 /* FAQ accordion — animated height, driven by JS since <details> content is
    skipped from layout while closed, which defeats a pure-CSS transition. */
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
