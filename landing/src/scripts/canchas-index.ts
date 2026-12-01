@@ -58,7 +58,6 @@ async function startMap(box: HTMLElement): Promise<void> {
 
   const leaflet = await import('leaflet');
   const L = leaflet.default ?? leaflet;
-  await import('leaflet/dist/leaflet.css');
 
   box.hidden = false;
   const map = L.map(box, { scrollWheelZoom: false, worldCopyJump: false, zoomSnap: 0.5 });

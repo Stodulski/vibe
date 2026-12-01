@@ -6,6 +6,9 @@
  * along as JSON, and the script reads them again from each list row's data attributes.
  */
 import type { MapPin } from '../lib/hub-index.ts';
+// Static, not imported from the lazy script: a CSS file a client script imports
+// dynamically on an SSR page is referenced in the bundle but never published.
+import 'leaflet/dist/leaflet.css';
 
 export interface Props {
   pins: MapPin[];
