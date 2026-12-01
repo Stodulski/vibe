@@ -14,6 +14,9 @@ import { guias } from '../../data/guias';
 import { guiasIndexJsonLd } from '../../data/jsonld';
 import { LAST_MODIFIED } from '../../data/site-dates';
 import { fechaEnTexto } from '../../data/mercadopago-costos.ts';
+import { agrupar, TEMAS_GUIAS } from '../../data/temas';
+
+const grupos = agrupar(guias, TEMAS_GUIAS);
 
 const TITULO = 'Guías para dueños de complejos deportivos | Vibe';
 const BAJADA = 'Respuestas directas, con números y fuente, a lo que te preguntás antes de sumar un '
@@ -42,7 +45,7 @@ const BAJADA = 'Respuestas directas, con números y fuente, a lo que te pregunt�
 >
   <Nav startScrolled={true} linkPrefix="/" logoHref="/" />
   <main class="guia" id="inicio">
-    <div class="container guia-inner">
+    <div class="container guia-inner guia-inner--indice">
       <nav aria-label="Ubicación" class="guia-breadcrumb">
         <a href="/">Inicio</a>
         <span aria-hidden="true">/</span>
@@ -54,60 +57,35 @@ const BAJADA = 'Respuestas directas, con números y fuente, a lo que te pregunt�
         <p class="guia-respuesta">{BAJADA}</p>
       </header>
 
-      {/* El indice tenia 65 palabras y la puerta SEO lo rechazo por contenido
-          delgado, con razon: un listado de una linea por guia no le dice nada a
-          nadie que no haya entrado ya sabiendo que buscaba. Esto explica de que
-          se tratan y para quien son, que es lo unico que justifica que la pagina
-          exista aparte de las guias que lista. */}
-      <section class="guia-bloque">
-        <h2>Qué vas a encontrar acá</h2>
-        <p>
-          Antes de sumar un sistema de gestión a un complejo (para las reservas, los cobros, la
-          caja) hay un puñado de preguntas que se repiten siempre, y casi todas
-          terminan en un número: cuánto se queda la pasarela de pago, cuánto cuesta
-          un sistema de gestión, cuánto perdés por turnos que nadie ocupa. Las
-          respuestas suelen estar desparramadas en foros, en grupos de WhatsApp o en
-          la página de precios de alguien que te quiere vender algo.
-        </p>
-        <p>
-          Acá va una pregunta por página, con el número adelante y la fuente a la
-          vista. Si el dato es de un tercero, está el link a donde lo publica y la
-          fecha en que se leyó. Si algo no se puede verificar, no está.
-        </p>
-        <p>
-          Si lo que querés es entender cómo funciona el panel antes de decidir nada,
-          eso no está acá: son los <a href="/tutoriales">tutoriales</a>, una pantalla
-          real explicada a la vez.
-        </p>
-      </section>
+      <p class="indice-intro">
+        Antes de sumar un sistema de gestión a un complejo hay preguntas que se repiten siempre, y casi
+        todas terminan en un número. Acá va una pregunta por página, con el número adelante y la fuente
+        a la vista; no hace falta usar Vibe para que te sirvan. Si querés ver cómo funciona el panel,
+        eso está en los <a href="/tutoriales">tutoriales</a>.
+      </p>
 
-      <section class="guia-bloque">
-        <h2>Para quién son</h2>
-        <p>
-          Para el que administra un complejo deportivo y está evaluando cobrar
-          señas online o pasar la caja a un sistema, comparando plataformas, o
-          tratando de entender por qué la plata que entra nunca coincide con el
-          precio que publicó. No hace falta usar Vibe para que te sirvan.
-        </p>
-      </section>
-
-      <ul class="guia-index">
-        {guias.map(guia => (
-          <li class="guia-index-item">
-            <a href={`/guias/${guia.slug}`}>
-              <div class="index-texto">
-                <h2>{guia.title}</h2>
-                <p>{guia.excerpt}</p>
-                <span class="guia-index-fecha">Actualizado el {fechaEnTexto(guia.dateModified)}</span>
-              </div>
-              <span class="index-cta">
-                Leer la guía
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {grupos.map((grupo, g) => (
+        <section class="tema" aria-labelledby={`tema-${g}`}>
+          <h2 class="tema-titulo" id={`tema-${g}`}>{grupo.titulo}</h2>
+          <ul class="tema-lista">
+            {grupo.entradas.map(guia => (
+              <li class="tema-item guia-index-item">
+                <a href={`/guias/${guia.slug}`}>
+                  <h3>{guia.title}</h3>
+                  <p>{guia.excerpt}</p>
+                  <span class="tema-pie">
+                    <span class="tema-fecha">Actualizado el {fechaEnTexto(guia.dateModified)}</span>
+                    <span class="index-cta">
+                      Leer la guía
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   </main>
   <Footer linkPrefix="/" logoHref="/" />

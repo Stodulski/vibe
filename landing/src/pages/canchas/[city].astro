@@ -123,7 +123,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
             <ul class="mt-4 flex flex-col gap-3">
               {view.complexes.map((complex) => (
                 <li>
-                  <ComplexCard complex={complex} />
+                  <ComplexCard complex={complex} variant="row" />
                 </li>
               ))}
             </ul>
@@ -132,14 +132,21 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         {view.faq.length > 0 && (
           <section class="mt-12" aria-labelledby="preguntas-frecuentes">
             <h2 id="preguntas-frecuentes" class="text-2xl font-bold tracking-tight">Preguntas frecuentes</h2>
-            <dl class="mt-4 flex flex-col gap-5">
-              {view.faq.map((item) => (
-                <div>
-                  <dt class="font-semibold">{item.question}</dt>
-                  <dd class="mt-1 text-vibe-muted">{item.answer}</dd>
-                </div>
+            <div class="mt-4 flex flex-col gap-3">
+              {view.faq.map((item, i) => (
+                <details
+                  class="group overflow-hidden rounded-2xl border border-white/10 bg-[#181818] transition-colors hover:border-white/20 open:bg-[#1f1f1f]"
+                  open={i === 0}
+                >
+                  <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-bold leading-snug focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vibe-green sm:px-6 [&::-webkit-details-marker]:hidden">
+                    <span class="min-w-0">{item.question}</span>
+                    <span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-full bg-vibe-green/15 text-xl font-normal text-vibe-green group-open:hidden">+</span>
+                    <span aria-hidden="true" class="hidden size-8 shrink-0 items-center justify-center rounded-full bg-vibe-green/25 text-xl font-normal text-vibe-green group-open:flex">&minus;</span>
+                  </summary>
+                  <p class="px-4 pb-5 leading-relaxed text-vibe-muted sm:px-6">{item.answer}</p>
+                </details>
               ))}
-            </dl>
+            </div>
           </section>
         )}
         {!view.empty && view.otherHubs.length > 0 && (
