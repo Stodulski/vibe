@@ -36,6 +36,10 @@ type cityHubJSON struct {
 type hubSummaryJSON struct {
 	hubLinkJSON
 	Sports []string `json:"sports"`
+	// Latitude and Longitude are the average position of the hub's complexes that
+	// carry coordinates, or null when none does.
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
 }
 
 // hubComplexJSON is one switched-on complex in a city hub, with the fields the hub
@@ -95,7 +99,8 @@ func hubSummaryOf(hub cityHub) hubSummaryJSON {
 	for _, c := range counts {
 		labels = append(labels, c.Sport)
 	}
-	return hubSummaryJSON{hubLinkJSON: hubLinkOf(hub), Sports: labels}
+	lat, lon := hub.centroid()
+	return hubSummaryJSON{hubLinkJSON: hubLinkOf(hub), Sports: labels, Latitude: lat, Longitude: lon}
 }
 
 func hubComplexesOf(hub cityHub) []hubComplexJSON {

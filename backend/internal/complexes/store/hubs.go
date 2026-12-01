@@ -23,6 +23,10 @@ type HubComplex struct {
 	CoverURL *string
 	LogoURL  *string
 	IsActive bool
+	// Latitude and Longitude are where the owner placed the complex; nil when it has
+	// no coordinates.
+	Latitude  *float64
+	Longitude *float64
 	// CourtSports has one entry per switched-on court, sorted by sport, so a
 	// sport's court count is how many times it appears.
 	CourtSports []string
@@ -95,6 +99,8 @@ func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, e
 			CoverURL:          data.PgToTextPtr(row.CoverUrl),
 			LogoURL:           data.PgToTextPtr(row.LogoUrl),
 			IsActive:          row.IsActive,
+			Latitude:          data.PgToFloat8Ptr(row.Latitude),
+			Longitude:         data.PgToFloat8Ptr(row.Longitude),
 			CourtSports:       row.CourtSports,
 			IndoorCourtSports: row.IndoorCourtSports,
 			MinHourlyPrice:    minHourlyPriceOf(row.MinHourlyPrice),

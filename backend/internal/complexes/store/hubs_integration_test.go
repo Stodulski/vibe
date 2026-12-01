@@ -195,3 +195,33 @@ func insertHubCourt(ctx context.Context, t *testing.T, f *datatest.Fixture, comp
 	}
 	return id
 }
+
+// TestIntegration_ListActiveComplexesForHubsCarriesTheComplexCoordinates proves
+// the hub read returns each complex's stored coordinates and nil for a complex
+// that has none, which is what the hub index averages per city.
+func TestIntegration_ListActiveComplexesForHubsCarriesTheComplexCoordinates(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := context.Background()
+	store := &complexstore.Store{DB: f.DB, Q: sqldb.New(f.DB)}
+
+	placed := insertHubComplex(ctx, t, f, "Club Placed", "Rosario", true)
+	bare := insertHubComplex(ctx, t, f, "Club Bare", "Rosario", true)
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET latitude = -32.9442, longitude = -60.6505 WHERE id = $1`, placed); err != nil {
+		t.Fatalf("placing a complex: %v", err)
+	}
+
+	rows, err := store.ListActiveComplexesForHubs(ctx)
+	if err != nil {
+		t.Fatalf("ListActiveComplexesForHubs: %v", err)
+	}
+	byID := make(map[uuid.UUID]complexstore.HubComplex, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	if got := byID[placed]; got.Latitude == nil || got.Longitude == nil || *got.Latitude != -32.9442 || *got.Longitude != -60.6505 {
+		t.Errorf("placed complex coordinates = %v, %v; want -32.9442, -60.6505", got.Latitude, got.Longitude)
+	}
+	if got := byID[bare]; got.Latitude != nil || got.Longitude != nil {
+		t.Errorf("complex without coordinates = %v, %v; want nil, nil", got.Latitude, got.Longitude)
+	}
+}

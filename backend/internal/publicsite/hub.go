@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"sort"
 	"strings"
@@ -147,6 +148,41 @@ func hubIndexLess(a, b cityHub) bool {
 		return a.City < b.City
 	}
 	return a.Slug < b.Slug
+}
+
+// validCoordinates reports whether a complex carries a usable position: both
+// values set, finite and on the globe.
+func validCoordinates(lat, lon *float64) bool {
+	if lat == nil || lon == nil {
+		return false
+	}
+	return !math.IsNaN(*lat) && !math.IsNaN(*lon) && math.Abs(*lat) <= 90 && math.Abs(*lon) <= 180
+}
+
+// centroidPrecision rounds a centroid to four decimals, about eleven metres, so the
+// document carries no false precision.
+const centroidPrecision = 1e4
+
+// centroid is the average position of the hub's complexes that carry both
+// coordinates, or nil, nil when none does. A complex without a usable position is
+// ignored, never counted as zero.
+func (h cityHub) centroid() (lat, lon *float64) {
+	var sumLat, sumLon float64
+	n := 0
+	for _, c := range h.Complexes {
+		if !validCoordinates(c.Latitude, c.Longitude) {
+			continue
+		}
+		sumLat += *c.Latitude
+		sumLon += *c.Longitude
+		n++
+	}
+	if n == 0 {
+		return nil, nil
+	}
+	avgLat := math.Round(sumLat/float64(n)*centroidPrecision) / centroidPrecision
+	avgLon := math.Round(sumLon/float64(n)*centroidPrecision) / centroidPrecision
+	return &avgLat, &avgLon
 }
 
 // courtSports is one sport per switched-on court across the hub's complexes.

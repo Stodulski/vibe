@@ -10,6 +10,7 @@ import BookingLayout from '../../layouts/BookingLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import { API_TIMEOUT_MS, createPublicApi } from '../../lib/api.ts';
+import CityMap from '../../components/CityMap.astro';
 import { toHubIndexView } from '../../lib/hub-index.ts';
 import { robotsDirective } from '../../lib/storefront.ts';
 
@@ -29,6 +30,7 @@ try {
   console.error('city index unavailable', error);
 }
 
+const cities = view ? view.groups.flatMap((group) => group.hubs) : [];
 const status = view ? 200 : 503;
 const robots = robotsDirective(status);
 
@@ -60,34 +62,39 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         </nav>
         <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{view.h1}</h1>
         <p class="mt-3 max-w-2xl text-base text-vibe-muted sm:text-lg">{view.intro}</p>
-        {view.sports.length > 1 && (
-          <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filtrar por deporte" data-sport-filter hidden>
-            <button type="button" class="sport-chip" aria-pressed="true" data-sport="">Todos</button>
-            {view.sports.map((sport) => (
-              <button type="button" class="sport-chip" aria-pressed="false" data-sport={sport}>{sport}</button>
-            ))}
-          </div>
-        )}
-        <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-city-grid>
-          {view.groups.flatMap((group) => group.hubs).map((hub) => (
-            <li class="flex" data-sports={hub.sports.join('|')}>
-              <a href={hub.href} class="city-card group">
-                {hub.province && hub.province !== hub.name && <span class="text-sm text-vibe-muted">{hub.province}</span>}
-                <h2 class="mt-1 text-xl font-bold leading-tight tracking-tight">{hub.name}</h2>
-                {hub.sports.length > 0 && (
-                  <span class="mt-3 flex flex-wrap gap-1.5">
-                    {hub.sports.map((sport) => <span class="city-sport">{sport}</span>)}
+        <div class="mt-8" data-city-search hidden>
+          <label for="city-search" class="block text-sm text-vibe-muted">Buscá tu ciudad o provincia</label>
+          <input
+            id="city-search"
+            type="search"
+            data-city-search-input
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            placeholder="Buscar ciudad..."
+            class="city-search mt-2"
+          />
+        </div>
+        {view.pins.length > 0 && <div class="mt-6"><CityMap pins={view.pins} /></div>}
+        <ul class="city-list mt-6" data-city-list>
+          {cities.map((hub) => (
+            <li data-slug={hub.slug} data-search={hub.searchKey}>
+              <a href={hub.href} class="city-row">
+                <span class="min-w-0 flex-1">
+                  <span class="block">
+                    <span class="font-bold">{hub.name}</span>
+                    {hub.province && hub.province !== hub.name && <span class="text-vibe-muted">, {hub.province}</span>}
                   </span>
-                )}
-                <span class="mt-auto flex items-center justify-between pt-5 text-sm text-vibe-muted">
-                  <span>{hub.complexLine}</span>
-                  <span aria-hidden="true" class="text-vibe-green transition-transform group-hover:translate-x-1">→</span>
+                  {hub.sportsLine && <span class="mt-0.5 block text-sm text-vibe-muted">{hub.sportsLine}</span>}
                 </span>
+                <span class="shrink-0 text-sm text-vibe-muted">{hub.complexLine}</span>
+                <span aria-hidden="true" class="shrink-0 text-xl text-vibe-green">›</span>
               </a>
             </li>
           ))}
         </ul>
-        <p class="mt-6 hidden text-vibe-muted" data-filter-empty>No hay canchas de ese deporte todavía.</p>
+        <p class="mt-6 text-vibe-muted" role="status" data-search-empty hidden>No encontramos esa ciudad. Probá con otro nombre o con la provincia.</p>
         <section class="owner-band mt-16" aria-labelledby="sumar-complejo">
           <h2 id="sumar-complejo" class="text-2xl font-bold tracking-tight">¿Tenés un complejo?</h2>
           <p class="mt-2 max-w-xl text-vibe-muted">Sumalo gratis a Vibe y aparecé acá. Tus clientes ven tus canchas y horarios libres, y reservan con seña.</p>
@@ -111,61 +118,32 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
 </BookingLayout>
 
 <style>
-  .city-card {
-    display: flex; flex-direction: column; width: 100%; min-height: 11rem;
-    padding: 1.25rem; border-radius: 1.25rem;
-    border: 1px solid rgb(255 255 255 / 0.08);
-    background: linear-gradient(160deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015));
-    transition: border-color 0.2s, background-color 0.2s;
-    overflow-wrap: anywhere;
+  .city-search {
+    display: block; width: 100%; min-height: 44px; padding: 0 1rem; border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.14); background: rgb(255 255 255 / 0.04);
+    color: inherit; font: inherit;
   }
-  .city-card:hover { border-color: rgb(29 185 84 / 0.45); }
-  .city-card:focus-visible { outline: 2px solid var(--green, #1db954); outline-offset: 2px; }
-  .city-sport {
-    display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 999px;
-    font-size: 0.8125rem; font-weight: 600; color: #6ee7a0;
-    background: rgb(29 185 84 / 0.12); border: 1px solid rgb(29 185 84 / 0.25);
+  .city-search::placeholder { color: #8a8a8a; }
+  .city-search:focus-visible { outline: 2px solid #1db954; outline-offset: 2px; }
+  .city-list { border-top: 1px solid rgb(255 255 255 / 0.08); }
+  .city-list > li { border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+  .city-list > li[hidden] { display: none; }
+  .city-row {
+    display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.75rem 0.25rem;
+    overflow-wrap: anywhere; transition: background-color 0.2s;
   }
-  .sport-chip {
-    min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: 0.9375rem;
-    border: 1px solid rgb(255 255 255 / 0.14); color: inherit; background: transparent; cursor: pointer;
-    transition: border-color 0.2s, background-color 0.2s;
-  }
-  .sport-chip:hover { border-color: rgb(29 185 84 / 0.5); }
-  .sport-chip[aria-pressed='true'] { background: #1db954; border-color: #1db954; color: #0b0b0b; }
-  .sport-chip:focus-visible { outline: 2px solid #1db954; outline-offset: 2px; }
+  .city-row:hover { background: rgb(255 255 255 / 0.04); }
+  .city-row:focus-visible { outline: 2px solid #1db954; outline-offset: -2px; }
   .owner-band {
     padding: 2rem; border-radius: 1.5rem;
     border: 1px solid rgb(29 185 84 / 0.25);
     background: radial-gradient(ellipse at top left, rgb(29 185 84 / 0.14), transparent 60%), rgb(255 255 255 / 0.02);
   }
-  /* On a phone the cards stack, so they shrink to their content instead of a fixed height. */
   @media (max-width: 640px) {
     .owner-band { padding: 1.5rem; }
-    .city-card { min-height: 0; padding: 1rem 1.125rem; }
-    .city-card > span:last-child { padding-top: 0.75rem; }
   }
 </style>
 
 <script>
-  // The filter is an enhancement: without JS every city stays listed and the chips stay hidden.
-  const filter = document.querySelector<HTMLElement>('[data-sport-filter]');
-  const cities = [...document.querySelectorAll<HTMLElement>('[data-city-grid] > li')];
-  const empty = document.querySelector<HTMLElement>('[data-filter-empty]');
-  if (filter) {
-    filter.hidden = false;
-    filter.addEventListener('click', (event) => {
-      const chip = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-sport]');
-      if (!chip) return;
-      const sport = chip.dataset.sport ?? '';
-      for (const b of filter.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === chip));
-      let shown = 0;
-      for (const li of cities) {
-        const match = sport === '' || (li.dataset.sports ?? '').split('|').includes(sport);
-        li.hidden = !match;
-        if (match) shown++;
-      }
-      empty?.classList.toggle('hidden', shown > 0);
-    });
-  }
+  import '../../scripts/canchas-index.ts';
 </script>

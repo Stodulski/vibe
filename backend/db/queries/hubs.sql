@@ -19,6 +19,10 @@ SELECT
     cx.logo_url,
     cx.is_active,
     cx.updated_at,
+    -- The coordinates the owner placed the complex at, null when it has none. The
+    -- hub index averages them per city to place one pin on the /canchas map.
+    cx.latitude,
+    cx.longitude,
     ARRAY(
         SELECT ac.sport::text
         FROM active_courts ac

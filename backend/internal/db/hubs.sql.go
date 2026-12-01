@@ -23,6 +23,10 @@ SELECT
     cx.logo_url,
     cx.is_active,
     cx.updated_at,
+    -- The coordinates the owner placed the complex at, null when it has none. The
+    -- hub index averages them per city to place one pin on the /canchas map.
+    cx.latitude,
+    cx.longitude,
     ARRAY(
         SELECT ac.sport::text
         FROM active_courts ac
@@ -72,6 +76,8 @@ type ListActiveComplexesForHubsRow struct {
 	LogoUrl           pgtype.Text        `json:"logo_url"`
 	IsActive          bool               `json:"is_active"`
 	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
+	Latitude          pgtype.Float8      `json:"latitude"`
+	Longitude         pgtype.Float8      `json:"longitude"`
 	CourtSports       []string           `json:"court_sports"`
 	IndoorCourtSports []string           `json:"indoor_court_sports"`
 	MinHourlyPrice    int32              `json:"min_hourly_price"`
@@ -107,6 +113,8 @@ func (q *Queries) ListActiveComplexesForHubs(ctx context.Context) ([]ListActiveC
 			&i.LogoUrl,
 			&i.IsActive,
 			&i.UpdatedAt,
+			&i.Latitude,
+			&i.Longitude,
 			&i.CourtSports,
 			&i.IndoorCourtSports,
 			&i.MinHourlyPrice,
