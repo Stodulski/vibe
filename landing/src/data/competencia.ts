@@ -253,3 +253,15 @@ export const TU_SIN_GRILLA_DE_CANCHAS = true;
 export const TU_RECURRENTES_POR_PLAN = [0, 0, 15, Infinity];
 /** Qué pasa al pasarse del tope de reservas no está publicado en ningún lado. */
 export const TU_QUE_PASA_AL_PASARSE_DEL_TOPE_PUBLICADO = false;
+
+/**
+ * Playtomic Manager, el software de Playtomic para clubes. Solo lo que se leyó en sus
+ * propias páginas el día de PLAYTOMIC_VERIFICADO: los planes y lo que trae cada uno. Los
+ * precios de los planes no son públicos, y la comisión por reserva figura solo en su
+ * centro de ayuda, que no se pudo leer directo: ninguna de las dos cosas se afirma.
+ */
+export const PLAYTOMIC_FUENTE = 'https://playtomic.com/es/playtomic-manager';
+export const PLAYTOMIC_PRECIOS_FUENTE = 'https://playtomic.com/pricing';
+export const PLAYTOMIC_VERIFICADO = '2026-12-01';
+/** Los planes que lista su página de precios, sin montos publicados. */
+export const PLAYTOMIC_PLANES = ['Standard', 'Professional', 'Champion', 'Master'];
