@@ -1,14 +1,14 @@
 {
   "title": "Vibe",
-  "description": "Sistema de gestión y reservas gratis para tu club de pádel o complejo de fútbol 5: reservas con seña, turnos fijos, torneos, caja, bar y reportes.",
-  "summary": "Vibe es el sistema de gestión y reservas gratis para canchas y complejos deportivos de Argentina. Tiene reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes. Sirve para [clubes de pádel](https://vibe.com.ar/guias/software-para-canchas-de-padel), [complejos de fútbol 5](https://vibe.com.ar/guias/software-para-canchas-de-futbol-5) y canchas de tenis, básquet, vóley, hockey y pickleball. Creás tu cuenta y podés recibir reservas el mismo día. Tus clientes reservan desde el celular, con la seña por Mercado Pago.",
+  "description": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes.",
+  "summary": "Vibe es el sistema de gestión y reservas gratis para canchas y complejos deportivos de Argentina. Tiene reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes. Sirve para canchas de [pádel](https://vibe.com.ar/guias/software-para-canchas-de-padel), [fútbol](https://vibe.com.ar/guias/software-para-canchas-de-futbol-5), tenis, básquet, vóley, hockey y pickleball, y para complejos que tienen varios deportes. Creás tu cuenta y podés recibir reservas el mismo día. Tus clientes reservan desde el celular, con la seña por Mercado Pago.",
   "updated": "2026-11-30",
   "pages": [
     {
       "title": "Sistema gratis de gestión de canchas y complejos | Vibe",
       "url": "https://vibe.com.ar/",
       "md": "https://vibe.com.ar/index.md",
-      "note": "Sistema de gestión y reservas gratis para tu club de pádel o complejo de fútbol 5: reservas con seña, turnos fijos, torneos, caja, bar y reportes."
+      "note": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes."
     },
     {
       "title": "Guías para dueños de complejos deportivos | Vibe",

@@ -966,9 +966,10 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'cargo de servicio y lo ve antes de pagar. La comisión de Mercado Pago es aparte y la '
             + 'explicamos en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
             + 'Mercado Pago por una seña</a>.',
-          'Si tu complejo tiene pádel y fútbol, todo va en la misma cuenta. Lo que sirve para fútbol 5 '
-            + 'está en <a href="/guias/software-para-canchas-de-futbol-5">software para canchas de '
-            + 'fútbol 5</a>.',
+          'Vibe sirve para cualquier deporte: pádel, fútbol, tenis, básquet, vóley, hockey y '
+            + 'pickleball. Si tu complejo tiene varios, todo va en la misma cuenta. Lo que sirve para '
+            + 'fútbol está en <a href="/guias/software-para-canchas-de-futbol-5">software para canchas '
+            + 'de fútbol 5</a>.',
         ],
       },
     ],
@@ -1061,8 +1062,10 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'un cargo de servicio y lo ve antes de pagar. La comisión de Mercado Pago es aparte y la '
             + 'explicamos en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
             + 'Mercado Pago por una seña</a>.',
-          'Si además tenés pádel, todo va en la misma cuenta. Lo que sirve para un club de pádel está '
-            + 'en <a href="/guias/software-para-canchas-de-padel">software para canchas de pádel</a>.',
+          'Vibe sirve para cualquier deporte: fútbol, pádel, tenis, básquet, vóley, hockey y '
+            + 'pickleball. Si tu complejo tiene varios, todo va en la misma cuenta. Lo que sirve para '
+            + 'un club de pádel está en <a href="/guias/software-para-canchas-de-padel">software para '
+            + 'canchas de pádel</a>.',
         ],
       },
     ],
