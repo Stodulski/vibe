@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ComplexLower } from './ComplexLower';
 import { BOOKING_MESSAGES } from '../../messages';
-import type { PublicComplex } from '../../api/types';
+import type { CourtWithPrices, PublicComplex, Schedule } from '../../api/types';
 
 vi.mock('../ComplexMap', () => ({
   ComplexMap: () => <div data-testid="mock-map">Map</div>,
@@ -133,5 +133,41 @@ describe('ComplexLower description', () => {
 
     rerender(<ComplexLower complex={makeComplex({ description: '   ' })} />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ComplexLower about', () => {
+  const EVERY_DAY = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const schedules = EVERY_DAY.map(
+    (d) => ({ id: d, complex_id: 'c1', day: d, open_time: '08:00', close_time: '23:00', is_closed: false }) as Schedule,
+  );
+  const courts = [
+    {
+      id: 'k1',
+      complex_id: 'c1',
+      name: 'Cancha 1',
+      sport: 'padel',
+      court_type: 'indoor',
+      is_active: true,
+      has_lighting: true,
+      created_at: '',
+      updated_at: '',
+      prices: [],
+    } as CourtWithPrices,
+  ];
+
+  it('describes the club from its data when the owner wrote no description', () => {
+    const html = renderToStaticMarkup(<ComplexLower complex={makeComplex()} courts={courts} schedules={schedules} />);
+
+    expect(html).toContain('Club Padel Norte tiene 1 cancha de pádel en Buenos Aires. Abre todos los días de 08:00 a 23:00.');
+  });
+
+  it("shows the owner's description instead of the one built from the data", () => {
+    const html = renderToStaticMarkup(
+      <ComplexLower complex={makeComplex({ description: 'El club del barrio.' })} courts={courts} schedules={schedules} />,
+    );
+
+    expect(html).toContain('El club del barrio.');
+    expect(html).not.toContain('tiene 1 cancha de pádel');
   });
 });

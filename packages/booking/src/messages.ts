@@ -45,6 +45,7 @@ export const BOOKING_MESSAGES = {
     waitlistError: 'No pudimos anotarte. Probá de nuevo.',
     waitlistRateLimited: 'Hiciste muchos intentos. Probá de nuevo en unos minutos.',
     closed: 'Cerrado',
+    everyDay: 'Todos los días',
     phoneOnlyTitle: 'Reservá por WhatsApp',
     phoneOnlyDescription: 'Este complejo todavía no toma reservas online. Escribile para reservar.',
     phoneOnlyCallLabel: 'Escribir al complejo por WhatsApp',
