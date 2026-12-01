@@ -89,6 +89,7 @@ const primerPaso = t.bloques.map(b => {
                 <ol class="tutorial-pasos" start={primerPaso[b]}>
                   {bloque.pasos.map((paso, i) => (
                     <li class="tutorial-paso">
+                      <span class="tutorial-paso-marca" aria-hidden="true">{primerPaso[b]! + i}</span>
                       <h3 class="tutorial-paso-titulo">
                         <span class="tutorial-paso-numero">Paso {primerPaso[b]! + i}.</span> {paso.titulo}
                       </h3>

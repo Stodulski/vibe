@@ -48,7 +48,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
   jsonLd={view ? view.jsonLd : []}
 >
   <Nav startScrolled={true} linkPrefix="/" logoHref="/" />
-  <main id="contenido" class="mx-auto flex w-full max-w-3xl flex-col px-4 pb-16 pt-28 sm:pt-32">
+  <main id="contenido" class="mx-auto flex w-full max-w-5xl flex-col px-4 pb-16 pt-28 sm:pt-32">
     {view ? (
       <>
         <nav aria-label="Migas de pan" class="text-sm text-vibe-muted">
@@ -59,23 +59,26 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
           </ol>
         </nav>
         <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{view.h1}</h1>
-        <p class="mt-3 text-base text-vibe-muted">{view.intro}</p>
+        <p class="mt-3 max-w-2xl text-base text-vibe-muted">{view.intro}</p>
         {view.groups.map((group) => (
-          <section class="mt-10" aria-labelledby={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}>
+          <section
+            class="mt-8 border-t border-white/10 pt-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
+            aria-labelledby={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}
+          >
             <h2
               id={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}
-              class="text-2xl font-bold tracking-tight"
+              class="text-xl font-bold tracking-tight lg:pt-3"
             >
               {group.heading}
             </h2>
-            <ul class="mt-4 flex flex-col gap-3">
+            <ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-0 lg:grid-cols-3">
               {group.hubs.map((hub) => (
-                <li>
+                <li class="flex">
                   <a
                     href={hub.href}
-                    class="flex min-h-11 flex-col gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
+                    class="flex min-h-11 w-full flex-col gap-1 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
                   >
-                    <span class="text-lg font-semibold">{hub.label}</span>
+                    <span class="text-base font-semibold">{hub.label}</span>
                     <span class="text-sm text-vibe-muted">
                       {hub.sportsLine ? `${hub.sportsLine} · ${hub.complexLine}` : hub.complexLine}
                     </span>

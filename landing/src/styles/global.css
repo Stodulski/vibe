@@ -613,15 +613,15 @@ body {
 /* A link inside the prose. Without this it falls back to the browser's own
    blue-on-visited-purple, which on this dark page reads as a broken default
    rather than part of the page. */
-.guia-bloque a, .guia-lista a, .guia-faq a, .guia-tutorial a, .guia-comparaciones a {
+.guia-bloque a, .guia-lista a, .guia-faq a, .guia-tutorial a, .guia-comparaciones a, .guia-cta p a {
   color: var(--green); text-decoration: underline;
   text-underline-offset: 3px; text-decoration-thickness: 1px;
   transition: color 0.2s ease;
 }
 .guia-bloque a:hover, .guia-lista a:hover, .guia-faq a:hover,
-.guia-tutorial a:hover, .guia-comparaciones a:hover,
+.guia-tutorial a:hover, .guia-comparaciones a:hover, .guia-cta p a:hover,
 .guia-bloque a:focus-visible, .guia-lista a:focus-visible, .guia-faq a:focus-visible,
-.guia-tutorial a:focus-visible, .guia-comparaciones a:focus-visible {
+.guia-tutorial a:focus-visible, .guia-comparaciones a:focus-visible, .guia-cta p a:focus-visible {
   color: var(--text);
 }
 
@@ -688,58 +688,95 @@ body {
 .guia-cta h2 { font-weight: 700; font-size: 1.25rem; margin-bottom: 10px; }
 .guia-cta p { font-size: 0.9375rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
 
-/* Filas separadas por una línea, no tarjetas.
-   Una tarjeta dice "objeto suelto" y las repite a todas con el mismo peso; acá
-   lo que hay es una lista que se lee de arriba hacia abajo, y el borde de cada
-   caja competía con esa lectura. El CTA reemplaza lo que la tarjeta insinuaba:
-   ahora dice adónde lleva en vez de sugerirlo con una sombra. */
-/* El margen negativo es lo que hace que el fondo del hover respire: la fila se
-   ensancha --index-aire a cada lado y el texto queda donde estaba, alineado con
-   el resto de la página. Sin eso el fondo arranca pegado a la primera letra. */
-.guia-index, .tutorial-index {
-  --index-aire: 20px;
-  list-style: none; padding: 0;
-  margin: 40px calc(var(--index-aire) * -1) 0;
-  border-top: 1px solid var(--border);
+/* Indexes of guides and tutorials: entries grouped by topic, two columns from 640px. */
+.guia-inner--indice { max-width: 960px; }
+.indice-intro {
+  font-size: 1rem; line-height: 1.7; color: var(--muted); max-width: 62ch; margin-top: 4px;
 }
-.guia-index-item, .tutorial-index-item { border-bottom: 1px solid var(--border); }
-.guia-index-item a, .tutorial-index-item a {
-  display: flex; align-items: center; gap: 28px;
-  padding: 28px var(--index-aire); text-decoration: none; border-radius: 10px;
-  transition: background-color 0.2s ease, padding-left 0.2s var(--ease);
+.indice-intro a {
+  color: var(--green); text-decoration: underline;
+  text-underline-offset: 3px; text-decoration-thickness: 1px;
 }
-.guia-index-item a:hover, .guia-index-item a:focus-visible,
-.tutorial-index-item a:hover, .tutorial-index-item a:focus-visible {
-  background: color-mix(in oklab, var(--green) 4%, transparent);
-  padding-left: calc(var(--index-aire) + 10px);
+.indice-intro a:hover, .indice-intro a:focus-visible { color: var(--text); }
+
+.tema { margin-top: 48px; }
+.tema-titulo {
+  font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--text);
+  padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
 }
-.index-texto { flex: 1; min-width: 0; }
+.tema-lista {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px;
+}
+@media (min-width: 640px) {
+  .tema-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.tema-item { display: flex; }
+.tema-item a {
+  display: flex; flex-direction: column; width: 100%; min-height: 44px;
+  padding: 20px 22px; text-decoration: none;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.tema-item a:hover, .tema-item a:focus-visible {
+  border-color: var(--border-hover); background: var(--surface-2);
+}
+.tema-item a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.tema-item h3 {
+  font-weight: 700; font-size: 1rem; line-height: 1.4; color: var(--text); margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.tema-item p {
+  font-size: 0.875rem; color: var(--muted); line-height: 1.65; margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.tema-pie {
+  margin-top: auto; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 6px 14px;
+}
+.tema-fecha { font-size: 0.75rem; color: var(--muted); opacity: 0.8; }
 .index-cta {
-  flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; align-items: center; gap: 8px;
   font-size: 0.875rem; font-weight: 700; color: var(--green); white-space: nowrap;
 }
 .index-cta svg { transition: transform 0.2s var(--ease); }
-.guia-index-item a:hover .index-cta svg,
-.tutorial-index-item a:hover .index-cta svg { transform: translateX(4px); }
-
-.guia-index-item h2 { font-weight: 700; font-size: 1.125rem; margin-bottom: 8px; color: var(--text); }
-.guia-index-item p { font-size: 0.9375rem; color: var(--muted); line-height: 1.7; margin-bottom: 12px; }
-.guia-index-fecha { font-size: 0.75rem; color: var(--muted); opacity: 0.7; }
+.tema-item a:hover .index-cta svg, .tema-item a:focus-visible .index-cta svg { transform: translateX(4px); }
 
 @media (max-width: 640px) {
   .guia { padding: 110px 20px 64px; }
   .guia-cta { padding: 24px; }
-  .guia-index, .tutorial-index { --index-aire: 14px; }
-  .guia-index-item a, .tutorial-index-item a {
-    flex-direction: column; align-items: flex-start; gap: 14px;
-    padding: 24px var(--index-aire);
-  }
-  .guia-index-item a:hover, .tutorial-index-item a:hover { padding-left: var(--index-aire); }
+  .tema { margin-top: 40px; }
+  .tema-item a { padding: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guia-index-item a { transition: none; }
-  .guia-index-item a:hover, .guia-index-item a:focus-visible { transform: none; }
+  .tema-item a, .index-cta svg { transition: none; }
+  .tema-item a:hover .index-cta svg, .tema-item a:focus-visible .index-cta svg { transform: none; }
+}
+
+/* Guide page: article column plus a sticky table of contents from 1024px. */
+.guia-toc { display: none; }
+.guia-columna { min-width: 0; }
+.guia-bloque[id] { scroll-margin-top: 96px; }
+@media (min-width: 1024px) {
+  .guia-inner--toc { max-width: 1064px; }
+  .guia-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 0 56px; align-items: start;
+  }
+  .guia-columna { grid-column: 1; grid-row: 1; }
+  .guia-toc {
+    display: block; grid-column: 2; grid-row: 1;
+    position: sticky; top: 104px; margin-top: 8px;
+    padding-left: 18px; border-left: 1px solid var(--border);
+    max-height: calc(100vh - 128px); overflow-y: auto;
+  }
+  .guia-toc-titulo { font-size: 0.8125rem; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .guia-toc ol { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; }
+  .guia-toc a {
+    display: block; padding: 6px 0; font-size: 0.8125rem; line-height: 1.45;
+    color: var(--muted); text-decoration: none; transition: color 0.2s ease;
+  }
+  .guia-toc a:hover, .guia-toc a:focus-visible { color: var(--green); }
 }
 
 /* ========== TUTORIALES ========== */
@@ -779,13 +816,14 @@ body {
 .tutorial-bloque p { font-size: 0.9375rem; color: var(--muted); line-height: 1.8; }
 .tutorial-bloque p + p { margin-top: 14px; }
 
-.tutorial-bloque a, .tutorial-lista a, .tutorial-faq a, .tutorial-relacionados a {
+.tutorial-bloque a, .tutorial-lista a, .tutorial-faq a, .tutorial-relacionados a, .tutorial-cta p a {
   color: var(--green); text-decoration: underline;
   text-underline-offset: 3px; text-decoration-thickness: 1px;
   transition: color 0.2s ease;
 }
-.tutorial-bloque a:hover, .tutorial-lista a:hover, .tutorial-faq a:hover, .tutorial-relacionados a:hover,
-.tutorial-bloque a:focus-visible, .tutorial-lista a:focus-visible, .tutorial-faq a:focus-visible, .tutorial-relacionados a:focus-visible {
+.tutorial-bloque a:hover, .tutorial-lista a:hover, .tutorial-faq a:hover, .tutorial-relacionados a:hover, .tutorial-cta p a:hover,
+.tutorial-bloque a:focus-visible, .tutorial-lista a:focus-visible, .tutorial-faq a:focus-visible, .tutorial-relacionados a:focus-visible,
+.tutorial-cta p a:focus-visible {
   color: var(--text);
 }
 
@@ -816,12 +854,30 @@ body {
 
 /* Pasos: number and title, the text, then the capture with its markers. The border
    sits on the <img> itself, so the frame always has the capture's own ratio. */
-.tutorial-pasos { list-style: none; padding: 0; margin: 24px 0 0; display: flex; flex-direction: column; gap: 44px; }
-.tutorial-paso-titulo {
-  font-weight: 700; font-size: 1.125rem; line-height: 1.4; color: var(--text); margin-bottom: 10px;
+.tutorial-pasos { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-direction: column; gap: 44px; }
+/* The rail: a circle with the step number, and a line running down to the next circle. */
+.tutorial-paso { position: relative; padding-left: 60px; min-width: 0; }
+.tutorial-paso-marca {
+  position: absolute; left: 0; top: 0; width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1rem; color: var(--green);
+  background: var(--surface-2); border: 1px solid var(--border-hover);
 }
-.tutorial-paso-numero { display: block; color: var(--green); }
-.tutorial-paso-ampliar { display: block; width: fit-content; max-width: 100%; border-radius: 12px; }
+.tutorial-paso:not(:last-child)::before {
+  content: ''; position: absolute; left: 20px; top: 48px; bottom: -40px; width: 1px;
+  background: var(--border);
+}
+.tutorial-paso-titulo {
+  font-weight: 700; font-size: 1.125rem; line-height: 1.4; color: var(--text);
+  margin-bottom: 10px; padding-top: 7px; overflow-wrap: anywhere;
+}
+/* The "Paso N." label stays in the text for readers and the Markdown twin; the circle shows N. */
+.tutorial-paso-numero {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.tutorial-paso > p { overflow-wrap: anywhere; }
+.tutorial-paso-ampliar { position: relative; z-index: 1; display: block; width: fit-content; max-width: 100%; border-radius: 12px; }
 .tutorial-paso-ampliar:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
 .tutorial-paso-captura {
   display: block; width: 100%; height: auto; margin-top: 16px;
@@ -845,18 +901,17 @@ body {
 .tutorial-volver { color: var(--muted); font-size: 0.875rem; text-decoration: underline; text-underline-offset: 2px; }
 .tutorial-volver:hover, .tutorial-volver:focus-visible { color: var(--green); }
 
-.tutorial-index-item h2 { font-weight: 700; font-size: 1.125rem; margin-bottom: 8px; color: var(--text); }
-.tutorial-index-item p { font-size: 0.9375rem; color: var(--muted); line-height: 1.7; margin-bottom: 8px; }
-.tutorial-index-meta { font-size: 0.75rem; color: var(--muted); opacity: 0.7; }
-
 @media (max-width: 640px) {
   /* The container already keeps a 16px gutter on phones; a second one here
      left the captures 36px from each edge. */
   .tutorial { padding: 110px 0 64px; }
   .tutorial-cta { padding: 24px; }
+  /* Narrow rail, and the capture breaks out under the circle so it stays readable. */
+  .tutorial-paso { padding-left: 48px; }
+  .tutorial-paso-marca { width: 34px; height: 34px; font-size: 0.9375rem; }
+  .tutorial-paso:not(:last-child)::before { left: 17px; top: 42px; }
+  .tutorial-paso-titulo { padding-top: 4px; }
+  .tutorial-paso-ampliar { margin-left: -48px; max-width: calc(100% + 48px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tutorial-index-item a { transition: none; }
-  .tutorial-index-item a:hover, .tutorial-index-item a:focus-visible { transform: none; }
-}
+

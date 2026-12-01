@@ -58,6 +58,8 @@ const turndown = new TurndownService({
 });
 
 turndown.remove(['script', 'style', 'noscript', 'svg', 'head']);
+/* A guide's table of contents repeats its headings: noise in the Markdown twin. */
+turndown.remove(n => n.nodeName === 'NAV' && n.classList?.contains('guia-toc'));
 
 turndown.addRule('drop-decorative', {
   filter(node) {
