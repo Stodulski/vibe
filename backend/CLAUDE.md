@@ -25,11 +25,15 @@ make migrate-down       # Rollback (requires confirmation)
 make migrate-embedded   # Apply migrations with the API binary (the deploy path)
 make sqlc               # Regenerate sqlc code after editing db/queries/*.sql
 
+make migrate-create name=x  # New numbered goose migration
+make vet/sqlc           # Check the queries against the schema (CI runs it)
+
 # Integration tests (require running Postgres)
 make e2e-db-up          # Start E2E database + apply migrations
 make test/integration   # Run integration tests against real DB
 make test/security      # Run security-specific integration tests
 make e2e-db-down        # Tear down E2E database
+make e2e                # Full Playwright stack (scripts/e2e-run.sh)
 
 # Coverage
 make test/cover         # Run tests with coverage report
@@ -38,7 +42,7 @@ make test/cover/html    # Generate HTML coverage report
 
 ## Architecture
 
-**Go 1.27 backend** — Multi-tenant SaaS for padel court management. Deployed on Railway.
+**Go 1.27 backend** — Multi-tenant SaaS for managing sports complexes of every sport. Deployed on Railway.
 
 ### Request flow
 
@@ -93,7 +97,7 @@ Middleware chain order, outermost first (`Middleware.Wrap`, `internal/middleware
 - **Two database roles, and the application is neither a superuser nor the owner.** `001_init.sql`'s ACCESS section creates `vibe_migrator` (owns schema `public`, runs DDL) and `vibe_app` (SELECT/INSERT/UPDATE/DELETE only, `NOSUPERUSER`, `NOBYPASSRLS`), then puts `ENABLE`/`FORCE ROW LEVEL SECURITY` and a `tenant_isolation` policy on every tenant-scoped table. It comes last in the file on purpose: the ownership walk and the blanket grants cover every object created above them, so anything added after that section would be owned by the wrong role and ungranted.
   - Both roles are created `NOLOGIN` with no password — roles are cluster-level and a password in a migration is a password in git. The deploy runs `ALTER ROLE vibe_migrator LOGIN PASSWORD '...'` and the same for `vibe_app`, once per cluster, then points `DB_MIGRATOR_URL` at the first and `DATABASE_URL` at the second. `make e2e-db-roles` does it for the test database with throwaway passwords.
   - **The tenant reaches SQL through the request context.** `internal/data/tenant.go` is the whole mechanism and the place to read first: `data.ContextWithTenant` / `data.ContextWithTenantBypass` put the scope on the context, the pool's `PrepareConn` hook (`data.StampTenantScope`, wired in `cmd/api/main.go`) stamps it on every checkout, and `DB.Begin` repeats it as `SET LOCAL` inside every transaction.
-  - `httpx.ContextSetComplex` — called only by `RequireComplexOwner` — is what scopes an owner-guarded route. Every other route is either declared in `middleware.CrossTenantRoutes` with a reason or has no scope at all, which under 042 means it reads nothing. **That is the intended failure**: a new public endpoint that reads a tenant table breaks in its first test instead of shipping a leak.
+  - `httpx.ContextSetComplex` — called only by `RequireComplexOwner` — is what scopes an owner-guarded route. Every other route is either declared in `crossTenantRoutes` (`internal/middleware/tenant.go`, read through `CrossTenantRoutes()`) with a reason or has no scope at all, which, with row-level security `FORCE`d (`001_init.sql`), means it reads nothing. **That is the intended failure**: a new public endpoint that reads a tenant table breaks in its first test instead of shipping a leak.
   - **A data migration (a backfill, a repair `UPDATE`) must open with `SET LOCAL app.bypass_tenant = 'on';`** or it will silently touch zero rows: row-level security is `FORCE`d and applies to the schema owner too.
   - Integration tests keep using `DATABASE_URL`. The row-level-security tests take `DATABASE_APP_URL` (the `vibe_app` DSN, and they refuse to run as a superuser) and `DATABASE_ADMIN_URL` (fixtures and DDL, falls back to `DATABASE_URL`).
 - Schema uses UUIDs, CITEXT for emails, PostgreSQL enums, generated range columns with EXCLUDE constraints for overlap, row-level security keyed on `app.complex_id`, auto-updated `updated_at` triggers.
@@ -163,5 +167,5 @@ Handlers are methods on each domain's own `*Handler` type (`internal/<domain>/`)
 - **Store implementations**: Wrap sqlc queries in store methods, one store package per domain under `internal/<domain>/store/`. Map between domain structs and sqlc params/results. Translate PostgreSQL errors to domain errors (e.g., unique constraint `23505` → `ErrDuplicateEmail`).
 - **External service clients**: Constructor takes config + optional circuit breaker. HTTP client with explicit timeout. Methods follow `AllowRequest → Do → RecordSuccess/Failure` pattern.
 - **Async work**: Use the durable queue (`internal/jobs`, reached through `notifications.Service`) for async tasks that must not be lost — emails. Every enqueue carries a deduplication key, because the queue is at-least-once and a redelivery would otherwise send the same message twice. Use `app.background(fn)` for fire-and-forget work (audit logs). Never do I/O synchronously in the request path if it can be async.
-- **Adding an HTTP endpoint** touches more than one file, by design — each one is a deliberate check, not boilerplate: add the operation to `internal/openapi/openapi.yaml`, run `make generate/api` to regenerate `internal/openapi/gen`, implement the new `gen.ServerInterface` method in `cmd/api/apiserver.go` (calling into a domain handler), add its `"METHOD /path"` entry to `routeGuards` in `cmd/api/apiserver_guards.go` (`TestRouteGuardsMatchesInventory` fails otherwise), and add it to `apiSurface` in `cmd/api/routes_surface_test.go` (the deliberate inventory `TestAPISurfaceMatchesTheInventory` checks against, so a route rename or removal is visible in review). A route reachable without a session also needs an entry in `publicRoutes` (`cmd/api/routes_audit_test.go`) with the reason it is public; a cross-tenant route needs an entry in `middleware.CrossTenantRoutes` with its reason (see Database below); a public state-changing route needs an entry in `csrfExemptRoutes` (`internal/middleware/chain.go`) with its reason. Each table exists so that adding, widening, or exempting a route is a visible diff instead of a silent behavior change.
-- **Security**: Timing-safe password comparison (always run bcrypt, even for non-existent users). PII masking in logs (`maskPhone`). CSRF validation derives token from access_token cookie.
+- **Adding an HTTP endpoint** touches more than one file, by design — each one is a deliberate check, not boilerplate: add the operation to `internal/openapi/openapi.yaml`, run `make generate/api` to regenerate `internal/openapi/gen`, implement the new `gen.ServerInterface` method in `cmd/api/apiserver.go` (calling into a domain handler), add its `"METHOD /path"` entry to `routeGuards` in `cmd/api/apiserver_guards.go` (`TestRouteGuardsMatchesInventory` fails otherwise), and add it to `apiSurface` in `cmd/api/routes_surface_test.go` (the deliberate inventory `TestAPISurfaceMatchesTheInventory` checks against, so a route rename or removal is visible in review). A route reachable without a session also needs an entry in `publicRoutes` (`cmd/api/routes_audit_test.go`) with the reason it is public; a cross-tenant route needs an entry in `crossTenantRoutes` (`internal/middleware/tenant.go`) with its reason (see Database below); a public state-changing route needs an entry in `csrfExemptRoutes` (`internal/middleware/chain.go`) with its reason. Each table exists so that adding, widening, or exempting a route is a visible diff instead of a silent behavior change.
+- **Security**: Timing-safe password comparison (always run bcrypt, even for non-existent users). CSRF validation derives token from access_token cookie.

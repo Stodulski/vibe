@@ -1,6 +1,6 @@
 # Vibe
 
-Court booking for padel clubs. One repository, three deployables:
+Management and online bookings for sports complexes of every sport (pádel, fútbol, tenis, básquet, vóley, hockey, pickleball). One repository, three deployables:
 
 | Package                 | Stack                   | Deploys to                 | Docs                         |
 | ----------------------- | ----------------------- | -------------------------- | ---------------------------- |
