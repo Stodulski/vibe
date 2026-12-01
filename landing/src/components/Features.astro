@@ -55,7 +55,10 @@ const MODULES = [
     bullets: ['Zonas y eliminación directa', 'Cada partido ocupa su cancha en la grilla', 'Los jugadores siguen el cuadro y los resultados desde tu página'],
     shot: 'torneos-cuadro',
     alt: 'Torneo en Vibe con las posiciones de las dos zonas de una categoría, los resultados y las parejas que clasifican',
-    focus: { x: 200, y: 232 },
+    focus: { x: 170, y: 228 },
+    // This capture was taken at 1180x780 so its tables fit the frame's window; the others are 1669x869.
+    nw: 1180,
+    nh: 780,
   },
   {
     id: 'caja',
@@ -124,8 +127,8 @@ const after: Array<{ m: Module; kind: string }> = [
         <ul class="ft-bullets">{m.bullets.map(b => <li>{b}</li>)}</ul>
        </div>
        <div class="ft-block-visual">
-        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}`}>
-         <div class="shot-canvas"><Screenshot name={m.shot} alt="" /></div>
+        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}${m.nw ? `;--nw:${m.nw};--nh:${m.nh}` : ''}`}>
+         <div class="shot-canvas"><Screenshot name={m.shot} width={m.nw} height={m.nh} alt="" /></div>
         </div>
        </div>
       </div>
@@ -139,8 +142,8 @@ const after: Array<{ m: Module; kind: string }> = [
         <ul class="ft-bullets">{m.bullets.map(b => <li>{b}</li>)}</ul>
        </div>
        <div class="ft-block-visual">
-        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}`}>
-         <div class="shot-canvas"><Screenshot name={m.shot} alt={m.alt} /></div>
+        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}${m.nw ? `;--nw:${m.nw};--nh:${m.nh}` : ''}`}>
+         <div class="shot-canvas"><Screenshot name={m.shot} width={m.nw} height={m.nh} alt={m.alt} /></div>
         </div>
        </div>
       </div>
@@ -154,8 +157,8 @@ const after: Array<{ m: Module; kind: string }> = [
         <ul class="ft-bullets">{m.bullets.map(b => <li>{b}</li>)}</ul>
        </div>
        <div class="ft-block-visual">
-        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}`}>
-         <div class="shot-canvas"><Screenshot name={m.shot} alt="" /></div>
+        <div class="browser-frame shot shot--focus" style={`--fx:${m.focus.x};--fy:${m.focus.y}${m.nw ? `;--nw:${m.nw};--nh:${m.nh}` : ''}`}>
+         <div class="shot-canvas"><Screenshot name={m.shot} width={m.nw} height={m.nh} alt="" /></div>
         </div>
        </div>
       </div>

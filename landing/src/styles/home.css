@@ -574,7 +574,9 @@
 .respage-header .section-title, .sports-header .section-title, .guides-teaser-header .section-title { margin: 0 0 16px; max-width: 700px; }
 .respage-header .section-desc, .sports-header .section-desc { margin: 0; max-width: 620px; }
 
-.respage-body { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: start; }
+/* Text on the left, the phone beside it from the title down; on a phone the phone follows the list, centered. */
+.respage-body { display: grid; grid-template-columns: 1fr; gap: 40px; align-items: center; justify-items: center; }
+.respage-text { justify-self: stretch; }
 .respage-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
 .respage-list li {
   font-size: 1.0625rem; line-height: 1.6; color: var(--text);
@@ -586,7 +588,7 @@
 }
 .respage-shot img { display: block; width: 100%; height: auto; }
 @media (min-width: 768px) {
-  .respage-body { grid-template-columns: 1fr 320px; gap: 64px; }
+  .respage-body { grid-template-columns: 1fr 320px; gap: 64px; justify-items: stretch; }
 }
 
 .sports-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }

@@ -366,67 +366,51 @@ body {
 }
 
 /* ========== FOOTER ========== */
+/* Brand and contact on the left, two short link columns on the right, and one quiet
+   bottom line with the legal links and the social icons. Every link is a 44px target. */
 .footer {
-  padding: 48px 24px;
+  padding: 56px 24px 24px;
   border-top: 1px solid var(--border);
   background: rgba(0,0,0,0.2);
 }
 .footer-inner {
   max-width: 1092px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 20px;
+  display: grid; grid-template-columns: 1fr auto; gap: 40px 64px; align-items: start;
 }
 .footer-logo {
-  font-weight: 800; font-size: 1.25rem; color: var(--text); text-decoration: none;
-  display: inline-flex; align-items: center; min-width: 48px; min-height: 48px;
+  display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
 }
 .footer-logo-img { height: 28px; width: auto; display: block; }
-.footer-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; list-style: none; }
-/* 48px-tall targets, like the bar at the top: the padding does it, not the type. */
-.footer-links a {
-  display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; padding: 0 8px;
-  font-size: 0.875rem; color: var(--muted); text-decoration: none;
+/* The contact strip holds exactly the mail and the phone (tests/smoke.mjs). */
+.footer-contact { list-style: none; margin: 12px 0 0; padding: 0; }
+.footer-contact a, .footer-links a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  font-size: 0.9375rem; color: var(--muted); text-decoration: none;
   transition: color 0.3s;
-  position: relative;
 }
-/* Icon links carry an svg instead of text — flex keeps it off the text baseline, which
-   otherwise leaves it sitting a couple of pixels low next to the worded links. */
-.footer-links a[aria-label] { display: flex; align-items: center; }
-.footer-links a::after {
-  content: ''; position: absolute; bottom: 12px; left: 8px;
-  width: 0; height: 1px; background: var(--green);
-  transition: width 0.3s var(--ease);
-}
-.footer-links a:hover { color: var(--text); }
-.footer-links a:hover::after { width: calc(100% - 16px); }
-.footer-copy { font-size: 0.875rem; color: var(--muted); }
-
-/* Contact strip: its own row under the footer, so the three-column flex above
-   keeps its spacing instead of squeezing a fourth item in. */
-/* Contact on the left, social profiles on the right. They are two lists, not
-   one: the contact strip is asserted to hold exactly the mail and the phone. */
+.footer-contact a:hover, .footer-links a:hover { color: var(--text); }
+.footer-contact svg { flex-shrink: 0; }
+.footer-nav { display: grid; grid-template-columns: repeat(2, minmax(140px, auto)); gap: 0 64px; }
+.footer-col-title { font-size: 0.875rem; font-weight: 700; color: var(--text); margin: 0 0 4px; min-height: 44px; display: flex; align-items: center; }
+.footer-links { list-style: none; margin: 0; padding: 0; }
 .footer-bottom {
-  max-width: 1140px; margin: 16px auto 0; padding-top: 16px;
+  max-width: 1092px; margin: 40px auto 0; padding-top: 12px;
   border-top: 1px solid var(--border);
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 28px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px;
 }
-.footer-contact, .footer-social {
-  display: flex; flex-wrap: wrap; gap: 0 24px;
-  list-style: none;
+.footer-copy { font-size: 0.875rem; color: var(--muted); margin: 0; }
+.footer-copy a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-social { display: flex; list-style: none; margin: 0 -10px 0 0; padding: 0; }
+.footer-social a {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  color: var(--muted); transition: color 0.3s;
 }
-.footer-social { order: 2; }
-.footer-contact a, .footer-social a {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
-  font-size: 0.875rem; color: var(--muted); text-decoration: none;
-  transition: color 0.3s;
-}
-.footer-contact a:hover, .footer-social a:hover { color: var(--green); }
-.footer-contact svg, .footer-social svg { flex-shrink: 0; }
+.footer-social a:hover { color: var(--green); }
 
 /* Underlined, not just green: a link inside a paragraph has to be
    distinguishable without relying on colour alone. */
 .footer-copy a {
-  color: var(--green);
+  color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-thickness: 1px;
@@ -468,16 +452,14 @@ body {
   .nav-links { display: none; }
   .nav-toggle { display: flex; }
   .mobile-menu { display: flex; }
-  .footer-inner { flex-direction: column; text-align: center; gap: 8px; }
-  .footer-links { flex-direction: column; gap: 0; }
-  /* Centred to match the stacked footer above it. The extra bottom padding clears
-     the fixed WhatsApp button (56px tall, 24px from the bottom), which otherwise
-     sits on top of the phone number once the page is scrolled to the end. */
-  .footer-bottom { flex-direction: column; align-items: center; }
-  .footer-social { order: 0; justify-content: center; }
-  .footer-contact { justify-content: center; padding-bottom: 72px; }
+  .footer-inner { grid-template-columns: 1fr; gap: 24px; }
+  .footer-nav { grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  /* The extra bottom padding clears the fixed WhatsApp button (56px tall, 24px from
+     the bottom), which otherwise sits on top of the last line once scrolled to the end. */
+  .footer-bottom { flex-direction: column; align-items: flex-start; margin-top: 24px; padding-bottom: 72px; }
+  .footer-social { margin: 0 0 0 -10px; }
   .cursor-blob { display: none; }
-  .footer { padding: 32px 16px; }
+  .footer { padding: 40px 16px 16px; }
   .container { padding: 0 16px; }
   .faq-item summary { padding: 12px 16px; gap: 12px; }
   .faq-item p { padding: 0 16px; }

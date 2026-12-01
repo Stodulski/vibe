@@ -20,7 +20,7 @@ export interface Props {
   /** Only for a shot in the first screen (the hero): loads it right away instead of lazily. */
   eager?: boolean;
   variant?: 'desktop' | 'single';
-  /** Intrinsic size of a `single` capture. */
+  /** Intrinsic size (CSS px); desktop captures default to 1669x869. */
   width?: number;
   height?: number;
 }
@@ -33,7 +33,7 @@ const fetchpriority = eager ? 'high' : undefined;
  <img src={`/screenshots/${name}.webp`} width={width} height={height} alt={alt} loading={loading} fetchpriority={fetchpriority} decoding="async" />
 ) : (
  <picture>
-  <source type="image/webp" srcset={`/screenshots/${name}.webp`} width="1669" height="869" />
-  <img src={`/screenshots/${name}.png`} width="1669" height="869" alt={alt} loading={loading} fetchpriority={fetchpriority} />
+  <source type="image/webp" srcset={`/screenshots/${name}.webp`} width={width} height={height} />
+  <img src={`/screenshots/${name}.png`} width={width} height={height} alt={alt} loading={loading} fetchpriority={fetchpriority} />
  </picture>
 )}
