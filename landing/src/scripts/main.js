@@ -206,21 +206,6 @@ window.addEventListener('resize', () => {
   }, 150);
 });
 
-/* Comparison mobile tabs — switch which column (Vibe / WhatsApp / ATC) is shown */
-const comparisonTabs = document.querySelectorAll('.comparison-tab');
-comparisonTabs.forEach(tab => {
-  tab.addEventListener('click', () => {
-    const target = tab.dataset.target;
-    comparisonTabs.forEach(t => {
-      t.classList.toggle('active', t === tab);
-      t.setAttribute('aria-selected', t === tab);
-    });
-    /* One attribute on the table instead of a class per column: the CSS drops
-       every cell that does not belong to the chosen one. */
-    document.querySelector('.comparison-table').dataset.shown = target;
-  });
-});
-
 /* Features carousel (desktop) — the track is moved with a JS-computed transform instead of
    native scrolling: Chromium under-reports scrollWidth for trailing space in a scrollable
    flex row, which makes the first and last slide impossible to center. Mobile stacks every
