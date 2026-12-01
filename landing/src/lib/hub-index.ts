@@ -40,6 +40,10 @@ export interface IndexHubView {
   name: string;
   href: string;
   label: string;
+  /** The city's province, empty when it has none on record. */
+  province: string;
+  /** Spanish labels of the city's sports, for the cards' chips and the filter. */
+  sports: string[];
   /** The sports, joined "a y b". Empty when the city has none on record. */
   sportsLine: string;
   /** "1 complejo" or "2 complejos". */
@@ -59,6 +63,8 @@ export interface HubIndexView {
   description: string;
   canonical: string;
   groups: IndexGroup[];
+  /** Every sport offered somewhere, most cities first, for the filter chips. */
+  sports: string[];
   /** Serialized JSON-LD: the ItemList of the cities and the BreadcrumbList. */
   jsonLd: string[];
 }
@@ -110,9 +116,18 @@ function indexHubView(hub: IndexHub): IndexHubView {
     name: hub.name,
     href: cityPath(hub.slug),
     label: `Canchas en ${hub.name}`,
+    province: hub.province,
+    sports: hub.sports,
     sportsLine: joinSpanish(hub.sports),
     complexLine: plural(hub.complexCount, 'complejo', 'complejos'),
   };
+}
+
+/** Every sport on offer, the one in most cities first; ties in Spanish order. */
+function sportsByReach(hubs: IndexHubView[]): string[] {
+  const reach = new Map<string, number>();
+  for (const hub of hubs) for (const sport of hub.sports) reach.set(sport, (reach.get(sport) ?? 0) + 1);
+  return [...reach.keys()].sort((a, b) => (reach.get(b) ?? 0) - (reach.get(a) ?? 0) || a.localeCompare(b, 'es'));
 }
 
 /** Maps the list of cities to the index page, with its copy and JSON-LD. */
@@ -133,6 +148,7 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
       description: intro,
       canonical,
       groups: [],
+      sports: [],
       jsonLd: emptyIndexJsonLd(origin, canonical),
     };
   }
@@ -167,6 +183,7 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
     description,
     canonical,
     groups,
+    sports: sportsByReach(ordered),
     jsonLd: [
       itemList,
       breadcrumbJsonLd([

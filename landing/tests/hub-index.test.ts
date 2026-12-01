@@ -94,12 +94,26 @@ test('each city links its hub with its sports and its complex count', () => {
     name: 'Banfield',
     href: '/canchas/banfield',
     label: 'Canchas en Banfield',
+    province: 'Buenos Aires',
+    sports: ['Pádel'],
     sportsLine: 'Pádel',
     complexLine: '2 complejos',
   });
   assert.equal(santaCruz.hubs[0].sportsLine, 'Fútbol y Pádel');
   assert.equal(santaCruz.hubs[0].complexLine, '1 complejo');
   assert.equal(santaFe.hubs[0].sportsLine, '');
+});
+
+test('the sport filter lists the sport in most cities first, ties in Spanish order', () => {
+  const view = toHubIndexView({
+    hubs: [
+      { slug: 'a', name: 'A', province: 'P', complexCount: 1, sports: ['Tenis'] },
+      { slug: 'b', name: 'B', province: 'P', complexCount: 1, sports: ['Pádel', 'Tenis'] },
+      { slug: 'c', name: 'C', province: 'P', complexCount: 1, sports: ['Fútbol'] },
+    ],
+  });
+  assert.deepEqual(view.sports, ['Tenis', 'Fútbol', 'Pádel']);
+  assert.deepEqual(toHubIndexView({ hubs: [] }).sports, []);
 });
 
 test('the JSON-LD is an ItemList in display order, and a breadcrumb', () => {

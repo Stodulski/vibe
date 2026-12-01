@@ -58,36 +58,41 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
             <li aria-current="page">Canchas</li>
           </ol>
         </nav>
-        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{view.h1}</h1>
-        <p class="mt-3 max-w-2xl text-base text-vibe-muted">{view.intro}</p>
-        {view.groups.map((group) => (
-          <section
-            class="mt-8 border-t border-white/10 pt-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8"
-            aria-labelledby={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}
-          >
-            <h2
-              id={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}
-              class="text-xl font-bold tracking-tight lg:pt-3"
-            >
-              {group.heading}
-            </h2>
-            <ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:mt-0 lg:grid-cols-3">
-              {group.hubs.map((hub) => (
-                <li class="flex">
-                  <a
-                    href={hub.href}
-                    class="flex min-h-11 w-full flex-col gap-1 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
-                  >
-                    <span class="text-base font-semibold">{hub.label}</span>
-                    <span class="text-sm text-vibe-muted">
-                      {hub.sportsLine ? `${hub.sportsLine} - ${hub.complexLine}` : hub.complexLine}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{view.h1}</h1>
+        <p class="mt-3 max-w-2xl text-base text-vibe-muted sm:text-lg">{view.intro}</p>
+        {view.sports.length > 1 && (
+          <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filtrar por deporte" data-sport-filter hidden>
+            <button type="button" class="sport-chip" aria-pressed="true" data-sport="">Todos</button>
+            {view.sports.map((sport) => (
+              <button type="button" class="sport-chip" aria-pressed="false" data-sport={sport}>{sport}</button>
+            ))}
+          </div>
+        )}
+        <ul class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-city-grid>
+          {view.groups.flatMap((group) => group.hubs).map((hub) => (
+            <li class="flex" data-sports={hub.sports.join('|')}>
+              <a href={hub.href} class="city-card group">
+                {hub.province && hub.province !== hub.name && <span class="text-sm text-vibe-muted">{hub.province}</span>}
+                <h2 class="mt-1 text-xl font-bold leading-tight tracking-tight">{hub.name}</h2>
+                {hub.sports.length > 0 && (
+                  <span class="mt-3 flex flex-wrap gap-1.5">
+                    {hub.sports.map((sport) => <span class="city-sport">{sport}</span>)}
+                  </span>
+                )}
+                <span class="mt-auto flex items-center justify-between pt-5 text-sm text-vibe-muted">
+                  <span>{hub.complexLine}</span>
+                  <span aria-hidden="true" class="text-vibe-green transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-6 hidden text-vibe-muted" data-filter-empty>No hay canchas de ese deporte todavía.</p>
+        <section class="owner-band mt-16" aria-labelledby="sumar-complejo">
+          <h2 id="sumar-complejo" class="text-2xl font-bold tracking-tight">¿Tenés un complejo?</h2>
+          <p class="mt-2 max-w-xl text-vibe-muted">Sumalo gratis a Vibe y aparecé acá. Tus clientes ven tus canchas y horarios libres, y reservan con seña.</p>
+          <a href="https://app.vibe.com.ar/register" rel="noopener" class="mt-5 inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green">Sumar mi complejo gratis</a>
+        </section>
       </>
     ) : (
       <>
@@ -104,3 +109,63 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
   </main>
   <Footer linkPrefix="/" logoHref="/" />
 </BookingLayout>
+
+<style>
+  .city-card {
+    display: flex; flex-direction: column; width: 100%; min-height: 11rem;
+    padding: 1.25rem; border-radius: 1.25rem;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.015));
+    transition: border-color 0.2s, background-color 0.2s;
+    overflow-wrap: anywhere;
+  }
+  .city-card:hover { border-color: rgb(29 185 84 / 0.45); }
+  .city-card:focus-visible { outline: 2px solid var(--green, #1db954); outline-offset: 2px; }
+  .city-sport {
+    display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; border-radius: 999px;
+    font-size: 0.8125rem; font-weight: 600; color: #6ee7a0;
+    background: rgb(29 185 84 / 0.12); border: 1px solid rgb(29 185 84 / 0.25);
+  }
+  .sport-chip {
+    min-height: 44px; padding: 0 1.1rem; border-radius: 999px; font-weight: 600; font-size: 0.9375rem;
+    border: 1px solid rgb(255 255 255 / 0.14); color: inherit; background: transparent; cursor: pointer;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .sport-chip:hover { border-color: rgb(29 185 84 / 0.5); }
+  .sport-chip[aria-pressed='true'] { background: #1db954; border-color: #1db954; color: #0b0b0b; }
+  .sport-chip:focus-visible { outline: 2px solid #1db954; outline-offset: 2px; }
+  .owner-band {
+    padding: 2rem; border-radius: 1.5rem;
+    border: 1px solid rgb(29 185 84 / 0.25);
+    background: radial-gradient(ellipse at top left, rgb(29 185 84 / 0.14), transparent 60%), rgb(255 255 255 / 0.02);
+  }
+  /* On a phone the cards stack, so they shrink to their content instead of a fixed height. */
+  @media (max-width: 640px) {
+    .owner-band { padding: 1.5rem; }
+    .city-card { min-height: 0; padding: 1rem 1.125rem; }
+    .city-card > span:last-child { padding-top: 0.75rem; }
+  }
+</style>
+
+<script>
+  // The filter is an enhancement: without JS every city stays listed and the chips stay hidden.
+  const filter = document.querySelector<HTMLElement>('[data-sport-filter]');
+  const cities = [...document.querySelectorAll<HTMLElement>('[data-city-grid] > li')];
+  const empty = document.querySelector<HTMLElement>('[data-filter-empty]');
+  if (filter) {
+    filter.hidden = false;
+    filter.addEventListener('click', (event) => {
+      const chip = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-sport]');
+      if (!chip) return;
+      const sport = chip.dataset.sport ?? '';
+      for (const b of filter.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === chip));
+      let shown = 0;
+      for (const li of cities) {
+        const match = sport === '' || (li.dataset.sports ?? '').split('|').includes(sport);
+        li.hidden = !match;
+        if (match) shown++;
+      }
+      empty?.classList.toggle('hidden', shown > 0);
+    });
+  }
+</script>
