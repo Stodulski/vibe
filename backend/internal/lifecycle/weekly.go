@@ -94,7 +94,7 @@ func (w *WeeklySummarizer) Run(ctx context.Context) (WeeklyOutcome, int) {
 
 	queued := 0
 	for _, c := range candidates {
-		w.notify.OwnerWeeklySummary(w.email(ctx, c, today), c.UserID.String(), isoYear, isoWeek)
+		w.notify.OwnerWeeklySummary(w.email(ctx, c, today, weekStart, weekEnd), c.UserID.String(), isoYear, isoWeek)
 		queued++
 	}
 	return WeeklyRan, queued
@@ -102,7 +102,7 @@ func (w *WeeklySummarizer) Run(ctx context.Context) (WeeklyOutcome, int) {
 
 // email assembles one summary. The free hours are a courtesy: if the grid cannot
 // be read, the email goes without them.
-func (w *WeeklySummarizer) email(ctx context.Context, c WeeklySummaryCandidate, today time.Time) notifications.OwnerWeeklySummaryEmail {
+func (w *WeeklySummarizer) email(ctx context.Context, c WeeklySummaryCandidate, today, weekStart, weekEnd time.Time) notifications.OwnerWeeklySummaryEmail {
 	free, err := w.free.FreeSlots(ctx, c.Slug, today)
 	if err != nil {
 		w.logger.Warn("lifecycle: weekly summary goes without free hours", "complex_id", c.ComplexID, "error", err)
@@ -112,8 +112,13 @@ func (w *WeeklySummarizer) email(ctx context.Context, c WeeklySummaryCandidate, 
 	summary := mailer.WeeklySummary{
 		FirstName:   c.FirstName,
 		ComplexName: c.ComplexName,
+		WeekStart:   weekStart.Format(time.DateOnly),
+		WeekEnd:     weekEnd.Format(time.DateOnly),
 		Bookings:    c.Bookings,
 		FreeToday:   free,
+	}
+	if c.Slug != "" {
+		summary.PublicURL = publicComplexURL(w.cfg.PublicBaseURL, c.Slug)
 	}
 	if c.CollectedCentavos > 0 {
 		summary.Collected = notifications.FormatARS(int(c.CollectedCentavos))

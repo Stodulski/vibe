@@ -39,7 +39,7 @@ func TestFreeSlotsKeepsOnlyAvailableStartsInTradingOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("FreeSlots: %v", err)
 	}
-	want := []mailer.CourtFreeSlots{{Court: "Cancha 1", Starts: []string{"21:00", "22:30", "00:30"}}}
+	want := []mailer.CourtFreeSlots{{Court: "Cancha 1", Starts: []string{"21:00", "22:30", "00:30"}, Open: "20:00", Close: "02:00"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v (a full court is left out, and the overnight slot sorts last)", got, want)
 	}

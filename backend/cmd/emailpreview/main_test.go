@@ -33,7 +33,7 @@ func TestPreviewWritesBothEmailsFromFlagsOverTheFixture(t *testing.T) {
 		}
 	}
 	weekly := read(t, dir, "weekly-summary.html")
-	for _, want := range []string{"Reservas: <strong>7</strong>", "$12.345,50", "Cancha 1: de 18:00 a 21:00", "Cancha 2: de 20:00 a 21:30"} {
+	for _, want := range []string{">7</p>", "$12.345,50", "<strong>Cancha 1</strong>: de 18:00 a 21:00", "<strong>Cancha 2</strong>: de 20:00 a 21:30", "Semana del 23 al 29 de noviembre"} {
 		if !strings.Contains(weekly, want) {
 			t.Errorf("weekly-summary.html lacks %q", want)
 		}
@@ -58,7 +58,7 @@ func TestPreviewReadsAJSONFileAndFlagsWinOverIt(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	weekly := read(t, out, "weekly-summary.html")
-	if !strings.Contains(weekly, "Reservas: <strong>9</strong>") || !strings.Contains(weekly, "$5.000") || !strings.Contains(weekly, "A: de 10:00 a 11:30") {
+	if !strings.Contains(weekly, ">9</p>") || !strings.Contains(weekly, "$5.000") || !strings.Contains(weekly, "<strong>A</strong>: de 10:00 a 11:30") {
 		t.Error("the JSON values and the flag override did not both reach the email")
 	}
 }

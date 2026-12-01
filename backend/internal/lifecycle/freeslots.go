@@ -3,6 +3,7 @@ package lifecycle
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
@@ -39,6 +40,12 @@ func (c CourtsFreeSlots) FreeSlots(ctx context.Context, slug string, day time.Ti
 		open := slices.SortedFunc(slices.Values(court.Slots), func(a, b courts.AvailabilitySlot) int {
 			return cmp.Compare(a.StartMin, b.StartMin)
 		})
+		if len(open) > 0 {
+			// The court's day, booked or not, so the email's bar spans its hours.
+			last := open[len(open)-1]
+			free.Open = open[0].StartTime
+			free.Close = fmt.Sprintf("%02d:%02d", (last.StartMin+slots.DefaultDuration)/60%24, (last.StartMin+slots.DefaultDuration)%60)
+		}
 		for _, s := range open {
 			if s.Available {
 				free.Starts = append(free.Starts, s.StartTime)

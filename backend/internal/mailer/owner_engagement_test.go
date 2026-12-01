@@ -17,17 +17,22 @@ const (
 	engagementPage  = "https://vibe.test/c/padel-norte"
 )
 
-func TestShareLinkNudgeShowsThePublicLinkTwiceAndTheCopyIsInTone(t *testing.T) {
+func TestShareLinkNudgeShowsThePageAndWhereToShareIt(t *testing.T) {
 	r := New(Config{}).RenderShareLinkNudge("Ana", "Padel Norte", engagementPage, engagementCTA, engagementOptIn)
 
-	if got := strings.Count(r.HTML, engagementPage); got < 3 {
-		t.Errorf("the public link appears %d times, want it as a link, its text and inside the paste text", got)
+	if !strings.Contains(r.HTML, `href="`+engagementPage+`"`) || !strings.Contains(r.HTML, ">vibe.test/c/padel-norte<") {
+		t.Error("the page card does not link the complex's page with its short address")
 	}
-	if !strings.Contains(r.HTML, "Reservá tu cancha en Padel Norte cuando quieras: "+engagementPage) {
-		t.Error("the ready-to-paste text is missing or does not carry the complex and its link")
+	if !strings.Contains(r.HTML, "Ver mi página") || !strings.Contains(r.HTML, engagementOptIn) {
+		t.Error("the page button or the opt-out link is missing")
 	}
-	if !strings.Contains(r.HTML, `href="`+engagementPage+`"`) || !strings.Contains(r.HTML, "Ver mi página") || !strings.Contains(r.HTML, engagementOptIn) {
-		t.Error("the panel button or the opt-out link is missing")
+	for _, channel := range []string{"Instagram", "WhatsApp", "Google Maps"} {
+		if !strings.Contains(r.HTML, "<strong>"+channel+"</strong>") {
+			t.Errorf("the email does not say how to share it on %s", channel)
+		}
+	}
+	if strings.Contains(r.HTML, "pegar") {
+		t.Error("the owner dropped the ready-to-paste texts; they are back")
 	}
 	if !strings.Contains(r.HTML, "Hola Ana.") {
 		t.Error("the greeting is missing")
@@ -56,20 +61,18 @@ func TestShareLinkNudgeEscapesNamesAndTheLink(t *testing.T) {
 	}
 }
 
-func TestShareLinkNudgeWithoutANamesDropsThePhraseInsteadOfLeavingAGap(t *testing.T) {
+func TestShareLinkNudgeWithoutANameFallsBackToTuComplejo(t *testing.T) {
 	r := New(Config{}).RenderShareLinkNudge("", "  ", engagementPage, engagementCTA, engagementOptIn)
 
 	if !strings.Contains(r.HTML, "Hola. Tu complejo ya carga") {
 		t.Error("the greeting or the venue fallback is wrong")
 	}
-	if !strings.Contains(r.HTML, "Reservá tu cancha cuando quieras: "+engagementPage) {
-		t.Error("the paste text must not say \"en \" with nothing after it")
-	}
 }
 
-func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
+func TestWeeklySummaryShowsCountMoneyWeekAndCappedFreeHours(t *testing.T) {
 	s := WeeklySummary{
 		FirstName: "Ana", ComplexName: "Padel Norte", Bookings: 12, Collected: "$450.000",
+		WeekStart: "2026-11-23", WeekEnd: "2026-11-29", PublicURL: engagementPage,
 		FreeToday: []CourtFreeSlots{
 			{Court: "Cancha 1", Starts: []string{"08:00", "08:30", "09:00", "13:00", "16:00", "18:00", "18:30"}},
 			{Court: "Cancha 2 & 3", Starts: []string{"10:00"}},
@@ -86,9 +89,10 @@ func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
 		t.Errorf("subject = %q", r.Subject)
 	}
 	for _, want := range []string{
-		"Reservas: <strong>12</strong>", "Cobrado: <strong>$450.000</strong>",
-		"Cancha 1: de 08:00 a 10:30 y de 13:00 a 14:30 y de 16:00 a 17:30<", "Cancha 2 &amp; 3: de 10:00 a 11:30<", "Cancha 5: de 12:00 a 13:30<",
-		"y 2 canchas más",
+		"Semana del 23 al 29 de noviembre", ">12</p>", "reservas jugadas", ">$450.000</p>", "cobrado en Vibe",
+		"<strong>Cancha 1</strong>: de 08:00 a 10:30 y de 13:00 a 14:30 y de 16:00 a 17:30<",
+		"<strong>Cancha 2 &amp; 3</strong>: de 10:00 a 11:30<", "<strong>Cancha 5</strong>",
+		"Y 2 canchas más", ">vibe.test/c/padel-norte<",
 	} {
 		if !strings.Contains(r.HTML, want) {
 			t.Errorf("the email lacks %q", want)
@@ -104,17 +108,56 @@ func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
 	}
 }
 
-func TestWeeklySummaryOmitsMoneyAndFreeHoursWhenThereAreNone(t *testing.T) {
+func TestWeeklySummaryOmitsMoneyWeekAndFreeHoursWhenThereAreNone(t *testing.T) {
 	r := New(Config{}).RenderWeeklySummary(WeeklySummary{FirstName: "", ComplexName: "Padel Norte", Bookings: 1}, "https://app.vibe.test/bookings", engagementOptIn)
 
-	if r.Subject != "Tu semana en Vibe: 1 reserva" || !strings.Contains(r.HTML, "Reservas: <strong>1</strong>") {
+	if r.Subject != "Tu semana en Vibe: 1 reserva" || !strings.Contains(r.HTML, "reserva jugada<") {
 		t.Errorf("singular booking not handled: %q", r.Subject)
 	}
-	if strings.Contains(r.HTML, "Cobrado") || strings.Contains(r.HTML, "Horarios libres") {
-		t.Error("a line with nothing to say was rendered")
+	for _, unwanted := range []string{"cobrado en Vibe", "Horarios libres", "Semana del", "Para llenarlos"} {
+		if strings.Contains(r.HTML, unwanted) {
+			t.Errorf("%q was rendered with nothing to say", unwanted)
+		}
 	}
-	if !strings.Contains(r.HTML, "Hola. Así le fue a Padel Norte") {
-		t.Error("the greeting without a name is wrong")
+	if !strings.Contains(r.HTML, "Así le fue a Padel Norte") {
+		t.Error("the headline is wrong")
+	}
+}
+
+// The bar has one cell per half hour of the court's day, green where a booking of
+// the default length still fits.
+func TestCourtBarPaintsOnlyTheFreeHalfHours(t *testing.T) {
+	html := freeTodayBlock([]CourtFreeSlots{{Court: "A", Starts: []string{"18:00"}, Open: "17:00", Close: "21:00"}}, "")
+
+	cells := strings.Count(html, `height:10px`)
+	free := strings.Count(html, `bgcolor="`+emailAccent+`" style="background-color:`+emailAccent+`;height:10px`)
+	if cells != 8 || free != 3 {
+		t.Errorf("got %d cells with %d free, want 8 half hours from 17:00 to 21:00 with 18:00-19:30 free", cells, free)
+	}
+	if !strings.Contains(html, ">17:00<") || !strings.Contains(html, ">21:00<") {
+		t.Error("the bar is not labelled with the court's hours")
+	}
+}
+
+func TestCourtBarCrossesMidnight(t *testing.T) {
+	html := freeTodayBlock([]CourtFreeSlots{{Court: "A", Starts: []string{"23:00", "23:30", "00:00", "00:30"}, Open: "22:00", Close: "02:00"}}, "")
+
+	if cells, free := strings.Count(html, `height:10px`), strings.Count(html, `background-color:`+emailAccent+`;height:10px`); cells != 8 || free != 6 {
+		t.Errorf("got %d cells with %d free, want 8 from 22:00 to 02:00 with 23:00-02:00 free", cells, free)
+	}
+}
+
+func TestWeekSpanAndDisplayName(t *testing.T) {
+	if got := weekSpan("2026-12-28", "2027-01-03"); got != "28 de diciembre al 3 de enero" {
+		t.Errorf("weekSpan across months = %q", got)
+	}
+	if weekSpan("", "2026-11-29") != "" {
+		t.Error("a missing date must leave the line out")
+	}
+	for in, want := range map[string]string{"JOTA F5": "Jota F5", "JUAN JOSE": "Juan Jose", "punto padel": "punto padel", "Ana María": "Ana María", "F5": "F5", "A&B": "A&B"} {
+		if got := displayName(in); got != want {
+			t.Errorf("displayName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 
