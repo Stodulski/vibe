@@ -1,7 +1,8 @@
 import { Fragment } from 'react';
 import { cn } from '@vibe/ui';
 import type { Schedule } from '../../api/types';
-import { buildWeekSchedule } from './weekSchedule';
+import { buildWeekSchedule, sameHoursAllWeek } from './weekSchedule';
+import { BOOKING_MESSAGES } from '../../messages';
 import { getDayName } from './dayNames';
 
 /**
@@ -37,6 +38,20 @@ interface WeekScheduleListProps {
 }
 
 export function WeekScheduleList({ schedules, selectedDate }: WeekScheduleListProps) {
+  const everyDay = sameHoursAllWeek(schedules);
+  if (everyDay) {
+    return (
+      <dl>
+        <dt className="text-micro text-text-tertiary tracking-wide uppercase lg:text-sm lg:tracking-normal lg:normal-case">
+          {BOOKING_MESSAGES.publicBooking.everyDay}
+        </dt>
+        <dd className="text-micro text-text-primary mt-1 font-semibold whitespace-nowrap tabular-nums sm:text-xs xl:text-sm">
+          {`${everyDay.open} - ${everyDay.close}`}
+        </dd>
+      </dl>
+    );
+  }
+
   const rows = buildWeekSchedule(schedules, selectedDate ? getDayName(selectedDate) : undefined);
 
   return (

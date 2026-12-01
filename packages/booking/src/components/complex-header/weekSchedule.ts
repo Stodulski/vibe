@@ -53,3 +53,20 @@ export function buildWeekSchedule(schedules: Schedule[], highlightDay?: string):
     isToday: day === target,
   }));
 }
+
+/**
+ * The hours the seven days share, or null when any day differs, is closed or is
+ * missing. When they all match, the list shows one "Todos los días" row instead of
+ * seven identical ones: there is no range to work out, so it keeps the reason the
+ * days are never merged into ranges (see `buildWeekSchedule`), and the page stops
+ * repeating the same seven lines on every club.
+ */
+export function sameHoursAllWeek(schedules: readonly Schedule[]): { open: string; close: string } | null {
+  const days = WEEK_ORDER.map((day) => schedules.find((s) => s.day === day));
+  const [first] = days;
+  if (!first || first.is_closed) return null;
+  const same = days.every(
+    (s) => s !== undefined && !s.is_closed && s.open_time === first.open_time && s.close_time === first.close_time,
+  );
+  return same ? { open: first.open_time, close: first.close_time } : null;
+}

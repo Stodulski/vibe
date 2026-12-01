@@ -117,7 +117,7 @@ export function ComplexPageContent({
         <div className="mt-6 sm:mt-10">
           <PhoneBookingPanel phone={complex.phone} />
         </div>
-        <ComplexLower complex={complex} />
+        <ComplexLower complex={complex} courts={courts} schedules={schedules} />
         <div className="mt-6 sm:mt-10">
           <CourtDirectory courts={courts} />
         </div>
@@ -149,7 +149,7 @@ export function ComplexPageContent({
           them, so the markup order is the order a screen reader and the Tab
           key reach them too. The hour grid has no edge of its own, so a rule
           marks where the booking ends. */}
-      <ComplexLower complex={complex} divided />
+      <ComplexLower complex={complex} courts={courts} schedules={schedules} divided />
     </div>
   );
 }

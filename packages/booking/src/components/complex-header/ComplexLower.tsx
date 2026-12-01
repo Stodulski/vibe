@@ -1,10 +1,11 @@
 import { lazy, Suspense, useContext, useId } from 'react';
 import { ErrorBoundary, Skeleton } from '@vibe/ui';
 import { ExternalLink } from 'lucide-react';
-import type { PublicComplex } from '../../api/types';
+import type { CourtWithPrices, PublicComplex, Schedule } from '../../api/types';
 import { BookingConfigContext } from '../../config';
 import { useHasMounted } from '../../hooks/useHasMounted';
 import { orderedAmenities } from '../../lib/amenities';
+import { complexSummary } from '../../lib/complexSummary';
 import { BOOKING_MESSAGES } from '../../messages';
 import { AmenityList } from './AmenityList';
 
@@ -37,15 +38,32 @@ function ComplexAbout({ description, className }: { description: string; classNa
  * The page renders it once, after the booking, at every width. Its place in
  * the markup is its place on screen and in the focus order, so no CSS moves it.
  *
- * Renders nothing when the club has no description, no services and no coordinates.
+ * When the owner wrote no description, a summary built from the club's own data
+ * (`complexSummary`) takes its place, so every club's page carries text of its own.
+ *
+ * Renders nothing when the club has no description, no summary, no services and no
+ * coordinates.
  *
  * `divided` draws a rule above the first block: the caller sets it when what
  * comes before is not a card.
  */
-export function ComplexLower({ complex, divided = false }: { complex: PublicComplex; divided?: boolean }) {
+interface ComplexLowerProps {
+  complex: PublicComplex;
+  courts?: readonly CourtWithPrices[];
+  schedules?: readonly Schedule[];
+  divided?: boolean;
+}
+
+/** The owner's description when they wrote one, else the summary built from the club's data. */
+function aboutText(complex: PublicComplex, courts: readonly CourtWithPrices[], schedules: readonly Schedule[]): string {
+  const owner = complex.description?.trim() ?? '';
+  return owner !== '' ? owner : (complexSummary(complex, courts, schedules) ?? '');
+}
+
+export function ComplexLower({ complex, courts = [], schedules = [], divided = false }: ComplexLowerProps) {
   const hasAmenities = orderedAmenities(complex.amenities).length > 0;
   const hasMap = complex.latitude != null && complex.longitude != null;
-  const description = complex.description?.trim() ?? '';
+  const description = aboutText(complex, courts, schedules);
   // Optional: this also renders on its own (tests, previews), without a BookingRoot.
   const reportError = useContext(BookingConfigContext)?.reportError;
   // Leaflet touches `window` when it loads, so the map is requested only after
