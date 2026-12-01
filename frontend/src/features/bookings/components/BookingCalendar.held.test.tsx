@@ -51,7 +51,7 @@ describe('BookingCalendar — hours that started the evening before', () => {
 
     // 00:00 to 01:00 is 1/24 of the grid, from the very top.
     const block = screen.getByRole('button', { name: /Turno fijo - Ana Gomez/ });
-    expect(block.style.top).toBe('calc(0% - 1px)');
+    expect(block.style.top).toBe('0%');
     expect(block.style.height).toContain('4.16');
     expect(screen.queryByRole('button', { name: /Crear reserva - Cancha 1 - 00:30/ })).not.toBeInTheDocument();
   });

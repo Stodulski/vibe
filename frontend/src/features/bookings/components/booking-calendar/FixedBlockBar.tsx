@@ -58,7 +58,7 @@ export function FixedBlockBar({
         runsOn && 'rounded-b-none border-b-0',
         isTail && 'rounded-t-none border-t-0',
       )}
-      style={{ top: `calc(${String(topPct)}% - 1px)`, height: `calc(${String(heightPct)}% + 1px)` }}
+      style={{ top: `${String(topPct)}%`, height: `${String(heightPct)}%` }}
     >
       {tall ? (
         <>

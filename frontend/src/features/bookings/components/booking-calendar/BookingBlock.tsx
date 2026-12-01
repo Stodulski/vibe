@@ -119,12 +119,10 @@ export function BookingBlock({ booking, courtName, date, onSelect }: BookingBloc
         runsOnPastToday && 'rounded-b-none border-b-0',
         beganBeforeToday && 'rounded-t-none border-t-0',
         styles.bg,
-        styles.border,
       )}
-      // Back-to-back bookings touch (owner's call, 2026-12-01). Each block starts
-      // 1px early so its top border lands on the previous block's bottom border:
-      // one seam instead of a doubled line.
-      style={{ top: `calc(${String(topPct)}% - 1px)`, height: `calc(${String(heightPct)}% + 1px)` }}
+      // Back-to-back bookings touch, fill only with no border (owner's call,
+      // 2026-12-01): a border on each side of the seam read as a doubled line.
+      style={{ top: `${String(topPct)}%`, height: `${String(heightPct)}%` }}
     >
       {showBoth && (
         // No status icon here: the block's own fill already carries the state,
