@@ -2895,6 +2895,16 @@ export interface components {
       complex_count: number;
       /** @description The Spanish label of each sport the hub's switched-on courts carry, most-courted first, then by label. */
       sports: string[];
+      /**
+       * Format: double
+       * @description Average latitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+       */
+      latitude?: number | null;
+      /**
+       * Format: double
+       * @description Average longitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+       */
+      longitude?: number | null;
     };
     /** @description A switched-on complex as its city hub lists it. */
     PublicHubComplex: {
@@ -3625,7 +3635,7 @@ export interface components {
         deadline: string;
       };
     };
-    /** @description Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas · {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
+    /** @description Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas - {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
     EventBlock: {
       /** Format: uuid */
       event_id: string;
@@ -3641,7 +3651,7 @@ export interface components {
       duration_minutes: number;
       name: string;
     };
-    /** @description Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} · {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match. */
+    /** @description Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} - {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match. */
     MatchBlock: {
       /** Format: uuid */
       match_id: string;
@@ -3957,7 +3967,7 @@ export interface components {
         walkover: boolean;
       };
     };
-    /** @description A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo · client"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
+    /** @description A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo - client"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
     FixedBlock: {
       /** Format: uuid */
       series_id: string;

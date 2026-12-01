@@ -7207,6 +7207,18 @@ components:
           type: array
           description: The Spanish label of each sport the hub's switched-on courts carry, most-courted first, then by label.
           items: {type: string}
+        latitude:
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            Average latitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+        longitude:
+          type: number
+          format: double
+          nullable: true
+          description: >-
+            Average longitude of the hub's switched-on complexes that have coordinates. Null when none has them.
 
     PublicHubComplex:
       type: object

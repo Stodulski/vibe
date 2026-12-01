@@ -4606,8 +4606,14 @@ type PublicHubSport struct {
 // PublicHubSummary One city hub in the hub index.
 type PublicHubSummary struct {
 	// ComplexCount How many switched-on complexes the hub lists.
-	ComplexCount int    `json:"complex_count"`
-	Name         string `json:"name"`
+	ComplexCount int `json:"complex_count"`
+
+	// Latitude Average latitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+	Latitude *float64 `json:"latitude,omitempty"`
+
+	// Longitude Average longitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+	Longitude *float64 `json:"longitude,omitempty"`
+	Name      string   `json:"name"`
 
 	// Province Empty when no complex names one.
 	Province string `json:"province"`

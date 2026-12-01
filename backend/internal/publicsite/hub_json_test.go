@@ -459,3 +459,53 @@ func TestCityHubJSONCarriesEachComplexsLowestHourlyPriceAndAmenities(t *testing.
 		t.Errorf("body %s lacks the null price or the empty amenities list", w.Body.String())
 	}
 }
+
+type hubCoordsBody struct {
+	Slug      string   `json:"slug"`
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
+}
+
+func coordsRow(name, city string, lat, lon *float64) complexstore.HubComplex {
+	row := hubRow(name, name, "Calle 1", city, []string{"padel"}, time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC), true)
+	row.Latitude, row.Longitude = lat, lon
+	return row
+}
+
+func f64(v float64) *float64 { return &v }
+
+// The hub index places a city at the average of the complexes that carry both
+// coordinates: a complex missing either one is ignored, and a city none of whose
+// complexes has coordinates is null rather than 0,0.
+func TestHubsJSONAveragesTheCoordinatesOfTheComplexesThatHaveThem(t *testing.T) {
+	store := &stubStore{hubs: []complexstore.HubComplex{
+		coordsRow("a1", "Rosario", f64(-32.0), f64(-60.0)),
+		coordsRow("a2", "Rosario", f64(-33.0), f64(-61.0)),
+		coordsRow("a3", "Rosario", nil, nil),
+		coordsRow("a4", "Rosario", f64(-10.0), nil),
+		coordsRow("b1", "Banfield", nil, nil),
+		coordsRow("c1", "Salta", f64(95), f64(10)),
+	}}
+	w := serveHubList(newHubHandler(store))
+
+	var doc struct {
+		Hubs []hubCoordsBody `json:"hubs"`
+	}
+	decodeHubBody(t, w, &doc)
+	got := map[string]hubCoordsBody{}
+	for _, h := range doc.Hubs {
+		got[h.Slug] = h
+	}
+	r := got["rosario"]
+	if r.Latitude == nil || r.Longitude == nil || *r.Latitude != -32.5 || *r.Longitude != -60.5 {
+		t.Errorf("rosario = %v, %v; want -32.5, -60.5", r.Latitude, r.Longitude)
+	}
+	for _, slug := range []string{"banfield", "salta"} {
+		if h := got[slug]; h.Latitude != nil || h.Longitude != nil {
+			t.Errorf("%s = %v, %v; want null, null", slug, h.Latitude, h.Longitude)
+		}
+	}
+	if !strings.Contains(w.Body.String(), `"latitude":null`) {
+		t.Errorf("a city without coordinates must encode null, got %s", w.Body.String())
+	}
+}
