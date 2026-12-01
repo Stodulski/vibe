@@ -39,10 +39,25 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 		t.Fatalf("making a court outdoor: %v", err)
 	}
 	insertHubCourt(ctx, t, f, live, "Cancha 3", "tennis", true)
-	insertHubCourt(ctx, t, f, live, "Cancha 4", "soccer", false)
+	off4 := insertHubCourt(ctx, t, f, live, "Cancha 4", "soccer", false)
 	softDeleted := insertHubCourt(ctx, t, f, live, "Cancha 5", "hockey", true)
 	if _, err := f.DB.Exec(ctx, `UPDATE courts SET deleted_at = now() WHERE id = $1`, softDeleted); err != nil {
 		t.Fatalf("soft-deleting a court: %v", err)
+	}
+
+	// Prices: a zero band is not a price; the lowest positive band across the
+	// switched-on courts wins; a switched-off court's price does not count.
+	for _, band := range []struct {
+		court uuid.UUID
+		price int
+		day   string
+	}{{outdoor, 0, "monday"}, {outdoor, 450000, "tuesday"}, {off4, 100000, "monday"}} {
+		if _, err := f.DB.Exec(ctx, `INSERT INTO court_prices (court_id, price, day_type) VALUES ($1, $2, $3::day_of_week)`, band.court, band.price, band.day); err != nil {
+			t.Fatalf("inserting a court price: %v", err)
+		}
+	}
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET amenities = '{birthdays,parking}' WHERE id = $1`, live); err != nil {
+		t.Fatalf("setting amenities: %v", err)
 	}
 
 	const logo = "https://cdn.example.test/club-live-logo.png"
@@ -91,6 +106,12 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	// The indoor ones only: one padel court (the other is outdoor) and the tennis court.
 	if want := []string{"padel", "tennis"}; !slices.Equal(got.IndoorCourtSports, want) {
 		t.Errorf("indoor court sports = %v; want %v", got.IndoorCourtSports, want)
+	}
+	if got.MinHourlyPrice == nil || *got.MinHourlyPrice != 450000 {
+		t.Errorf("min hourly price = %v; want 450000, the lowest positive band", got.MinHourlyPrice)
+	}
+	if want := []string{"birthdays", "parking"}; !slices.Equal(got.Amenities, want) {
+		t.Errorf("amenities = %v; want %v", got.Amenities, want)
 	}
 }
 

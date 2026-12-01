@@ -51,6 +51,11 @@ type hubComplexJSON struct {
 	CourtCount    int            `json:"court_count"`
 	Sports        []string       `json:"sports"`
 	CourtsBySport []hubSportJSON `json:"courts_by_sport"`
+	// MinHourlyPrice is the lowest priced band of a switched-on court, in centavos
+	// per hour, or null when none is priced.
+	MinHourlyPrice *int `json:"min_hourly_price"`
+	// Amenities are the complex's amenity keys; [] when it has none.
+	Amenities []string `json:"amenities"`
 }
 
 func hubLinkOf(hub cityHub) hubLinkJSON {
@@ -65,6 +70,14 @@ func hubSportsOf(counts []hubSportCount) []hubSportJSON {
 		sports = append(sports, hubSportJSON(c))
 	}
 	return sports
+}
+
+// hubAmenitiesOf encodes amenity keys as a non-nil list, so none encodes as [].
+func hubAmenitiesOf(amenities []string) []string {
+	if amenities == nil {
+		return []string{}
+	}
+	return amenities
 }
 
 func cityHubOf(hub cityHub) cityHubJSON {
@@ -89,16 +102,18 @@ func hubComplexesOf(hub cityHub) []hubComplexJSON {
 	complexes := make([]hubComplexJSON, 0, len(hub.Complexes))
 	for _, c := range hub.Complexes {
 		complexes = append(complexes, hubComplexJSON{
-			Slug:          c.Slug,
-			Name:          c.Name,
-			Address:       c.Address,
-			City:          displayName(c.City),
-			Province:      displayName(c.Province),
-			CoverURL:      c.CoverURL,
-			LogoURL:       c.LogoURL,
-			CourtCount:    len(c.CourtSports),
-			Sports:        hubSportLabelList(c.CourtSports),
-			CourtsBySport: hubSportsOf(withIndoorCounts(courtCountsBySport(c.CourtSports), c.IndoorCourtSports)),
+			Slug:           c.Slug,
+			Name:           c.Name,
+			Address:        c.Address,
+			City:           displayName(c.City),
+			Province:       displayName(c.Province),
+			CoverURL:       c.CoverURL,
+			LogoURL:        c.LogoURL,
+			CourtCount:     len(c.CourtSports),
+			Sports:         hubSportLabelList(c.CourtSports),
+			CourtsBySport:  hubSportsOf(withIndoorCounts(courtCountsBySport(c.CourtSports), c.IndoorCourtSports)),
+			MinHourlyPrice: c.MinHourlyPrice,
+			Amenities:      hubAmenitiesOf(c.Amenities),
 		})
 	}
 	return complexes

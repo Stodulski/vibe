@@ -28,7 +28,12 @@ type HubComplex struct {
 	CourtSports []string
 	// IndoorCourtSports is CourtSports for the indoor (techada) courts only.
 	IndoorCourtSports []string
-	UpdatedAt         time.Time
+	// MinHourlyPrice is the lowest priced band of a switched-on court, in centavos
+	// per hour; nil when no band is priced.
+	MinHourlyPrice *int
+	// Amenities are the complex's amenity keys, never nil.
+	Amenities []string
+	UpdatedAt time.Time
 }
 
 // accentFold maps the accented letters a city name can carry onto their base
@@ -92,10 +97,29 @@ func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, e
 			IsActive:          row.IsActive,
 			CourtSports:       row.CourtSports,
 			IndoorCourtSports: row.IndoorCourtSports,
+			MinHourlyPrice:    minHourlyPriceOf(row.MinHourlyPrice),
+			Amenities:         amenitiesOf(row.Amenities),
 			UpdatedAt:         data.PgToTime(row.UpdatedAt),
 		})
 	}
 	return complexes, nil
+}
+
+// minHourlyPriceOf reads the query's 0, which stands for no priced band, as nil.
+func minHourlyPriceOf(price int32) *int {
+	if price <= 0 {
+		return nil
+	}
+	p := int(price)
+	return &p
+}
+
+// amenitiesOf returns the amenity keys as a non-nil list.
+func amenitiesOf(amenities []string) []string {
+	if amenities == nil {
+		return []string{}
+	}
+	return amenities
 }
 
 // HubCity is a city a complex was ever recorded in, with the province it names. It
