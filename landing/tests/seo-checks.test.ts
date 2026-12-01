@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import {
   dateDriftProblems,
   esIndexable,
+  fichaProblems,
+  pageKind,
   junkWordIn,
   placeholderPhone,
   placeholderProblemsInHtml,
@@ -62,4 +64,33 @@ test('a page that declares noindex is left out of the sitemap, llms.txt and the 
   assert.equal(esIndexable('<head><meta content="noindex, nofollow" name="robots"/></head>'), false);
   assert.equal(esIndexable('<head><meta name="robots" content="noindex, nofollow"></head>'), false);
   assert.equal(esIndexable('<head><meta content="index, follow" name="robots"/></head>'), true);
+});
+
+test('a complex page and a city hub are fichas; the rest is editorial content', () => {
+  assert.equal(pageKind('/c/grid'), 'ficha');
+  assert.equal(pageKind('/canchas/rosario'), 'hub');
+  assert.equal(pageKind('/canchas'), 'contenido');
+  assert.equal(pageKind('/guias/software-para-canchas-de-padel'), 'contenido');
+  assert.equal(pageKind('/'), 'contenido');
+});
+
+const location = {
+  '@type': 'SportsActivityLocation',
+  name: 'Grid',
+  address: { '@type': 'PostalAddress', streetAddress: 'French 1293', addressLocality: 'Banfield' },
+};
+
+test('a complex page passes when its JSON-LD names the place and its address', () => {
+  assert.deepEqual(fichaProblems('ficha', [location]), []);
+});
+
+test('a complex page without the place, its name or its locality is rejected', () => {
+  assert.equal(fichaProblems('ficha', []).length, 1);
+  assert.equal(fichaProblems('ficha', [{ ...location, name: '' }]).length, 1);
+  assert.equal(fichaProblems('ficha', [{ ...location, address: { '@type': 'PostalAddress' } }]).length, 1);
+});
+
+test('a city hub passes with its list of complexes and is rejected without it', () => {
+  assert.deepEqual(fichaProblems('hub', [{ '@type': 'CollectionPage', mainEntity: { '@type': 'ItemList' } }]), []);
+  assert.equal(fichaProblems('hub', [{ '@type': 'BreadcrumbList' }]).length, 1);
 });

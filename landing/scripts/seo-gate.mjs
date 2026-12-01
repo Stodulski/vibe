@@ -29,7 +29,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
-import { dateDriftProblems, junkWordIn, placeholderProblemsInHtml } from './seo-checks.mjs';
+import { dateDriftProblems, fichaProblems, junkWordIn, pageKind, placeholderProblemsInHtml } from './seo-checks.mjs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const SITE = 'https://vibe.com.ar';
@@ -335,9 +335,12 @@ function revisar({ paginas, sitemap, mds }, modo) {
     const texto = sinTags(propio(html));
     textos.set(ruta, texto);
     const palabras = texto.split(/\s+/).filter(Boolean).length;
-    if (indexable && palabras < MINIMO_DE_PALABRAS) {
+    /* Una ficha (complejo o ciudad) se juzga por sus datos, no por su largo: ver pageKind. */
+    const tipo = pageKind(ruta);
+    if (indexable && tipo === 'contenido' && palabras < MINIMO_DE_PALABRAS) {
       fallar(ruta, `tiene ${palabras} palabras, menos del minimo de ${MINIMO_DE_PALABRAS}`);
     }
+    if (indexable) for (const msg of fichaProblems(tipo, bloquesJsonLd(html))) fallar(ruta, msg);
 
     /* --- huerfanas --- */
     if (indexable && ruta !== '/' && !(enlazadaDesde.get(ruta) || []).length) {
@@ -372,6 +375,10 @@ function revisar({ paginas, sitemap, mds }, modo) {
     .map(([r]) => r);
   for (let i = 0; i < indexables.length; i++) {
     for (let j = i + 1; j < indexables.length; j++) {
+      /* Dos fichas del mismo tipo comparten la plantilla, no la intencion: cada una es
+         otro complejo u otra ciudad. Contra una guia, en cambio, si se comparan. */
+      const tipo = pageKind(indexables[i]);
+      if (tipo !== 'contenido' && tipo === pageKind(indexables[j])) continue;
       const s = solapamiento(textos.get(indexables[i]), textos.get(indexables[j]));
       if (s > MAXIMO_DE_SOLAPAMIENTO) {
         fallar(indexables[i], `comparte ${(s * 100).toFixed(0)}% de su vocabulario con ${indexables[j]}: compiten por la misma intencion`);
