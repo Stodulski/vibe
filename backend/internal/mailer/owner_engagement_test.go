@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -25,7 +26,7 @@ func TestShareLinkNudgeShowsThePublicLinkTwiceAndTheCopyIsInTone(t *testing.T) {
 	if !strings.Contains(r.HTML, "Reservá tu cancha en Padel Norte cuando quieras: "+engagementPage) {
 		t.Error("the ready-to-paste text is missing or does not carry the complex and its link")
 	}
-	if !strings.Contains(r.HTML, `href="`+engagementCTA+`"`) || !strings.Contains(r.HTML, engagementOptIn) {
+	if !strings.Contains(r.HTML, `href="`+engagementPage+`"`) || !strings.Contains(r.HTML, "Ver mi página") || !strings.Contains(r.HTML, engagementOptIn) {
 		t.Error("the panel button or the opt-out link is missing")
 	}
 	if !strings.Contains(r.HTML, "Hola Ana.") {
@@ -70,7 +71,7 @@ func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
 	s := WeeklySummary{
 		FirstName: "Ana", ComplexName: "Padel Norte", Bookings: 12, Collected: "$450.000",
 		FreeToday: []CourtFreeSlots{
-			{Court: "Cancha 1", Starts: []string{"18:00", "19:30", "21:00", "22:30", "23:00"}},
+			{Court: "Cancha 1", Starts: []string{"08:00", "08:30", "09:00", "13:00", "16:00", "18:00", "18:30"}},
 			{Court: "Cancha 2 & 3", Starts: []string{"10:00"}},
 			{Court: "Llena", Starts: nil},
 			{Court: "Cancha 4", Starts: []string{"11:00"}},
@@ -85,15 +86,15 @@ func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
 		t.Errorf("subject = %q", r.Subject)
 	}
 	for _, want := range []string{
-		"<strong>12 reservas</strong>", "Cobrado: <strong>$450.000</strong>",
-		"Cancha 1: 18:00, 19:30, 21:00<", "Cancha 2 &amp; 3: 10:00<", "Cancha 5: 12:00<",
+		"Reservas: <strong>12</strong>", "Cobrado: <strong>$450.000</strong>",
+		"Cancha 1: de 08:00 a 10:30 y de 13:00 a 14:30 y de 16:00 a 17:30<", "Cancha 2 &amp; 3: de 10:00 a 11:30<", "Cancha 5: de 12:00 a 13:30<",
 		"y 2 canchas más",
 	} {
 		if !strings.Contains(r.HTML, want) {
 			t.Errorf("the email lacks %q", want)
 		}
 	}
-	for _, unwanted := range []string{"22:30", "23:00", "Llena", "Cancha 6", "Cancha 7"} {
+	for _, unwanted := range []string{"de 18:00", "Llena", "Cancha 6", "Cancha 7"} {
 		if strings.Contains(r.HTML, unwanted) {
 			t.Errorf("the email shows %q, which the caps or the empty court rule leave out", unwanted)
 		}
@@ -106,7 +107,7 @@ func TestWeeklySummaryShowsCountMoneyAndCappedFreeHours(t *testing.T) {
 func TestWeeklySummaryOmitsMoneyAndFreeHoursWhenThereAreNone(t *testing.T) {
 	r := New(Config{}).RenderWeeklySummary(WeeklySummary{FirstName: "", ComplexName: "Padel Norte", Bookings: 1}, "https://app.vibe.test/bookings", engagementOptIn)
 
-	if r.Subject != "Tu semana en Vibe: 1 reserva" || !strings.Contains(r.HTML, "<strong>1 reserva</strong>") {
+	if r.Subject != "Tu semana en Vibe: 1 reserva" || !strings.Contains(r.HTML, "Reservas: <strong>1</strong>") {
 		t.Errorf("singular booking not handled: %q", r.Subject)
 	}
 	if strings.Contains(r.HTML, "Cobrado") || strings.Contains(r.HTML, "Horarios libres") {
@@ -168,5 +169,28 @@ func TestShareLinkIsNotAPlainCopyKind(t *testing.T) {
 	err := New(Config{}).SendLifecycleNudge(context.Background(), "a@b.test", "share_link", "Ana", "X", nudgeCTA, nudgeUnsub, nudgeOptIn)
 	if !isPermanent(err) {
 		t.Fatalf("err = %v, want a permanent error so the queue does not retry a mis-routed task", err)
+	}
+}
+
+func TestFreeWindowsMergesOverlappingStartsAndCrossesMidnight(t *testing.T) {
+	cases := []struct {
+		name   string
+		starts []string
+		want   []string
+	}{
+		{"one start", []string{"10:00"}, []string{"de 10:00 a 11:30"}},
+		{"30-minute steps make one span", []string{"08:00", "08:30", "09:00", "09:30"}, []string{"de 08:00 a 11:00"}},
+		{"a start right when the last booking ends joins it", []string{"18:00", "19:30"}, []string{"de 18:00 a 21:00"}},
+		{"a gap splits the span", []string{"13:00", "13:30", "23:00"}, []string{"de 13:00 a 15:00", "de 23:00 a 00:30"}},
+		{"past midnight continues the night", []string{"23:00", "23:30", "00:00", "00:30"}, []string{"de 23:00 a 02:00"}},
+		{"garbage is skipped", []string{"x", "25:00", "10:00"}, []string{"de 10:00 a 11:30"}},
+		{"nothing free", nil, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := freeWindows(c.starts, 90); !slices.Equal(got, c.want) {
+				t.Errorf("freeWindows(%v) = %v, want %v", c.starts, got, c.want)
+			}
+		})
 	}
 }
