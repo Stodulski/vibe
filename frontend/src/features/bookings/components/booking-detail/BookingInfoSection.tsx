@@ -42,11 +42,12 @@ function paymentRoles(payments: Payment[], price: number): string[] {
 
 function PaymentExtraRows({ payment, prefix }: { payment: Payment; prefix?: string }) {
   const refundLabel = prefix ? `${t.bookings.refunded} (${prefix})` : t.bookings.refunded;
-  const feeLabel = prefix ? `${t.serviceFee.label} (${prefix})` : t.serviceFee.label;
+  // The fee is charged on top of the payment above it, never inside it, so it
+  // carries no "(Seña)" tag: that read as if the fee were part of the deposit.
   return (
     <>
       {payment.service_fee > 0 && (
-        <InfoRow label={feeLabel}>
+        <InfoRow label={t.serviceFee.label}>
           <span className="score-text font-medium">{formatPrice(payment.service_fee)}</span>
         </InfoRow>
       )}
