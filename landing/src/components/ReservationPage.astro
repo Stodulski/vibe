@@ -1,5 +1,4 @@
 ---
-import Screenshot from './Screenshot.astro';
 ---
 <section class="respage" id="pagina-de-reservas">
  <div class="container">
@@ -17,8 +16,21 @@ import Screenshot from './Screenshot.astro';
    </ul>
   </div>
    <div class="respage-shot anim anim-d2">
-    <Screenshot variant="single" name="reserva-celular-turnos" width={640} height={1288} alt="Página de reservas de un complejo vista en el celular: el día elegido, Pádel con 90 minutos, el horario de las 15:30 y la cancha libre con su precio." />
+    <video class="respage-video" width="640" height="1288" autoplay muted loop playsinline preload="metadata" poster="/screenshots/reserva-celular-flujo-poster.webp" aria-label="Página de reservas de un complejo vista en el celular: se elige el deporte, el día y la duración, se pasa por los horarios y se recorren las canchas libres hasta una con su precio y el botón para reservar.">
+     <source src="/screenshots/reserva-celular-flujo.webm" type="video/webm" />
+     <source src="/screenshots/reserva-celular-flujo.mp4" type="video/mp4" />
+    </video>
    </div>
   </div>
  </div>
 </section>
+
+<script>
+  // With reduced motion the video stays on its poster instead of autoplaying.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLVideoElement>('.respage-video').forEach((v) => {
+      v.autoplay = false;
+      v.pause();
+    });
+  }
+</script>

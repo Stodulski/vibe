@@ -580,7 +580,7 @@
   width: 100%; max-width: 320px; overflow: hidden;
   border: 1px solid var(--border-hover); border-radius: 24px; background: var(--surface-solid);
 }
-.respage-shot img { display: block; width: 100%; height: auto; }
+.respage-shot img, .respage-shot video { display: block; width: 100%; height: auto; }
 @media (min-width: 768px) {
   .respage-body { grid-template-columns: 1fr 320px; gap: 64px; justify-items: stretch; }
 }
