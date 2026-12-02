@@ -2141,8 +2141,8 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     title: 'Cómo cancelar una reserva y devolver lo que pagó',
     seoTitle: 'Cancelar una reserva y devolver la seña | Vibe',
     metaDescription:
-      'Cómo cancelar una reserva desde el panel de Vibe, qué pasa con la seña pagada con Mercado Pago y'
-      + ' con lo cobrado a mano, y cuándo cancela el cliente.',
+      'Cómo cancelar una reserva en Vibe, qué pasa con la seña pagada con Mercado Pago o cobrada a mano,'
+      + ' y cuándo cancela el cliente.',
     excerpt: 'Cancelás un turno y lo pagado con Mercado Pago vuelve solo. Lo cobrado a mano lo devolvés vos.',
     datePublished: '2026-11-16',
     respuesta:
@@ -2490,8 +2490,8 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     title: 'Cómo publicar una cancha abierta para que los jugadores se anoten',
     seoTitle: 'Canchas abiertas con inscripción y pago online | Vibe',
     metaDescription:
-      'Cómo publicar canchas abiertas en Vibe: elegís canchas, cupo y precio por persona, los jugadores '
-      + 'se anotan y pagan desde tu página, y si cancelás se les devuelve.',
+      'Cómo publicar canchas abiertas en Vibe: elegís canchas, cupo y precio por persona, y los jugadores '
+      + 'se anotan y pagan desde tu página.',
     excerpt: 'Publicás un horario con cupo y precio, los jugadores se anotan y pagan desde tu página, y ves quién viene.',
     datePublished: '2026-11-16',
     respuesta:
@@ -2656,7 +2656,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     seoTitle: 'Torneos con inscripción online, zonas y cuadro | Vibe',
     metaDescription:
       'Cómo armar un torneo en Vibe: categorías con cupo y precio por pareja, inscripción y pago desde '
-      + 'tu página, sorteo de zonas y cuadro, partidos y resultados.',
+      + 'tu página, zonas, cuadro y resultados.',
     excerpt: 'Armás las categorías, las parejas se inscriben y pagan desde tu página, y Vibe arma zonas y cuadro con los resultados que cargás.',
     datePublished: '2026-11-16',
     respuesta:
@@ -2877,7 +2877,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     title: 'Cómo agregar, editar y desactivar canchas',
     seoTitle: 'Cómo agregar y editar canchas en tu complejo | Vibe',
     metaDescription:
-      'Cómo agregar una cancha en Vibe con su deporte, tipo, superficie e iluminación, editarla, '
+      'Cómo agregar una cancha en Vibe con su deporte, tipo y superficie, editarla, '
       + 'desactivarla por un tiempo o eliminarla, y dónde cargar sus precios.',
     excerpt: 'Cargás cada cancha con su deporte y su tipo, y después la editás, la desactivás o la eliminás.',
     datePublished: '2026-11-16',
@@ -3044,7 +3044,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     title: 'Cómo bloquear a un cliente para que no reserve online',
     seoTitle: 'Cómo bloquear a un cliente para que no reserve online | Vibe',
     metaDescription:
-      'Cómo bloquear a un cliente desde Clientes en Vibe para que no reserve online en tu complejo, qué'
+      'Cómo bloquear a un cliente desde Clientes en Vibe para que no reserve online, qué'
       + ' ve cuando intenta reservar y cómo desbloquearlo.',
     excerpt: 'Desde la base de clientes bloqueás a alguien para que no reserve online, y lo desbloqueás cuando quieras.',
     datePublished: '2026-11-16',
@@ -3397,7 +3397,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
     title: 'Cómo conectar Mercado Pago y definir la política de cancelación',
     seoTitle: 'Cómo conectar Mercado Pago a tu complejo en Vibe | Vibe',
     metaDescription:
-      'Cómo conectar tu cuenta de Mercado Pago en Vibe para cobrar la seña al reservar, y cómo elegir '
+      'Cómo conectar Mercado Pago en Vibe para cobrar la seña al reservar, y elegir '
       + 'el porcentaje de seña y las horas para cancelar sin cargo.',
     excerpt: 'Conectás tu cuenta una vez y la seña de cada reserva online entra directo a tu Mercado Pago.',
     datePublished: '2026-11-16',

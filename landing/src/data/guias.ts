@@ -251,7 +251,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Vibe o CanchaFija: qué cambia y cuánto cuestan',
     metaDescription:
       'CanchaFija cobra un abono mensual por complejo; Vibe es gratis para el complejo. Las dos con reserva online, '
-      + 'caja y bar: cambia el modelo de cobro.',
+      + 'caja y bar.',
     excerpt:
       'Comparten la reserva, el cobro y el bar. Uno cobra abono todos los meses; el otro no le cobra '
       + 'nada al complejo.',
@@ -902,7 +902,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Software y sistema de turnos para canchas de pádel',
     metaDescription:
       'Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, '
-      + 'torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis.',
+      + 'torneos y caja. Y cómo lo resuelve Vibe, gratis.',
     excerpt:
       'Reservas con seña, partidos que se arman solos, torneos por parejas y la caja del día. Lo que '
       + 'tiene que resolver el sistema de un club de pádel.',
@@ -1001,8 +1001,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     title: 'Software para canchas de fútbol 5: qué tiene que resolver en tu complejo',
     seoTitle: 'Software y sistema de turnos para canchas de fútbol 5',
     metaDescription:
-      'Qué tiene que hacer un software para un complejo de fútbol 5: turnos fijos, reservas con seña, '
-      + 'asistencia, caja y bar. Y cómo lo resuelve Vibe, gratis.',
+      'Qué tiene que hacer un software para canchas de fútbol 5: turnos fijos, reservas con seña, '
+      + 'caja y bar. Y cómo lo resuelve Vibe, gratis.',
     excerpt:
       'Los turnos fijos de cada semana, la seña que asegura el partido y la caja de la noche. Lo que '
       + 'tiene que resolver el sistema de un complejo de fútbol 5.',
@@ -1100,7 +1100,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Cobrar la seña online y evitar ausencias',
     metaDescription:
       'Cómo pedir seña online para tus canchas con Mercado Pago, qué hacer con las cancelaciones y '
-      + 'cómo bajar los turnos que quedan vacíos porque alguien no vino.',
+      + 'cómo bajar los turnos vacíos por ausencias.',
     excerpt:
       'La seña, la regla de cancelación, el recordatorio y la ficha de cada cliente. Lo que hace falta '
       + 'para que un turno reservado sea un turno jugado.',
@@ -1187,7 +1187,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Cómo organizar un torneo de pádel',
     metaDescription:
       'Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 '
-      + 'o 10 parejas, la inscripción con pago y el fixture.',
+      + 'o 10 parejas, la inscripción y el fixture.',
     excerpt:
       'Categorías, cupo, zonas, cuadro y canchas. Cómo armar un torneo de pádel sin planillas, con las '
       + 'cuentas de partidos para 8 y 10 parejas.',
@@ -1297,8 +1297,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     title: 'Software para canchas de tenis: qué tiene que resolver en tu club',
     seoTitle: 'Software y sistema de turnos para canchas de tenis',
     metaDescription:
-      'Qué tiene que hacer un software para un club de tenis: turnos online con seña, turnos fijos, '
-      + 'precios por horario, torneos y caja. Y cómo lo resuelve Vibe, gratis.',
+      'Qué tiene que hacer un software para un club de tenis: turnos con seña, turnos fijos, '
+      + 'precios por horario y caja. Y cómo lo resuelve Vibe, gratis.',
     excerpt:
       'Turnos online con seña, el turno fijo de cada semana, la cancha con luz y la caja del club. Lo '
       + 'que tiene que resolver el sistema de un club de tenis.',
@@ -1382,7 +1382,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Vibe o Playtomic Manager: en qué se diferencian',
     metaDescription:
       'Playtomic Manager es software para clubes de raqueta con planes pagos; Vibe es gratis para el '
-      + 'complejo y sirve para cualquier deporte. Qué comparten y qué cambia.',
+      + 'complejo y sirve para cualquier deporte.',
     excerpt:
       'Las dos toman reservas online y arman partidos. Cambian el modelo de cobro, los deportes y dónde '
       + 'reserva tu cliente.',
@@ -1478,7 +1478,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
     seoTitle: 'Qué es una cancha abierta en pádel',
     metaDescription:
       'Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan de a uno hasta '
-      + 'completar la cancha. Cómo funciona y cómo la arma un club.',
+      + 'completar la cancha, y cómo la arma un club.',
     excerpt:
       'Un turno donde te anotás solo y el club completa la cancha. Qué es, para quién sirve y cómo se '
       + 'arma una.',

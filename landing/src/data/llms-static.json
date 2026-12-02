@@ -1,14 +1,14 @@
 {
   "title": "Vibe",
-  "description": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes.",
+  "description": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más: reservas con seña, turnos fijos, torneos, caja, bar y reportes.",
   "summary": "Vibe es un sistema para canchas y complejos deportivos de Argentina, gratis para el complejo. Tiene reservas con seña, turnos fijos, canchas abiertas, torneos, caja, bar y reportes. Sirve para administrar el alquiler de canchas de [pádel](https://vibe.com.ar/guias/software-para-canchas-de-padel), [fútbol](https://vibe.com.ar/guias/software-para-canchas-de-futbol-5), [tenis](https://vibe.com.ar/guias/software-para-canchas-de-tenis), básquet, vóley, hockey y pickleball, y para complejos que tienen varios deportes.",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "pages": [
     {
       "title": "Software gratis para canchas y complejos deportivos | Vibe",
       "url": "https://vibe.com.ar/",
       "md": "https://vibe.com.ar/index.md",
-      "note": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más deportes: reservas con seña, turnos fijos, torneos, caja, bar y reportes."
+      "note": "Sistema de gestión y reservas gratis para canchas de pádel, fútbol, tenis y más: reservas con seña, turnos fijos, torneos, caja, bar y reportes."
     },
     {
       "title": "Guías para dueños de complejos deportivos | Vibe",
@@ -20,7 +20,7 @@
       "title": "Cobrar la seña online y evitar ausencias | Vibe",
       "url": "https://vibe.com.ar/guias/como-cobrar-la-sena-online-y-evitar-ausencias",
       "md": "https://vibe.com.ar/guias-como-cobrar-la-sena-online-y-evitar-ausencias.md",
-      "note": "Cómo pedir seña online para tus canchas con Mercado Pago, qué hacer con las cancelaciones y cómo bajar los turnos que quedan vacíos porque alguien no vino."
+      "note": "Cómo pedir seña online para tus canchas con Mercado Pago, qué hacer con las cancelaciones y cómo bajar los turnos vacíos por ausencias."
     },
     {
       "title": "Horarios vacíos en tu complejo: cómo llenarlos | Vibe",
@@ -32,7 +32,7 @@
       "title": "Cómo organizar un torneo de pádel | Vibe",
       "url": "https://vibe.com.ar/guias/como-organizar-un-torneo-de-padel",
       "md": "https://vibe.com.ar/guias-como-organizar-un-torneo-de-padel.md",
-      "note": "Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 o 10 parejas, la inscripción con pago y el fixture."
+      "note": "Cómo organizar un torneo de pádel: categorías, cupo, zonas y cuadro, cuántos partidos salen con 8 o 10 parejas, la inscripción y el fixture."
     },
     {
       "title": "Cuánto cobra MercadoPago por una seña: la tabla | Vibe",
@@ -50,25 +50,25 @@
       "title": "Qué es una cancha abierta en pádel | Vibe",
       "url": "https://vibe.com.ar/guias/que-es-una-cancha-abierta-en-padel",
       "md": "https://vibe.com.ar/guias-que-es-una-cancha-abierta-en-padel.md",
-      "note": "Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan de a uno hasta completar la cancha. Cómo funciona y cómo la arma un club."
+      "note": "Qué significa cancha abierta en pádel: un turno donde los jugadores se anotan de a uno hasta completar la cancha, y cómo la arma un club."
     },
     {
       "title": "Software y sistema de turnos para canchas de fútbol 5 | Vibe",
       "url": "https://vibe.com.ar/guias/software-para-canchas-de-futbol-5",
       "md": "https://vibe.com.ar/guias-software-para-canchas-de-futbol-5.md",
-      "note": "Qué tiene que hacer un software para un complejo de fútbol 5: turnos fijos, reservas con seña, asistencia, caja y bar. Y cómo lo resuelve Vibe, gratis."
+      "note": "Qué tiene que hacer un software para canchas de fútbol 5: turnos fijos, reservas con seña, caja y bar. Y cómo lo resuelve Vibe, gratis."
     },
     {
       "title": "Software y sistema de turnos para canchas de pádel | Vibe",
       "url": "https://vibe.com.ar/guias/software-para-canchas-de-padel",
       "md": "https://vibe.com.ar/guias-software-para-canchas-de-padel.md",
-      "note": "Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, torneos por parejas y caja. Y cómo lo resuelve Vibe, gratis."
+      "note": "Qué tiene que hacer un software para un club de pádel: reservas con seña, partidos abiertos, torneos y caja. Y cómo lo resuelve Vibe, gratis."
     },
     {
       "title": "Software y sistema de turnos para canchas de tenis | Vibe",
       "url": "https://vibe.com.ar/guias/software-para-canchas-de-tenis",
       "md": "https://vibe.com.ar/guias-software-para-canchas-de-tenis.md",
-      "note": "Qué tiene que hacer un software para un club de tenis: turnos online con seña, turnos fijos, precios por horario, torneos y caja. Y cómo lo resuelve Vibe, gratis."
+      "note": "Qué tiene que hacer un software para un club de tenis: turnos con seña, turnos fijos, precios por horario y caja. Y cómo lo resuelve Vibe, gratis."
     },
     {
       "title": "Vibe o ATC Sports: abono fijo o $0 para tu complejo | Vibe",
@@ -80,13 +80,13 @@
       "title": "Vibe o CanchaFija: qué cambia y cuánto cuestan | Vibe",
       "url": "https://vibe.com.ar/guias/vibe-o-canchafija-en-que-se-diferencian",
       "md": "https://vibe.com.ar/guias-vibe-o-canchafija-en-que-se-diferencian.md",
-      "note": "CanchaFija cobra un abono mensual por complejo; Vibe es gratis para el complejo. Las dos con reserva online, caja y bar: cambia el modelo de cobro."
+      "note": "CanchaFija cobra un abono mensual por complejo; Vibe es gratis para el complejo. Las dos con reserva online, caja y bar."
     },
     {
       "title": "Vibe o Playtomic Manager: en qué se diferencian | Vibe",
       "url": "https://vibe.com.ar/guias/vibe-o-playtomic-en-que-se-diferencian",
       "md": "https://vibe.com.ar/guias-vibe-o-playtomic-en-que-se-diferencian.md",
-      "note": "Playtomic Manager es software para clubes de raqueta con planes pagos; Vibe es gratis para el complejo y sirve para cualquier deporte. Qué comparten y qué cambia."
+      "note": "Playtomic Manager es software para clubes de raqueta con planes pagos; Vibe es gratis para el complejo y sirve para cualquier deporte."
     },
     {
       "title": "Vibe o Turnito para tu complejo: qué cambia | Vibe",
@@ -122,7 +122,7 @@
       "title": "Cómo agregar y editar canchas en tu complejo | Vibe",
       "url": "https://vibe.com.ar/tutoriales/agregar-y-editar-canchas",
       "md": "https://vibe.com.ar/tutoriales-agregar-y-editar-canchas.md",
-      "note": "Cómo agregar una cancha en Vibe con su deporte, tipo, superficie e iluminación, editarla, desactivarla por un tiempo o eliminarla, y dónde cargar sus precios."
+      "note": "Cómo agregar una cancha en Vibe con su deporte, tipo y superficie, editarla, desactivarla por un tiempo o eliminarla, y dónde cargar sus precios."
     },
     {
       "title": "Asistencia de cada turno en tu complejo | Vibe",
@@ -140,19 +140,19 @@
       "title": "Cómo bloquear a un cliente para que no reserve online | Vibe",
       "url": "https://vibe.com.ar/tutoriales/bloquear-un-cliente",
       "md": "https://vibe.com.ar/tutoriales-bloquear-un-cliente.md",
-      "note": "Cómo bloquear a un cliente desde Clientes en Vibe para que no reserve online en tu complejo, qué ve cuando intenta reservar y cómo desbloquearlo."
+      "note": "Cómo bloquear a un cliente desde Clientes en Vibe para que no reserve online, qué ve cuando intenta reservar y cómo desbloquearlo."
     },
     {
       "title": "Cancelar una reserva y devolver la seña | Vibe",
       "url": "https://vibe.com.ar/tutoriales/cancelar-una-reserva-y-devolver",
       "md": "https://vibe.com.ar/tutoriales-cancelar-una-reserva-y-devolver.md",
-      "note": "Cómo cancelar una reserva desde el panel de Vibe, qué pasa con la seña pagada con Mercado Pago y con lo cobrado a mano, y cuándo cancela el cliente."
+      "note": "Cómo cancelar una reserva en Vibe, qué pasa con la seña pagada con Mercado Pago o cobrada a mano, y cuándo cancela el cliente."
     },
     {
       "title": "Canchas abiertas con inscripción y pago online | Vibe",
       "url": "https://vibe.com.ar/tutoriales/canchas-abiertas",
       "md": "https://vibe.com.ar/tutoriales-canchas-abiertas.md",
-      "note": "Cómo publicar canchas abiertas en Vibe: elegís canchas, cupo y precio por persona, los jugadores se anotan y pagan desde tu página, y si cancelás se les devuelve."
+      "note": "Cómo publicar canchas abiertas en Vibe: elegís canchas, cupo y precio por persona, y los jugadores se anotan y pagan desde tu página."
     },
     {
       "title": "Cómo cobrar una reserva en el mostrador | Vibe",
@@ -164,7 +164,7 @@
       "title": "Cómo conectar Mercado Pago a tu complejo en Vibe | Vibe",
       "url": "https://vibe.com.ar/tutoriales/conectar-mercado-pago",
       "md": "https://vibe.com.ar/tutoriales-conectar-mercado-pago.md",
-      "note": "Cómo conectar tu cuenta de Mercado Pago en Vibe para cobrar la seña al reservar, y cómo elegir el porcentaje de seña y las horas para cancelar sin cargo."
+      "note": "Cómo conectar Mercado Pago en Vibe para cobrar la seña al reservar, y elegir el porcentaje de seña y las horas para cancelar sin cargo."
     },
     {
       "title": "Cómo configurar horarios y seña de tu complejo | Vibe",
@@ -224,7 +224,7 @@
       "title": "Torneos con inscripción online, zonas y cuadro | Vibe",
       "url": "https://vibe.com.ar/tutoriales/torneos",
       "md": "https://vibe.com.ar/tutoriales-torneos.md",
-      "note": "Cómo armar un torneo en Vibe: categorías con cupo y precio por pareja, inscripción y pago desde tu página, sorteo de zonas y cuadro, partidos y resultados."
+      "note": "Cómo armar un torneo en Vibe: categorías con cupo y precio por pareja, inscripción y pago desde tu página, zonas, cuadro y resultados."
     },
     {
       "title": "Turnos fijos semanales para tu complejo | Vibe",

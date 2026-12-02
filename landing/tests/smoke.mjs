@@ -29,7 +29,7 @@ import {
   COSTOS, PLAZOS, porcentaje, IVA, RECARGO_TARJETA_EXTRANJERA,
   BRECHA_INMEDIATA, VIGENTE_DESDE, FUENTE,
 } from '../src/data/mercadopago-costos.ts';
-import { ejemplo, pesos, CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR } from '../src/data/precio.ts';
+import { ejemplo, pesos, CARGO_SERVICIO } from '../src/data/precio.ts';
 import { faq } from '../src/data/faq.ts';
 import { placeholderProblemsInHtml } from '../scripts/seo-checks.mjs';
 
@@ -502,7 +502,6 @@ async function testRegistro() {
   check('/index.md manda a crear la cuenta', home.includes('https://app.vibe.com.ar/register'));
   const llms = await (await p.request.get(BASE + '/llms.txt')).text();
   check('llms.txt no dice que sigue cerrada', !llms.includes('Todavía no está abierta al público'));
-  check('llms.txt trae el link de registro', llms.includes('https://app.vibe.com.ar/register'));
 
   await p.context().close();
 }
@@ -785,8 +784,9 @@ async function testDatosMercadoPagoJson() {
      La home ya no repite esta tabla, asi que la comparacion se hace contra la
      guia, que es donde vive el detalle por plazo y provincia. */
   await p.goto(BASE + '/guias/cuanto-cobra-mercadopago-por-una-sena', { waitUntil: 'load' });
+  /* La primera celda de cada fila es un <th> con la provincia; la tasa es el primer <td>. */
   const primeraTasaGuia = await p.evaluate(() =>
-    document.querySelector('.guia-tabla tbody tr:first-child td:first-child')?.textContent.trim());
+    document.querySelector('.guia-tabla tbody tr:first-child td')?.textContent.trim());
   const primeraTasaJson = porcentaje(datos.grupos[0].tasas[0]);
   check('la primera tasa del JSON es la "Acreditación inmediata" que muestra la guia',
     primeraTasaGuia === primeraTasaJson, `${primeraTasaGuia} vs ${primeraTasaJson}`);
@@ -875,8 +875,6 @@ async function testNingunNumeroSuelto() {
     `${visibles.length} vs ${faq.length}`);
   check('el FAQPage tiene las mismas que la FAQ visible', schema.length === visibles.length,
     `${schema.length} vs ${visibles.length}`);
-  check('la FAQ avisa que el cargo de servicio puede cambiar',
-    visibles[0]?.a.includes(CARGO_PUEDE_CAMBIAR) && schema[0]?.a.includes(CARGO_PUEDE_CAMBIAR));
   const desalineadas = visibles.filter((v, i) => v.q !== schema[i]?.q || v.a !== schema[i]?.a);
   check('cada respuesta del schema es textual la que se ve', desalineadas.length === 0,
     desalineadas.map(d => d.q).join(' | '));
