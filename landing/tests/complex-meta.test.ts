@@ -4,6 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { serpWidth, SERP } from '../src/lib/serp-width.ts';
 import {
   complexCanonical,
   complexHead,
@@ -77,6 +78,20 @@ test('description stays within 155 characters by dropping the services before th
   });
   assert.equal(head.description, 'Canchas de pádel y tenis en Club Sur, Banfield.');
   assert.ok(head.description.length <= 155);
+});
+
+test('description drops the services when they fit in characters but not in the search snippet', () => {
+  const head = complexHead({
+    ...base,
+    name: 'MUNDO WALL MAMBO WOMBAT',
+    services: ['WIFI MAXIMO PARA TODOS', 'VESTUARIOS AMPLIOS MW', 'BAR MW CON MENU DEL DIA'],
+  });
+  const full = 'Canchas de pádel y tenis en MUNDO WALL MAMBO WOMBAT, Banfield. '
+    + 'WIFI MAXIMO PARA TODOS, VESTUARIOS AMPLIOS MW, BAR MW CON MENU DEL DIA.';
+  assert.ok(full.length <= 155);
+  assert.ok(serpWidth(full, SERP.description.px) > SERP.description.max);
+  assert.equal(head.description, 'Canchas de pádel y tenis en MUNDO WALL MAMBO WOMBAT, Banfield.');
+  assert.ok(serpWidth(head.description, SERP.description.px) <= SERP.description.max);
 });
 
 test('title drops the city when the complex has none', () => {

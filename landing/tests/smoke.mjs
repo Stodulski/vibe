@@ -502,6 +502,7 @@ async function testRegistro() {
   check('/index.md manda a crear la cuenta', home.includes('https://app.vibe.com.ar/register'));
   const llms = await (await p.request.get(BASE + '/llms.txt')).text();
   check('llms.txt no dice que sigue cerrada', !llms.includes('Todavía no está abierta al público'));
+  check('llms.txt trae el link de registro', llms.includes('https://app.vibe.com.ar/register'));
 
   await p.context().close();
 }

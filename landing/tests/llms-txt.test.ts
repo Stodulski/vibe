@@ -50,6 +50,11 @@ test('the claim about Accept: text/markdown is written as a fact the site keeps'
   assert.ok(out.includes('Accept: text/markdown'));
 });
 
+test('the index tells an agent where an owner signs up', () => {
+  const out = renderLlmsTxt({ ...base, cities: [], complexes: [] });
+  assert.ok(out.includes('Crear una cuenta para un complejo, gratis: https://app.vibe.com.ar/register'));
+});
+
 test('brackets in a title cannot break the link syntax', () => {
   const out = renderLlmsTxt({
     ...base,

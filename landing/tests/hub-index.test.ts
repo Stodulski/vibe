@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseHubIndex, toHubIndexView } from '../src/lib/hub-index.ts';
+import { serpWidth, SERP } from '../src/lib/serp-width.ts';
 import { foldSearch } from '../src/scripts/fold.ts';
 
 const index = parseHubIndex({
@@ -64,6 +65,17 @@ test('the description names the cities, in display order', () => {
     toHubIndexView(index).description,
     'Canchas en Banfield, Caleta Olivia y Rosario. Elegí tu ciudad y reservá online en Vibe.',
   );
+});
+
+test('a description with wide city names is cut to the width of the search snippet', () => {
+  /* Wide capitals: 122 characters that Google draws past 920px. */
+  const names = ['MAMMOTH WOMBAT WALL MW', 'MUNDO MEGA WOW MW WM', 'WOMBAT WORLD MAMBO MW'];
+  const hubs = names.map((name, i) => ({ slug: `c${i}`, name, province: '', complex_count: 1 }));
+  const { description } = toHubIndexView(parseHubIndex({ hubs }));
+
+  assert.ok(serpWidth(description, SERP.description.px) <= SERP.description.max);
+  assert.ok(description.startsWith('Canchas en '));
+  assert.ok(description.endsWith('...'));
 });
 
 test('the intro is singular for one complex in one city', () => {

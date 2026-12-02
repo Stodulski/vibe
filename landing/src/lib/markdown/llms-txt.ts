@@ -55,6 +55,9 @@ function section(heading: string, entries: LlmsEntry[]): string | null {
   return `## ${heading}\n\n${entries.map(entry).join('\n')}`;
 }
 
+/** Where an owner signs up. The home's call to action, for agents reading the index. */
+const OWNER_SIGNUP_URL = 'https://app.vibe.com.ar/register';
+
 /** Writes the index. Pure: the caller gathers the entries. */
 export function renderLlmsTxt({ title, description, summary, updated, pages, cities, complexes }: LlmsTxtData): string {
   const intro = [
@@ -63,6 +66,8 @@ export function renderLlmsTxt({ title, description, summary, updated, pages, cit
     `> ${description}`,
     '',
     summary,
+    '',
+    `Crear una cuenta para un complejo, gratis: ${OWNER_SIGNUP_URL}`,
     '',
     'Toda página de este sitio responde en Markdown si la pedís con la cabecera ' +
       '`Accept: text/markdown`, y en HTML si no. Los archivos `.md` listados abajo son ' +

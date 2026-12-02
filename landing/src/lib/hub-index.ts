@@ -2,7 +2,7 @@
  * The city index at /canchas: the payload contract of GET /api/v1/public/hubs and the
  * view model the page renders, with its JSON-LD. Pure, like hub.ts.
  */
-import { cutAtWord, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
+import { cutToSnippet, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
 import {
   breadcrumbJsonLd,
   cityPath,
@@ -193,7 +193,7 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
     'ciudad',
     'ciudades',
   )}.`;
-  const description = cutAtWord(
+  const description = cutToSnippet(
     `Canchas en ${namesList(ordered.map((hub) => hub.name))}. Elegí tu ciudad y reservá online en Vibe.`,
     HUB_DESCRIPTION_MAX,
   );
