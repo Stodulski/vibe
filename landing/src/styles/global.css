@@ -361,6 +361,10 @@ body {
 .faq-item[open] p {
   opacity: 1;
 }
+/* faq.js keeps an item [open] while it collapses; fade the text out meanwhile. */
+.faq-item.is-closing p {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .faq-item p { transition: opacity 0.15s linear; }
 }
