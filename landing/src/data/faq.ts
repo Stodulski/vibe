@@ -10,10 +10,9 @@
  * contradice el contenido de la página, así que una FAQ que se despega de su
  * schema no solo queda desprolija, deja de servir para lo que se puso.
  *
- * Los números salen de precio.ts. Ninguna cifra sobre plata se escribe acá a
- * mano.
+ * Ninguna cifra sobre plata se escribe acá a mano: si una respuesta la
+ * necesita, la toma de precio.ts.
  */
-import { CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR, pesos } from './precio.ts';
 
 export type FaqItem = {
   question: string;

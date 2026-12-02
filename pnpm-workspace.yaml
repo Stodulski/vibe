@@ -48,6 +48,8 @@ overrides:
   # Also reached through astro (high): http-cache-semantics max-stale disclosure, sharp's librsvg CVE-2026-96889.
   'http-cache-semantics@<4.3.0': '>=4.3.0 <5'
   'sharp@<0.35.5': '>=0.35.5 <0.36'
+  # GHSA terser sourcesContent leak (medium): reached through vite and vite-plugin-pwa's workbox-build.
+  'terser@<5.51.3': '>=5.51.3 <6'
   # GHSA-mrhx-c7xc-m3w5 (high): zod 4.1 pinned by @vercel/cli-config, reached through @astrojs/vercel.
   'zod@>=4 <4.6.6': '>=4.6.6 <5'
   # GHSA-4528-x5fx-h6hg (high): joi email split DoS, reached through @hookform/resolvers.
