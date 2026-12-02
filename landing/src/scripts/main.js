@@ -1,3 +1,6 @@
+/* The FAQ accordion lives in its own module so the server-rendered hubs can load it alone. */
+import './faq.js';
+
 /* Scroll animations */
 const obs = new IntersectionObserver((entries) => {
   entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
@@ -137,74 +140,7 @@ if (timeline) {
   updateSpine();
 }
 
-/* FAQ accordion — animated height, driven by JS since <details> content is
-   skipped from layout while closed, which defeats a pure-CSS transition. */
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FAQ_DURATION = 350;
-function animateFaqHeight(content, from, to, onDone) {
-  if (content._faqTimer) { clearTimeout(content._faqTimer); content._faqTimer = null; }
-  if (reduceMotion) {
-    content.style.height = to + 'px';
-    if (onDone) onDone();
-    return;
-  }
-  content.style.height = from + 'px';
-  void content.offsetHeight; /* force a reflow so the browser commits the starting height first */
-  content.style.height = to + 'px';
-  content._faqTimer = setTimeout(() => {
-    content._faqTimer = null;
-    if (onDone) onDone();
-  }, FAQ_DURATION + 20);
-}
-function closeFaqItem(item) {
-  const content = item.querySelector('p');
-  /* Use the current rendered height (not scrollHeight) as the starting point —
-     the open height includes FAQ_ANSWER_GAP, which scrollHeight doesn't know about. */
-  const from = content.getBoundingClientRect().height;
-  animateFaqHeight(content, from, 0, () => {
-    item.open = false;
-    content.style.height = '';
-    /* <details> can leave layout stale right after closing — force a reflow
-       so height:0 actually takes effect instead of "remembering" the open size. */
-    void content.offsetHeight;
-  });
-}
-const FAQ_ANSWER_GAP = 20; /* matches the old padding-bottom, now baked into the animated height */
-function openFaqItem(item) {
-  document.querySelectorAll('.faq-item[open]').forEach(other => {
-    if (other !== item) closeFaqItem(other);
-  });
-  item.open = true;
-  const content = item.querySelector('p');
-  const target = content.scrollHeight + FAQ_ANSWER_GAP;
-  /* Keep the measured height pinned while open — clearing it back to
-     'auto' would fall through to the base (closed) height:0 rule. */
-  animateFaqHeight(content, 0, target);
-}
-/* Pin the height of any FAQ item marked open in the static markup (e.g. the first one)
-   so it doesn't start collapsed at the base height:0 before this script runs. */
-document.querySelectorAll('.faq-item[open] p').forEach(content => {
-  content.style.height = (content.scrollHeight + FAQ_ANSWER_GAP) + 'px';
-});
-document.querySelectorAll('.faq-item').forEach(item => {
-  item.querySelector('summary').addEventListener('click', (e) => {
-    e.preventDefault();
-    if (item.open) closeFaqItem(item);
-    else openFaqItem(item);
-  });
-});
-/* Re-measure open answers on resize (e.g. rotation, font reflow) so the pinned height stays accurate. */
-let faqResizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(faqResizeTimer);
-  faqResizeTimer = setTimeout(() => {
-    document.querySelectorAll('.faq-item[open] p').forEach(content => {
-      content.style.height = 'auto';
-      const h = content.scrollHeight + FAQ_ANSWER_GAP;
-      content.style.height = h + 'px';
-    });
-  }, 150);
-});
 
 /* Features carousel (desktop) — the track is moved with a JS-computed transform instead of
    native scrolling: Chromium under-reports scrollWidth for trailing space in a scrollable
