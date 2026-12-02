@@ -5,7 +5,7 @@
  * node:test can run it.
  */
 import { STOREFRONT_ORIGIN } from './storefront.ts';
-import { cutAtWord, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
+import { cutToSnippet, fitsSnippet, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
 import { SHARE_IMAGE_HEIGHT, SHARE_IMAGE_WIDTH, shareImageUrl } from './complex-share.ts';
 
 export { joinSpanish, jsonLdScript };
@@ -107,10 +107,11 @@ export function complexHead(raw: ComplexHeadInput): ComplexHead {
   const services = input.services.slice(0, MAX_DESCRIPTION_SERVICES);
   const detail = services.length > 0 ? `${services.join(', ')}.` : 'Horarios y ubicación.';
 
-  // The services are the first thing dropped when the sentence is too long for the limit.
+  // The services are the first thing dropped when the sentence is too long for the limit
+  // or for the search snippet's width.
   const place = `${subject}${where}.`;
   const withDetail = `${place} ${detail}`;
-  const description = withDetail.length <= DESCRIPTION_MAX ? withDetail : cutAtWord(place, DESCRIPTION_MAX);
+  const description = fitsSnippet(withDetail, DESCRIPTION_MAX) ? withDetail : cutToSnippet(place, DESCRIPTION_MAX);
 
   return {
     title: complexTitle(input.name, input.city, sports),

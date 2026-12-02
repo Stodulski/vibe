@@ -4,6 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { serpWidth, SERP } from '../src/lib/serp-width.ts';
 import {
   breadcrumbJsonLd,
   citySlugOf,
@@ -129,6 +130,20 @@ test('a long description is cut at a word boundary within the limit', () => {
   assert.ok(description.endsWith('...'));
   assert.ok(full.startsWith(description.slice(0, -3)));
   assert.equal(full.charAt(description.length - 3), ' ');
+});
+
+test('a description that fits in characters but not in the search snippet is cut to its width', () => {
+  /* Wide capitals: 133 characters that Google draws past 920px. */
+  const names = ['MUNDO WALL MAMBO', 'WOMBAT MEGA WORLD', 'MAMMOTH WOW'];
+  const full = `Reservá canchas en Banfield. 3 complejos: ${names[0]}, ${names[1]} y ${names[2]}. Mirá los turnos libres y reservá online.`;
+  assert.ok(Array.from(full).length <= HUB_DESCRIPTION_MAX);
+  assert.ok(serpWidth(full, SERP.description.px) > SERP.description.max);
+
+  const description = hubDescription('Banfield', '', [], names);
+
+  assert.ok(serpWidth(description, SERP.description.px) <= SERP.description.max);
+  assert.ok(description.endsWith('...'));
+  assert.ok(full.startsWith(description.slice(0, -3)));
 });
 
 test('a cut never splits a multi-byte letter', () => {

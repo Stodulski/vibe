@@ -8,7 +8,7 @@
  * lack are optional: a payload without them renders the page with the same rules, with
  * fewer facts.
  */
-import { cutAtWord, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
+import { cutToSnippet, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
 import { robotsDirective, STOREFRONT_ORIGIN } from './storefront.ts';
 
 export { jsonLdScript };
@@ -393,7 +393,8 @@ export function hubH1(city: string, sports: readonly string[]): string {
 
 /**
  * "Reservá canchas de {sports} en {City}, {Province}. {N} complejo(s): {names}. Mirá los
- * turnos libres y reservá online." Cut at a word boundary to HUB_DESCRIPTION_MAX.
+ * turnos libres y reservá online." Cut at a word boundary to HUB_DESCRIPTION_MAX and to the
+ * search snippet's width.
  */
 export function hubDescription(
   city: string,
@@ -410,7 +411,7 @@ export function hubDescription(
     names.length === 0
       ? ''
       : ` ${plural(names.length, 'complejo', 'complejos')}: ${namesList(names.map(normalizeText))}.`;
-  return cutAtWord(`${lead}.${list} Mirá los turnos libres y reservá online.`, HUB_DESCRIPTION_MAX);
+  return cutToSnippet(`${lead}.${list} Mirá los turnos libres y reservá online.`, HUB_DESCRIPTION_MAX);
 }
 
 /**
@@ -637,7 +638,7 @@ export function emptyHubDescription(city: string, province: string): string {
   const name = normalizeText(city);
   const region = normalizeText(province);
   const place = region ? `${name}, ${region}` : name;
-  return cutAtWord(
+  return cutToSnippet(
     `Todavía no hay canchas para reservar en ${place} con Vibe. Si tenés un complejo, podés sumarlo gratis.`,
     HUB_DESCRIPTION_MAX,
   );
