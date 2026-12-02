@@ -1,10 +1,9 @@
 import { format } from 'date-fns/format';
 import { parseISO } from 'date-fns/parseISO';
 import { es } from 'date-fns/locale/es';
-import { Button, WhatsappIcon } from '@vibe/ui';
+import { Button } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
 import { useNextAvailable } from '../../hooks/useNextAvailable';
-import { whatsappChatHref } from '../../lib/whatsapp';
 import type { DurationMinutes } from '../../api/types';
 import { WaitlistForm } from './WaitlistForm';
 
@@ -16,7 +15,6 @@ interface FullDayPanelProps {
   date: string;
   /** The chosen duration, or `null` while the visitor has not answered that question. */
   duration: DurationMinutes | null;
-  phone: string;
   onSelectDate: (date: Date) => void;
 }
 
@@ -27,16 +25,13 @@ function dayLabel(date: Date): string {
 
 /**
  * What a visitor sees on a day with no free slot for any sport or duration. The
- * day cannot be booked, so the panel offers the three ways forward instead: the
- * next day that can, the club on WhatsApp, and a waitlist for this one.
+ * day cannot be booked, so the panel offers the two ways forward instead: the
+ * next day that can, and a waitlist for this one. No contact with the club: the
+ * page is where players book (owner decision, 2026-12-02).
  */
-export function FullDayPanel({ slug, date, duration, phone, onSelectDate }: FullDayPanelProps) {
+export function FullDayPanel({ slug, date, duration, onSelectDate }: FullDayPanelProps) {
   const { data: nextDate } = useNextAvailable(slug, date, duration);
   const next = nextDate ? parseISO(nextDate) : null;
-  const whatsAppHref = whatsappChatHref(
-    phone,
-    `${t.publicBooking.whatsAppFullDayMessage} ${format(parseISO(date), 'dd/MM')}`,
-  );
 
   return (
     <section className="border-border-interactive bg-bg-subtle animate-fade-in flex flex-col gap-6 rounded-2xl border p-5 text-left sm:p-6">
@@ -53,15 +48,6 @@ export function FullDayPanel({ slug, date, duration, phone, onSelectDate }: Full
             {`${t.publicBooking.viewNextAvailableDay} ${dayLabel(next)}`}
           </Button>
         </div>
-      )}
-
-      {whatsAppHref && (
-        <Button asChild variant="outline" className="self-start">
-          <a href={whatsAppHref} target="_blank" rel="noopener noreferrer">
-            <WhatsappIcon className="size-4" />
-            {t.publicBooking.whatsAppFullDay}
-          </a>
-        </Button>
       )}
 
       <WaitlistForm slug={slug} date={date} />

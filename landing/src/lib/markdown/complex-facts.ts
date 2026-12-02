@@ -63,9 +63,6 @@ export interface ComplexFacts {
   description: string;
   canonical: string;
   online: boolean;
-  /** Digits only, for a wa.me link; null when the phone has none. */
-  whatsapp: string | null;
-  phone: string;
   sports: Array<{ label: string; courts: number }>;
   hours: Array<{ day: string; text: string }>;
   prices: string[];
@@ -103,7 +100,6 @@ export function complexFactsOf(slug: string, payload: ComplexPayload, labels: Co
     ownImage: complex.cover_url || complex.logo_url || null,
   });
 
-  const digits = complex.phone.replace(/\D/g, '');
   const description = complex.description?.trim() ?? '';
 
   return {
@@ -118,8 +114,6 @@ export function complexFactsOf(slug: string, payload: ComplexPayload, labels: Co
     description: head.description,
     canonical: complexCanonical(slug),
     online: complex.payments_enabled,
-    whatsapp: digits ? digits : null,
-    phone: complex.phone.trim(),
     sports: [...counts].map(([label, courts]) => ({ label, courts })),
     hours: [...payload.schedules]
       .sort((a, b) => weekdayIndex(a.day) - weekdayIndex(b.day))

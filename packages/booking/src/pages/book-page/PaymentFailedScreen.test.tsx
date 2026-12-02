@@ -24,25 +24,12 @@ afterEach(() => {
 });
 
 describe('PaymentFailedScreen contact actions', () => {
-  it('offers WhatsApp to the club before the phone call when the failed booking is stored', () => {
+  it('offers no way to contact the club, even when the failed booking is stored', () => {
     window.sessionStorage.setItem(BOOKING_INFO_KEY, JSON.stringify(storedBooking));
 
     renderBooking(<PaymentFailedScreen slug="club-norte" />);
 
-    const whatsApp = screen.getByRole('link', { name: 'Escribir por WhatsApp a Club Norte' });
-    expect(whatsApp).toHaveAttribute('href', 'https://wa.me/541155550000');
-    expect(whatsApp).toHaveAttribute('target', '_blank');
-    expect(whatsApp).toHaveTextContent(BOOKING_MESSAGES.publicBooking.paymentFailedWhatsApp);
-    expect(screen.getByRole('link', { name: BOOKING_MESSAGES.publicBooking.paymentFailedCallComplex })).toHaveAttribute(
-      'href',
-      'tel:+541155550000',
-    );
-  });
-
-  it('offers no WhatsApp link when there is no stored booking to point it at', () => {
-    renderBooking(<PaymentFailedScreen slug="club-norte" />);
-
-    expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: BOOKING_MESSAGES.publicBooking.paymentFailedCallComplex })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: BOOKING_MESSAGES.publicBooking.paymentFailedChooseAnother })).toBeInTheDocument();
+    expect(document.querySelector('a[href*="wa.me"], a[href^="tel:"]')).toBeNull();
   });
 });

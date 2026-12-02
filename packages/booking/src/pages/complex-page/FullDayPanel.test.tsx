@@ -20,7 +20,6 @@ function renderPanel(overrides: Partial<Parameters<typeof FullDayPanel>[0]> = {}
     slug: 'club-norte',
     date: SELECTED_DAY,
     duration: 90 as const,
-    phone: '+5491155550000',
     onSelectDate: vi.fn(),
     ...overrides,
   };
@@ -106,21 +105,12 @@ describe('FullDayPanel — the next free day', () => {
   });
 });
 
-describe('FullDayPanel — WhatsApp to the club', () => {
-  it('links to the club with the full day in the prefilled message', async () => {
+describe('FullDayPanel — no contact with the club', () => {
+  it('offers the next day and the waitlist, and no way to reach the club', async () => {
     renderPanel();
 
-    const link = await screen.findByRole('link', { name: t.publicBooking.whatsAppFullDay });
-    const href = new URL(link.getAttribute('href') ?? '');
-    expect(href.origin + href.pathname).toBe('https://wa.me/5491155550000');
-    expect(href.searchParams.get('text')).toBe(`${t.publicBooking.whatsAppFullDayMessage} 14/10`);
-  });
-
-  it('leaves the WhatsApp action out when the club has no usable number', async () => {
-    renderPanel({ phone: '' });
-
     await screen.findByText(t.publicBooking.fullDayTitle);
-    expect(screen.queryByRole('link', { name: t.publicBooking.whatsAppFullDay })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href*="wa.me"], a[href^="tel:"]')).toBeNull();
   });
 });
 

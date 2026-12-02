@@ -48,8 +48,13 @@ describe('buildComplexSchema', () => {
   it('includes optional fields when present', () => {
     const schema = buildComplexSchema(complex, schedules, 'https://app.test/club-norte');
     expect(schema.image).toBe('https://example.com/logo.png');
-    expect(schema.email).toBe('info@clubnorte.com');
     expect(schema.geo).toEqual({ '@type': 'GeoCoordinates', latitude: -34.5, longitude: -58.5 });
+  });
+
+  it('gives no telephone or email, as the page shows none', () => {
+    const schema = buildComplexSchema(complex, schedules, 'https://app.test/club-norte');
+    expect(schema).not.toHaveProperty('telephone');
+    expect(schema).not.toHaveProperty('email');
   });
 
   it('lists the cover first and the logo after it when the complex has both', () => {

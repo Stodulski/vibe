@@ -15,7 +15,6 @@ export function complexMarkdown(facts: ComplexFacts, origin: string = SITE): str
   const booking = `${origin}/c/${facts.slug}`;
   const front = frontMatter({ title: facts.title, description: facts.description, canonical: facts.canonical });
   const where = [facts.address, facts.city, facts.province].filter((part) => part !== '').join(', ');
-  const wa = facts.whatsapp ? `https://wa.me/${facts.whatsapp}` : null;
 
   const faq: Array<[string, string]> = [];
   if (where) faq.push([`¿Dónde queda ${facts.name}?`, `${facts.name} está en ${where}.`]);
@@ -36,7 +35,6 @@ export function complexMarkdown(facts: ComplexFacts, origin: string = SITE): str
     heading(1, facts.name),
     escapeInline(facts.intro),
     where ? `Dirección: ${escapeInline(where)}.` : null,
-    facts.phone ? `Teléfono: ${escapeInline(facts.phone)}${wa ? ` - ${link('WhatsApp', wa)}` : ''}` : null,
     heading(2, 'Canchas'),
     facts.sports.length > 0
       ? bullets(facts.sports.map((sport) => `${escapeInline(sport.label)}: ${plural(sport.courts)}`))

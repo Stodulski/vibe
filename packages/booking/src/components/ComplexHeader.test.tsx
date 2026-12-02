@@ -97,9 +97,10 @@ describe('ComplexHeader', () => {
     expect(screen.getByText(/av\. libertador 1234.*buenos aires/i)).toBeInTheDocument();
   });
 
-  it('renders phone number', () => {
+  it('shows no way to contact the club: players book on the page', () => {
     render(<ComplexHeader complex={mockComplex} schedules={mockSchedules} />);
-    expect(screen.getByText('+5491155550000')).toBeInTheDocument();
+    expect(screen.queryByText('+5491155550000')).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me"]')).toBeNull();
   });
 
   it('renders initial letter when no logo', () => {

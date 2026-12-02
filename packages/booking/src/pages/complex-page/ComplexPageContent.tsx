@@ -20,7 +20,7 @@ import { openPlayRows } from '../../components/events/openPlayAgendaModel';
 import { agendaRows } from '../../components/tournaments/agendaModel';
 import { useComplexEvents } from '../../hooks/useComplexEvents';
 import { useComplexTournaments } from '../../hooks/useComplexTournaments';
-import { PhoneBookingPanel } from './PhoneBookingPanel';
+import { OfflineBookingPanel } from './OfflineBookingPanel';
 import { AvailabilitySection } from './AvailabilitySection';
 import { BookingSteps } from './booking-steps/BookingSteps';
 import { HoldExpiredNotice } from './HoldExpiredNotice';
@@ -30,7 +30,7 @@ import type { EmptyDay } from './emptyDay';
 interface ComplexPageContentProps {
   complex: PublicComplex;
   schedules: Schedule[];
-  /** Every active court of the complex. Only the phone-only page lists them. */
+  /** Every active court of the complex. Only the page of a complex without online booking lists them. */
   courts: CourtWithPrices[];
   mpConnected: boolean;
   selectedDate: Date;
@@ -108,14 +108,15 @@ export function ComplexPageContent({
   // A complex that cannot be booked online is not shown the machinery for
   // booking online. It used to get all of it — date picker, sport filter and
   // every slot of every court, each one disabled — under a warning banner.
-  // Nothing on that page could be acted on, so the phone is the one thing
-  // offered to act on; the courts are listed beneath it, read-only.
+  // Nothing on that page could be acted on. It now says it does not book
+  // online yet, with no contact to go around the page; the courts are listed
+  // beneath it, read-only.
   if (!mpConnected) {
     return (
       <div className={CONTENT_WIDTH}>
         <ComplexHeader complex={complex} schedules={schedules} courts={courts} selectedDate={selectedDate} />
         <div className="mt-6 sm:mt-10">
-          <PhoneBookingPanel phone={complex.phone} />
+          <OfflineBookingPanel />
         </div>
         <ComplexLower complex={complex} courts={courts} schedules={schedules} />
         <div className="mt-6 sm:mt-10">
@@ -252,7 +253,7 @@ function BookingFlow({
         onPendingStartTimeChange={onPendingStartTimeChange}
         emptyDay={emptyDay}
         waitlistTakenFirst={waitlistTakenFirst}
-        fullDay={{ slug: complex.slug, phone: complex.phone, duration: selectedDuration, onSelectDate: onDateSelect }}
+        fullDay={{ slug: complex.slug, duration: selectedDuration, onSelectDate: onDateSelect }}
       />
     </BookingSteps>
   );
