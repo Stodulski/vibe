@@ -120,8 +120,12 @@ async function testLinks() {
      (MercadoPago contesta 403, Facebook 400). Antes de darlo por muerto se
      reintenta navegando de verdad, que es lo que hace la persona que hace
      click. Cualquier otro codigo >= 400 sigue fallando, y una navegacion que
-     tampoco llega tambien. */
+     tampoco llega tambien.
+     Un 429 es otra cosa: el host contesta pero limita los pedidos de esa IP
+     (Instagram lo hace con las de GitHub Actions). El enlace esta vivo, y
+     reintentar desde la misma IP solo daria otro 429. */
   const RECHAZO_A_BOTS = [400, 403];
+  const LIMITE_DE_PEDIDOS = 429;
   const external = hrefs.filter(h => /^https?:/.test(h));
   for (const href of external) {
     const host = new URL(href).host;
@@ -132,6 +136,10 @@ async function testLinks() {
 
     if (status !== null && status < 400) {
       check(`enlace externo ${host}`, true, `${status}`);
+      continue;
+    }
+    if (status === LIMITE_DE_PEDIDOS) {
+      check(`enlace externo ${host}`, true, `${status}, el host limita los pedidos pero contesta`);
       continue;
     }
     if (status !== null && !RECHAZO_A_BOTS.includes(status)) {
