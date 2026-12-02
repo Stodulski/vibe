@@ -36,7 +36,7 @@ function renderSection(overrides: Partial<Parameters<typeof AvailabilitySection>
       pendingStartTime={null}
       onPendingStartTimeChange={noop}
       emptyDay={null}
-      fullDay={{ slug: 'club-norte', phone: '1155550000', duration: 90, onSelectDate: noop }}
+      fullDay={{ slug: 'club-norte', duration: 90, onSelectDate: noop }}
       {...overrides}
     />,
   );

@@ -234,7 +234,7 @@ describe('ComplexPage — mpConnected derived from payments_enabled', () => {
     expect(screen.getAllByRole('button', { name: /duración.*1 h$/i })).toHaveLength(1);
   });
 
-  it('payments_enabled: false — the phone replaces the grid and the Continue path is unreachable', async () => {
+  it('payments_enabled: false — a notice replaces the grid, with no contact, and the Continue path is unreachable', async () => {
     mockUseComplexBySlug.mockReturnValue({
       data: buildComplexData(false),
       isLoading: false,
@@ -242,11 +242,10 @@ describe('ComplexPage — mpConnected derived from payments_enabled', () => {
     });
     await renderComplexPage();
 
-    // The number opens a WhatsApp chat with the club, not merely printed somewhere.
-    const call = screen.getByRole('link', { name: /escribir al complejo por whatsapp/i });
-    expect(call.getAttribute('href')).toMatch(new RegExp(`^https://wa\\.me/${PHONE.replace(/\\D/g, '')}\\?text=`));
-    expect(call).toHaveAttribute('target', '_blank');
-    expect(call).toHaveTextContent(PHONE);
+    // The page says it does not book online yet, and offers no way around it.
+    expect(screen.getByRole('heading', { name: /todavía no toma reservas online/i })).toBeInTheDocument();
+    expect(screen.queryByText(PHONE)).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me"]')).toBeNull();
 
     // No slot survives — not disabled, absent. A disabled button is still an
     // invitation the venue cannot honour.
@@ -319,7 +318,7 @@ describe('ComplexPage — phone-only courts directory', () => {
   it('shows no directory when the complex has no active courts', async () => {
     await renderWith(false, []);
 
-    expect(screen.getByRole('link', { name: /escribir al complejo por whatsapp/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /todavía no toma reservas online/i })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: /canchas/i })).not.toBeInTheDocument();
   });
 
@@ -327,7 +326,7 @@ describe('ComplexPage — phone-only courts directory', () => {
     await renderWith(true, COURTS);
 
     expect(screen.queryByRole('region', { name: /canchas/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /escribir al complejo por whatsapp/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /todavía no toma reservas online/i })).not.toBeInTheDocument();
     // Two sports in the fixture, so the flow opens on the sport question.
     expect(screen.getByRole('heading', { name: /qué vas a jugar/i })).toBeInTheDocument();
   });

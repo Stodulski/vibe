@@ -241,9 +241,11 @@ test('a complex page groups equal price bands across days and formats the amount
   assert.equal(md.split('08:00 a 12:00').length - 1, 1);
 });
 
-test('a complex page gives its WhatsApp link from the phone digits, as the booking page does', () => {
+test('a complex page gives no way to contact the club, as the booking page does not', () => {
   const md = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(md.includes('https://wa.me/5491124638281'));
+  assert.equal(md.includes('wa.me'), false);
+  assert.equal(md.includes('2463-8281'), false);
+  assert.equal(md.includes('Teléfono'), false);
 });
 
 test('a complex that takes payments online says so, and one that does not never says "Reservá por WhatsApp"', () => {
