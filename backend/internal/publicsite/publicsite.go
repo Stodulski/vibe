@@ -16,8 +16,9 @@ import (
 // sitemap, and every switched-on complex with its city and court sports for the hubs.
 type Store interface {
 	GetAllSlugs(ctx context.Context) ([]complexstore.ComplexSlug, error)
-	// ListActiveComplexesForHubs is every switched-on complex with its city and
-	// court sports, for the city hubs and their sitemap entries.
+	// ListActiveComplexesForHubs is every switched-on complex connected to
+	// MercadoPago, with its city and court sports, for the city hubs and their
+	// sitemap entries.
 	ListActiveComplexesForHubs(ctx context.Context) ([]complexstore.HubComplex, error)
 	// ListComplexCitiesForHubs is the city and province of every complex ever
 	// recorded, switched off and soft-deleted included. A city whose complexes are

@@ -75,8 +75,8 @@ func CitySlug(city string) string {
 	return b.String()
 }
 
-// ListActiveComplexesForHubs returns every live, switched-on complex, ordered by
-// city then name. Callers group the rows by city; see db/queries/hubs.sql for
+// ListActiveComplexesForHubs returns every live, switched-on complex connected to
+// MercadoPago, ordered by city then name. Callers group the rows by city; see db/queries/hubs.sql for
 // why the city match is not done in SQL.
 func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, error) {
 	ctx, cancel := data.QueryContext(ctx)

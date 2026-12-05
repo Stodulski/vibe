@@ -15,9 +15,9 @@ import (
 )
 
 // TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes
-// proves the hub read against a real database: a complex that is switched off
-// or soft-deleted is absent, and a complex's court sports come only from its
-// switched-on, live courts, one entry per court.
+// proves the hub read against a real database: a complex that is switched off,
+// soft-deleted or not connected to MercadoPago is absent, and a complex's court
+// sports come only from its switched-on, live courts, one entry per court.
 func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(t *testing.T) {
 	f := datatest.Isolated(t)
 	ctx := context.Background()
@@ -31,6 +31,10 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	gone := insertHubComplex(ctx, t, f, "Club Gone", "Banfield", true)
 	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET deleted_at = now() WHERE id = $1`, gone); err != nil {
 		t.Fatalf("soft-deleting a complex: %v", err)
+	}
+	unpaid := insertHubComplex(ctx, t, f, "Club Sin MP", "Banfield", true)
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_access_token = NULL WHERE id = $1`, unpaid); err != nil {
+		t.Fatalf("disconnecting a complex from MercadoPago: %v", err)
 	}
 
 	insertHubCourt(ctx, t, f, live, "Cancha 1", "padel", true)
@@ -80,6 +84,9 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	}
 	if _, ok := byID[gone]; ok {
 		t.Error("a soft-deleted complex was listed for its city hub")
+	}
+	if _, ok := byID[unpaid]; ok {
+		t.Error("a complex without MercadoPago connected was listed for its city hub")
 	}
 
 	got, ok := byID[live]
@@ -153,7 +160,8 @@ func TestIntegration_ListComplexCitiesForHubsKeepsEveryCityAComplexWasEverIn(t *
 }
 
 // insertHubComplex inserts a complex in the given city, owned by a fresh owner
-// (a complex's owner may hold only one live complex), and returns its id.
+// (a complex's owner may hold only one live complex), and returns its id. It is
+// connected to MercadoPago, as a complex the hubs list must be.
 func insertHubComplex(ctx context.Context, t *testing.T, f *datatest.Fixture, name, city string, active bool) uuid.UUID {
 	t.Helper()
 
@@ -169,8 +177,8 @@ func insertHubComplex(ctx context.Context, t *testing.T, f *datatest.Fixture, na
 
 	var id uuid.UUID
 	if err := f.DB.QueryRow(ctx, `
-		INSERT INTO complexes (owner_id, name, slug, address, city, province, phone, is_active)
-		VALUES ($1, $2, $3, 'Av. Siempreviva 742', $4, 'Buenos Aires', '+5491100000001', $5)
+		INSERT INTO complexes (owner_id, name, slug, address, city, province, phone, is_active, mp_access_token)
+		VALUES ($1, $2, $3, 'Av. Siempreviva 742', $4, 'Buenos Aires', '+5491100000001', $5, 'sealed-test-token')
 		RETURNING id`,
 		owner, name, "hub-"+uuid.NewString(), city, active,
 	).Scan(&id); err != nil {

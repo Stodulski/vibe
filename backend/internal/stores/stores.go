@@ -188,7 +188,7 @@ type ComplexCRUD interface {
 	SlugsWithPrefix(ctx context.Context, base string) ([]string, error)
 	GetAllSlugs(ctx context.Context) ([]complexstore.ComplexSlug, error)
 	// ListActiveComplexesForHubs feeds the public city hubs and the sitemap's hub
-	// entries; it reads active complexes only.
+	// entries; it reads active complexes connected to MercadoPago only.
 	ListActiveComplexesForHubs(ctx context.Context) ([]complexstore.HubComplex, error)
 	// ListComplexCitiesForHubs feeds the city hub page of a city whose complexes
 	// are all switched off or deleted; it reads every complex's city and province.

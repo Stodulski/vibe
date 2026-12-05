@@ -62,6 +62,7 @@ SELECT
     cx.amenities
 FROM active_complexes cx
 WHERE cx.is_active
+  AND cx.mp_access_token IS NOT NULL
 ORDER BY cx.city, cx.name
 `
 
@@ -85,7 +86,9 @@ type ListActiveComplexesForHubsRow struct {
 }
 
 // The public city hubs and the sitemap read this. It reads active_complexes, so
-// a soft-deleted venue is absent, and keeps only the switched-on ones. Each row
+// a soft-deleted venue is absent, and keeps only the switched-on ones connected
+// to MercadoPago: a venue that cannot take a booking online is not listed (owner
+// decision 2026-12-04); its own page at /c/<slug> stays up. Each row
 // carries one sport per switched-on court of that complex, read from
 // active_courts so a soft-deleted court is absent too.
 //
