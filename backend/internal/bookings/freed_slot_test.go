@@ -54,8 +54,9 @@ func TestAnOwnerCancelOfAStartedBookingAnnouncesNothing(t *testing.T) {
 	}
 }
 
-// The owner cancelling a booking frees its slot the same way.
-func TestAnOwnerCancelHandsTheFreedSlotToTheListener(t *testing.T) {
+// The owner cancelling a booking (rain, a repair) tells the waitlist, but
+// publishes no story: only a client's cancellation does.
+func TestAnOwnerCancelTellsTheWaitlistButNotTheFreedSlotListener(t *testing.T) {
 	f := newFixture(t)
 	complexID := uuid.New()
 	booking := futureBooking(complexID)
@@ -67,7 +68,12 @@ func TestAnOwnerCancelHandsTheFreedSlotToTheListener(t *testing.T) {
 	if _, err := f.service.Cancel(t.Context(), complex, Actor{}, booking.ID, "lluvia"); err != nil {
 		t.Fatalf("Cancel: %v", err)
 	}
-	assertFreedSlot(t, f, complexID, "vibe", booking.CourtID, booking.StartsAt, booking.EndsAt)
+	if len(f.waitlist.freed) != 1 {
+		t.Errorf("the waitlist was told %d times, want once", len(f.waitlist.freed))
+	}
+	if len(f.freedSlots.slots) != 0 {
+		t.Errorf("the owner's cancellation was announced as a freed slot: %v", f.freedSlots.slots)
+	}
 }
 
 func assertFreedSlot(t *testing.T, f *fixture, complexID uuid.UUID, slug string, courtID uuid.UUID, startsAt, endsAt time.Time) {

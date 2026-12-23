@@ -37,6 +37,54 @@ func (q *Queries) DeleteInstagramConnection(ctx context.Context, complexID pgtyp
 	return deleted, err
 }
 
+const deleteInstagramConnectionsOfUser = `-- name: DeleteInstagramConnectionsOfUser :many
+WITH deleted AS (
+    DELETE FROM instagram_connections
+    WHERE (instagram_user_id = $1::text
+           OR app_scoped_user_id = $1::text)
+      AND connected_at <= $2::timestamptz
+    RETURNING complex_id
+), stories_off AS (
+    UPDATE instagram_story_settings s
+    SET daily_enabled = false, freed_enabled = false
+    FROM deleted d
+    WHERE s.complex_id = d.complex_id
+      AND (s.daily_enabled OR s.freed_enabled)
+    RETURNING s.complex_id
+)
+SELECT complex_id FROM deleted
+`
+
+type DeleteInstagramConnectionsOfUserParams struct {
+	MetaUserID      string             `json:"meta_user_id"`
+	ConnectedBefore pgtype.Timestamptz `json:"connected_before"`
+}
+
+// Meta's deauthorize and data-deletion callbacks: every complex connected to
+// the account loses the connection and has its stories turned off, as when the
+// owner disconnects. Meta does not document which of the two ids it sends for
+// this login, so either one matches. connected_before keeps a connection made
+// after the callback was signed.
+func (q *Queries) DeleteInstagramConnectionsOfUser(ctx context.Context, arg DeleteInstagramConnectionsOfUserParams) ([]pgtype.UUID, error) {
+	rows, err := q.db.Query(ctx, deleteInstagramConnectionsOfUser, arg.MetaUserID, arg.ConnectedBefore)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []pgtype.UUID
+	for rows.Next() {
+		var complex_id pgtype.UUID
+		if err := rows.Scan(&complex_id); err != nil {
+			return nil, err
+		}
+		items = append(items, complex_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getInstagramComplexOwner = `-- name: GetInstagramComplexOwner :one
 SELECT owner_id FROM complexes
 WHERE id = $1::uuid
@@ -89,8 +137,9 @@ func (q *Queries) GetInstagramConnection(ctx context.Context, complexID pgtype.U
 
 const listInstagramConnectionsDueForRefresh = `-- name: ListInstagramConnectionsDueForRefresh :many
 SELECT complex_id, access_token, expires_at
-FROM instagram_connections
+FROM instagram_connections ic
 WHERE NOT needs_reconnect
+  AND EXISTS (SELECT 1 FROM complexes c WHERE c.id = ic.complex_id AND c.deleted_at IS NULL)
   AND expires_at > $1::timestamptz
   AND expires_at < $2::timestamptz
   AND refreshed_at < $3::timestamptz
@@ -113,7 +162,9 @@ type ListInstagramConnectionsDueForRefreshRow struct {
 
 // The live connections whose token expires before refresh_before and was last
 // refreshed before refreshed_before (Meta refuses a token younger than 24 h),
-// and that have not expired yet (an expired token cannot be refreshed).
+// and that have not expired yet (an expired token cannot be refreshed). A
+// deleted complex's is never renewed: one stored while the complex was being
+// deleted runs out on its own.
 func (q *Queries) ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error) {
 	rows, err := q.db.Query(ctx, listInstagramConnectionsDueForRefresh,
 		arg.Now,
@@ -182,27 +233,31 @@ const updateInstagramToken = `-- name: UpdateInstagramToken :execrows
 UPDATE instagram_connections
 SET access_token = $1::text,
     expires_at   = $2::timestamptz,
-    refreshed_at = $3::timestamptz
-WHERE complex_id = $4::uuid
-  AND expires_at = $5::timestamptz
+    refreshed_at = $3::timestamptz,
+    app_scoped_user_id = COALESCE($4::text, app_scoped_user_id)
+WHERE complex_id = $5::uuid
+  AND expires_at = $6::timestamptz
   AND NOT needs_reconnect
 `
 
 type UpdateInstagramTokenParams struct {
-	AccessToken  string             `json:"access_token"`
-	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
-	RefreshedAt  pgtype.Timestamptz `json:"refreshed_at"`
-	ComplexID    pgtype.UUID        `json:"complex_id"`
-	OldExpiresAt pgtype.Timestamptz `json:"old_expires_at"`
+	AccessToken     string             `json:"access_token"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	RefreshedAt     pgtype.Timestamptz `json:"refreshed_at"`
+	AppScopedUserID pgtype.Text        `json:"app_scoped_user_id"`
+	ComplexID       pgtype.UUID        `json:"complex_id"`
+	OldExpiresAt    pgtype.Timestamptz `json:"old_expires_at"`
 }
 
 // Stores a refreshed token. The old expiry is part of the match so a refresh
-// that raced a reconnect does not overwrite the newer token.
+// that raced a reconnect does not overwrite the newer token. The app-scoped id
+// fills in connections made before it was kept.
 func (q *Queries) UpdateInstagramToken(ctx context.Context, arg UpdateInstagramTokenParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateInstagramToken,
 		arg.AccessToken,
 		arg.ExpiresAt,
 		arg.RefreshedAt,
+		arg.AppScopedUserID,
 		arg.ComplexID,
 		arg.OldExpiresAt,
 	)
@@ -214,15 +269,16 @@ func (q *Queries) UpdateInstagramToken(ctx context.Context, arg UpdateInstagramT
 
 const upsertInstagramConnection = `-- name: UpsertInstagramConnection :exec
 INSERT INTO instagram_connections (
-    complex_id, instagram_user_id, username, account_type, access_token,
+    complex_id, instagram_user_id, app_scoped_user_id, username, account_type, access_token,
     expires_at, connected_at, refreshed_at, needs_reconnect
 ) VALUES (
-    $1::uuid, $2::text, $3::text,
-    $4::text, $5::text, $6::timestamptz,
-    $7::timestamptz, $7::timestamptz, false
+    $1::uuid, $2::text, $3::text, $4::text,
+    $5::text, $6::text, $7::timestamptz,
+    $8::timestamptz, $8::timestamptz, false
 )
 ON CONFLICT (complex_id) DO UPDATE SET
     instagram_user_id = EXCLUDED.instagram_user_id,
+    app_scoped_user_id = EXCLUDED.app_scoped_user_id,
     username          = EXCLUDED.username,
     account_type      = EXCLUDED.account_type,
     access_token      = EXCLUDED.access_token,
@@ -235,6 +291,7 @@ ON CONFLICT (complex_id) DO UPDATE SET
 type UpsertInstagramConnectionParams struct {
 	ComplexID       pgtype.UUID        `json:"complex_id"`
 	InstagramUserID string             `json:"instagram_user_id"`
+	AppScopedUserID pgtype.Text        `json:"app_scoped_user_id"`
 	Username        string             `json:"username"`
 	AccountType     string             `json:"account_type"`
 	AccessToken     string             `json:"access_token"`
@@ -248,6 +305,7 @@ func (q *Queries) UpsertInstagramConnection(ctx context.Context, arg UpsertInsta
 	_, err := q.db.Exec(ctx, upsertInstagramConnection,
 		arg.ComplexID,
 		arg.InstagramUserID,
+		arg.AppScopedUserID,
 		arg.Username,
 		arg.AccountType,
 		arg.AccessToken,

@@ -42,9 +42,12 @@ func DefaultStorySettings() StorySettings {
 
 // NewStory is a story to queue.
 type NewStory struct {
-	ComplexID    uuid.UUID
-	Kind         string
-	DedupKey     string
+	ComplexID uuid.UUID
+	Kind      string
+	DedupKey  string
+	// SlotKey is the start of the dedup key of every story of the same slot
+	// (freed stories only).
+	SlotKey      string
 	ImageURL     string
 	QueuedDay    time.Time
 	SlotStartsAt *time.Time
@@ -143,7 +146,8 @@ func (s *InstagramStoryStore) SaveStorySettings(ctx context.Context, complexID u
 }
 
 // QueueFreedStory queues a freed-slot story when the complex has freed stories
-// on and fewer than its cap queued on story.QueuedDay. The settings row is
+// on, fewer than its cap published or pending on story.QueuedDay, and no story
+// of the same slot still pending. The settings row is
 // locked first, so concurrent cancellations of one complex count one after
 // the other. It reports whether a story was queued; a story already queued
 // under the same dedup key is not queued again.
@@ -170,6 +174,12 @@ func (s *InstagramStoryStore) QueueFreedStory(ctx context.Context, story NewStor
 		}
 		if count >= settings.FreedDailyCap {
 			return nil
+		}
+		pending, err := q.HasPendingFreedStoryForSlot(ctx, db.HasPendingFreedStoryForSlotParams{
+			ComplexID: data.UUIDToPg(story.ComplexID), SlotKey: story.SlotKey,
+		})
+		if err != nil || pending {
+			return err
 		}
 		n, err := q.InsertInstagramStory(ctx, insertParams(story))
 		queued = n > 0

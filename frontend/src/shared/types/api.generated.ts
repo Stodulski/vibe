@@ -1220,11 +1220,51 @@ export interface paths {
     };
     /**
      * Finish connecting a complex's Instagram account
-     * @description Meta's redirect target. Public, because the browser arrives from Instagram. The state must match the cookie set by the connect call and name an unspent attempt; the attempt, not the request, says which complex the connection is stored for, and the write is scoped to that complex. The code is exchanged for a long-lived token (60 days), stored sealed. Always answers 303 to the panel: `<FRONTEND_URL>/settings?tab=instagram&instagram=connected`, or `...&instagram=error&reason=` one of `expired` (state missing, not this browser's, unknown, expired or already spent; nothing stored), `denied` (consent not given), `failed` (Meta refused the exchange), `unavailable` (Meta unreachable, or the feature is off).
+     * @description Meta's redirect target. Public, because the browser arrives from Instagram. The state must match the cookie set by the connect call and name an unspent attempt; the attempt, not the request, says which complex the connection is stored for, and the write is scoped to that complex. The code is exchanged for a long-lived token (60 days), stored sealed. Always answers 303 to the panel: `<FRONTEND_URL>/settings?tab=instagram&instagram=connected`, or `...&instagram=error&reason=` one of `expired` (state missing, not this browser's, unknown, expired or already spent; nothing stored), `denied` (consent not given), `permission` (consent given without publishing; nothing stored), `failed` (Meta refused the exchange), `unavailable` (Meta unreachable, or the feature is off).
      */
     get: operations['complexesInstagramCallback'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/instagram/uninstall': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Meta's deauthorize callback for the Instagram app
+     * @description Public and CSRF-exempt: Meta posts it with no session. The signed_request is verified with the app secret (HMAC-SHA256, constant-time). Cross-tenant bypass reason `resolves`. A valid request removes the connection of every complex connected to the account and turns their stories off, except a connection made after the request was signed; an account nobody connected removes nothing. Answers 501 when Instagram is not configured.
+     */
+    post: operations['complexesInstagramUninstall'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/instagram/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Meta's data-deletion callback for the Instagram app
+     * @description Public and CSRF-exempt, verified like the uninstall callback. Removes the same connections and answers with the status page and a confirmation code that Meta shows the person who asked for deletion.
+     */
+    post: operations['complexesInstagramDelete'];
     delete?: never;
     options?: never;
     head?: never;
@@ -8006,6 +8046,89 @@ export interface operations {
         headers: {
           /** @description The panel settings URL carrying the outcome. */
           Location?: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  complexesInstagramUninstall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          signed_request: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The callback was verified and handled. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description The signed_request is missing, malformed, or not signed by this app. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description INSTAGRAM_APP_SECRET is not set. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  complexesInstagramDelete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          signed_request: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The request was verified; the confirmation code identifies it. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            url: string;
+            confirmation_code: string;
+          };
+        };
+      };
+      /** @description The signed_request is missing, malformed, or not signed by this app. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description INSTAGRAM_APP_SECRET is not set. */
+      501: {
+        headers: {
           [name: string]: unknown;
         };
         content?: never;

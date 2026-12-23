@@ -116,6 +116,8 @@ type Querier interface {
 	CountCategoryLiveFees(ctx context.Context, categoryID pgtype.UUID) (int32, error)
 	// Matches of a category that were played (a bye is not a result).
 	CountCategoryResults(ctx context.Context, categoryID pgtype.UUID) (int32, error)
+	// Only the stories that went out or still may: one that was skipped or failed
+	// does not use up the owner's daily cap.
 	CountInstagramStoriesQueuedOnDay(ctx context.Context, arg CountInstagramStoriesQueuedOnDayParams) (int32, error)
 	// The spots of an event that are not free: registrations paid for, holds
 	// still inside their window, and holds whose window ended less than fifteen
@@ -156,6 +158,12 @@ type Querier interface {
 	// nothing until the owner turns a story type back on. Answers how many
 	// connections were deleted (0 or 1).
 	DeleteInstagramConnection(ctx context.Context, complexID pgtype.UUID) (int32, error)
+	// Meta's deauthorize and data-deletion callbacks: every complex connected to
+	// the account loses the connection and has its stories turned off, as when the
+	// owner disconnects. Meta does not document which of the two ids it sends for
+	// this login, so either one matches. connected_before keeps a connection made
+	// after the callback was signed.
+	DeleteInstagramConnectionsOfUser(ctx context.Context, arg DeleteInstagramConnectionsOfUserParams) ([]pgtype.UUID, error)
 	// The daily cleanup: slot entries whose day is gone (kept one extra day for the
 	// hours past midnight), and event entries whose event was cancelled or whose day
 	// has passed.
@@ -459,6 +467,9 @@ type Querier interface {
 	// holds that ran out less than fifteen minutes ago while their payment check is
 	// open (open_play.sql says why).
 	GetWaitlistableOpenPlayEvent(ctx context.Context, arg GetWaitlistableOpenPlayEventParams) (GetWaitlistableOpenPlayEventRow, error)
+	// A slot cancelled, booked and cancelled again before its first story went out
+	// gets one story, not two.
+	HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error)
 	IncrementNoShowCount(ctx context.Context, id pgtype.UUID) error
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) (AuditLog, error)
 	InsertBooking(ctx context.Context, arg InsertBookingParams) (Booking, error)
@@ -619,7 +630,9 @@ type Querier interface {
 	ListInactiveNudgeCandidates(ctx context.Context, maxRows int32) ([]ListInactiveNudgeCandidatesRow, error)
 	// The live connections whose token expires before refresh_before and was last
 	// refreshed before refreshed_before (Meta refuses a token younger than 24 h),
-	// and that have not expired yet (an expired token cannot be refreshed).
+	// and that have not expired yet (an expired token cannot be refreshed). A
+	// deleted complex's is never renewed: one stored while the complex was being
+	// deleted runs out on its own.
 	ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error)
 	ListOpenPlayEventCourts(ctx context.Context, eventID pgtype.UUID) ([]ListOpenPlayEventCourtsRow, error)
 	// The events of one complex whose date is in the window, soonest first, with
@@ -955,7 +968,8 @@ type Querier interface {
 	UpdateCourt(ctx context.Context, arg UpdateCourtParams) (Court, error)
 	UpdateCourtPrice(ctx context.Context, arg UpdateCourtPriceParams) (CourtPrice, error)
 	// Stores a refreshed token. The old expiry is part of the match so a refresh
-	// that raced a reconnect does not overwrite the newer token.
+	// that raced a reconnect does not overwrite the newer token. The app-scoped id
+	// fills in connections made before it was kept.
 	UpdateInstagramToken(ctx context.Context, arg UpdateInstagramTokenParams) (int64, error)
 	UpdatePayment(ctx context.Context, arg UpdatePaymentParams) (Payment, error)
 	// UpdatePayment for the webhook's record of a refund MercadoPago reports. The

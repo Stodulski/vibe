@@ -102,7 +102,8 @@ func (s *memStoryStore) QueueStory(_ context.Context, story complexstore.NewStor
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, st := range s.stories {
-		if st.ComplexID == story.ComplexID && st.DedupKey == story.DedupKey {
+		samePending := story.SlotKey != "" && st.SlotKey == story.SlotKey && st.State.Status == complexstore.StoryPending
+		if st.ComplexID == story.ComplexID && (st.DedupKey == story.DedupKey || samePending) {
 			return false, nil
 		}
 	}
@@ -225,6 +226,7 @@ type fakeStoryMeta struct {
 type graphFailure struct {
 	status, code int
 	transient    bool
+	subcode      int
 }
 
 func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
@@ -236,7 +238,7 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 		if f.message != "" {
 			msg = f.message
 		}
-		body, _ := json.Marshal(map[string]any{"error": map[string]any{"message": msg, "code": g.code, "is_transient": g.transient}})
+		body, _ := json.Marshal(map[string]any{"error": map[string]any{"message": msg, "code": g.code, "error_subcode": g.subcode, "is_transient": g.transient}})
 		w.WriteHeader(g.status)
 		_, _ = w.Write(body)
 	}
@@ -259,12 +261,12 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 		f.mu.Unlock()
 		w.WriteHeader(status)
 	})
-	mux.HandleFunc("GET /1784/content_publishing_limit", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /v27.0/1784/content_publishing_limit", func(w http.ResponseWriter, r *http.Request) {
 		if authorized(w, r) {
 			_, _ = w.Write([]byte(`{"data":[{"quota_usage":` + strconv.Itoa(f.quotaUsed) + `,"config":{"quota_total":100}}]}`))
 		}
 	})
-	mux.HandleFunc("POST /1784/media", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /v27.0/1784/media", func(w http.ResponseWriter, r *http.Request) {
 		if !authorized(w, r) {
 			return
 		}
@@ -284,7 +286,7 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 		f.mu.Unlock()
 		_, _ = w.Write([]byte(`{"id":"container-1"}`))
 	})
-	mux.HandleFunc("GET /container-1", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /v27.0/container-1", func(w http.ResponseWriter, r *http.Request) {
 		if authorized(w, r) {
 			f.mu.Lock()
 			status := f.containerStatus
@@ -292,7 +294,7 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 			_, _ = w.Write([]byte(`{"status_code":"` + status + `","id":"container-1"}`))
 		}
 	})
-	mux.HandleFunc("POST /1784/media_publish", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /v27.0/1784/media_publish", func(w http.ResponseWriter, r *http.Request) {
 		if !authorized(w, r) {
 			return
 		}
@@ -369,7 +371,7 @@ func newStoryHarness(t *testing.T) *storyHarness {
 // cancel frees a 90-minute slot on court that starts at startsAt.
 func (h *storyHarness) cancel(t *testing.T, court uuid.UUID, startsAt time.Time) {
 	t.Helper()
-	h.stories.SlotCancelled(t.Context(), h.complex, court, "club-padel", startsAt, startsAt.Add(90*time.Minute))
+	h.stories.SlotCancelled(t.Context(), uuid.New(), h.complex, court, "club-padel", startsAt, startsAt.Add(90*time.Minute))
 }
 
 // queueFreed queues a freed story directly, as SlotCancelled does.
@@ -508,7 +510,7 @@ func TestStoryRoutesAnswer501WhenInstagramIsNotOffered(t *testing.T) {
 // --- Freed stories ----------------------------------------------------------
 
 // A cancellation queues one story naming the slot, and the same slot freed a
-// second time is not queued again.
+// second time, by another booking, is not queued again while the first waits.
 func TestAFreedSlotQueuesOneStoryWithItsImage(t *testing.T) {
 	h := newStoryHarness(t)
 	court := uuid.New()
@@ -528,6 +530,13 @@ func TestAFreedSlotQueuesOneStoryWithItsImage(t *testing.T) {
 	}
 	if !st.ScheduledFor.Equal(h.now) {
 		t.Fatalf("scheduled for %s, want now (%s)", st.ScheduledFor, h.now)
+	}
+
+	// Once the first went out, the slot booked and cancelled again is news.
+	st.State.Status = complexstore.StoryPublished
+	h.cancel(t, court, starts)
+	if n := len(h.store.stories); n != 2 {
+		t.Fatalf("%d stories after the slot was freed again, want 2", n)
 	}
 }
 
@@ -646,7 +655,7 @@ func TestAContainerStillProcessingIsPublishedByALaterRun(t *testing.T) {
 	}
 	creates := 0
 	for _, c := range h.meta.calls {
-		if c == "POST /1784/media" {
+		if c == "POST /v27.0/1784/media" {
 			creates++
 		}
 	}
@@ -744,7 +753,7 @@ func TestAFullQuotaWaitsAnHourWithoutSpendingAnAttempt(t *testing.T) {
 		t.Fatalf("state = %+v, want pending, no attempt spent, next in an hour", st.State)
 	}
 	for _, c := range h.meta.calls {
-		if c == "POST /1784/media" {
+		if c == "POST /v27.0/1784/media" {
 			t.Fatal("a container was created with the quota full")
 		}
 	}
@@ -788,8 +797,8 @@ func TestADailyStoryIsPublishedOnlyOnItsDay(t *testing.T) {
 // --- Never twice ------------------------------------------------------------
 
 const (
-	callCreate  = "POST /1784/media"
-	callPublish = "POST /1784/media_publish"
+	callCreate  = "POST /v27.0/1784/media"
+	callPublish = "POST /v27.0/1784/media_publish"
 )
 
 // A retry whose container Meta already reports PUBLISHED is published: no

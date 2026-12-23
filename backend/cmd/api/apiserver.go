@@ -537,6 +537,18 @@ func (s *apiServer) ComplexesUpdateInstagramStories(w http.ResponseWriter, r *ht
 	s.app.instagram.UpdateStorySettings(w, r)
 }
 
+// ComplexesInstagramUninstall implements gen.ServerInterface for complexesInstagramUninstall
+// (POST /api/v1/instagram/uninstall). Public: Meta signs the request.
+func (s *apiServer) ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request) {
+	s.app.instagramDeauth.Uninstall(w, r)
+}
+
+// ComplexesInstagramDelete implements gen.ServerInterface for complexesInstagramDelete
+// (POST /api/v1/instagram/delete). Public: Meta signs the request.
+func (s *apiServer) ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request) {
+	s.app.instagramDeauth.Delete(w, r)
+}
+
 // ComplexesInstagramCallback implements gen.ServerInterface for complexesInstagramCallback
 // (GET /api/v1/instagram/callback). Public: Meta's redirect lands here; the
 // state cookie and the attempt it names are the check.

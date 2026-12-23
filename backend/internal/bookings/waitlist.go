@@ -29,12 +29,14 @@ func (s *Service) freeWaitlistSlot(ctx context.Context, freed waitlist.Freed) {
 	s.run(func() { s.waitlist.SlotFreed(ctx, freed) })
 }
 
-// FreedSlotListener hears about a booked slot a cancellation put back on sale.
+// FreedSlotListener hears about a booked slot a client's cancellation put back
+// on sale. The owner's own cancellations (rain, a repair, a series ended) are
+// not announced: the owner may not want that slot sold.
 // complexes.InstagramStories is the production implementation: it queues the
 // complex's freed-slot story. It must not fail or block: it runs after the
 // cancellation is committed, on its own goroutine, and logs its own errors.
 type FreedSlotListener interface {
-	SlotCancelled(ctx context.Context, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time)
+	SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time)
 }
 
 // announceFreedSlot hands a cancelled booking's slot to the freed-slot
@@ -50,6 +52,6 @@ func (s *Service) announceFreedSlot(ctx context.Context, complex *complexstore.C
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
-	complexID, courtID, slug, startsAt, endsAt := complex.ID, b.CourtID, complex.Slug, b.StartsAt, b.EndsAt
-	s.run(func() { s.freedSlots.SlotCancelled(ctx, complexID, courtID, slug, startsAt, endsAt) })
+	bookingID, complexID, courtID, slug, startsAt, endsAt := b.ID, complex.ID, b.CourtID, complex.Slug, b.StartsAt, b.EndsAt
+	s.run(func() { s.freedSlots.SlotCancelled(ctx, bookingID, complexID, courtID, slug, startsAt, endsAt) })
 }

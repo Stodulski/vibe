@@ -804,7 +804,7 @@ func (s *Service) SkipSeriesDate(ctx context.Context, complex *complexstore.Comp
 	// The date held its hours like a confirmed booking; they are on sale again.
 	startsAt := slots.At(timezone.Day(day), ser.StartTime)
 	endsAt := startsAt.Add(time.Duration(ser.DurationMinutes) * time.Minute)
-	s.slotReleased(ctx, complex, ser.CourtID, day, startsAt, endsAt, true)
+	s.slotReleased(ctx, complex, day, startsAt)
 	s.notifySeriesDateSkipped(ctx, complex, ser, day, startsAt, endsAt)
 	s.realtime.PublishBookingChanged(complex.ID)
 	return skipped, nil
@@ -873,7 +873,7 @@ func (s *Service) EndSeries(ctx context.Context, complex *complexstore.Complex, 
 	if err != nil {
 		return nil, err
 	}
-	active, targets, wasConfirmed := seriesEndTargets(created, now)
+	active, targets := seriesEndTargets(created, now)
 	released, err := s.unbookedDatesFrom(ctx, ser, from)
 	if err != nil {
 		return nil, err
@@ -887,7 +887,7 @@ func (s *Service) EndSeries(ctx context.Context, complex *complexstore.Complex, 
 	}
 
 	result := &SeriesEndResult{Series: ended.Series, Cancelled: ended.Cancelled}
-	result.Kept = s.releaseSeriesEnd(ctx, complex, actor, ser, ended.Cancelled, active, wasConfirmed, released, now)
+	result.Kept = s.releaseSeriesEnd(ctx, complex, actor, ser, ended.Cancelled, active, released, now)
 
 	s.audit.Record(audit.Entry{
 		UserID: actor.UserID, ComplexID: &complex.ID, Action: "end",
@@ -901,19 +901,17 @@ func (s *Service) EndSeries(ctx context.Context, complex *complexstore.Complex, 
 // seriesEndTargets sorts the bookings a series created from the end date on:
 // the live ones (pending or confirmed), whether each was confirmed, and the ids
 // of those the end may cancel — unpaid and not yet started.
-func seriesEndTargets(created []*bookingstore.Booking, now time.Time) (active []*bookingstore.Booking, targets []uuid.UUID, wasConfirmed map[uuid.UUID]bool) {
-	wasConfirmed = map[uuid.UUID]bool{}
+func seriesEndTargets(created []*bookingstore.Booking, now time.Time) (active []*bookingstore.Booking, targets []uuid.UUID) {
 	for _, b := range created {
 		if b.Status != bookingstore.BookingStatusPending && b.Status != bookingstore.BookingStatusConfirmed {
 			continue
 		}
 		active = append(active, b)
-		wasConfirmed[b.ID] = b.Status == bookingstore.BookingStatusConfirmed
 		if b.CollectionStatus == bookingstore.CollectionStatusUnpaid && b.StartsAt.After(now) {
 			targets = append(targets, b.ID)
 		}
 	}
-	return active, targets, wasConfirmed
+	return active, targets
 }
 
 // seriesEndsOn is the last day a series ended from from still holds: the day
@@ -935,7 +933,7 @@ func seriesEndsOn(ser *Series, from time.Time) time.Time {
 // cancelled occurrence and each date it held with no booking yet — and returns
 // the occurrences that stand because they were paid.
 func (s *Service) releaseSeriesEnd(ctx context.Context, complex *complexstore.Complex, actor Actor, ser *Series,
-	cancelledBookings, active []*bookingstore.Booking, wasConfirmed map[uuid.UUID]bool, released []time.Time, now time.Time,
+	cancelledBookings, active []*bookingstore.Booking, released []time.Time, now time.Time,
 ) []*bookingstore.Booking {
 	cancelled := make(map[uuid.UUID]bool, len(cancelledBookings))
 	for _, b := range cancelledBookings {
@@ -946,16 +944,14 @@ func (s *Service) releaseSeriesEnd(ctx context.Context, complex *complexstore.Co
 		switch {
 		case cancelled[b.ID]:
 			s.record(actor, complex.ID, "cancel", &b.ID, b)
-			s.slotReleased(ctx, complex, b.CourtID, b.Date, b.StartsAt, b.EndsAt, wasConfirmed[b.ID])
+			s.slotReleased(ctx, complex, b.Date, b.StartsAt)
 		case b.StartsAt.After(now):
 			// Paid, or paid while the series was being ended: it stands.
 			kept = append(kept, b)
 		}
 	}
 	for _, d := range released {
-		startsAt := slots.At(timezone.Day(d), ser.StartTime)
-		s.slotReleased(ctx, complex, ser.CourtID, d, startsAt,
-			startsAt.Add(time.Duration(ser.DurationMinutes)*time.Minute), true)
+		s.slotReleased(ctx, complex, d, slots.At(timezone.Day(d), ser.StartTime))
 	}
 	return kept
 }

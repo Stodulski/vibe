@@ -170,6 +170,8 @@ var routeGuards = map[string]routeGuard{
 	"POST /api/v1/complexes/{id}/instagram/connect":                                                                  {kind: guardOwner},
 	"GET /api/v1/complexes/{id}/instagram/stories":                                                                   {kind: guardOwner},
 	"PUT /api/v1/complexes/{id}/instagram/stories":                                                                   {kind: guardOwner},
+	"POST /api/v1/instagram/uninstall":                                                                               {kind: guardPublic},
+	"POST /api/v1/instagram/delete":                                                                                  {kind: guardPublic},
 	"GET /api/v1/instagram/callback":                                                                                 {kind: guardPublic},
 	"GET /api/v1/complexes/{id}/reports/export":                                                                      {kind: guardOwner},
 	"POST /api/v1/complexes/{id}/reports/exports":                                                                    {kind: guardOwner},

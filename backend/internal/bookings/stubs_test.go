@@ -1165,7 +1165,7 @@ type stubFreedSlots struct {
 	slots []freedSlot
 }
 
-func (s *stubFreedSlots) SlotCancelled(_ context.Context, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
+func (s *stubFreedSlots) SlotCancelled(_ context.Context, _, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
 	s.slots = append(s.slots, freedSlot{complexID, courtID, slug, startsAt, endsAt})
 }
 

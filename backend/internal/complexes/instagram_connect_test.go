@@ -46,11 +46,13 @@ type fakeInstagram struct {
 	refreshFails map[string]int
 	// refreshCodes is the Graph code a failing refresh carries (190 when unset).
 	refreshCodes map[string]int
+	// permissions is the JSON value the exchange reports as granted.
+	permissions string
 }
 
 func newFakeInstagram(t *testing.T) *fakeInstagram {
 	t.Helper()
-	f := &fakeInstagram{meID: "1020", refreshFails: map[string]int{}, refreshCodes: map[string]int{}}
+	f := &fakeInstagram{meID: "1020", permissions: `"instagram_business_basic,instagram_business_content_publish"`, refreshFails: map[string]int{}, refreshCodes: map[string]int{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /oauth/access_token", func(w http.ResponseWriter, r *http.Request) {
 		f.exchanges.Add(1)
@@ -62,7 +64,7 @@ func newFakeInstagram(t *testing.T) *fakeInstagram {
 			return
 		}
 		// The shape the documentation shows: wrapped in "data", user_id a string.
-		_, _ = w.Write([]byte(`{"data":[{"access_token":"` + igShortToken + `","user_id":"1020","permissions":"instagram_business_basic"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"access_token":"` + igShortToken + `","user_id":"1020","permissions":` + f.permissions + `}]}`))
 	})
 	mux.HandleFunc("GET /access_token", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("grant_type") != "ig_exchange_token" || r.URL.Query().Get("access_token") != igShortToken {
@@ -94,7 +96,7 @@ func newFakeInstagram(t *testing.T) *fakeInstagram {
 			w.WriteHeader(f.meStatus)
 			return
 		}
-		if r.URL.Query().Get("access_token") != igLongToken {
+		if tok := r.URL.Query().Get("access_token"); tok != igLongToken && !strings.HasPrefix(tok, igFreshToken) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -159,7 +161,7 @@ func (s *memIGStore) ListInstagramTokensDueForRefresh(context.Context, time.Time
 	return due, nil, nil
 }
 
-func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old time.Time, token string, expires, refreshed time.Time) (bool, error) {
+func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old time.Time, token, appScopedUserID string, expires, refreshed time.Time) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.raceOnUpdate {
@@ -170,6 +172,9 @@ func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old t
 		return false, nil
 	}
 	c.AccessToken, c.ExpiresAt, c.RefreshedAt = token, expires, refreshed
+	if appScopedUserID != "" {
+		c.AppScopedUserID = appScopedUserID
+	}
 	return true, nil
 }
 
@@ -182,6 +187,19 @@ func (s *memIGStore) MarkInstagramNeedsReconnect(_ context.Context, id uuid.UUID
 	}
 	c.NeedsReconnect = true
 	return true, nil
+}
+
+func (s *memIGStore) DeleteInstagramConnectionsOfUser(_ context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []uuid.UUID
+	for id, c := range s.conns {
+		if (c.InstagramUserID == metaUserID || c.AppScopedUserID == metaUserID) && !c.ConnectedAt.After(connectedBefore) {
+			delete(s.conns, id)
+			out = append(out, id)
+		}
+	}
+	return out, nil
 }
 
 func (s *memIGStore) InstagramComplexOwner(_ context.Context, id uuid.UUID) (uuid.UUID, error) {
@@ -541,6 +559,9 @@ func TestInstagramRefreshKeepsGoingPastAMetaErrorAndRetriesIt(t *testing.T) {
 		c := h.store.conns[id]
 		if !strings.HasPrefix(c.AccessToken, igFreshToken) || time.Until(c.ExpiresAt) < 59*24*time.Hour {
 			t.Fatalf("connection %s not refreshed: token %q expires %v", id, c.AccessToken, c.ExpiresAt)
+		}
+		if c.AppScopedUserID != h.meta.meID {
+			t.Fatalf("connection %s has app-scoped id %q after the refresh, want %q", id, c.AppScopedUserID, h.meta.meID)
 		}
 	}
 	if c := h.store.conns[bad]; c.AccessToken != "tok-bad" || !c.ExpiresAt.Equal(expires) {

@@ -661,6 +661,12 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 		FrontendURL:    cfg.FrontendURL,
 		TrustedProxies: d.trustedProxies,
 	})
+	// The Instagram app has its own secret, so its callbacks are not Threads'.
+	instagramDeauth := complexes.NewInstagramDeauth(d.models.Instagram, auditor, complexes.InstagramDeauthConfig{
+		AppSecret:      cfg.Instagram.AppSecret,
+		StatusURL:      "https://vibe.com.ar/privacidad",
+		TrustedProxies: d.trustedProxies,
+	}, respond, d.logger)
 	// The stories Vibe publishes on a connected account: the daily story of
 	// free hours and a story per freed slot. Queued by the booking service and
 	// the cron job, published by the cron job; the images come from the
@@ -1023,6 +1029,7 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 	app.complexes = complexesHandler
 	app.complexesService = complexesService
 	app.instagram = instagramConnect
+	app.instagramDeauth = instagramDeauth
 	app.instagramStories = instagramStories
 	app.scheduler = sched
 	app.mp = mpClient

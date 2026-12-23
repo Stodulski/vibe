@@ -51,6 +51,8 @@ var apiSurface = map[string]struct{}{
 	"POST /api/v1/complexes/{id}/instagram/connect":                   {},
 	"GET /api/v1/complexes/{id}/instagram/stories":                    {},
 	"PUT /api/v1/complexes/{id}/instagram/stories":                    {},
+	"POST /api/v1/instagram/uninstall":                                {},
+	"POST /api/v1/instagram/delete":                                   {},
 	"GET /api/v1/instagram/callback":                                  {},
 	"GET /api/v1/complexes/{id}/products":                             {},
 	"GET /api/v1/complexes/{id}/products/{productID}":                 {},

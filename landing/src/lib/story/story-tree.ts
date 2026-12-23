@@ -26,6 +26,14 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/**
+ * With two or three sports the card alone takes most of the frame, so the name, the chips and the
+ * spacing shrink. Otherwise a long name pushes the address and the logo under Instagram's bar.
+ */
+function isCompact(text: StoryText): boolean {
+  return text.sections.length > 1;
+}
+
 function titleBlock(text: StoryText): ReactElement {
   return box(
     { ...CENTERED, width: '100%', gap: 24 },
@@ -33,7 +41,7 @@ function titleBlock(text: StoryText): ReactElement {
       {
         display: '-webkit-box',
         width: '100%',
-        fontSize: LAYOUT.nameSize,
+        fontSize: isCompact(text) ? 72 : LAYOUT.nameSize,
         fontWeight: 700,
         lineHeight: 1.05,
         letterSpacing: -2,
@@ -58,28 +66,35 @@ function titleBlock(text: StoryText): ReactElement {
 }
 
 /** One free hour as a pill. */
-function hourChip(hour: string): ReactElement {
+function hourChip(hour: string, compact: boolean): ReactElement {
   return box(
     {
-      padding: '14px 30px',
+      padding: compact ? '8px 26px' : '14px 30px',
       borderRadius: 999,
       backgroundColor: 'rgba(255,255,255,0.1)',
       border: `2px solid rgba(29,185,84,0.7)`,
-      fontSize: 52,
+      fontSize: compact ? 46 : 52,
       fontWeight: 700,
     },
     hour,
   );
 }
 
-function sportBlock(section: SportHours): ReactElement {
-  return box(
-    { ...CENTERED, gap: 24, width: '100%' },
-    box({ fontSize: 44, fontWeight: 700, color: MUTED }, section.sport),
-    box({ flexWrap: 'wrap', justifyContent: 'center', gap: 20, width: '100%' }, ...section.hours.map(hourChip)),
-    ...(section.more > 0
+function sportBlock(section: SportHours, compact: boolean): ReactElement {
+  const more =
+    section.more > 0
       ? [box({ fontSize: 38, color: MUTED }, section.more === 1 ? 'y 1 horario más' : `y ${section.more} horarios más`)]
-      : []),
+      : [];
+  const sport = box({ fontSize: 44, fontWeight: 700, color: compact ? TEXT : MUTED }, section.sport);
+  return box(
+    { ...CENTERED, gap: compact ? 16 : 24, width: '100%' },
+    // Compact: the count goes beside the sport, which saves a row per sport.
+    ...(compact ? [box({ alignItems: 'baseline', gap: 18 }, sport, ...more)] : [sport]),
+    box(
+      { flexWrap: 'wrap', justifyContent: 'center', gap: compact ? 16 : 20, width: '100%' },
+      ...section.hours.map((hour) => hourChip(hour, compact)),
+    ),
+    ...(compact ? [] : more),
   );
 }
 
@@ -91,8 +106,8 @@ function freeCard(text: StoryText): ReactElement {
     );
   }
   return box(
-    { ...GLASS, ...CENTERED, gap: 48, width: '100%', padding: '48px 40px' },
-    ...text.sections.map(sportBlock),
+    { ...GLASS, ...CENTERED, gap: isCompact(text) ? 32 : 48, width: '100%', padding: isCompact(text) ? '32px 32px' : '48px 40px' },
+    ...text.sections.map((section) => sportBlock(section, isCompact(text))),
   );
 }
 
@@ -120,12 +135,17 @@ function freedCard(text: StoryText): ReactElement {
   );
 }
 
+/** The address shrinks with its length, down to a size still read on a phone; past it, it wraps. */
+function linkSize(link: string): number {
+  return Math.max(36, Math.min(52, Math.floor((STORY_WIDTH - 2 * LAYOUT.side) / (link.length * 0.54))));
+}
+
 /** The address: the only way in a story offers, typed or tapped from the profile. */
 function addressBlock(text: StoryText): ReactElement {
   return box(
     { ...CENTERED, gap: 12 },
     box({ fontSize: 44, color: MUTED, textShadow: SHADOW }, 'Reservá en'),
-    box({ fontSize: 52, fontWeight: 700, textAlign: 'center', textShadow: SHADOW }, text.link),
+    box({ fontSize: linkSize(text.link), fontWeight: 700, textAlign: 'center', textShadow: SHADOW }, text.link),
   );
 }
 

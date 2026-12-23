@@ -121,6 +121,7 @@ func TestIntegration_InstagramRefreshSelectsOnlyTheWindow(t *testing.T) {
 		{"refreshed an hour ago", 10 * 24 * time.Hour, time.Hour, false, false},
 		{"expired", -time.Hour, 48 * time.Hour, false, false},
 		{"already needs reconnect", 10 * 24 * time.Hour, 48 * time.Hour, true, false},
+		{"deleted complex", 10 * 24 * time.Hour, 48 * time.Hour, false, false},
 	}
 	ids := map[uuid.UUID]row{}
 	for i, r := range rows {
@@ -132,6 +133,11 @@ func TestIntegration_InstagramRefreshSelectsOnlyTheWindow(t *testing.T) {
 		if _, err := f.DB.Exec(ctx, `UPDATE instagram_connections SET refreshed_at = $1, needs_reconnect = $2 WHERE complex_id = $3`,
 			now.Add(-r.refreshed), r.needs, id); err != nil {
 			t.Fatalf("shaping %s: %v", r.name, err)
+		}
+		if r.name == "deleted complex" {
+			if _, err := f.DB.Exec(ctx, `UPDATE complexes SET deleted_at = now() WHERE id = $1`, id); err != nil {
+				t.Fatal(err)
+			}
 		}
 		ids[id] = r
 	}
@@ -174,17 +180,21 @@ func TestIntegration_InstagramRefreshSelectsOnlyTheWindow(t *testing.T) {
 		}
 	}
 	before, _ := s.GetInstagramConnection(ctx, dueID)
-	ok, err := s.UpdateInstagramToken(ctx, dueID, before.ExpiresAt.Add(-time.Minute), "stale", now.Add(60*24*time.Hour), now)
+	ok, err := s.UpdateInstagramToken(ctx, dueID, before.ExpiresAt.Add(-time.Minute), "stale", "", now.Add(60*24*time.Hour), now)
 	if err != nil || ok {
 		t.Fatalf("UpdateInstagramToken with a stale expiry = (%v, %v), want (false, nil)", ok, err)
 	}
-	ok, err = s.UpdateInstagramToken(ctx, dueID, before.ExpiresAt, "fresh", now.Add(60*24*time.Hour), now)
+	ok, err = s.UpdateInstagramToken(ctx, dueID, before.ExpiresAt, "fresh", "app-id", now.Add(60*24*time.Hour), now)
 	if err != nil || !ok {
 		t.Fatalf("UpdateInstagramToken with the current expiry = (%v, %v), want (true, nil)", ok, err)
 	}
 	after, _ := s.GetInstagramConnection(ctx, dueID)
 	if !after.ExpiresAt.After(before.ExpiresAt.Add(40 * 24 * time.Hour)) {
 		t.Fatalf("expires_at = %v after the refresh, want about 60 days out", after.ExpiresAt)
+	}
+	// The refresh also filled in the id Meta's callback may use.
+	if gone, err := s.DeleteInstagramConnectionsOfUser(ctx, "app-id", time.Now().Add(time.Minute)); err != nil || len(gone) != 1 || gone[0] != dueID {
+		t.Fatalf("disconnect by the filled-in id = %v, %v; want %s", gone, err, dueID)
 	}
 }
 
@@ -319,4 +329,49 @@ func seedIGTenant(t *testing.T, admin *pgxpool.Pool, label string) uuid.UUID {
 		}
 	})
 	return complexID
+}
+
+// Deleting a complex removes its Instagram connection in the same transaction,
+// so no token of a deleted complex is kept or refreshed.
+func TestIntegration_DeletingAComplexRemovesItsInstagramConnection(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	saveIG(t, ctx, f.Stores.Instagram, f.ComplexID, "IGAAdeleted-token", time.Now().Add(30*24*time.Hour))
+	if _, err := f.Stores.Complexes.SoftDeleteCascade(ctx, f.ComplexID); err != nil {
+		t.Fatalf("SoftDeleteCascade: %v", err)
+	}
+	if _, err := f.Stores.Instagram.GetInstagramConnection(ctx, f.ComplexID); !errors.Is(err, data.ErrRecordNotFound) {
+		t.Fatalf("connection after the delete: err = %v, want not found", err)
+	}
+}
+
+// Meta's callback reaches every complex connected to the account and turns its
+// stories off, keeping one connected after the callback was signed.
+func TestIntegration_MetaUserDisconnectCrossesComplexes(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := data.ContextWithTenantBypass(context.Background())
+	now := time.Now()
+	user := uuid.NewString()
+	older, newer := f.ComplexID, addComplex(t, f)
+	for id, at := range map[uuid.UUID]time.Time{older: now.Add(-time.Hour), newer: now.Add(time.Hour)} {
+		if err := f.Stores.Instagram.SaveInstagramConnection(ctx, &complexstore.InstagramConnection{
+			ComplexID: id, InstagramUserID: "17-" + user, AppScopedUserID: user, Username: "club", AccessToken: "IGAAx",
+			ExpiresAt: now.Add(24 * time.Hour), ConnectedAt: at,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := f.Stores.InstagramStories.SaveStorySettings(ctx, older, complexstore.StorySettings{DailyEnabled: true, DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 5}, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	got, err := f.Stores.Instagram.DeleteInstagramConnectionsOfUser(ctx, user, now)
+	if err != nil || len(got) != 1 || got[0] != older {
+		t.Fatalf("disconnected %v, %v; want only %s", got, err, older)
+	}
+	if st, _ := f.Stores.InstagramStories.GetStorySettings(ctx, older); st.DailyEnabled || st.FreedEnabled {
+		t.Fatalf("stories still on after the disconnect: %+v", st)
+	}
+	if _, err := f.Stores.Instagram.GetInstagramConnection(ctx, newer); err != nil {
+		t.Fatalf("the newer connection: %v", err)
+	}
 }

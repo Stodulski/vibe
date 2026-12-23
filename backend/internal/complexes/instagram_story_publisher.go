@@ -29,7 +29,7 @@ import (
 //
 //   - daily: the day's free hours, once per venue day, at or after the time the
 //     owner picked. The cron job queues it (QueueDailyStories).
-//   - freed: a slot a cancellation put back on sale. The booking service calls
+//   - freed: a slot a client's cancellation put back on sale. The booking service calls
 //     SlotCancelled, which only inserts a row: nothing is published inside the
 //     request that cancelled.
 //
@@ -168,12 +168,12 @@ func NewInstagramStories(deps InstagramStoriesDeps, cfg InstagramStoriesConfig) 
 	}
 }
 
-// SlotCancelled queues the story of a slot a cancellation freed, when the
+// SlotCancelled queues the story of a slot a client's cancellation freed, when the
 // complex wants freed stories, its Instagram is usable, the slot starts at
 // least an hour after the story could go out and within 48 hours, and the
 // day's cap is not reached. It never fails the cancellation: every problem is
 // logged. ctx is scoped to the complex here.
-func (s *InstagramStories) SlotCancelled(ctx context.Context, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
+func (s *InstagramStories) SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
 	if !s.cfg.Available || slug == "" {
 		return
 	}
@@ -201,10 +201,14 @@ func (s *InstagramStories) SlotCancelled(ctx context.Context, complexID, courtID
 		"duracion": {strconv.Itoa(int(endsAt.Sub(startsAt).Minutes()))},
 	}
 	starts := startsAt
+	slotKey := "freed:" + courtID.String() + ":" + day + ":" + hour
 	queued, err := s.store.QueueFreedStory(ctx, complexstore.NewStory{
-		ComplexID:    complexID,
-		Kind:         complexstore.StoryKindFreed,
-		DedupKey:     "freed:" + courtID.String() + ":" + day + ":" + hour,
+		ComplexID: complexID,
+		Kind:      complexstore.StoryKindFreed,
+		// Keyed by the booking too: the slot booked and cancelled again is a
+		// new story, unless one for the slot is still waiting to go out.
+		DedupKey:     slotKey + ":" + bookingID.String(),
+		SlotKey:      slotKey,
 		ImageURL:     s.imageURL(slug, "liberado", q),
 		QueuedDay:    timezone.Day(now.In(timezone.Argentina)),
 		SlotStartsAt: &starts,
@@ -391,7 +395,7 @@ func (s *InstagramStories) process(ctx context.Context, st *complexstore.QueuedS
 
 	mediaID, err := s.api.PublishContainer(ctx, acct.InstagramUserID, token, st.ContainerID)
 	if err != nil {
-		return s.failed(ctx, st, acct, err, instagram.GraphCode(err) != instagram.CodeResourceMissing), token
+		return s.failed(ctx, st, acct, err, !instagram.NeedsNewContainer(err)), token
 	}
 	return s.publishedState(st, mediaID), token
 }
@@ -548,11 +552,12 @@ func (s *InstagramStories) skipped(st *complexstore.QueuedStory, reason string) 
 	}
 }
 
-// failed classifies a failed attempt. An invalid token fails the story and
+// failed classifies a failed attempt. An invalid token, or one without the
+// publishing permission, fails the story and
 // flags the connection, but only while the connection still holds the token
 // that failed (acct, matched on its expiry as the token refresh does), so a
-// reconnect that landed while the story was in flight is not undone; Meta being down, throttling, a container not ready or
-// missing, or a failed image fetch is retried with backoff until the attempts
+// reconnect that landed while the story was in flight is not undone; Meta being down, throttling
+// or failing for a moment, a container not ready or missing, or a failed image fetch is retried with backoff until the attempts
 // run out; any other refusal fails at once. An open circuit breaker is a wait
 // that spends no attempt. keepContainer keeps the container for the retry.
 func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedStory, acct *complexstore.StoryAccount, err error, keepContainer bool) complexstore.StoryState {
@@ -567,7 +572,7 @@ func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedSt
 	if keepContainer {
 		state.ContainerID, state.ContainerCreatedAt = st.ContainerID, st.ContainerCreatedAt
 	}
-	if code == instagram.CodeInvalidToken {
+	if code == instagram.CodeInvalidToken || code == instagram.CodePermission {
 		markCtx, cancel := data.DetachedQueryContext(ctx)
 		defer cancel()
 		if markErr := s.store.MarkStoryAccountNeedsReconnect(markCtx, st.ComplexID, acct.ExpiresAt); markErr != nil {
@@ -578,7 +583,7 @@ func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedSt
 		return state
 	}
 	retryable := code == instagram.CodeMediaNotReady || code == instagram.CodeResourceMissing ||
-		instagram.Throttled(err) || errors.Is(err, instagram.ErrUnavailable) || !errors.Is(err, instagram.ErrRejected)
+		instagram.Temporary(err) || errors.Is(err, instagram.ErrUnavailable) || !errors.Is(err, instagram.ErrRejected)
 	if retryable && state.Attempts <= len(s.cfg.Backoff) {
 		state.Status = complexstore.StoryPending
 		state.NextAttemptAt = now.Add(s.cfg.Backoff[state.Attempts-1])
