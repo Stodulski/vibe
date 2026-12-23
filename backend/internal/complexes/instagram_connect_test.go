@@ -186,6 +186,19 @@ func (s *memIGStore) MarkInstagramNeedsReconnect(_ context.Context, id uuid.UUID
 	return true, nil
 }
 
+func (s *memIGStore) DeleteInstagramConnectionsOfUser(_ context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []uuid.UUID
+	for id, c := range s.conns {
+		if (c.InstagramUserID == metaUserID || c.AppScopedUserID == metaUserID) && !c.ConnectedAt.After(connectedBefore) {
+			delete(s.conns, id)
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
 func (s *memIGStore) InstagramComplexOwner(_ context.Context, id uuid.UUID) (uuid.UUID, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

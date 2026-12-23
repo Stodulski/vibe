@@ -6471,6 +6471,16 @@ type ComplexesInstagramCallbackParams struct {
 	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
 }
 
+// ComplexesInstagramDeleteFormdataBody defines parameters for ComplexesInstagramDelete.
+type ComplexesInstagramDeleteFormdataBody struct {
+	SignedRequest string `form:"signed_request" json:"signed_request"`
+}
+
+// ComplexesInstagramUninstallFormdataBody defines parameters for ComplexesInstagramUninstall.
+type ComplexesInstagramUninstallFormdataBody struct {
+	SignedRequest string `form:"signed_request" json:"signed_request"`
+}
+
 // PlacesAutocompleteParams defines parameters for PlacesAutocomplete.
 type PlacesAutocompleteParams struct {
 	Input        string  `form:"input" json:"input"`
@@ -6923,6 +6933,12 @@ type ComplexesDeleteUploadJSONRequestBody ComplexesDeleteUploadJSONBody
 
 // ComplexesPresignUploadJSONRequestBody defines body for ComplexesPresignUpload for application/json ContentType.
 type ComplexesPresignUploadJSONRequestBody ComplexesPresignUploadJSONBody
+
+// ComplexesInstagramDeleteFormdataRequestBody defines body for ComplexesInstagramDelete for application/x-www-form-urlencoded ContentType.
+type ComplexesInstagramDeleteFormdataRequestBody ComplexesInstagramDeleteFormdataBody
+
+// ComplexesInstagramUninstallFormdataRequestBody defines body for ComplexesInstagramUninstall for application/x-www-form-urlencoded ContentType.
+type ComplexesInstagramUninstallFormdataRequestBody ComplexesInstagramUninstallFormdataBody
 
 // EventsPublicSignUpJSONRequestBody defines body for EventsPublicSignUp for application/json ContentType.
 type EventsPublicSignUpJSONRequestBody EventsPublicSignUpJSONBody
@@ -7386,6 +7402,12 @@ type ServerInterface interface {
 	// ComplexesInstagramCallback Finish connecting a complex's Instagram account
 	// (GET /api/v1/instagram/callback)
 	ComplexesInstagramCallback(w http.ResponseWriter, r *http.Request, params ComplexesInstagramCallbackParams)
+	// ComplexesInstagramDelete Meta's data-deletion callback for the Instagram app
+	// (POST /api/v1/instagram/delete)
+	ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request)
+	// ComplexesInstagramUninstall Meta's deauthorize callback for the Instagram app
+	// (POST /api/v1/instagram/uninstall)
+	ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request)
 	// LivenessCheck Liveness probe
 	// (GET /api/v1/livez)
 	LivenessCheck(w http.ResponseWriter, r *http.Request)
@@ -11749,6 +11771,34 @@ func (siw *ServerInterfaceWrapper) ComplexesInstagramCallback(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// ComplexesInstagramDelete operation middleware
+func (siw *ServerInterfaceWrapper) ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ComplexesInstagramDelete(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ComplexesInstagramUninstall operation middleware
+func (siw *ServerInterfaceWrapper) ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ComplexesInstagramUninstall(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LivenessCheck operation middleware
 func (siw *ServerInterfaceWrapper) LivenessCheck(w http.ResponseWriter, r *http.Request) {
 
@@ -12950,6 +13000,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/complexes/{id}/instagram/stories", wrapper.ComplexesInstagramStories)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/complexes/{id}/instagram/stories", wrapper.ComplexesUpdateInstagramStories)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/instagram/callback", wrapper.ComplexesInstagramCallback)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/instagram/uninstall", wrapper.ComplexesInstagramUninstall)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/instagram/delete", wrapper.ComplexesInstagramDelete)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/waitlist", wrapper.WaitlistJoin)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/waitlist/places", wrapper.WaitlistJoinPlace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/complexes/{id}/tournaments", wrapper.TournamentsList)

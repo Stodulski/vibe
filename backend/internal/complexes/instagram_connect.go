@@ -93,6 +93,7 @@ type InstagramStore interface {
 	MarkExpiredInstagramConnections(ctx context.Context, now time.Time) (int64, error)
 	MarkInstagramNeedsReconnect(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time) (bool, error)
 	InstagramComplexOwner(ctx context.Context, complexID uuid.UUID) (uuid.UUID, error)
+	DeleteInstagramConnectionsOfUser(ctx context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error)
 }
 
 // InstagramConfig tunes the connection flow.
@@ -398,6 +399,7 @@ func (ig *Instagram) connect(ctx context.Context, complexID uuid.UUID, code stri
 	conn := &complexstore.InstagramConnection{
 		ComplexID:       complexID,
 		InstagramUserID: account.UserID,
+		AppScopedUserID: short.UserID,
 		Username:        account.Username,
 		AccountType:     account.AccountType,
 		AccessToken:     long.AccessToken,

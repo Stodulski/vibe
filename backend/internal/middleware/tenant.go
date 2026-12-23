@@ -111,6 +111,11 @@ var crossTenantRoutes = map[string]string{ //nolint:gosec // G101: route pattern
 	"POST /api/v1/book/holds/{token}/leave":   "resolves: the hold token's hash yields the booking",
 	"POST /api/v1/book/holds/{token}/reclaim": "resolves: the hold token's hash yields the booking",
 
+	// resolves — Meta names an Instagram account, which any number of complexes
+	// may have connected.
+	"POST /api/v1/instagram/uninstall": "resolves: the signed account id yields the complexes connected to it",
+	"POST /api/v1/instagram/delete":    "resolves: the signed account id yields the complexes connected to it",
+
 	// resolves — MercadoPago arrives with a payment id and nothing else.
 	"POST /api/v1/webhooks/mercadopago": "resolves: the tenant is found from the payment's external reference",
 }

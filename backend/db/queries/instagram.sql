@@ -2,15 +2,16 @@
 -- Connecting again (another account, or the same one after a reconnect)
 -- replaces the row and clears needs_reconnect.
 INSERT INTO instagram_connections (
-    complex_id, instagram_user_id, username, account_type, access_token,
+    complex_id, instagram_user_id, app_scoped_user_id, username, account_type, access_token,
     expires_at, connected_at, refreshed_at, needs_reconnect
 ) VALUES (
-    sqlc.arg(complex_id)::uuid, sqlc.arg(instagram_user_id)::text, sqlc.arg(username)::text,
+    sqlc.arg(complex_id)::uuid, sqlc.arg(instagram_user_id)::text, sqlc.narg(app_scoped_user_id)::text, sqlc.arg(username)::text,
     sqlc.arg(account_type)::text, sqlc.arg(access_token)::text, sqlc.arg(expires_at)::timestamptz,
     sqlc.arg(connected_at)::timestamptz, sqlc.arg(connected_at)::timestamptz, false
 )
 ON CONFLICT (complex_id) DO UPDATE SET
     instagram_user_id = EXCLUDED.instagram_user_id,
+    app_scoped_user_id = EXCLUDED.app_scoped_user_id,
     username          = EXCLUDED.username,
     account_type      = EXCLUDED.account_type,
     access_token      = EXCLUDED.access_token,
@@ -43,6 +44,28 @@ WITH deleted AS (
     RETURNING complex_id
 )
 SELECT count(*)::int AS deleted FROM deleted;
+
+-- name: DeleteInstagramConnectionsOfUser :many
+-- Meta's deauthorize and data-deletion callbacks: every complex connected to
+-- the account loses the connection and has its stories turned off, as when the
+-- owner disconnects. Meta does not document which of the two ids it sends for
+-- this login, so either one matches. connected_before keeps a connection made
+-- after the callback was signed.
+WITH deleted AS (
+    DELETE FROM instagram_connections
+    WHERE (instagram_user_id = sqlc.arg(meta_user_id)::text
+           OR app_scoped_user_id = sqlc.arg(meta_user_id)::text)
+      AND connected_at <= sqlc.arg(connected_before)::timestamptz
+    RETURNING complex_id
+), stories_off AS (
+    UPDATE instagram_story_settings s
+    SET daily_enabled = false, freed_enabled = false
+    FROM deleted d
+    WHERE s.complex_id = d.complex_id
+      AND (s.daily_enabled OR s.freed_enabled)
+    RETURNING s.complex_id
+)
+SELECT complex_id FROM deleted;
 
 -- name: ListInstagramConnectionsDueForRefresh :many
 -- The live connections whose token expires before refresh_before and was last

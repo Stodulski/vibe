@@ -24,6 +24,9 @@ const instagramTokenColumn = "access_token"
 type InstagramConnection struct {
 	ComplexID       uuid.UUID
 	InstagramUserID string
+	// AppScopedUserID is the id Meta knows the account by for this app; empty on
+	// connections made before it was stored.
+	AppScopedUserID string
 	Username        string
 	AccountType     string
 	AccessToken     string
@@ -70,6 +73,7 @@ func (s *InstagramStore) SaveInstagramConnection(ctx context.Context, c *Instagr
 	err = s.Q.UpsertInstagramConnection(ctx, db.UpsertInstagramConnectionParams{
 		ComplexID:       data.UUIDToPg(c.ComplexID),
 		InstagramUserID: c.InstagramUserID,
+		AppScopedUserID: optionalText(c.AppScopedUserID),
 		Username:        c.Username,
 		AccountType:     c.AccountType,
 		AccessToken:     sealed,
@@ -116,6 +120,26 @@ func (s *InstagramStore) DeleteInstagramConnection(ctx context.Context, complexI
 		return false, fmt.Errorf("complexes: delete instagram connection: %w", err)
 	}
 	return n > 0, nil
+}
+
+// DeleteInstagramConnectionsOfUser removes every connection to the Instagram
+// account Meta names in a callback, turning those complexes' stories off, and
+// returns the complexes. A connection made after connectedBefore is a newer
+// consent and is kept. ctx must cross tenants.
+func (s *InstagramStore) DeleteInstagramConnectionsOfUser(ctx context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error) {
+	ctx, cancel := data.QueryContext(ctx)
+	defer cancel()
+	rows, err := s.Q.DeleteInstagramConnectionsOfUser(ctx, db.DeleteInstagramConnectionsOfUserParams{
+		MetaUserID: metaUserID, ConnectedBefore: data.TimeToPg(connectedBefore),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("complexes: delete instagram connections of user: %w", err)
+	}
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, id := range rows {
+		ids = append(ids, data.PgToUUID(id))
+	}
+	return ids, nil
 }
 
 // ListInstagramTokensDueForRefresh returns, opened, the tokens of live

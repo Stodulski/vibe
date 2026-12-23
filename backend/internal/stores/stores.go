@@ -278,6 +278,7 @@ type InstagramConnectionStore interface {
 	MarkExpiredInstagramConnections(ctx context.Context, now time.Time) (int64, error)
 	MarkInstagramNeedsReconnect(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time) (bool, error)
 	InstagramComplexOwner(ctx context.Context, complexID uuid.UUID) (uuid.UUID, error)
+	DeleteInstagramConnectionsOfUser(ctx context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error)
 }
 
 // InstagramStorySettingsStore keeps what each owner chose for the stories

@@ -110,6 +110,9 @@ type application struct {
 	// instagram serves a complex's Instagram connection routes; the scheduler
 	// also calls it for the daily token refresh.
 	instagram *complexes.Instagram
+	// instagramDeauth answers Meta's deauthorize and data-deletion callbacks
+	// for the Instagram app.
+	instagramDeauth *complexes.InstagramDeauth
 	// instagramStories queues and publishes complexes' Instagram stories; the
 	// scheduler runs it every minute.
 	instagramStories *complexes.InstagramStories

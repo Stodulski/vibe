@@ -381,6 +381,11 @@ func (m *Store) softDeleteCascade(
 	if err := refuseActiveSeries(ctx, tx, id); err != nil {
 		return err
 	}
+	// The row outlives the complex, so its foreign key never removes the
+	// Instagram token: a deleted complex must not keep one, or have it renewed.
+	if _, err := q.DeleteInstagramConnection(ctx, data.UUIDToPg(id)); err != nil {
+		return fmt.Errorf("delete the instagram connection: %w", err)
+	}
 
 	// The verification the trigger exists to make unnecessary, asserted anyway:
 	// this is the one place that knows a cascade was supposed to happen, so it

@@ -3333,8 +3333,9 @@ paths:
         complex. The code is exchanged for a long-lived token (60 days), stored sealed. Always
         answers 303 to the panel: `<FRONTEND_URL>/settings?tab=instagram&instagram=connected`, or
         `...&instagram=error&reason=` one of `expired` (state missing, not this browser's, unknown,
-        expired or already spent; nothing stored), `denied` (consent not given), `failed` (Meta
-        refused the exchange), `unavailable` (Meta unreachable, or the feature is off).
+        expired or already spent; nothing stored), `denied` (consent not given), `permission` (consent
+        given without publishing; nothing stored), `failed` (Meta refused the exchange),
+        `unavailable` (Meta unreachable, or the feature is off).
       security: []
       parameters:
         - {name: code, in: query, required: false, schema: {type: string}}
@@ -3349,6 +3350,73 @@ paths:
             Location:
               description: The panel settings URL carrying the outcome.
               schema: {type: string}
+
+  /api/v1/instagram/uninstall:
+    post:
+      tags: [complexes]
+      operationId: complexesInstagramUninstall
+      summary: Meta's deauthorize callback for the Instagram app
+      description: >-
+        Public and CSRF-exempt: Meta posts it with no session. The signed_request is verified with
+        the app secret (HMAC-SHA256, constant-time). Cross-tenant bypass reason `resolves`. A valid
+        request removes the connection of every complex connected to the account and turns their
+        stories off, except a connection made after the request was signed; an account nobody
+        connected removes nothing. Answers 501 when Instagram is not configured.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [signed_request]
+              properties:
+                signed_request: {type: string}
+      responses:
+        "200":
+          description: The callback was verified and handled.
+          content:
+            application/json:
+              schema: {type: object}
+        "400":
+          description: The signed_request is missing, malformed, or not signed by this app.
+        "501":
+          description: INSTAGRAM_APP_SECRET is not set.
+
+  /api/v1/instagram/delete:
+    post:
+      tags: [complexes]
+      operationId: complexesInstagramDelete
+      summary: Meta's data-deletion callback for the Instagram app
+      description: >-
+        Public and CSRF-exempt, verified like the uninstall callback. Removes the same
+        connections and answers with the status page and a confirmation code
+        that Meta shows the person who asked for deletion.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [signed_request]
+              properties:
+                signed_request: {type: string}
+      responses:
+        "200":
+          description: The request was verified; the confirmation code identifies it.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, confirmation_code]
+                properties:
+                  url: {type: string}
+                  confirmation_code: {type: string}
+        "400":
+          description: The signed_request is missing, malformed, or not signed by this app.
+        "501":
+          description: INSTAGRAM_APP_SECRET is not set.
 
   # ---------------------------------------------------------------------
   # courts

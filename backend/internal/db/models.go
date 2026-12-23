@@ -676,6 +676,7 @@ type InstagramConnection struct {
 	NeedsReconnect  bool               `json:"needs_reconnect"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	AppScopedUserID pgtype.Text        `json:"app_scoped_user_id"`
 }
 
 type InstagramStory struct {

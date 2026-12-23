@@ -43,6 +43,10 @@ func (m *mockInstagramStore) MarkInstagramNeedsReconnect(context.Context, uuid.U
 	return false, nil
 }
 
+func (m *mockInstagramStore) DeleteInstagramConnectionsOfUser(context.Context, string, time.Time) ([]uuid.UUID, error) {
+	return nil, nil
+}
+
 func (m *mockInstagramStore) InstagramComplexOwner(context.Context, uuid.UUID) (uuid.UUID, error) {
 	return uuid.Nil, nil
 }

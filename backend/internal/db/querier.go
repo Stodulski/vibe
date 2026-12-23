@@ -158,6 +158,12 @@ type Querier interface {
 	// nothing until the owner turns a story type back on. Answers how many
 	// connections were deleted (0 or 1).
 	DeleteInstagramConnection(ctx context.Context, complexID pgtype.UUID) (int32, error)
+	// Meta's deauthorize and data-deletion callbacks: every complex connected to
+	// the account loses the connection and has its stories turned off, as when the
+	// owner disconnects. Meta does not document which of the two ids it sends for
+	// this login, so either one matches. connected_before keeps a connection made
+	// after the callback was signed.
+	DeleteInstagramConnectionsOfUser(ctx context.Context, arg DeleteInstagramConnectionsOfUserParams) ([]pgtype.UUID, error)
 	// The daily cleanup: slot entries whose day is gone (kept one extra day for the
 	// hours past midnight), and event entries whose event was cancelled or whose day
 	// has passed.
