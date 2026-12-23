@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -354,5 +355,38 @@ func TestReconcileRequiresAnIDList(t *testing.T) {
 	}
 	if rg.store.posts["p"].Status != StatusScheduled {
 		t.Fatal("a body without ids must cancel nothing")
+	}
+}
+
+// The sync sends every post folder in the repository, published ones included,
+// so the list keeps growing. A full list of the longest ids must fit both the
+// id cap and the JSON body cap; one id more must cancel nothing.
+func TestReconcileAcceptsAFullRepositoryAndRefusesMore(t *testing.T) {
+	t.Parallel()
+	body := func(n int) string {
+		ids := make([]string, n)
+		for i := range ids {
+			ids[i] = fmt.Sprintf("%081d", i)
+		}
+		raw, err := json.Marshal(map[string][]string{"ids": ids})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	for _, tc := range []struct {
+		ids, status int
+		want        Status
+	}{
+		{5000, http.StatusOK, StatusCancelled},
+		{5001, http.StatusUnprocessableEntity, StatusScheduled},
+	} {
+		rg := newRig(fakeAuth{})
+		rg.store.posts["gone"] = Post{ID: "gone", Status: StatusScheduled}
+		w := httptest.NewRecorder()
+		rg.h.Reconcile(w, reconcileRequest(body(tc.ids)))
+		if w.Code != tc.status || rg.store.posts["gone"].Status != tc.want {
+			t.Fatalf("%d ids: status = %d, post = %s; want %d and %s", tc.ids, w.Code, rg.store.posts["gone"].Status, tc.status, tc.want)
+		}
 	}
 }
