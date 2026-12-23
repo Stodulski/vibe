@@ -8,7 +8,7 @@ export const instagram = {
   needsReconnect: 'Hay que volver a conectar Instagram',
   description: 'Conectá tu cuenta y Vibe publica historias con tus turnos libres en tu Instagram.',
   needsReconnectDescription:
-    'El permiso de Vibe sobre tu cuenta venció. Volvé a conectarla para que sigamos publicando tus historias.',
+    'Vibe ya no tiene permiso para publicar en tu cuenta. Volvé a conectarla para que sigamos publicando tus historias.',
   professionalNote: 'Tiene que ser una cuenta profesional de Instagram, de empresa o de creador.',
   disconnectConfirm: '¿Querés desconectar Instagram? Vibe deja de publicar historias en tu cuenta.',
   disconnectSuccess: 'Instagram desconectado',
@@ -25,7 +25,7 @@ export const instagram = {
     dailyTime: 'Hora de publicación',
     freed: 'Turnos que se liberan',
     freedHelp:
-      'Cuando alguien cancela, publicamos una historia con el turno que quedó libre. Nunca para un turno que empieza en menos de una hora, y nada entre las 23:00 y las 08:00.',
+      'Cuando un cliente cancela, publicamos una historia con el turno que quedó libre. Solo para turnos que empiezan entre 1 y 48 horas después, y nada entre las 23:00 y las 08:00. Si cancelás vos, no publicamos nada.',
     freedCap: 'Máximo por día',
     capOption: (n: number) => `Hasta ${String(n)} por día`,
     save: 'Guardar cambios',
@@ -46,17 +46,19 @@ export const instagram = {
     },
     /** Why a story was skipped, by the server's stable reason code. An unknown code shows no explanation. */
     skipReasons: {
-      nothing_to_show: 'no quedaban turnos libres',
+      nothing_to_show: 'no había turnos libres para mostrar',
       disabled: 'la apagaste',
       account_unusable: 'Instagram desconectado',
       day_passed: 'ya pasó el día',
       too_close: 'faltaba menos de una hora',
     },
-    failedReason: 'Instagram no la aceptó',
+    failedReason: 'no pudimos publicarla',
   },
   callbackErrors: {
     expired: 'El enlace de conexión venció. Volvé a conectar Instagram.',
     denied: 'Cancelaste la conexión con Instagram. Podés volver a intentarlo cuando quieras.',
+    permission:
+      'Falta el permiso para publicar. Volvé a conectar Instagram y dejá activada la opción de publicar contenido.',
     failed: 'Instagram no aceptó la conexión. Revisá que la cuenta sea profesional y volvé a intentarlo.',
     unavailable: 'No pudimos comunicarnos con Instagram. Probá de nuevo en unos minutos.',
   },

@@ -16,7 +16,7 @@ const TOAST_ID = 'instagram-callback';
 
 /**
  * Shows the outcome the Instagram OAuth callback put in the URL
- * (`?instagram=connected`, or `?instagram=error&reason=<expired|denied|failed|unavailable>`)
+ * (`?instagram=connected`, or `?instagram=error&reason=<expired|denied|permission|failed|unavailable>`)
  * and then drops those params, so a reload or a shared link does not repeat
  * it. `?tab=` stays: the owner lands on the Instagram tab.
  *
