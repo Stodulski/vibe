@@ -274,7 +274,7 @@ type InstagramConnectionStore interface {
 	GetInstagramConnection(ctx context.Context, complexID uuid.UUID) (*complexstore.InstagramConnection, error)
 	DeleteInstagramConnection(ctx context.Context, complexID uuid.UUID) (bool, error)
 	ListInstagramTokensDueForRefresh(ctx context.Context, now, refreshBefore, refreshedBefore time.Time, limit int) ([]complexstore.DueInstagramToken, []uuid.UUID, error)
-	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token string, expiresAt, refreshedAt time.Time) (bool, error)
+	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token, appScopedUserID string, expiresAt, refreshedAt time.Time) (bool, error)
 	MarkExpiredInstagramConnections(ctx context.Context, now time.Time) (int64, error)
 	MarkInstagramNeedsReconnect(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time) (bool, error)
 	InstagramComplexOwner(ctx context.Context, complexID uuid.UUID) (uuid.UUID, error)

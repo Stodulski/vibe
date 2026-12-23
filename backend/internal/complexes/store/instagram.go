@@ -173,7 +173,7 @@ func (s *InstagramStore) ListInstagramTokensDueForRefresh(ctx context.Context, n
 // UpdateInstagramToken stores a refreshed token for the connection whose
 // expiry is still oldExpiresAt. It reports false when the row changed in the
 // meantime (reconnected, disconnected or marked), and then writes nothing.
-func (s *InstagramStore) UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token string, expiresAt, refreshedAt time.Time) (bool, error) {
+func (s *InstagramStore) UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token, appScopedUserID string, expiresAt, refreshedAt time.Time) (bool, error) {
 	if token == "" {
 		return false, errors.New("complexes: instagram token must not be empty")
 	}
@@ -184,11 +184,12 @@ func (s *InstagramStore) UpdateInstagramToken(ctx context.Context, complexID uui
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
 	n, err := s.Q.UpdateInstagramToken(ctx, db.UpdateInstagramTokenParams{
-		AccessToken:  sealed,
-		ExpiresAt:    data.TimeToPg(expiresAt),
-		RefreshedAt:  data.TimeToPg(refreshedAt),
-		ComplexID:    data.UUIDToPg(complexID),
-		OldExpiresAt: data.TimeToPg(oldExpiresAt),
+		AccessToken:     sealed,
+		ExpiresAt:       data.TimeToPg(expiresAt),
+		RefreshedAt:     data.TimeToPg(refreshedAt),
+		ComplexID:       data.UUIDToPg(complexID),
+		OldExpiresAt:    data.TimeToPg(oldExpiresAt),
+		AppScopedUserID: optionalText(appScopedUserID),
 	})
 	if err != nil {
 		return false, fmt.Errorf("complexes: update instagram token: %w", err)

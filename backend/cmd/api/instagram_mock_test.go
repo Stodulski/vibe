@@ -31,7 +31,7 @@ func (m *mockInstagramStore) ListInstagramTokensDueForRefresh(context.Context, t
 	return nil, nil, nil
 }
 
-func (m *mockInstagramStore) UpdateInstagramToken(context.Context, uuid.UUID, time.Time, string, time.Time, time.Time) (bool, error) {
+func (m *mockInstagramStore) UpdateInstagramToken(context.Context, uuid.UUID, time.Time, string, string, time.Time, time.Time) (bool, error) {
 	return false, nil
 }
 

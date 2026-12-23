@@ -98,6 +98,11 @@ func (d *InstagramDeauth) disconnect(w http.ResponseWriter, r *http.Request, act
 		d.respond.ServerError(w, r, err)
 		return false
 	}
+	if len(complexes) == 0 {
+		// Meta still gets a 200, so this line is the only trace of a request
+		// that named an account Vibe does not recognise.
+		d.logger.Warn("instagram: meta callback matched no connection", "action", action)
+	}
 	d.logger.Info("instagram: meta callback handled", "action", action, "disconnected", len(complexes))
 	for _, id := range complexes {
 		d.audit.Record(audit.Entry{

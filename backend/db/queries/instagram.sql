@@ -70,10 +70,13 @@ SELECT complex_id FROM deleted;
 -- name: ListInstagramConnectionsDueForRefresh :many
 -- The live connections whose token expires before refresh_before and was last
 -- refreshed before refreshed_before (Meta refuses a token younger than 24 h),
--- and that have not expired yet (an expired token cannot be refreshed).
+-- and that have not expired yet (an expired token cannot be refreshed). A
+-- deleted complex's is never renewed: one stored while the complex was being
+-- deleted runs out on its own.
 SELECT complex_id, access_token, expires_at
-FROM instagram_connections
+FROM instagram_connections ic
 WHERE NOT needs_reconnect
+  AND EXISTS (SELECT 1 FROM complexes c WHERE c.id = ic.complex_id AND c.deleted_at IS NULL)
   AND expires_at > sqlc.arg(now)::timestamptz
   AND expires_at < sqlc.arg(refresh_before)::timestamptz
   AND refreshed_at < sqlc.arg(refreshed_before)::timestamptz
@@ -82,11 +85,13 @@ LIMIT sqlc.arg(row_limit)::int;
 
 -- name: UpdateInstagramToken :execrows
 -- Stores a refreshed token. The old expiry is part of the match so a refresh
--- that raced a reconnect does not overwrite the newer token.
+-- that raced a reconnect does not overwrite the newer token. The app-scoped id
+-- fills in connections made before it was kept.
 UPDATE instagram_connections
 SET access_token = sqlc.arg(access_token)::text,
     expires_at   = sqlc.arg(expires_at)::timestamptz,
-    refreshed_at = sqlc.arg(refreshed_at)::timestamptz
+    refreshed_at = sqlc.arg(refreshed_at)::timestamptz,
+    app_scoped_user_id = COALESCE(sqlc.narg(app_scoped_user_id)::text, app_scoped_user_id)
 WHERE complex_id = sqlc.arg(complex_id)::uuid
   AND expires_at = sqlc.arg(old_expires_at)::timestamptz
   AND NOT needs_reconnect;

@@ -96,7 +96,7 @@ func newFakeInstagram(t *testing.T) *fakeInstagram {
 			w.WriteHeader(f.meStatus)
 			return
 		}
-		if r.URL.Query().Get("access_token") != igLongToken {
+		if tok := r.URL.Query().Get("access_token"); tok != igLongToken && !strings.HasPrefix(tok, igFreshToken) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -161,7 +161,7 @@ func (s *memIGStore) ListInstagramTokensDueForRefresh(context.Context, time.Time
 	return due, nil, nil
 }
 
-func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old time.Time, token string, expires, refreshed time.Time) (bool, error) {
+func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old time.Time, token, appScopedUserID string, expires, refreshed time.Time) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.raceOnUpdate {
@@ -172,6 +172,9 @@ func (s *memIGStore) UpdateInstagramToken(_ context.Context, id uuid.UUID, old t
 		return false, nil
 	}
 	c.AccessToken, c.ExpiresAt, c.RefreshedAt = token, expires, refreshed
+	if appScopedUserID != "" {
+		c.AppScopedUserID = appScopedUserID
+	}
 	return true, nil
 }
 
@@ -556,6 +559,9 @@ func TestInstagramRefreshKeepsGoingPastAMetaErrorAndRetriesIt(t *testing.T) {
 		c := h.store.conns[id]
 		if !strings.HasPrefix(c.AccessToken, igFreshToken) || time.Until(c.ExpiresAt) < 59*24*time.Hour {
 			t.Fatalf("connection %s not refreshed: token %q expires %v", id, c.AccessToken, c.ExpiresAt)
+		}
+		if c.AppScopedUserID != h.meta.meID {
+			t.Fatalf("connection %s has app-scoped id %q after the refresh, want %q", id, c.AppScopedUserID, h.meta.meID)
 		}
 	}
 	if c := h.store.conns[bad]; c.AccessToken != "tok-bad" || !c.ExpiresAt.Equal(expires) {

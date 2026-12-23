@@ -630,7 +630,9 @@ type Querier interface {
 	ListInactiveNudgeCandidates(ctx context.Context, maxRows int32) ([]ListInactiveNudgeCandidatesRow, error)
 	// The live connections whose token expires before refresh_before and was last
 	// refreshed before refreshed_before (Meta refuses a token younger than 24 h),
-	// and that have not expired yet (an expired token cannot be refreshed).
+	// and that have not expired yet (an expired token cannot be refreshed). A
+	// deleted complex's is never renewed: one stored while the complex was being
+	// deleted runs out on its own.
 	ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error)
 	ListOpenPlayEventCourts(ctx context.Context, eventID pgtype.UUID) ([]ListOpenPlayEventCourtsRow, error)
 	// The events of one complex whose date is in the window, soonest first, with
@@ -966,7 +968,8 @@ type Querier interface {
 	UpdateCourt(ctx context.Context, arg UpdateCourtParams) (Court, error)
 	UpdateCourtPrice(ctx context.Context, arg UpdateCourtPriceParams) (CourtPrice, error)
 	// Stores a refreshed token. The old expiry is part of the match so a refresh
-	// that raced a reconnect does not overwrite the newer token.
+	// that raced a reconnect does not overwrite the newer token. The app-scoped id
+	// fills in connections made before it was kept.
 	UpdateInstagramToken(ctx context.Context, arg UpdateInstagramTokenParams) (int64, error)
 	UpdatePayment(ctx context.Context, arg UpdatePaymentParams) (Payment, error)
 	// UpdatePayment for the webhook's record of a refund MercadoPago reports. The

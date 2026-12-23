@@ -226,6 +226,7 @@ type fakeStoryMeta struct {
 type graphFailure struct {
 	status, code int
 	transient    bool
+	subcode      int
 }
 
 func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
@@ -237,7 +238,7 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 		if f.message != "" {
 			msg = f.message
 		}
-		body, _ := json.Marshal(map[string]any{"error": map[string]any{"message": msg, "code": g.code, "is_transient": g.transient}})
+		body, _ := json.Marshal(map[string]any{"error": map[string]any{"message": msg, "code": g.code, "error_subcode": g.subcode, "is_transient": g.transient}})
 		w.WriteHeader(g.status)
 		_, _ = w.Write(body)
 	}

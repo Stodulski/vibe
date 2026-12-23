@@ -362,9 +362,11 @@ const (
 var temporaryCodes = map[int]bool{-1: true, -2: true, 1: true, 2: true, 9004: true}
 
 // newContainerSubcodes are the publish failures Meta answers with "generate a
-// new container": 2207006 (media not found), 2207020 (expired) and 2207053
-// (unknown upload error).
-var newContainerSubcodes = map[int]bool{2207006: true, 2207020: true, 2207053: true}
+// new container" and that prove the old one was not published: 2207006 (media
+// not found) and 2207020 (expired). 2207053 (unknown upload error) is left out:
+// its container is asked for its status first, so a story that did go out is
+// not published twice.
+var newContainerSubcodes = map[int]bool{2207006: true, 2207020: true}
 
 // NeedsNewContainer reports whether publishing the same container again cannot
 // work and the retry has to create another.

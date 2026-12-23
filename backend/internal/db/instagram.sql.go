@@ -137,8 +137,9 @@ func (q *Queries) GetInstagramConnection(ctx context.Context, complexID pgtype.U
 
 const listInstagramConnectionsDueForRefresh = `-- name: ListInstagramConnectionsDueForRefresh :many
 SELECT complex_id, access_token, expires_at
-FROM instagram_connections
+FROM instagram_connections ic
 WHERE NOT needs_reconnect
+  AND EXISTS (SELECT 1 FROM complexes c WHERE c.id = ic.complex_id AND c.deleted_at IS NULL)
   AND expires_at > $1::timestamptz
   AND expires_at < $2::timestamptz
   AND refreshed_at < $3::timestamptz
@@ -161,7 +162,9 @@ type ListInstagramConnectionsDueForRefreshRow struct {
 
 // The live connections whose token expires before refresh_before and was last
 // refreshed before refreshed_before (Meta refuses a token younger than 24 h),
-// and that have not expired yet (an expired token cannot be refreshed).
+// and that have not expired yet (an expired token cannot be refreshed). A
+// deleted complex's is never renewed: one stored while the complex was being
+// deleted runs out on its own.
 func (q *Queries) ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error) {
 	rows, err := q.db.Query(ctx, listInstagramConnectionsDueForRefresh,
 		arg.Now,
@@ -230,27 +233,31 @@ const updateInstagramToken = `-- name: UpdateInstagramToken :execrows
 UPDATE instagram_connections
 SET access_token = $1::text,
     expires_at   = $2::timestamptz,
-    refreshed_at = $3::timestamptz
-WHERE complex_id = $4::uuid
-  AND expires_at = $5::timestamptz
+    refreshed_at = $3::timestamptz,
+    app_scoped_user_id = COALESCE($4::text, app_scoped_user_id)
+WHERE complex_id = $5::uuid
+  AND expires_at = $6::timestamptz
   AND NOT needs_reconnect
 `
 
 type UpdateInstagramTokenParams struct {
-	AccessToken  string             `json:"access_token"`
-	ExpiresAt    pgtype.Timestamptz `json:"expires_at"`
-	RefreshedAt  pgtype.Timestamptz `json:"refreshed_at"`
-	ComplexID    pgtype.UUID        `json:"complex_id"`
-	OldExpiresAt pgtype.Timestamptz `json:"old_expires_at"`
+	AccessToken     string             `json:"access_token"`
+	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
+	RefreshedAt     pgtype.Timestamptz `json:"refreshed_at"`
+	AppScopedUserID pgtype.Text        `json:"app_scoped_user_id"`
+	ComplexID       pgtype.UUID        `json:"complex_id"`
+	OldExpiresAt    pgtype.Timestamptz `json:"old_expires_at"`
 }
 
 // Stores a refreshed token. The old expiry is part of the match so a refresh
-// that raced a reconnect does not overwrite the newer token.
+// that raced a reconnect does not overwrite the newer token. The app-scoped id
+// fills in connections made before it was kept.
 func (q *Queries) UpdateInstagramToken(ctx context.Context, arg UpdateInstagramTokenParams) (int64, error) {
 	result, err := q.db.Exec(ctx, updateInstagramToken,
 		arg.AccessToken,
 		arg.ExpiresAt,
 		arg.RefreshedAt,
+		arg.AppScopedUserID,
 		arg.ComplexID,
 		arg.OldExpiresAt,
 	)

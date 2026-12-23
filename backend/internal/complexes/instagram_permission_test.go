@@ -63,3 +63,26 @@ func TestAMissingPermissionFlagsTheConnection(t *testing.T) {
 		t.Fatalf("state = %+v, needs reconnect = %v; want failed and flagged", st.State, h.store.accounts[h.complex].NeedsReconnect)
 	}
 }
+
+// A publish Meta refuses because the container is gone or expired retries with
+// a new one. Any other temporary refusal keeps it, so the next run can see
+// whether the story went out after all.
+func TestARefusedPublishKeepsOrReplacesTheContainer(t *testing.T) {
+	for _, tc := range []struct {
+		code, subcode int
+		keep          bool
+	}{
+		{24, 2207006, false},
+		{-2, 2207020, false},
+		{-1, 2207053, true},
+		{-1, 2207001, true},
+	} {
+		h := newStoryHarness(t)
+		h.meta.publishFail = &graphFailure{status: http.StatusBadRequest, code: tc.code, subcode: tc.subcode}
+		st := h.queueFreed(t, h.now.Add(3*time.Hour))
+		h.stories.PublishDue(t.Context())
+		if st.State.Status != complexstore.StoryPending || (st.State.ContainerID != "") != tc.keep {
+			t.Errorf("code %d/%d: state = %+v, want pending with container kept = %v", tc.code, tc.subcode, st.State, tc.keep)
+		}
+	}
+}
