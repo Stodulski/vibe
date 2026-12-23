@@ -52,7 +52,7 @@ func TestThrottlingDoesNotOpenTheSharedBreaker(t *testing.T) {
 	var hits atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		if strings.HasPrefix(r.URL.Path, "/throttled") {
+		if strings.HasPrefix(r.URL.Path, graphVersion+"/throttled") {
 			w.WriteHeader(http.StatusTooManyRequests)
 			_, _ = w.Write([]byte(`{"error":{"message":"Application request limit reached","code":4}}`))
 			return

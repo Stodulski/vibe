@@ -23,6 +23,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,7 +43,9 @@ const (
 	maxResponseBytes = 1 << 20
 	// Scopes are the permissions the consent page asks for: the account's
 	// basics and publishing.
-	Scopes = "instagram_business_basic,instagram_business_content_publish"
+	Scopes = "instagram_business_basic," + ScopePublish
+	// ScopePublish is the permission stories need.
+	ScopePublish = "instagram_business_content_publish"
 )
 
 var (
@@ -80,6 +83,36 @@ type ShortToken struct {
 	AccessToken string
 	// UserID is the app-scoped Instagram user id, the same value /me answers as id.
 	UserID string
+	// Permissions are the permissions the user granted, nil when Meta's answer
+	// names none.
+	Permissions []string
+}
+
+// CanPublish reports whether the user granted publishing. An answer that names
+// no permissions says nothing either way, so it is not read as a refusal.
+func (t ShortToken) CanPublish() bool {
+	return len(t.Permissions) == 0 || slices.Contains(t.Permissions, ScopePublish)
+}
+
+// permissionList reads the exchange's permissions: a comma-separated string, as
+// documented, or an array. Any other shape reads as none named.
+type permissionList []string
+
+// UnmarshalJSON implements json.Unmarshaler. It never fails: an unexpected
+// shape must not cost the owner the connection.
+func (p *permissionList) UnmarshalJSON(raw []byte) error {
+	var list []string
+	var text string
+	if json.Unmarshal(raw, &list) != nil && json.Unmarshal(raw, &text) == nil {
+		list = strings.Split(text, ",")
+	}
+	*p = nil
+	for _, name := range list {
+		if name = strings.TrimSpace(name); name != "" {
+			*p = append(*p, name)
+		}
+	}
+	return nil
 }
 
 // Token is a long-lived token and how long it lives.
@@ -140,8 +173,9 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (ShortToken, err
 		"code":          {strings.TrimSuffix(code, "#_")},
 	}
 	type shortBody struct {
-		AccessToken string      `json:"access_token"`
-		UserID      json.Number `json:"user_id"`
+		AccessToken string         `json:"access_token"`
+		UserID      json.Number    `json:"user_id"`
+		Permissions permissionList `json:"permissions"`
 	}
 	// The documentation shows the token inside a "data" array; the endpoint
 	// has also been seen answering it flat. Both are read.
@@ -159,7 +193,7 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (ShortToken, err
 	if body.AccessToken == "" || body.UserID.String() == "" {
 		return ShortToken{}, fmt.Errorf("%w: the code exchange returned no token", ErrRejected)
 	}
-	return ShortToken{AccessToken: body.AccessToken, UserID: body.UserID.String()}, nil
+	return ShortToken{AccessToken: body.AccessToken, UserID: body.UserID.String(), Permissions: body.Permissions}, nil
 }
 
 // LongLived trades a short-lived token for a 60-day one.
@@ -316,18 +350,40 @@ const (
 	// CodeMediaNotReady is media_publish while the container is still being
 	// processed (subcode 2207027). Meta documents it as wait and retry.
 	CodeMediaNotReady = 9007
+	// CodePermission is the app lacking a permission for the call: the owner
+	// did not grant it or took it back, and has to connect again.
+	CodePermission = 10
 )
+
+// temporaryCodes are failures Meta documents as "try again" and answers with a
+// 4xx: -1 (Instagram server error), -2 (timeout downloading the image), 1 and
+// 2 (Graph's unknown and service errors) and 9004 (the image could not be
+// fetched; Vibe fetched the same URL a moment before).
+var temporaryCodes = map[int]bool{-1: true, -2: true, 1: true, 2: true, 9004: true}
+
+// newContainerSubcodes are the publish failures Meta answers with "generate a
+// new container": 2207006 (media not found), 2207020 (expired) and 2207053
+// (unknown upload error).
+var newContainerSubcodes = map[int]bool{2207006: true, 2207020: true, 2207053: true}
+
+// NeedsNewContainer reports whether publishing the same container again cannot
+// work and the retry has to create another.
+func NeedsNewContainer(err error) bool {
+	var apiErr *APIError
+	return errors.As(err, &apiErr) && (apiErr.Code == CodeResourceMissing || newContainerSubcodes[apiErr.Subcode])
+}
 
 // throttleCodes are the Graph codes Meta uses for rate limiting, answered with
 // HTTP 400 as often as 429: 4 (app), 17 (user), 32 (page), 613 (calls within
 // one hour) and 80002 (Instagram).
 var throttleCodes = map[int]bool{4: true, 17: true, 32: true, 613: true, 80002: true}
 
-// Throttled reports whether err is Meta throttling or an error it marked
-// is_transient: a later retry may succeed even though the status is a 4xx.
-func Throttled(err error) bool {
+// Temporary reports whether err is Meta throttling, a failure it documents as
+// temporary, or one it marked is_transient: a later retry may succeed even
+// though the status is a 4xx.
+func Temporary(err error) bool {
 	var apiErr *APIError
-	return errors.As(err, &apiErr) && (apiErr.Transient || throttleCodes[apiErr.Code])
+	return errors.As(err, &apiErr) && (apiErr.Transient || throttleCodes[apiErr.Code] || temporaryCodes[apiErr.Code])
 }
 
 // GraphCode is the Graph error code err carries, 0 when it carries none.

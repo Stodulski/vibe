@@ -34,11 +34,25 @@ WHERE complex_id = sqlc.arg(complex_id)::uuid
 FOR UPDATE;
 
 -- name: CountInstagramStoriesQueuedOnDay :one
+-- Only the stories that went out or still may: one that was skipped or failed
+-- does not use up the owner's daily cap.
 SELECT count(*)::int AS queued
 FROM instagram_stories
 WHERE complex_id = sqlc.arg(complex_id)::uuid
   AND kind = sqlc.arg(kind)::text
-  AND queued_day = sqlc.arg(queued_day)::date;
+  AND queued_day = sqlc.arg(queued_day)::date
+  AND status IN ('pending', 'published');
+
+-- name: HasPendingFreedStoryForSlot :one
+-- A slot cancelled, booked and cancelled again before its first story went out
+-- gets one story, not two.
+SELECT EXISTS (
+    SELECT 1 FROM instagram_stories
+    WHERE complex_id = sqlc.arg(complex_id)::uuid
+      AND kind = 'freed'
+      AND status = 'pending'
+      AND starts_with(dedup_key, sqlc.arg(slot_key)::text)
+) AS pending;
 
 -- name: InsertInstagramStory :execrows
 -- A story already queued under the same dedup key is left alone: it happens

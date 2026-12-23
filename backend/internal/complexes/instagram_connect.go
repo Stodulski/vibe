@@ -67,7 +67,11 @@ const (
 	instagramReasonExpired     = "expired"
 	instagramReasonFailed      = "failed"
 	instagramReasonUnavailable = "unavailable"
+	instagramReasonPermission  = "permission"
 )
+
+// errInstagramNoPublishPermission is a consent that left publishing out.
+var errInstagramNoPublishPermission = errors.New("the publishing permission was not granted")
 
 // InstagramAPI is Business Login for Instagram. *instagram.Client satisfies it.
 type InstagramAPI interface {
@@ -310,8 +314,11 @@ func (ig *Instagram) Callback(w http.ResponseWriter, r *http.Request, in Instagr
 	conn, err := ig.connect(r.Context(), rec.ComplexID, in.Code)
 	if err != nil {
 		reason := instagramReasonFailed
-		if errors.Is(err, instagram.ErrUnavailable) {
+		switch {
+		case errors.Is(err, instagram.ErrUnavailable):
 			reason = instagramReasonUnavailable
+		case errors.Is(err, errInstagramNoPublishPermission):
+			reason = instagramReasonPermission
 		}
 		ig.logger.Error("instagram connect: failed", "complex_id", rec.ComplexID, "error", err)
 		ig.redirect(w, r, "", reason)
@@ -372,6 +379,9 @@ func (ig *Instagram) connect(ctx context.Context, complexID uuid.UUID, code stri
 	short, err := ig.api.ExchangeCode(ctx, code)
 	if err != nil {
 		return nil, fmt.Errorf("exchange code: %w", err)
+	}
+	if !short.CanPublish() {
+		return nil, errInstagramNoPublishPermission
 	}
 	long, err := ig.api.LongLived(ctx, short.AccessToken)
 	if err != nil {

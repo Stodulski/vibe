@@ -63,8 +63,8 @@ func TestCancellingThroughTheEditTellsTheClientAndFreesTheSlot(t *testing.T) {
 	if notice.RefundLine != refundMessage(paymentstore.RefundNone, 0) {
 		t.Errorf("an unpaid booking owes nothing back; got refund line %q", notice.RefundLine)
 	}
-	if len(f.waitlist.freed) != 1 || len(f.freedSlots.slots) != 1 {
-		t.Errorf("the freed slot must reach the waitlist and the listener; got %d and %d",
+	if len(f.waitlist.freed) != 1 || len(f.freedSlots.slots) != 0 {
+		t.Errorf("an owner's cancellation reaches the waitlist and not the freed-slot listener; got %d and %d",
 			len(f.waitlist.freed), len(f.freedSlots.slots))
 	}
 	if len(f.checkout.expired) != 1 || f.checkout.expired[0] != pref {

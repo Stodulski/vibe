@@ -116,6 +116,8 @@ type Querier interface {
 	CountCategoryLiveFees(ctx context.Context, categoryID pgtype.UUID) (int32, error)
 	// Matches of a category that were played (a bye is not a result).
 	CountCategoryResults(ctx context.Context, categoryID pgtype.UUID) (int32, error)
+	// Only the stories that went out or still may: one that was skipped or failed
+	// does not use up the owner's daily cap.
 	CountInstagramStoriesQueuedOnDay(ctx context.Context, arg CountInstagramStoriesQueuedOnDayParams) (int32, error)
 	// The spots of an event that are not free: registrations paid for, holds
 	// still inside their window, and holds whose window ended less than fifteen
@@ -459,6 +461,9 @@ type Querier interface {
 	// holds that ran out less than fifteen minutes ago while their payment check is
 	// open (open_play.sql says why).
 	GetWaitlistableOpenPlayEvent(ctx context.Context, arg GetWaitlistableOpenPlayEventParams) (GetWaitlistableOpenPlayEventRow, error)
+	// A slot cancelled, booked and cancelled again before its first story went out
+	// gets one story, not two.
+	HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error)
 	IncrementNoShowCount(ctx context.Context, id pgtype.UUID) error
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) (AuditLog, error)
 	InsertBooking(ctx context.Context, arg InsertBookingParams) (Booking, error)

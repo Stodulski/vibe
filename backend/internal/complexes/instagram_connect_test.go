@@ -46,11 +46,13 @@ type fakeInstagram struct {
 	refreshFails map[string]int
 	// refreshCodes is the Graph code a failing refresh carries (190 when unset).
 	refreshCodes map[string]int
+	// permissions is the JSON value the exchange reports as granted.
+	permissions string
 }
 
 func newFakeInstagram(t *testing.T) *fakeInstagram {
 	t.Helper()
-	f := &fakeInstagram{meID: "1020", refreshFails: map[string]int{}, refreshCodes: map[string]int{}}
+	f := &fakeInstagram{meID: "1020", permissions: `"instagram_business_basic,instagram_business_content_publish"`, refreshFails: map[string]int{}, refreshCodes: map[string]int{}}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /oauth/access_token", func(w http.ResponseWriter, r *http.Request) {
 		f.exchanges.Add(1)
@@ -62,7 +64,7 @@ func newFakeInstagram(t *testing.T) *fakeInstagram {
 			return
 		}
 		// The shape the documentation shows: wrapped in "data", user_id a string.
-		_, _ = w.Write([]byte(`{"data":[{"access_token":"` + igShortToken + `","user_id":"1020","permissions":"instagram_business_basic"}]}`))
+		_, _ = w.Write([]byte(`{"data":[{"access_token":"` + igShortToken + `","user_id":"1020","permissions":` + f.permissions + `}]}`))
 	})
 	mux.HandleFunc("GET /access_token", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Query().Get("grant_type") != "ig_exchange_token" || r.URL.Query().Get("access_token") != igShortToken {

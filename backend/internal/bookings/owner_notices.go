@@ -82,8 +82,7 @@ func editCancelOutcome(booking *bookingstore.Booking) paymentstore.RefundOutcome
 // finishEditCancel runs the rest of the owner's cancel flow for a booking the
 // general edit just cancelled: the checkout link of an unpaid booking is
 // closed, the client is told with what became of their money, the held slot is
-// released, and future hours go back to the waitlist and the freed-slot
-// listener. Those are Cancel's own steps (expireCheckoutPreference,
+// released, and future hours go back to the waitlist. Those are Cancel's own steps (expireCheckoutPreference,
 // notifyCancelledAndRelease), so both owner paths say and free the same
 // things. The refund step is the one difference, and editCancelOutcome says why.
 func (s *Service) finishEditCancel(ctx context.Context, complexID uuid.UUID, booking *bookingstore.Booking, previousStatus bookingstore.BookingStatus) {

@@ -21,7 +21,7 @@ var storyDay = time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC)
 func freedStory(complexID uuid.UUID, key string, day, now time.Time) complexstore.NewStory {
 	starts := now.Add(3 * time.Hour)
 	return complexstore.NewStory{
-		ComplexID: complexID, Kind: complexstore.StoryKindFreed, DedupKey: key,
+		ComplexID: complexID, Kind: complexstore.StoryKindFreed, DedupKey: key, SlotKey: key,
 		ImageURL: "https://vibe.test/historias/c/x/liberado.jpg", QueuedDay: day,
 		SlotStartsAt: &starts, ScheduledFor: now,
 	}
@@ -88,6 +88,63 @@ func TestIntegration_FreedStoriesRespectTheSwitchTheCapAndTheDedupKey(t *testing
 		if err != nil || ok != tc.want {
 			t.Fatalf("%s on %s: queued=%v err=%v, want %v", tc.key, tc.day.Format("2006-01-02"), ok, err, tc.want)
 		}
+	}
+}
+
+// A slot freed again gets another story once the first is settled, never two at
+// a time, and a story that did not go out gives its place in the cap back.
+func TestIntegration_AFreedSlotCanBeAnnouncedAgain(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	bypass := data.ContextWithTenantBypass(context.Background())
+	s := f.Stores.InstagramStories
+	now := time.Now()
+	if _, err := s.SaveStorySettings(ctx, f.ComplexID, complexstore.StorySettings{DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 1}, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	queue := func(booking string) bool {
+		t.Helper()
+		story := freedStory(f.ComplexID, "freed:court:2026-11-20:20:00:"+booking, storyDay, now.Add(-time.Minute))
+		story.SlotKey = "freed:court:2026-11-20:20:00"
+		ok, err := s.QueueFreedStory(ctx, story)
+		if err != nil {
+			t.Fatalf("QueueFreedStory: %v", err)
+		}
+		return ok
+	}
+	settle := func(status string) {
+		t.Helper()
+		claimed, err := s.ClaimDueStories(bypass, now, now.Add(time.Minute), 1000)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, st := range claimed {
+			if st.ComplexID == f.ComplexID {
+				if err := s.SaveStoryState(bypass, st.ID, complexstore.StoryState{Status: status, NextAttemptAt: now}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	if _, err := s.SaveStorySettings(ctx, f.ComplexID, complexstore.StorySettings{DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 2}, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	if !queue("b1") {
+		t.Fatal("the first cancellation was not queued")
+	}
+	if queue("b2") {
+		t.Fatal("a second story was queued while the slot's first is pending")
+	}
+	settle(complexstore.StorySkipped)
+	if _, err := s.SaveStorySettings(ctx, f.ComplexID, complexstore.StorySettings{DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 1}, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	if !queue("b3") {
+		t.Fatal("the slot was freed again and got no story, though the skipped one used no cap")
+	}
+	settle(complexstore.StoryPublished)
+	if queue("b4") {
+		t.Fatal("the cap of 1 was passed after a published story")
 	}
 }
 
