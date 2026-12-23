@@ -33,9 +33,11 @@ import (
 
 // bookedDay is the calendar date helper these tests hang their rows on. pgx
 // encodes a pgtype.Date from the value's own wall-clock Y/M/D, so UTC midnight
-// names the same day the fixture rows do.
+// names the same day the fixture rows do. It is always next year's December:
+// a delete is refused only for bookings that have not ended yet, so a fixed
+// year stops testing that the day it passes.
 func bookedDay(d int) time.Time {
-	return time.Date(2026, time.December, d, 0, 0, 0, 0, time.UTC)
+	return time.Date(time.Now().UTC().Year()+1, time.December, d, 0, 0, 0, 0, time.UTC)
 }
 
 // insertLiveBooking commits a confirmed booking straight through the pool,
