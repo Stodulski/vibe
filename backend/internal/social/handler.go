@@ -41,7 +41,11 @@ type MediaStorage interface {
 	PublicURL(key string) string
 }
 
-const maxReconcileIDs = 500
+// maxReconcileIDs bounds the list the sync sends. The sync names every post in
+// the repository, published ones included, so the list only grows: this leaves
+// years of posts, and 5000 ids of the longest length stay under half of
+// httpx.MaxJSONBody.
+const maxReconcileIDs = 5000
 
 // Handler serves the content sync endpoints. They are reachable from the
 // internet and authenticated by the GitHub OIDC token, not by a session.
@@ -236,7 +240,7 @@ func (h *Handler) Reconcile(w http.ResponseWriter, r *http.Request) {
 	}
 	v := validator.New()
 	v.Check(input.IDs != nil, "ids", "must be provided, possibly empty")
-	v.Check(len(input.IDs) <= maxReconcileIDs, "ids", "must hold 500 ids at most")
+	v.Check(len(input.IDs) <= maxReconcileIDs, "ids", "must hold 5000 ids at most")
 	for _, id := range input.IDs {
 		v.Check(postIDPattern.MatchString(id), "ids", "contains an invalid post id")
 	}

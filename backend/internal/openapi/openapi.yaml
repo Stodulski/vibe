@@ -6634,7 +6634,7 @@ paths:
               properties:
                 ids:
                   type: array
-                  maxItems: 500
+                  maxItems: 5000
                   items: {type: string}
       responses:
         "200":
