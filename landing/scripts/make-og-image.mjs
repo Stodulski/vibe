@@ -59,6 +59,10 @@ const ICONOS = [
 const dataUri = (archivo) =>
   `data:image/webp;base64,${readFileSync(join(RAIZ, 'public', 'emoji', archivo)).toString('base64')}`;
 
+/** La fuente también va en base64, por lo mismo que los iconos. */
+const fuente = (archivo) =>
+  `data:font/woff2;base64,${readFileSync(join(RAIZ, 'public', 'fonts', archivo)).toString('base64')}`;
+
 const iconosHtml = ICONOS.map(
   (i) =>
     `<img class="deporte" src="${dataUri(i.archivo)}" alt=""
@@ -68,12 +72,11 @@ const iconosHtml = ICONOS.map(
 
 const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,700;1,9..40,700&display=swap" rel="stylesheet">
 <style>
+  @font-face{font-family:Geist;font-style:normal;font-weight:100 900;src:url(${fuente('geist-latin.woff2')}) format('woff2')}
+  @font-face{font-family:Geist;font-style:italic;font-weight:100 900;src:url(${fuente('geist-italic-latin.woff2')}) format('woff2')}
   *{margin:0;padding:0;box-sizing:border-box}
-  body{width:1200px;height:630px;background:#0b0b0b;font-family:'DM Sans',system-ui,sans-serif;
+  body{width:1200px;height:630px;background:#0b0b0b;font-family:Geist,system-ui,sans-serif;
        color:#fff;overflow:hidden;position:relative}
   /* El mismo resplandor verde que el fondo del sitio, apoyado detrás del logo. */
   .glow{position:absolute;width:900px;height:900px;left:-220px;top:-380px;border-radius:50%;

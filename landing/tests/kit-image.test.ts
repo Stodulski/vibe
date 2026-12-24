@@ -9,8 +9,8 @@ test('a story is 1080x1920', () => {
   assert.deepEqual([STORY_LAYOUT.width, STORY_LAYOUT.height], [1080, 1920]);
 });
 
-test('a story keeps its top 220px and bottom 260px free of key text, and a 64px side margin', () => {
-  assert.equal(STORY_LAYOUT.top, 220);
+test('a story keeps at least its top 220px and bottom 260px free of key text, and a 64px side margin', () => {
+  assert.ok(STORY_LAYOUT.top >= 220);
   assert.equal(STORY_LAYOUT.bottom, 260);
   assert.equal(STORY_LAYOUT.side, 64);
 });

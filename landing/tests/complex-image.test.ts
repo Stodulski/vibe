@@ -16,8 +16,8 @@ function bytesOf(path: URL): ArrayBuffer {
 }
 
 const assets: CardAssets = {
-  regular: bytesOf(new URL('../node_modules/@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff', import.meta.url)),
-  bold: bytesOf(new URL('../node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff', import.meta.url)),
+  regular: bytesOf(new URL('../src/assets/fonts/geist-400.woff', import.meta.url)),
+  bold: bytesOf(new URL('../src/assets/fonts/geist-700.woff', import.meta.url)),
   wasm: bytesOf(new URL('../node_modules/@resvg/resvg-wasm/index_bg.wasm', import.meta.url)),
 };
 
