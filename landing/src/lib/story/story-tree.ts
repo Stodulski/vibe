@@ -23,12 +23,12 @@ const CHIP_GAP = 16;
 const CHIP_WIDTH = Math.floor((CONTENT_WIDTH - CHIP_GAP * (HOURS_PER_ROW - 1)) / HOURS_PER_ROW);
 const COLUMN: CSSProperties = { flexDirection: 'column', width: '100%' };
 
-/** A character's width in ems, from the bold DM Sans file's own widths, grouped and rounded up. */
+/** A character's width in ems, from the heaviest Geist file's own widths, grouped and rounded up. */
 function charWidth(char: string): number {
-  if (/[mwMW]/.test(char)) return 0.95;
-  if (/[iljíI .,:;']/.test(char)) return 0.28;
-  if (/[frt1/()]/.test(char)) return 0.43;
-  return /[\p{Lu}0&]/u.test(char) ? 0.74 : 0.63;
+  if (/[mwMW]/.test(char)) return 0.94;
+  if (/[iljíI .,:;']/.test(char)) return 0.34;
+  if (/[frt1/()-]/.test(char)) return 0.5;
+  return /[\p{Lu}0&]/u.test(char) ? 0.75 : 0.66;
 }
 
 /** The largest size, from `min` up to `max`, at which bold text fits `width` on one line. */
@@ -124,7 +124,7 @@ function freedBlock(slot: NonNullable<StoryText['slot']>): ReactElement {
   return box(
     { ...COLUMN, gap: 12 },
     box({ fontSize: 60, fontWeight: 700, textShadow: SHADOW }, slot.day.charAt(0).toUpperCase() + slot.day.slice(1)),
-    box({ fontSize: 340, fontWeight: 900, lineHeight: 0.95, letterSpacing: -16 }, slot.time),
+    box({ fontSize: 320, fontWeight: 900, lineHeight: 0.95, letterSpacing: -16 }, slot.time),
     box(
       { ...clamp(2), fontSize: 60, fontWeight: 700, lineHeight: 1.15 },
       slot.sport ? `${slot.court} - ${slot.sport}` : slot.court,

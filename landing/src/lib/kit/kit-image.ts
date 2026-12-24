@@ -6,7 +6,7 @@
 export interface KitLayout {
   width: number;
   height: number;
-  /** Clear space above the first key line. A story keeps 220px free for the platform's top bar. */
+  /** Clear space above the first key line: 220px for the platform's top bar, and air under the logo. */
   top: number;
   /** Clear space below the last key line. A story keeps 260px free for the reply bar. */
   bottom: number;
@@ -21,7 +21,7 @@ export interface KitLayout {
 export const STORY_LAYOUT: Readonly<KitLayout> = {
   width: 1080,
   height: 1920,
-  top: 220,
+  top: 264,
   bottom: 260,
   side: 64,
   gap: 56,
