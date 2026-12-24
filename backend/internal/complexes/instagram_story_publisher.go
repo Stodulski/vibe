@@ -565,8 +565,11 @@ func (s *InstagramStories) fetchImage(ctx context.Context, imageURL string) (par
 	switch resp.StatusCode {
 	case http.StatusOK:
 		// A missing or unreadable header is a single story.
-		parts, _ = strconv.Atoi(resp.Header.Get(storyPartsHeader))
-		return parts, nil
+		n, convErr := strconv.Atoi(resp.Header.Get(storyPartsHeader))
+		if convErr != nil {
+			return 0, nil //nolint:nilerr // the image is fine; only its part count is unknown.
+		}
+		return n, nil
 	case http.StatusNotFound:
 		return 0, errStoryImageGone
 	default:
