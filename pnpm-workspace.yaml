@@ -65,7 +65,14 @@ overrides:
   'domutils@4': '>=4.1.0 <5'
   # Build and lint tooling (moderate): @sentry/bundler-plugins, workbox-build, @vercel/nft and eslint.
   'glob@>=11 <14': '>=14.0.2 <15'
-  'minimatch@10': '>=11.0.1 <12'
+  'minimatch@>=10 <11.0.10': '>=11.0.10 <12'
+  # Reached through jsdom, tests only (high).
+  'parse5@8': '>=8.1.1 <9'
+  # Build and tooling only (moderate or low): astro > svgo, the shadcn CLI, and semver's many dependents.
+  'css-what@7': '>=8.1.0 <9'
+  'postcss-selector-parser@7': '>=7.1.8 <8'
+  'semver@6': '>=6.3.2 <7'
+  'semver@7': '>=7.8.6 <8'
 
 # Advisories with no fixed release, waived so `pnpm audit --audit-level high`
 # (frontend.yml) keeps blocking on everything else. Drop an entry once a fixed

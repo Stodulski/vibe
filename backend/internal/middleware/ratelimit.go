@@ -347,8 +347,7 @@ func (m *Middleware) rateLimitRedis(next http.Handler, fallback *localBuckets) h
 
 			allowed, err := m.allowRedis(r.Context(), ip, c)
 			if err != nil {
-				m.logger.Error("rate limit: redis unavailable, falling back to the in-process limiter",
-					"error", err, "ceiling", c.name)
+				m.reportLimiterFailure(c, err)
 				allowed = fallback.allow(ip, index)
 			}
 			if !allowed {
@@ -359,6 +358,17 @@ func (m *Middleware) rateLimitRedis(next http.Handler, fallback *localBuckets) h
 
 		next.ServeHTTP(w, r)
 	})
+}
+
+// reportLimiterFailure records a bucket check Redis did not answer, unless the
+// client abandoned the request. The caller falls back to the in-process
+// buckets either way.
+func (m *Middleware) reportLimiterFailure(c ceiling, err error) {
+	if abandonedByClient(err) {
+		return
+	}
+	m.logger.Error("rate limit: redis unavailable, falling back to the in-process limiter",
+		"error", err, "ceiling", c.name)
 }
 
 // allowRedis spends one token from the shared bucket for subject — a client
@@ -604,8 +614,7 @@ func (m *Middleware) RateLimitUser(next http.Handler) http.Handler {
 				// Same degradation as the address-keyed limiter: a Redis blip
 				// must not leave an account with no ceiling, so the answer
 				// already computed from the in-process buckets stands.
-				m.logger.Error("rate limit: redis unavailable, falling back to the in-process limiter",
-					"error", err, "ceiling", c.name)
+				m.reportLimiterFailure(c, err)
 			} else {
 				allowed = shared
 			}

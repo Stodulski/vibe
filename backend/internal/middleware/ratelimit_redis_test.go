@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -426,4 +427,49 @@ func TestThePerAccountCeilingIsOffWhenUnconfigured(t *testing.T) {
 	if got := allowedAsUser(t, handler, uuid.New(), 20); got != 20 {
 		t.Errorf("an unconfigured per-account ceiling must admit everything; got %d of 20", got)
 	}
+}
+
+// Cancelling a request must not raise a Redis alarm, and must not be a way
+// around the ceiling either: the in-process buckets still count it.
+func TestAnAbandonedRequestIsLimitedWithoutReportingRedis(t *testing.T) {
+	cfg := Config{RateLimitEnabled: true, RateLimitRPS: 0.001, RateLimitBurst: 3, RateLimitUserRPS: 0.001, RateLimitUserBurst: 3}
+
+	cancelled := func(t *testing.T, handler http.Handler, user *authstore.User) int {
+		t.Helper()
+		ctx, cancel := context.WithCancel(t.Context())
+		cancel()
+		allowed := 0
+		for range 10 {
+			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/healthcheck", nil)
+			if user != nil {
+				r = httpx.ContextSetUser(r, user)
+			}
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code == http.StatusOK {
+				allowed++
+			}
+		}
+		return allowed
+	}
+
+	t.Run("per address", func(t *testing.T) {
+		f, _, _ := newRedisLimiterFixture(t, cfg)
+		if got := cancelled(t, f.mw.RateLimit(okHandler()), nil); got != 3 {
+			t.Errorf("the in-process burst of 3 must still apply; %d of 10 got through", got)
+		}
+		if got := f.logs.String(); strings.Contains(got, "redis unavailable") {
+			t.Errorf("an abandoned request is not a Redis failure; the log held %q", got)
+		}
+	})
+
+	t.Run("per account", func(t *testing.T) {
+		f, _, _ := newRedisLimiterFixture(t, cfg)
+		if got := cancelled(t, f.mw.RateLimitUser(okHandler()), &authstore.User{ID: uuid.New(), IsActive: true}); got != 3 {
+			t.Errorf("the in-process burst of 3 must still apply; %d of 10 got through", got)
+		}
+		if got := f.logs.String(); strings.Contains(got, "redis unavailable") {
+			t.Errorf("an abandoned request is not a Redis failure; the log held %q", got)
+		}
+	})
 }
