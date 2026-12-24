@@ -10,6 +10,7 @@ import {
   emptyFreeText,
   needsPreviousNight,
   parseStoryRequest,
+  storyParts,
   storyText,
   type StoryAvailability,
 } from '../src/lib/story/story-text.ts';
@@ -49,8 +50,10 @@ const libres = { piece: 'libres', date: TODAY } as const;
 test('a free-hours story lists each sport once, its free hours unique and in day order, and skips taken ones', () => {
   const text = storyText(facts, availability(), 'la-zona-f5', libres, TODAY, LABELS);
   assert.ok(text);
-  assert.deepEqual(text.sections, [{ sport: 'Pádel', hours: ['18:00', '19:30', '21:00'], more: 0 }]);
-  assert.equal(text.headline, 'Turnos libres hoy');
+  assert.deepEqual(text.sections, [
+    { sport: 'Pádel', rows: [{ label: 'Tarde', hours: ['18:00'] }, { label: 'Noche', hours: ['21:00'] }], more: 0 },
+  ]);
+  assert.equal(`${text.headline} ${text.accent}`, 'Turnos libres hoy');
   assert.equal(text.dateLine, 'Jueves 19');
   assert.equal(text.link, 'vibe.com.ar/c/la-zona-f5');
 });
@@ -62,24 +65,106 @@ test('a day with no free hour has no story', () => {
   assert.equal(storyText(facts, { ...availability(), is_open: false }, 'la-zona-f5', libres, TODAY, LABELS), null);
 });
 
-test('a sport with more free hours than fit shows the first ones and says how many more', () => {
+/** Every half hour from 08:00 to 23:30, plus 00:30 of the same night. */
+function openDay() {
+  const slots = Array.from({ length: 32 }, (_, i) => {
+    const min = 480 + i * 30;
+    return slot(`${String(Math.floor(min / 60)).padStart(2, '0')}:${min % 60 === 0 ? '00' : '30'}`, min, true);
+  });
+  return [...slots, slot('00:30', 1470, true)];
+}
+
+const hoursOf = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `${String(from + i).padStart(2, '0')}:00`);
+
+test('one sport shows every free hour while the story has room, and says nothing about more', () => {
   const many = availability();
-  many.courts[0].slots = Array.from({ length: 13 }, (_, i) => slot(`${String(9 + i).padStart(2, '0')}:00`, 540 + i * 60, true));
-  const text = storyText(facts, many, 'la-zona-f5', libres, TODAY, LABELS);
-  assert.ok(text);
-  const padel = text.sections[0];
-  assert.equal(padel.hours.length + padel.more, 14, 'every free hour is either shown or counted');
-  assert.equal(padel.hours[0], '09:00');
-  assert.ok(padel.more > 0);
+  many.courts[0].slots = openDay();
+  many.courts[1].slots = [];
+  const padel = storyText(facts, many, 'la-zona-f5', libres, TODAY, LABELS)?.sections[0];
+  assert.deepEqual(padel, {
+    sport: 'Pádel',
+    rows: [
+      { label: 'Mañana', hours: hoursOf(8, 11) },
+      { label: 'Tarde', hours: hoursOf(12, 18) },
+      { label: 'Noche', hours: hoursOf(19, 23) },
+    ],
+    more: 0,
+  });
 });
 
-test('the headline says tomorrow, or the weekday and day, for other dates', () => {
+test('a day that does not fit keeps its night whole and counts the hours left out', () => {
+  const many = availability();
+  many.courts[0].slots = Array.from({ length: 18 }, (_, i) => slot(`${String(6 + i).padStart(2, '0')}:00`, 360 + i * 60, true));
+  many.courts[1].slots = [];
+  const padel = storyText(facts, many, 'la-zona-f5', libres, TODAY, LABELS)?.sections[0];
+  assert.deepEqual(padel?.rows.map((row) => row.hours.length), [4, 7, 5]);
+  assert.equal(padel?.more, 2);
+});
+
+test('sports sharing a story each show hours from the whole day in unlabeled rows', () => {
+  const both = availability();
+  both.courts[0].slots = openDay();
+  both.courts[1].slots = [];
+  both.courts[2].slots = openDay();
+  const sections = storyText(facts, both, 'la-zona-f5', libres, TODAY, LABELS)?.sections ?? [];
+  assert.deepEqual(sections.map((s) => s.sport), ['Fútbol', 'Pádel']);
+  for (const { rows, more } of sections) {
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].hours.length + more, 16);
+    assert.equal(rows[0].hours[0], '08:00');
+    assert.equal(rows[0].hours.at(-1), '23:00');
+  }
+});
+
+test('only hours on the dot are listed and counted, unless a sport has no other', () => {
+  const grid = availability();
+  grid.courts[0].slots = [slot('16:00', 960, true), slot('16:30', 990, true), slot('17:00', 1020, true)];
+  grid.courts[1].slots = [];
+  grid.courts[2].slots = [slot('08:30', 510, true), slot('09:30', 570, true)];
+  const sections = storyText(facts, grid, 'la-zona-f5', libres, TODAY, LABELS)?.sections;
+  assert.deepEqual(sections, [
+    { sport: 'Fútbol', rows: [{ label: '', hours: ['08:30', '09:30'] }], more: 0 },
+    { sport: 'Pádel', rows: [{ label: '', hours: ['16:00', '17:00'] }], more: 0 },
+  ]);
+});
+
+test('the most played sports take the first story, whatever the order of the courts', () => {
+  const grid = availability();
+  grid.courts = ['pickleball', 'hockey', 'volleyball', 'basketball', 'tennis', 'padel', 'soccer'].map((sport) => ({
+    court_id: sport,
+    court_name: sport,
+    sport,
+    slots: [slot('18:00', 1080, true)],
+  }));
+  const sports = [1, 2, 3, 4].flatMap(
+    (part) => storyText(facts, grid, 'la-zona-f5', { ...libres, part }, TODAY, {})?.sports ?? [],
+  );
+  assert.deepEqual(sports, ['soccer', 'padel', 'tennis', 'basketball', 'volleyball', 'hockey', 'pickleball']);
+});
+
+test('every sport with a free hour is in exactly one part, two per story', () => {
+  const grid = availability();
+  const free = (sport: string, available = true) => ({
+    court_id: sport,
+    court_name: sport,
+    sport,
+    slots: [slot('18:00', 1080, available)],
+  });
+  grid.courts = [free('A'), free('taken', false), free('B'), free('C'), free('D'), free('E')];
+  assert.equal(storyParts(grid, LABELS), 3);
+  const part = (n?: number) =>
+    storyText(facts, grid, 'la-zona-f5', { ...libres, part: n }, TODAY, LABELS)?.sections.map((s) => s.sport);
+  assert.deepEqual([part(), part(1), part(2), part(3), part(4)], [['A', 'B'], ['A', 'B'], ['C', 'D'], ['E'], undefined]);
+});
+
+test('the headline says tomorrow, and every other day shows its date', () => {
   const tomorrow = storyText(facts, availability(), 'la-zona-f5', { piece: 'libres', date: '2026-11-20' }, TODAY, LABELS);
-  assert.equal(tomorrow?.headline, 'Turnos libres mañana');
+  assert.equal(tomorrow?.accent, 'mañana');
   assert.equal(tomorrow?.dateLine, 'Viernes 20');
   const later = storyText(facts, availability(), 'la-zona-f5', { piece: 'libres', date: '2026-11-23' }, TODAY, LABELS);
-  assert.equal(later?.headline, 'Turnos libres el lunes 23');
-  assert.equal(later?.dateLine, undefined, 'the headline already carries the date');
+  assert.equal(later?.accent, '');
+  assert.equal(later?.dateLine, 'Lunes 23');
 });
 
 test('a freed-slot story names the court, the sport and the hour while that slot is still free', () => {
@@ -92,7 +177,8 @@ test('a freed-slot story names the court, the sport and the hour while that slot
     LABELS,
   );
   assert.ok(text);
-  assert.equal(text.headline, 'Se liberó un turno');
+  assert.equal(`${text.headline} ${text.accent}`, 'Se liberó un turno');
+  assert.deepEqual(text.sports, ['Pádel'], 'the photo follows the freed court');
   assert.deepEqual(text.slot, { time: '19:30', day: 'Hoy, jueves 19', court: 'Cancha 2', sport: 'Pádel' });
 });
 
@@ -119,6 +205,10 @@ test('a freed-slot story for a slot taken again, unknown, or of another court is
   assert.equal(ask('19:30', 'nope'), null, 'unknown court');
 });
 
+test('the part is read from the query', () => {
+  assert.equal(parseStoryRequest('libres', new URLSearchParams('parte=2'), TODAY)?.part, 2);
+});
+
 test('the request is read from the path and the query, with today as the default date', () => {
   assert.deepEqual(parseStoryRequest('libres', new URLSearchParams(), TODAY), { piece: 'libres', date: TODAY });
   assert.deepEqual(
@@ -133,6 +223,7 @@ test('an unknown piece, a bad date or hour, or a freed slot without its court is
   assert.equal(parseStoryRequest('liberado', new URLSearchParams('hora=25:00&cancha=c2'), TODAY), null);
   assert.equal(parseStoryRequest('liberado', new URLSearchParams('hora=19:30'), TODAY), null);
   assert.equal(parseStoryRequest('libres', new URLSearchParams('duracion=abc'), TODAY), null);
+  assert.equal(parseStoryRequest('libres', new URLSearchParams('parte=0'), TODAY), null);
 });
 
 test('the day label carries the date: today, tomorrow, and other days by weekday', () => {

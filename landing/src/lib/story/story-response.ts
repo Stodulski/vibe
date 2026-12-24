@@ -14,6 +14,7 @@ import {
   needsPreviousNight,
   parseStoryRequest,
   previousDate,
+  storyParts,
   storyText,
   type StoryAvailability,
   type StoryText,
@@ -21,10 +22,13 @@ import {
 
 export const STORY_CACHE_CONTROL = 'no-store';
 
+/** On a libres picture, how many stories the day needs: the publisher queues ?parte=2 and on from it. */
+export const STORY_PARTS_HEADER = 'X-Story-Parts';
+
 export interface StoryImageDeps {
   readFacts(slug: string): Promise<ShareFacts>;
   readAvailability(slug: string, date: string, duration?: number): Promise<StoryAvailability>;
-  render(text: StoryText, facts: ShareFacts): Promise<ArrayBuffer>;
+  render(text: StoryText): Promise<ArrayBuffer>;
   /** Today's venue date, YYYY-MM-DD. */
   today: string;
   /** Spanish sport labels by API value. */
@@ -74,11 +78,10 @@ export async function storyImageResponse(
   if (!text) return failure(404, 'No hay turnos para mostrar');
 
   try {
-    const jpeg = await deps.render(text, facts);
-    return new Response(jpeg, {
-      status: 200,
-      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': STORY_CACHE_CONTROL },
-    });
+    const jpeg = await deps.render(text);
+    const headers = new Headers({ 'Content-Type': 'image/jpeg', 'Cache-Control': STORY_CACHE_CONTROL });
+    if (request.piece === 'libres') headers.set(STORY_PARTS_HEADER, String(storyParts(grid, deps.labels)));
+    return new Response(jpeg, { status: 200, headers });
   } catch (error) {
     console.error('story image: render failed', error);
     return failure(500, 'Error al generar la imagen');

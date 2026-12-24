@@ -19,6 +19,8 @@ export interface StoryRequest {
   /** liberado only: the slot's start, HH:MM, and its court. */
   time?: string;
   courtId?: string;
+  /** libres only: which of the day's stories, from 1. Each covers SPORTS_PER_STORY sports. */
+  part?: number;
   /** The slot length the grid is read for; the API's default when absent. */
   duration?: number;
 }
@@ -35,10 +37,16 @@ export interface StoryAvailability {
   }>;
 }
 
+/** A block of hours, HOURS_PER_ROW to a line: a part of the day when a single sport has the story to itself, unlabeled otherwise. */
+export interface HourRow {
+  label: string;
+  /** Free hours in day order. */
+  hours: string[];
+}
+
 export interface SportHours {
   sport: string;
-  /** The first free hours of the day, in day order. */
-  hours: string[];
+  rows: HourRow[];
   /** Free hours that did not fit. */
   more: number;
 }
@@ -46,9 +54,15 @@ export interface SportHours {
 export interface StoryText {
   name: string;
   headline: string;
+  /** The end of the headline, drawn in green, e.g. "hoy". Empty when the headline stands alone. */
+  accent: string;
+  /** The sports this story is about, as labels: they choose the photo. */
+  sports: string[];
+  /** The venue date the story is about: the photo changes with it. */
+  date: string;
   /** The complex page without the scheme: the only address a story shows. */
   link: string;
-  /** libres for today or tomorrow: the date under the headline, e.g. "Jueves 20". */
+  /** libres: the date under the headline, e.g. "Jueves 20". */
   dateLine?: string;
   /** libres: one entry per sport with a free hour. Empty on liberado and on the empty preview. */
   sections: SportHours[];
@@ -58,10 +72,28 @@ export interface StoryText {
   slot?: { time: string; day: string; court: string; sport: string };
 }
 
-/** At most this many sports fit a story. */
-export const MAX_SPORTS = 3;
-/** Hours shown per sport, by how many sports share the story: three rows, two, or one each. */
-const HOURS_PER_SPORT: Readonly<Record<number, number>> = { 1: 12, 2: 8, 3: 4 };
+/** Sports in one story. A complex with more gets more stories, never a sport left out. */
+export const SPORTS_PER_STORY = 2;
+/** The sports by API value, most played first: the order they fill the stories in. */
+const SPORT_PRIORITY = ['soccer', 'padel', 'tennis', 'basketball', 'volleyball', 'hockey', 'pickleball'];
+
+/** A sport's place in SPORT_PRIORITY; one it does not name goes last. */
+function sportRank(sport: string): number {
+  const rank = SPORT_PRIORITY.indexOf(sport);
+  return rank === -1 ? SPORT_PRIORITY.length : rank;
+}
+
+/** Hours in one row of the story. */
+export const HOURS_PER_ROW = 4;
+/** Rows of hours that fit a story with one sport, and per sport when two share it. */
+const ROWS_ALONE = 5;
+const ROWS_SHARED = 3;
+/** The parts of the day, by the minute each ends. Hours after midnight (1440 and up) are still night. */
+const DAY_PARTS = [
+  { label: 'Mañana', until: 12 * 60 },
+  { label: 'Tarde', until: 19 * 60 },
+  { label: 'Noche', until: Infinity },
+] as const;
 
 const DATE_RX = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RX = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -76,6 +108,11 @@ export function parseStoryRequest(piece: string, query: URLSearchParams, today: 
   if (duration !== null) {
     if (!/^\d{2,3}$/.test(duration)) return null;
     request.duration = Number(duration);
+  }
+  const part = query.get('parte');
+  if (part !== null) {
+    if (request.piece !== 'libres' || !/^[1-9]$/.test(part)) return null;
+    request.part = Number(part);
   }
   if (request.piece === 'liberado') {
     const time = query.get('hora') ?? '';
@@ -112,12 +149,12 @@ export function dayLabel(date: string, today: string): string {
   return weekdayDay(date);
 }
 
-/** The libres headline and, for today and tomorrow, the date line under it. */
-function freeHeading(date: string, today: string): { headline: string; dateLine?: string } {
+/** The libres headline and the date line under it. */
+function freeHeading(date: string, today: string): Pick<StoryText, 'headline' | 'accent' | 'dateLine'> {
   const offset = daysBetween(today, date);
-  if (offset === 0) return { headline: 'Turnos libres hoy', dateLine: capitalize(weekdayDay(date)) };
-  if (offset === 1) return { headline: 'Turnos libres mañana', dateLine: capitalize(weekdayDay(date)) };
-  return { headline: `Turnos libres el ${weekdayDay(date)}` };
+  if (offset === 0) return { headline: 'Turnos libres', accent: 'hoy', dateLine: capitalize(weekdayDay(date)) };
+  if (offset === 1) return { headline: 'Turnos libres', accent: 'mañana', dateLine: capitalize(weekdayDay(date)) };
+  return { headline: 'Turnos libres', accent: '', dateLine: capitalize(weekdayDay(date)) };
 }
 
 function emptyLine(date: string, today: string): string {
@@ -161,9 +198,60 @@ export function needsPreviousNight(grid: StoryAvailability, request: StoryReques
   return request.piece === 'liberado' && previousDate(request.date) >= today && freedSlotOn(grid, request, 0) === null;
 }
 
-function freeSections(grid: StoryAvailability, labels: Readonly<Record<string, string>>): SportHours[] {
+interface FreeHour {
+  time: string;
+  min: number;
+}
+
+/**
+ * At most `cap` hours that stand for the whole list: the first, the last and an even spread between
+ * them, so a wide open day shows its evening and not only its first hours.
+ */
+export function pickHours(hours: readonly FreeHour[], cap: number): string[] {
+  if (hours.length <= cap) return hours.map((h) => h.time);
+  return Array.from({ length: cap }, (_, i) => hours[Math.round((i * (hours.length - 1)) / (cap - 1))].time);
+}
+
+/**
+ * The hours a story lists: only those on the dot, so 16:30 is not shown beside 16:00. A sport whose
+ * free hours all start at another minute keeps them: a complex that opens at 08:30 and sells whole
+ * hours would otherwise never have a story.
+ */
+function listedHours(hours: readonly FreeHour[]): readonly FreeHour[] {
+  const onTheDot = hours.filter((h) => h.min % 60 === 0);
+  return onTheDot.length > 0 ? onTheDot : hours;
+}
+
+/**
+ * One sport alone gets a block per part of the day; sharing the story, it gets its hours unlabeled.
+ * Every part has a row, and the rows left over go to the parts with hours still hidden, the night
+ * first, so an hour is left out only when the story is full.
+ */
+function hourRows(hours: readonly FreeHour[], sportCount: number): HourRow[] {
+  if (sportCount > 1) return [{ label: '', hours: pickHours(hours, ROWS_SHARED * HOURS_PER_ROW) }];
+  let from = -Infinity;
+  const parts: Array<{ label: string; hours: FreeHour[]; rows: number }> = [];
+  for (const { label, until } of DAY_PARTS) {
+    const part = hours.filter((h) => h.min >= from && h.min < until);
+    if (part.length > 0) parts.push({ label, hours: part, rows: 1 });
+    from = until;
+  }
+  for (let spare = ROWS_ALONE - parts.length; spare > 0; spare -= 1) {
+    const short = parts.findLast((part) => part.hours.length > part.rows * HOURS_PER_ROW);
+    if (!short) break;
+    short.rows += 1;
+  }
+  return parts.map((part) => ({ label: part.label, hours: pickHours(part.hours, part.rows * HOURS_PER_ROW) }));
+}
+
+/** The free hours of each sport that has any, the most played sport first. */
+function freeBySport(
+  grid: StoryAvailability,
+  labels: Readonly<Record<string, string>>,
+): Array<[string, Map<string, number>]> {
   const bySport = new Map<string, Map<string, number>>();
-  for (const court of grid.courts) {
+  const courts = [...grid.courts].sort((a, b) => sportRank(a.sport) - sportRank(b.sport));
+  for (const court of courts) {
     const sport = labels[court.sport] ?? court.sport;
     for (const slot of court.slots) {
       if (!slot.available) continue;
@@ -172,11 +260,22 @@ function freeSections(grid: StoryAvailability, labels: Readonly<Record<string, s
       bySport.set(sport, hours);
     }
   }
-  const sports = [...bySport.entries()].slice(0, MAX_SPORTS);
-  const cap = HOURS_PER_SPORT[sports.length] ?? 4;
+  return [...bySport.entries()];
+}
+
+/** How many libres stories the day needs: one per SPORTS_PER_STORY sports with a free hour. */
+export function storyParts(grid: StoryAvailability, labels: Readonly<Record<string, string>>): number {
+  return grid.is_open ? Math.ceil(freeBySport(grid, labels).length / SPORTS_PER_STORY) : 0;
+}
+
+function freeSections(grid: StoryAvailability, labels: Readonly<Record<string, string>>, part: number): SportHours[] {
+  const sports = freeBySport(grid, labels).slice((part - 1) * SPORTS_PER_STORY, part * SPORTS_PER_STORY);
   return sports.map(([sport, hours]) => {
-    const ordered = [...hours.entries()].sort((a, b) => a[1] - b[1]).map(([time]) => time);
-    return { sport, hours: ordered.slice(0, cap), more: Math.max(0, ordered.length - cap) };
+    const free = [...hours.entries()].map(([time, min]) => ({ time, min })).sort((a, b) => a.min - b.min);
+    const ordered = listedHours(free);
+    const rows = hourRows(ordered, sports.length);
+    const shown = rows.reduce((total, row) => total + row.hours.length, 0);
+    return { sport, rows, more: ordered.length - shown };
   });
 }
 
@@ -202,9 +301,10 @@ export function storyText(
 
   if (request.piece === 'libres') {
     if (!grid.is_open) return null;
-    const sections = freeSections(grid, labels);
+    const sections = freeSections(grid, labels, request.part ?? 1);
     if (sections.length === 0) return null;
-    return { ...base, ...freeHeading(request.date, today), sections };
+    const sports = sections.map((section) => section.sport);
+    return { ...base, ...freeHeading(request.date, today), sports, date: request.date, sections };
   }
 
   const court = freedSlotOn(grid, request, 0) ?? freedSlotOn(previous, request, 1440);
@@ -213,7 +313,10 @@ export function storyText(
   const sport = labels[court.sport] ?? court.sport;
   return {
     ...base,
-    headline: 'Se liberó un turno',
+    headline: 'Se liberó',
+    accent: 'un turno',
+    sports: [sport],
+    date: request.date,
     sections: [],
     slot: {
       time: request.time,
@@ -231,6 +334,9 @@ export function emptyFreeText(facts: ShareFacts, slug: string, request: StoryReq
   return {
     ...baseText(facts, slug),
     headline: capitalize(dayLabel(request.date, today)),
+    accent: '',
+    sports: [...facts.sports],
+    date: request.date,
     sections: [],
     empty: emptyLine(request.date, today),
   };

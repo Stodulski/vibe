@@ -1,158 +1,161 @@
 /**
- * The layout of the Instagram stories: the kit's story frame (photo, tint, glow, the margins that
- * keep Instagram's bars off the words) with the free hours or the freed slot in the middle, and
- * the complex's address at the bottom. No QR: a story is seen on the phone that would scan it.
+ * The layout of the Instagram stories, read like a poster: the complex and the headline at the
+ * top, the court's photo in the middle, and the free hours or the freed slot at the bottom, over the
+ * complex's address. Instagram's bars cover none of the words. No QR: a story is seen on the phone
+ * that would scan it.
  */
-import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { BG, FONT_FAMILY, GREEN, MUTED, TEXT, box, glow } from '../og/render.ts';
+import type { CSSProperties, ReactElement } from 'react';
+import { BG, FONT_FAMILY, GREEN, TEXT, box } from '../og/render.ts';
 import { STORY_LAYOUT } from '../kit/kit-image.ts';
-import { GLASS, SHADOW, backdrop, brandMark, type KitArt } from '../kit/kit-tree.ts';
-import type { SportHours, StoryText } from './story-text.ts';
+import { SHADOW, backdrop, brandMark, type KitArt } from '../kit/kit-tree.ts';
+import { HOURS_PER_ROW, type HourRow, type SportHours, type StoryText } from './story-text.ts';
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
 
 const LAYOUT = STORY_LAYOUT;
+const CONTENT_WIDTH = STORY_WIDTH - 2 * LAYOUT.side;
+/** The secondary text: lighter than the cards' MUTED, since it sits on a photo. */
+const SOFT = '#d6d6d6';
+/** Where the logo starts: inside the top margin, as low as it goes without touching the name. */
+const LOGO_TOP = 128;
+const CHIP_GAP = 16;
+const CHIP_WIDTH = Math.floor((CONTENT_WIDTH - CHIP_GAP * (HOURS_PER_ROW - 1)) / HOURS_PER_ROW);
+const COLUMN: CSSProperties = { flexDirection: 'column', width: '100%' };
 
-/**
- * Darkens the top of the photo behind the name and the headline: a story's photo can put a
- * floodlight right there (the football one does), and the green headline vanishes on it.
- */
-const TITLE_SHADE =
-  'linear-gradient(180deg, rgba(11,11,11,0.75) 0%, rgba(11,11,11,0.6) 22%, rgba(11,11,11,0) 38%)';
-const CENTERED: CSSProperties = { flexDirection: 'column', alignItems: 'center' };
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** A character's width in ems, from the bold DM Sans file's own widths, grouped and rounded up. */
+function charWidth(char: string): number {
+  if (/[mwMW]/.test(char)) return 0.95;
+  if (/[iljíI .,:;']/.test(char)) return 0.28;
+  if (/[frt1/()]/.test(char)) return 0.43;
+  return /[\p{Lu}0&]/u.test(char) ? 0.74 : 0.63;
 }
 
-/**
- * With two or three sports the card alone takes most of the frame, so the name, the chips and the
- * spacing shrink. Otherwise a long name pushes the address and the logo under Instagram's bar.
- */
-function isCompact(text: StoryText): boolean {
-  return text.sections.length > 1;
+/** The largest size, from `min` up to `max`, at which bold text fits `width` on one line. */
+function fitSize(text: string, width: number, min: number, max: number): number {
+  const ems = [...text].reduce((total, char) => total + charWidth(char), 0);
+  return Math.max(min, Math.min(max, Math.floor(width / Math.max(1, ems))));
+}
+
+/** At most `lines` lines, then an ellipsis. */
+function clamp(lines: number): CSSProperties {
+  return {
+    display: '-webkit-box',
+    maxWidth: '100%',
+    overflow: 'hidden',
+    WebkitLineClamp: lines,
+    WebkitBoxOrient: 'vertical',
+    textOverflow: 'ellipsis',
+  };
 }
 
 function titleBlock(text: StoryText): ReactElement {
+  const title = [text.headline, text.accent].filter(Boolean).join(' ');
+  const size = fitSize(title, CONTENT_WIDTH, 80, 136);
+  const words: CSSProperties = { fontSize: size, fontWeight: 900, lineHeight: 1, letterSpacing: -3, textShadow: SHADOW };
   return box(
-    { ...CENTERED, width: '100%', gap: 24 },
+    { ...COLUMN, gap: 28, flexShrink: 0 },
     box(
       {
-        display: '-webkit-box',
-        width: '100%',
-        fontSize: isCompact(text) ? 72 : LAYOUT.nameSize,
+        ...clamp(1),
+        fontSize: fitSize(text.name, CONTENT_WIDTH, 34, LAYOUT.nameSize),
         fontWeight: 700,
-        lineHeight: 1.05,
-        letterSpacing: -2,
-        textAlign: 'center',
-        overflow: 'hidden',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        textOverflow: 'ellipsis',
+        lineHeight: 1.2,
         textShadow: SHADOW,
       },
       text.name,
     ),
+    // One line across the whole width, so every title is as large as its words allow.
     box(
-      { ...CENTERED, gap: 8 },
-      box(
-        { fontSize: 72, fontWeight: 700, color: GREEN, textAlign: 'center', letterSpacing: -1, textShadow: SHADOW },
-        text.headline,
-      ),
-      ...(text.dateLine ? [box({ fontSize: 48, fontWeight: 700, textShadow: SHADOW }, text.dateLine)] : []),
+      { width: '100%', gap: Math.round(size * 0.24), whiteSpace: 'nowrap' },
+      box(words, text.headline),
+      ...(text.accent ? [box({ ...words, color: GREEN }, text.accent)] : []),
     ),
+    ...(text.dateLine ? [box({ fontSize: 54, fontWeight: 700, textShadow: SHADOW }, text.dateLine)] : []),
   );
 }
 
-/** One free hour as a pill. */
-function hourChip(hour: string, compact: boolean): ReactElement {
+/** One free hour. Every chip has the same width, so the hours line up in columns. */
+function hourChip(hour: string): ReactElement {
   return box(
     {
-      padding: compact ? '8px 26px' : '14px 30px',
-      borderRadius: 999,
-      backgroundColor: 'rgba(255,255,255,0.1)',
-      border: `2px solid rgba(29,185,84,0.7)`,
-      fontSize: compact ? 46 : 52,
+      width: CHIP_WIDTH,
+      height: 92,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 20,
+      backgroundColor: TEXT,
+      color: BG,
+      fontSize: 56,
       fontWeight: 700,
+      letterSpacing: -1,
     },
     hour,
   );
 }
 
-function sportBlock(section: SportHours, compact: boolean): ReactElement {
-  const more =
-    section.more > 0
-      ? [box({ fontSize: 38, color: MUTED }, section.more === 1 ? 'y 1 horario más' : `y ${section.more} horarios más`)]
-      : [];
-  const sport = box({ fontSize: 44, fontWeight: 700, color: compact ? TEXT : MUTED }, section.sport);
+function hourRow(row: HourRow): ReactElement {
   return box(
-    { ...CENTERED, gap: compact ? 16 : 24, width: '100%' },
-    // Compact: the count goes beside the sport, which saves a row per sport.
-    ...(compact ? [box({ alignItems: 'baseline', gap: 18 }, sport, ...more)] : [sport]),
+    { ...COLUMN, gap: 12 },
+    ...(row.label ? [box({ fontSize: 40, fontWeight: 700, color: SOFT, textShadow: SHADOW }, row.label)] : []),
+    box({ flexWrap: 'wrap', gap: CHIP_GAP, width: '100%' }, ...row.hours.map(hourChip)),
+  );
+}
+
+function sportBlock(section: SportHours): ReactElement {
+  const more = section.more === 1 ? '+1 horario' : `+${section.more} horarios`;
+  return box(
+    { ...COLUMN, gap: 20 },
     box(
-      { flexWrap: 'wrap', justifyContent: 'center', gap: compact ? 16 : 20, width: '100%' },
-      ...section.hours.map((hour) => hourChip(hour, compact)),
+      { width: '100%', alignItems: 'baseline', justifyContent: 'space-between' },
+      box({ fontSize: 52, fontWeight: 700, textShadow: SHADOW }, section.sport),
+      ...(section.more > 0 ? [box({ fontSize: 40, fontWeight: 700, color: SOFT, textShadow: SHADOW }, more)] : []),
     ),
-    ...(compact ? [] : more),
+    ...section.rows.map(hourRow),
   );
 }
 
-function freeCard(text: StoryText): ReactElement {
-  if (text.empty) {
-    return box(
-      { ...GLASS, ...CENTERED, width: '100%', padding: '72px 40px' },
-      box({ fontSize: 56, fontWeight: 700, textAlign: 'center' }, text.empty),
-    );
-  }
-  return box(
-    { ...GLASS, ...CENTERED, gap: isCompact(text) ? 32 : 48, width: '100%', padding: isCompact(text) ? '32px 32px' : '48px 40px' },
-    ...text.sections.map((section) => sportBlock(section, isCompact(text))),
-  );
+function freeBlock(text: StoryText): ReactElement {
+  if (text.empty) return box({ fontSize: fitSize(text.empty, CONTENT_WIDTH, 48, 72), fontWeight: 700, lineHeight: 1.1 }, text.empty);
+  return box({ ...COLUMN, gap: 36 }, ...text.sections.map(sportBlock));
 }
 
-function freedCard(text: StoryText): ReactElement {
-  const slot = text.slot;
-  if (!slot) return box({});
+function freedBlock(slot: NonNullable<StoryText['slot']>): ReactElement {
   return box(
-    { ...GLASS, ...CENTERED, gap: 16, width: '100%', padding: '56px 40px' },
-    box({ fontSize: 52, color: MUTED }, capitalize(slot.day)),
-    box({ fontSize: 220, fontWeight: 700, lineHeight: 1, letterSpacing: -6, color: TEXT }, slot.time),
+    { ...COLUMN, gap: 12 },
+    box({ fontSize: 60, fontWeight: 700, textShadow: SHADOW }, slot.day.charAt(0).toUpperCase() + slot.day.slice(1)),
+    box({ fontSize: 340, fontWeight: 900, lineHeight: 0.95, letterSpacing: -16 }, slot.time),
     box(
-      {
-        display: '-webkit-box',
-        maxWidth: '100%',
-        fontSize: 52,
-        fontWeight: 700,
-        textAlign: 'center',
-        overflow: 'hidden',
-        WebkitLineClamp: 2,
-        WebkitBoxOrient: 'vertical',
-        textOverflow: 'ellipsis',
-      },
+      { ...clamp(2), fontSize: 60, fontWeight: 700, lineHeight: 1.15 },
       slot.sport ? `${slot.court} - ${slot.sport}` : slot.court,
     ),
   );
 }
 
-/** The address shrinks with its length, down to a size still read on a phone; past it, it wraps. */
-function linkSize(link: string): number {
-  return Math.max(36, Math.min(52, Math.floor((STORY_WIDTH - 2 * LAYOUT.side) / (link.length * 0.54))));
-}
-
-/** The address: the only way in a story offers, typed or tapped from the profile. */
-function addressBlock(text: StoryText): ReactElement {
+/** The address, the only way in a story offers. A long one shrinks, then wraps. */
+function footer(text: StoryText): ReactElement {
   return box(
-    { ...CENTERED, gap: 12 },
-    box({ fontSize: 44, color: MUTED, textShadow: SHADOW }, 'Reservá en'),
-    box({ fontSize: linkSize(text.link), fontWeight: 700, textAlign: 'center', textShadow: SHADOW }, text.link),
+    { ...COLUMN, gap: 6, flexShrink: 0 },
+    box({ fontSize: 40, fontWeight: 700, color: SOFT, textShadow: SHADOW }, 'Reservá en'),
+    box(
+      {
+        fontSize: fitSize(text.link, CONTENT_WIDTH, 26, 60),
+        fontWeight: 700,
+        lineHeight: 1.15,
+        wordBreak: 'break-word',
+      },
+      text.link,
+    ),
   );
 }
 
+/** Lines of hours in the story: past three they reach the middle of the photo, which is then darkened. */
+function chipRows(text: StoryText): number {
+  const blocks = text.sections.flatMap((section) => section.rows);
+  return blocks.reduce((total, block) => total + Math.ceil(block.hours.length / HOURS_PER_ROW), 0);
+}
+
 export function storyTree(text: StoryText, art: KitArt): ReactElement {
-  const middle = text.slot ? freedCard(text) : freeCard(text);
-  // The logo keeps its size; the column shrinks the card instead.
-  const blocks: ReactNode[] = [titleBlock(text), middle, addressBlock(text), box({ flexShrink: 0 }, brandMark(art.logo))];
   return box(
     {
       position: 'relative',
@@ -164,21 +167,28 @@ export function storyTree(text: StoryText, art: KitArt): ReactElement {
       color: TEXT,
       fontFamily: FONT_FAMILY,
     },
-    ...backdrop(art.photo, LAYOUT),
-    box({ position: 'absolute', top: 0, left: 0, width: STORY_WIDTH, height: STORY_HEIGHT, backgroundImage: TITLE_SHADE }),
-    glow({ top: -200, right: -260 }, 900),
+    ...backdrop(art.photo, LAYOUT, chipRows(text) > 3),
     box(
       {
         position: 'absolute',
         top: LAYOUT.top,
-        right: LAYOUT.side,
-        bottom: LAYOUT.bottom,
         left: LAYOUT.side,
-        ...CENTERED,
+        width: CONTENT_WIDTH,
+        height: STORY_HEIGHT - LAYOUT.top - LAYOUT.bottom,
+        flexDirection: 'column',
         justifyContent: 'space-between',
-        gap: LAYOUT.gap,
       },
-      ...blocks,
+      titleBlock(text),
+      box(
+        { ...COLUMN, gap: LAYOUT.gap },
+        text.slot ? freedBlock(text.slot) : freeBlock(text),
+        footer(text),
+      ),
+    ),
+    // The logo takes no room from the words: it sits in the top margin, under Instagram's own bar.
+    box(
+      { position: 'absolute', top: LOGO_TOP, left: 0, width: STORY_WIDTH, justifyContent: 'center' },
+      brandMark(art.logo),
     ),
   );
 }

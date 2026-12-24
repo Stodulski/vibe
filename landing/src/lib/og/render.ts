@@ -26,6 +26,8 @@ export interface CardAssets {
   /** DM Sans 400 and 700 in WOFF or TTF: satori reads neither WOFF2 nor variable axes. */
   regular: ArrayBuffer;
   bold: ArrayBuffer;
+  /** DM Sans 900, for the trees that use it: the story headlines. */
+  black?: ArrayBuffer;
   /** The resvg wasm module, as bytes or a compiled module. */
   wasm: InitInput;
 }
@@ -160,6 +162,7 @@ async function withRender(
     fonts: [
       { name: FONT_FAMILY, data: assets.regular, weight: 400, style: 'normal' },
       { name: FONT_FAMILY, data: assets.bold, weight: 700, style: 'normal' },
+      ...(assets.black ? [{ name: FONT_FAMILY, data: assets.black, weight: 900 as const, style: 'normal' as const }] : []),
     ],
   });
   const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: outputWidth } });
