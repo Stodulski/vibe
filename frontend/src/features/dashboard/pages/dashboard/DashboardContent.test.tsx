@@ -34,20 +34,11 @@ function renderContent(hasBookings: boolean | undefined) {
 }
 
 describe('DashboardContent', () => {
-  // A complex with no bookings yet has nothing to show in today's panels or
-  // the trends but zeros; the checklist's next step is what to do instead.
-  it('shows only the checklist until the complex has a booking', () => {
-    renderContent(false);
-
-    expect(screen.getByTestId('checklist')).toBeInTheDocument();
-    expect(screen.queryByTestId('payment-overview')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('today-bookings')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Tendencias' })).not.toBeInTheDocument();
-  });
-
-  it.each([true, undefined])('shows the day panels and trends when has_bookings is %s', (hasBookings) => {
+  // A complex with no bookings yet still gets its panels, at zero, next to the checklist.
+  it.each([true, false, undefined])('shows the day panels and trends when has_bookings is %s', (hasBookings) => {
     renderContent(hasBookings);
 
+    expect(screen.getByTestId('checklist')).toBeInTheDocument();
     expect(screen.getByTestId('payment-overview')).toBeInTheDocument();
     expect(screen.getByTestId('today-bookings')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Tendencias' })).toBeInTheDocument();

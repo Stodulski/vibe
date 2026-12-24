@@ -45,10 +45,6 @@ export function DashboardContent({
   linkShared,
   onShare,
 }: DashboardContentProps) {
-  // No booking yet: today's panels and the trends would be all zeros, and
-  // the checklist's next step is what the owner should do instead. Unknown
-  // (an older server) keeps the full dashboard.
-  const started = stats.has_bookings !== false;
   return (
     <div className={DASHBOARD_STACK_CLASS}>
       {/* 1. Low-stock alert (pos-cashbox T6); hides itself when there is
@@ -67,16 +63,16 @@ export function DashboardContent({
         />
       )}
 
-      {started && (
-        <OperationsAndTrends
-          stats={stats}
-          selectedComplexId={selectedComplexId}
-          clientInsights={clientInsights}
-          clientsLoading={clientsLoading}
-          clientsError={clientsError}
-          onRetryClients={onRetryClients}
-        />
-      )}
+      {/* Shown even before the first booking, at zero: hiding them left a
+          near-empty screen that read as broken (owner, 2026-12-24). */}
+      <OperationsAndTrends
+        stats={stats}
+        selectedComplexId={selectedComplexId}
+        clientInsights={clientInsights}
+        clientsLoading={clientsLoading}
+        clientsError={clientsError}
+        onRetryClients={onRetryClients}
+      />
     </div>
   );
 }
@@ -86,7 +82,7 @@ type OperationsAndTrendsProps = Pick<
   'stats' | 'selectedComplexId' | 'clientInsights' | 'clientsLoading' | 'clientsError' | 'onRetryClients'
 >;
 
-/** Today's panels and the trends below them: the dashboard once the complex is in use. */
+/** Today's panels and the trends below them: shown whether or not the complex has bookings yet. */
 function OperationsAndTrends({
   stats,
   selectedComplexId,
