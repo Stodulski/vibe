@@ -28,7 +28,9 @@ import (
 // Two kinds of story are queued as pending rows of instagram_stories:
 //
 //   - daily: the day's free hours, once per venue day, at or after the time the
-//     owner picked. The cron job queues it (QueueDailyStories).
+//     owner picked. The cron job queues it (QueueDailyStories). A complex with
+//     more sports than fit one image gets more stories: the image route says
+//     how many, and the first story queues the rest (queueOtherParts).
 //   - freed: a slot a client's cancellation put back on sale. The booking service calls
 //     SlotCancelled, which only inserts a row: nothing is published inside the
 //     request that cancelled.
@@ -77,6 +79,12 @@ const (
 	storyMetaCalls     = 4
 	maxStoryReason     = 500
 	maxStoryImageBytes = 16 << 20
+	// storyPartsHeader is the image route's count of the stories the day needs,
+	// and storyPartParam the query parameter that asks for one of them. Four
+	// hold the seven sports, two each.
+	storyPartsHeader = "X-Story-Parts"
+	storyPartParam   = "parte"
+	storyMaxParts    = 4
 )
 
 // The reasons a skipped story is stored with: stable codes the panel maps to
@@ -385,7 +393,7 @@ func (s *InstagramStories) process(ctx context.Context, st *complexstore.QueuedS
 	if !createdNow || s.cfg.Now().Sub(*st.ContainerCreatedAt) > storyImageRecheckAge {
 		// The container holds the image as it was drawn when it was created.
 		// Before it goes out, make sure there is still something true to show.
-		if err := s.fetchImage(ctx, s.freshImageURL(st)); err != nil {
+		if _, err := s.fetchImage(ctx, s.freshImageURL(st)); err != nil {
 			if errors.Is(err, errStoryImageGone) {
 				return s.skipped(st, StorySkipNothingToShow), token
 			}
@@ -468,11 +476,15 @@ func (s *InstagramStories) gate(ctx context.Context, st *complexstore.QueuedStor
 func (s *InstagramStories) createContainer(ctx context.Context, st *complexstore.QueuedStory, acct *complexstore.StoryAccount, now time.Time) *complexstore.StoryState {
 	stop := func(state complexstore.StoryState) *complexstore.StoryState { return &state }
 	imageURL := s.freshImageURL(st)
-	if err := s.fetchImage(ctx, imageURL); err != nil {
+	parts, err := s.fetchImage(ctx, imageURL)
+	if err != nil {
 		if errors.Is(err, errStoryImageGone) {
 			return stop(s.skipped(st, StorySkipNothingToShow))
 		}
 		return stop(s.failed(ctx, st, acct, err, false))
+	}
+	if err := s.queueOtherParts(ctx, st, parts, now); err != nil {
+		return stop(s.deferred(st, now, err))
 	}
 	used, total, err := s.api.PublishingLimit(ctx, acct.InstagramUserID, acct.AccessToken)
 	if err != nil {
@@ -499,30 +511,66 @@ func (s *InstagramStories) createContainer(ctx context.Context, st *complexstore
 	return nil
 }
 
-// fetchImage asks the story image route for the image Instagram will fetch. A
-// 404 means there is nothing true to show; anything but a 200 is retried.
-func (s *InstagramStories) fetchImage(ctx context.Context, imageURL string) error {
+// queueOtherParts queues the day's stories after the first, one per image the
+// complex's sports need. Only the first daily story does it, and the dedup key
+// makes a retry queue nothing twice.
+func (s *InstagramStories) queueOtherParts(ctx context.Context, st *complexstore.QueuedStory, parts int, now time.Time) error {
+	if st.Kind != complexstore.StoryKindDaily || parts < 2 {
+		return nil
+	}
+	u, err := url.Parse(st.ImageURL)
+	if err != nil {
+		return fmt.Errorf("story image url: %w", err)
+	}
+	q := u.Query()
+	if q.Has(storyPartParam) {
+		return nil
+	}
+	for part := 2; part <= min(parts, storyMaxParts); part++ {
+		q.Set(storyPartParam, strconv.Itoa(part))
+		u.RawQuery = q.Encode()
+		if _, err := s.store.QueueStory(ctx, complexstore.NewStory{
+			ComplexID:    st.ComplexID,
+			Kind:         complexstore.StoryKindDaily,
+			DedupKey:     "daily:" + st.QueuedDay.Format("2006-01-02") + ":" + strconv.Itoa(part),
+			ImageURL:     u.String(),
+			QueuedDay:    st.QueuedDay,
+			ScheduledFor: now,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fetchImage asks the story image route for the image Instagram will fetch and
+// returns how many stories the route says the day needs (0 when it does not
+// say). A 404 means there is nothing true to show; anything but a 200 is
+// retried.
+func (s *InstagramStories) fetchImage(ctx context.Context, imageURL string) (parts int, err error) {
 	ctx, cancel := context.WithTimeout(ctx, storyImageTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, imageURL, nil)
 	if err != nil {
-		return fmt.Errorf("story image: %w", err)
+		return 0, fmt.Errorf("story image: %w", err)
 	}
 	resp, err := s.images.Do(req)
 	if err != nil {
-		return fmt.Errorf("story image: %w", err)
+		return 0, fmt.Errorf("story image: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if _, err := io.Copy(io.Discard, io.LimitReader(resp.Body, maxStoryImageBytes)); err != nil {
-		return fmt.Errorf("story image: read: %w", err)
+		return 0, fmt.Errorf("story image: read: %w", err)
 	}
 	switch resp.StatusCode {
 	case http.StatusOK:
-		return nil
+		// A missing or unreadable header is a single story.
+		parts, _ = strconv.Atoi(resp.Header.Get(storyPartsHeader))
+		return parts, nil
 	case http.StatusNotFound:
-		return errStoryImageGone
+		return 0, errStoryImageGone
 	default:
-		return fmt.Errorf("story image answered %d", resp.StatusCode)
+		return 0, fmt.Errorf("story image answered %d", resp.StatusCode)
 	}
 }
 

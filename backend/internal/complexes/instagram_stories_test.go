@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -205,6 +206,8 @@ type fakeStoryMeta struct {
 	calls []string
 	// imageStatus is what the image route answers (200 by default).
 	imageStatus int
+	// imageParts, when set, is the image route's X-Story-Parts.
+	imageParts string
 	// quotaUsed is the publishing limit's usage, out of 100.
 	quotaUsed int
 	// containerStatus is what the container status answers.
@@ -258,6 +261,9 @@ func newFakeStoryMeta(t *testing.T) *fakeStoryMeta {
 		f.mu.Lock()
 		f.imageFetches = append(f.imageFetches, r.RequestURI)
 		status := f.imageStatus
+		if f.imageParts != "" {
+			w.Header().Set("X-Story-Parts", f.imageParts)
+		}
 		f.mu.Unlock()
 		w.WriteHeader(status)
 	})
@@ -791,6 +797,39 @@ func TestADailyStoryIsPublishedOnlyOnItsDay(t *testing.T) {
 	h.now = venueTime(23, 0)
 	if n := h.stories.QueueDailyStories(t.Context()); n != 0 {
 		t.Fatalf("queued %d daily stories in quiet hours", n)
+	}
+}
+
+// A complex whose sports do not fit one image gets the other stories queued by
+// the first one, once: a retry of the first and the other parts add none.
+func TestTheFirstDailyStoryQueuesTheOtherParts(t *testing.T) {
+	h := newStoryHarness(t)
+	h.meta.imageParts = "3"
+	h.meta.createFail = &graphFailure{status: http.StatusServiceUnavailable, code: 2}
+	_, _ = h.store.QueueStory(t.Context(), complexstore.NewStory{
+		ComplexID: h.complex, Kind: complexstore.StoryKindDaily, DedupKey: "daily:2026-11-20",
+		ImageURL:  h.meta.srv.URL + "/historias/c/club-padel/libres.jpg?fecha=2026-11-20",
+		QueuedDay: timezone.Day(venueTime(0, 0)), ScheduledFor: venueTime(10, 0),
+	})
+	h.stories.PublishDue(t.Context()) // the first part fails and will be retried
+	h.now = h.now.Add(10 * time.Minute)
+	h.stories.PublishDue(t.Context()) // every part runs
+
+	var got []string
+	for _, st := range h.store.stories {
+		u, err := url.Parse(st.ImageURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, st.DedupKey+" fecha="+u.Query().Get("fecha")+" parte="+u.Query().Get("parte"))
+	}
+	want := []string{
+		"daily:2026-11-20 fecha=2026-11-20 parte=",
+		"daily:2026-11-20:2 fecha=2026-11-20 parte=2",
+		"daily:2026-11-20:3 fecha=2026-11-20 parte=3",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("queued %q, want %q", got, want)
 	}
 }
 
