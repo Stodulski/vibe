@@ -38,11 +38,10 @@ export function useSlotMenu(
   const openOn = useCallback(
     (courtId: string, slot: string, durations: DurationMinutes[]) => {
       const columnIndex = columns.findIndex((c) => c.courtId === courtId);
-      const column = columns[columnIndex];
-      if (!column) return;
+      if (columnIndex === -1) return;
 
       setPreview(null);
-      setOpen({ columnIndex, courtId, courtName: column.courtName, slot, durations });
+      setOpen({ columnIndex, courtId, slot, durations });
     },
     [columns],
   );

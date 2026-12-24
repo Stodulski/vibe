@@ -4,13 +4,11 @@ import { timeToMinutes } from '@/shared/lib/time';
 import { DurationChoices } from './DurationChoices';
 import { minutesToPx, SLOT_HEIGHT_PX } from './gridLayout';
 import type { DurationMinutes } from '@/shared/types/api.types';
-import { keepTogether } from '@/shared/lib/keepTogether';
 
 /** The slot whose duration menu is open, and everything needed to place it. */
 export interface OpenSlot {
   columnIndex: number;
   courtId: string;
-  courtName: string;
   slot: string;
   durations: DurationMinutes[];
 }
@@ -64,9 +62,7 @@ export function SlotDurationMenu({
       <PopoverContent side="top" align="center" sideOffset={6} collisionPadding={8} className="w-40 p-2">
         {open && (
           <>
-            <p className="score-text text-text-tertiary mb-1.5 px-1 text-xs">
-              {keepTogether(open.courtName)} - {formatTime(open.slot)}
-            </p>
+            <p className="score-text text-text-tertiary mb-1.5 px-1 text-xs">{formatTime(open.slot)}</p>
             <DurationChoices durations={open.durations} onPreview={onPreview} onPick={onPick} />
           </>
         )}
