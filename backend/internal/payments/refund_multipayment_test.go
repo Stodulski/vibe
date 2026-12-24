@@ -1,8 +1,6 @@
 package payments
 
 import (
-	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -19,12 +17,10 @@ import (
 // MercadoPago row when more than one exists (db/queries/payments.sql) — so
 // the cash balance was invisible to the refund path entirely: on
 // cancellation, the MP deposit refunded and the cash balance was refunded
-// from nowhere. owedManually never ran for it, and the "MANUAL REFUND OWED"
-// Sentry alert — the only mechanism that tells an operator money is owed by
-// hand — never fired.
+// from nowhere, with nothing recording that it was owed.
 //
 // This drives that exact shape: one MP row, one cash row, both unrefunded.
-func TestAutoRefundIssuesTheMercadoPagoRowAndAlertsOnTheCashRemainder(t *testing.T) {
+func TestAutoRefundIssuesTheMercadoPagoRowAndReportsTheCashRemainder(t *testing.T) {
 	f := newFixture(t)
 	complexID := uuid.New()
 	bookingID := uuid.New()
@@ -48,8 +44,6 @@ func TestAutoRefundIssuesTheMercadoPagoRowAndAlertsOnTheCashRemainder(t *testing
 	f.complexes.complex = linkedComplex(complexID, "")
 	f.clients.client = &clientstore.Client{ID: booking.ClientID}
 	f.provider.refundAmount = 1_575.00
-
-	sentryEvents := withCapturedSentryEvents(t)
 
 	outcome := f.service.AutoRefundIfPaid(t.Context(), booking)
 
@@ -77,21 +71,11 @@ func TestAutoRefundIssuesTheMercadoPagoRowAndAlertsOnTheCashRemainder(t *testing
 	if !outcome.NeedsAHuman() {
 		t.Error("a split outcome still needs a person for the manual half, even though the automatic half succeeded")
 	}
-
-	messages := sentryEvents.messages()
-	alert, found := findMessage(messages, "MANUAL REFUND OWED")
-	if !found {
-		t.Fatalf("the cash remainder must alert as money owed by hand; captured %q", messages)
-	}
-	wantAmount := cash.Amount + cash.ServiceFee
-	if !strings.Contains(alert, strconv.Itoa(wantAmount)) {
-		t.Errorf("the alert must carry the cash row's own amount (%d), not the deposit's; got %q", wantAmount, alert)
-	}
 }
 
 // Two payment rows, neither carrying a MercadoPago id — a booking paid twice
 // in cash, or a cash deposit followed by a cash balance. Both are summed into
-// one manual outcome and one alert, not one silent loss per extra row.
+// one manual outcome, not one silent loss per extra row.
 func TestAutoRefundSumsMultipleCashRowsIntoOneManualOutcome(t *testing.T) {
 	f := newFixture(t)
 	complexID := uuid.New()
@@ -112,8 +96,6 @@ func TestAutoRefundSumsMultipleCashRowsIntoOneManualOutcome(t *testing.T) {
 	}
 	f.payments.byBookingAll = []*paymentstore.Payment{deposit, balance}
 
-	sentryEvents := withCapturedSentryEvents(t)
-
 	outcome := f.service.AutoRefundIfPaid(t.Context(), booking)
 
 	if len(f.payments.claimed) != 0 {
@@ -129,14 +111,5 @@ func TestAutoRefundSumsMultipleCashRowsIntoOneManualOutcome(t *testing.T) {
 	if outcome.ManualAmountCentavos != 0 {
 		t.Errorf("a pure manual outcome carries its sum in AmountCentavos, not a second ManualAmountCentavos; got %d",
 			outcome.ManualAmountCentavos)
-	}
-
-	messages := sentryEvents.messages()
-	alert, found := findMessage(messages, "MANUAL REFUND OWED")
-	if !found {
-		t.Fatalf("the summed cash owed must alert exactly once; captured %q", messages)
-	}
-	if !strings.Contains(alert, strconv.Itoa(want)) {
-		t.Errorf("the alert must carry the summed amount; got %q", alert)
 	}
 }

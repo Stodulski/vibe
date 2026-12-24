@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -546,27 +547,15 @@ func (s *Service) announceRefundedCancellation(ctx context.Context, booking *boo
 // the cancel endpoint reported "no refund" after a successful one, cancel-info
 // promised refunds this function silently declined to make, and money that could
 // only be returned by hand left no trace anywhere. Every exit below now names
-// itself, and every exit that leaves money owed with nothing automatic behind it
-// goes through owedManually, which alerts.
+// itself. An exit that leaves money owed because something failed goes through
+// owedManually, which alerts; money the complex took at its own counter goes
+// through owedWithoutProvider, which only logs it.
 //
 // It never returns RefundNotEligible: whether a cancellation deserves its money
 // back is the caller's policy — it differs between the staff and public paths on
 // purpose — and this function only ever answers what it can actually do.
 func (s *Service) AutoRefundIfPaid(ctx context.Context, booking *bookingstore.Booking) paymentstore.RefundOutcome {
-	return s.refundCancelledBookingBy(ctx, booking, false, false)
-}
-
-// AutoRefundStaffCancel is AutoRefundIfPaid for the owner cancelling from the
-// dashboard. The money is handled identically; the one difference is that a
-// cash or transfer balance owed by hand does not alert Sentry. The owner is
-// the one holding that cash, the cancel response tells them to return it, and
-// the booking stays open for their manual-refund action, so the alert reached
-// nobody who could act on it (2026-11-28: an owner who charged and cancelled
-// their own bookings raised two). Failures of our own, such as a payment
-// ledger that cannot be read or a MercadoPago claim that was not queued,
-// still alert.
-func (s *Service) AutoRefundStaffCancel(ctx context.Context, booking *bookingstore.Booking) paymentstore.RefundOutcome {
-	return s.refundCancelledBookingBy(ctx, booking, false, true)
+	return s.refundCancelledBooking(ctx, booking, false)
 }
 
 // refundCancelledBooking is AutoRefundIfPaid with who is asking. fromSweep is
@@ -574,13 +563,7 @@ func (s *Service) AutoRefundStaffCancel(ctx context.Context, booking *bookingsto
 // is claimed with the cause stored next to the marker, and a claim that fails
 // for it again is owed by hand rather than marked for yet another sweep.
 func (s *Service) refundCancelledBooking(ctx context.Context, booking *bookingstore.Booking, fromSweep bool) paymentstore.RefundOutcome {
-	return s.refundCancelledBookingBy(ctx, booking, fromSweep, false)
-}
-
-// refundCancelledBookingBy is refundCancelledBooking with whether the owner
-// asked for it from the dashboard; see AutoRefundStaffCancel.
-func (s *Service) refundCancelledBookingBy(ctx context.Context, booking *bookingstore.Booking, fromSweep, byOwner bool) paymentstore.RefundOutcome {
-	outcome := s.autoRefundIfPaid(ctx, booking, fromSweep, byOwner)
+	outcome := s.autoRefundIfPaid(ctx, booking, fromSweep)
 
 	// One entry per call, written around the body rather than at each of its
 	// exits. There are more than a dozen of those, spread across four
@@ -611,10 +594,9 @@ func (s *Service) refundCancelledBookingBy(ctx context.Context, booking *booking
 // this function can send to MercadoPago (auto) and the ones nothing here can
 // touch (manualOwed, cash/transfer). Every auto row is claimed and refunded
 // exactly as a single payment used to be; the cash remainder is reported
-// once, through owedManually, so the "MANUAL REFUND OWED" alert fires for the
-// whole of it rather than being lost behind whichever row GetByBookingID
-// used to prefer.
-func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Booking, fromSweep, byOwner bool) paymentstore.RefundOutcome {
+// once, through owedWithoutProvider, so the whole of it is recorded rather than
+// being lost behind whichever row GetByBookingID used to prefer.
+func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Booking, fromSweep bool) paymentstore.RefundOutcome {
 	run := &refundRun{fromSweep: fromSweep}
 	if fromSweep {
 		run.cause = paymentstore.RefundCause(booking.RefundIntentCause)
@@ -627,7 +609,7 @@ func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Bo
 		s.clearRefundIntentUnlessClaimed(ctx, booking.ID, &keep)
 	}()
 
-	auto, manualOwed, manualReason, stop := s.refundable(ctx, booking)
+	auto, manualOwed, manualMethods, stop := s.refundable(ctx, booking)
 	if stop != nil {
 		return *stop
 	}
@@ -638,7 +620,7 @@ func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Bo
 		// is marked 'partial' so the owner's manual-refund action can close it
 		// out (markManualBalanceOwed).
 		s.markManualBalanceOwed(ctx, booking)
-		return s.owedByHand(ctx, booking, manualOwed, manualReason, !byOwner)
+		return s.owedWithoutProvider(ctx, booking, manualOwed, manualMethods)
 	}
 
 	// A client closing the tab must not abandon a refund midway. The claim below is
@@ -655,10 +637,10 @@ func (s *Service) autoRefundIfPaid(ctx context.Context, booking *bookingstore.Bo
 
 	if manualOwed > 0 {
 		// The auto row(s) above are handled exactly as before; the cash/transfer
-		// remainder gets its own alert and its own second trail entry — the same
+		// remainder gets its own log line and its own second trail entry — the same
 		// "two entries rather than one merged" precedent process.go's
 		// refundCancelledBookingPayment uses for a shortfall (see reportShortfall).
-		manual := s.owedByHand(ctx, booking, manualOwed, manualReason, !byOwner)
+		manual := s.owedWithoutProvider(ctx, booking, manualOwed, manualMethods)
 		outcome.ManualAmountCentavos += manual.AmountCentavos
 		s.record(booking.ComplexID, booking.ID, "refund", refundEvent(actorSystem, manual))
 	}
@@ -1113,12 +1095,11 @@ func refundShortfall(claimed, settled paymentstore.RefundClaim) int {
 // online and a balance ConfirmPayment recorded in cash has exactly that: two
 // rows. Reading only the preferred one made refundable() answer entirely off
 // the MercadoPago deposit and never see the cash row at all, so a cancelled
-// booking's cash balance was refunded from nowhere — owedManually never ran
-// for it, and the "MANUAL REFUND OWED" alert this whole function exists to
-// raise never fired. ListByBookingID reads every row instead, and the ones
+// booking's cash balance was refunded from nowhere, and nothing
+// recorded that it was owed. ListByBookingID reads every row instead, and the ones
 // that carry no MercadoPago id are summed into manualOwed rather than
 // dropped.
-func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking) (auto []*paymentstore.Payment, manualOwed int, manualReason string, stop *paymentstore.RefundOutcome) {
+func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking) (auto []*paymentstore.Payment, manualOwed int, manualMethods []string, stop *paymentstore.RefundOutcome) {
 	// Read off the two axes payment_status was split into. The refund axis answers
 	// first because it is the one that can stop this call; the collection axis
 	// then says whether there is anything to send back at all. The order is not
@@ -1135,24 +1116,24 @@ func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking)
 	case booking.CollectionStatus != bookingstore.CollectionStatusUnpaid:
 		// Refundable — fall through. A partially refunded booking already has
 		// its MercadoPago-backed rows refunded; a re-sweep here re-derives the
-		// still-outstanding manual balance and re-alerts on it. The already
+		// still-outstanding manual balance and logs it again. The already
 		// refunded rows are skipped by claimable() via ErrAlreadyRefunded, so
 		// nothing here can send that money back twice.
 	default:
-		return nil, 0, "", &paymentstore.RefundOutcome{Result: paymentstore.RefundNone, Reason: "the booking was never paid"}
+		return nil, 0, nil, &paymentstore.RefundOutcome{Result: paymentstore.RefundNone, Reason: "the booking was never paid"}
 	}
 
 	payments, err := s.payments.ListByBookingID(ctx, booking.ID)
 	if err != nil {
 		s.logger.Error("auto-refund: failed to fetch payments", "error", err, "booking_id", booking.ID)
 		manual := s.owedManually(ctx, booking, booking.DepositAmount, "the payment records could not be read")
-		return nil, 0, "", &manual
+		return nil, 0, nil, &manual
 	}
 	if len(payments) == 0 {
 		// The booking reads as paid and there is no payment row to refund
 		// against. Somebody's money is here and only a person can find it.
 		manual := s.owedManually(ctx, booking, booking.DepositAmount, "the booking reads as paid but carries no payment record")
-		return nil, 0, "", &manual
+		return nil, 0, nil, &manual
 	}
 
 	alreadyRefunded := 0
@@ -1172,24 +1153,18 @@ func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking)
 	// hand": the retry job, the webhook writers and the new manual-refund
 	// endpoint all need it too, and this used to be the only place it was
 	// derived.
-	var manualMethods []string
 	manualOwed, manualMethods = manualBalance(payments)
 
 	if len(auto) == 0 && manualOwed == 0 {
 		// Every row is already refunded, or leaves nothing owed.
-		return nil, 0, "", &paymentstore.RefundOutcome{
+		return nil, 0, nil, &paymentstore.RefundOutcome{
 			Result:         paymentstore.RefundAlreadyIssued,
 			AmountCentavos: alreadyRefunded,
 			Reason:         "the payment was already refunded",
 		}
 	}
 
-	if manualOwed > 0 {
-		manualReason = fmt.Sprintf("the %s payment(s) carry no mercadopago id, so they cannot be refunded automatically",
-			strings.Join(uniqueOrdered(manualMethods), ", "))
-	}
-
-	return auto, manualOwed, manualReason, nil
+	return auto, manualOwed, manualMethods, nil
 }
 
 // unclaimedOnlineRows is refundable() for a booking whose refund status already
@@ -1211,11 +1186,11 @@ func (s *Service) refundable(ctx context.Context, booking *bookingstore.Booking)
 //
 // A failed read answers with stop too: it is what this booking's status said
 // before any row was read, and the rows are read again on the next ask.
-func (s *Service) unclaimedOnlineRows(ctx context.Context, booking *bookingstore.Booking, stop paymentstore.RefundOutcome) ([]*paymentstore.Payment, int, string, *paymentstore.RefundOutcome) {
+func (s *Service) unclaimedOnlineRows(ctx context.Context, booking *bookingstore.Booking, stop paymentstore.RefundOutcome) ([]*paymentstore.Payment, int, []string, *paymentstore.RefundOutcome) {
 	payments, err := s.payments.ListByBookingID(ctx, booking.ID)
 	if err != nil {
 		s.logger.Error("auto-refund: failed to fetch payments", "error", err, "booking_id", booking.ID)
-		return nil, 0, "", &stop
+		return nil, 0, nil, &stop
 	}
 	var auto []*paymentstore.Payment
 	statusEarned := false
@@ -1233,9 +1208,9 @@ func (s *Service) unclaimedOnlineRows(ctx context.Context, booking *bookingstore
 		}
 	}
 	if !statusEarned || len(auto) == 0 {
-		return nil, 0, "", &stop
+		return nil, 0, nil, &stop
 	}
-	return auto, 0, "", nil
+	return auto, 0, nil, nil
 }
 
 // manualBalance answers how much of a booking's payments is owed by hand and
@@ -1436,33 +1411,41 @@ func uniqueOrdered(values []string) []string {
 // owedManually records money that is owed to a client and that nothing in this
 // system can return, so that a person hears about it.
 //
-// Every branch that reaches it used to be a bare `return` from AutoRefundIfPaid.
-// A booking paid in cash produced no log line at all: the client was told they
-// qualified for a refund, the booking was cancelled, and the only record that
-// money was owed was the client's memory.
+// It is for a failure of ours. Money the complex took at its own counter is
+// owed by hand too, but goes through owedWithoutProvider.
 func (s *Service) owedManually(ctx context.Context, booking *bookingstore.Booking, centavos int, reason string) paymentstore.RefundOutcome {
-	return s.owedByHand(ctx, booking, centavos, reason, true)
+	sentryx.Alert(ctx, s.logger, owedByHandLine, "MANUAL REFUND OWED",
+		owedByHandArgs(booking, centavos, reason)...)
+	return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: centavos, Reason: reason}
 }
 
-// owedByHand is owedManually with whether to alert Sentry; the log line and
-// the outcome are the same either way. See AutoRefundStaffCancel. Without the
-// alert the line is marked reported, so the log bridge does not send it either.
-func (s *Service) owedByHand(ctx context.Context, booking *bookingstore.Booking, centavos int, reason string, alert bool) paymentstore.RefundOutcome {
-	args := []any{
+// owedWithoutProvider records the money of the payments that carry no
+// MercadoPago id, paid by methods.
+//
+// For cash or a transfer nothing failed, whoever cancelled: the complex holds
+// that money and returning it is its owner's job, and the booking stays open
+// for their manual-refund action. So the line is marked reported and never
+// reaches Sentry, where nobody could act on it (owner, 2026-12-24). A
+// MercadoPago payment without its id is a record of ours gone wrong, and alerts.
+func (s *Service) owedWithoutProvider(ctx context.Context, booking *bookingstore.Booking, centavos int, methods []string) paymentstore.RefundOutcome {
+	reason := fmt.Sprintf("the %s payment(s) carry no mercadopago id, so they cannot be refunded automatically",
+		strings.Join(uniqueOrdered(methods), ", "))
+	if slices.Contains(methods, "mercadopago") {
+		return s.owedManually(ctx, booking, centavos, reason)
+	}
+	s.logger.ErrorContext(sentryx.MarkReported(ctx), owedByHandLine, owedByHandArgs(booking, centavos, reason)...)
+	return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: centavos, Reason: reason}
+}
+
+const owedByHandLine = "auto-refund: a refund is owed that this system cannot issue"
+
+func owedByHandArgs(booking *bookingstore.Booking, centavos int, reason string) []any {
+	return []any{
 		"booking_id", booking.ID,
 		"complex_id", booking.ComplexID,
 		"amount", centavos,
 		"reason", reason,
 	}
-	if alert {
-		sentryx.Alert(ctx, s.logger,
-			"auto-refund: a refund is owed that this system cannot issue",
-			"MANUAL REFUND OWED", args...)
-	} else {
-		s.logger.ErrorContext(sentryx.MarkReported(ctx),
-			"auto-refund: a refund is owed that this system cannot issue", args...)
-	}
-	return paymentstore.RefundOutcome{Result: paymentstore.RefundManual, AmountCentavos: centavos, Reason: reason}
 }
 
 // recordRefundFailure requeues a claimed refund the provider rejected, alerts
@@ -1780,8 +1763,8 @@ func (s *Service) SweepOrphanedRefundIntents(ctx context.Context) {
 			"amount", outcome.AmountCentavos,
 		)
 		if outcome.NeedsAHuman() {
-			// Already alerted where the outcome was decided (owedManually,
-			// the exhausted path): not a second event for the same refund.
+			// Whether it alerts was decided with the outcome (owedManually and
+			// the exhausted path do, cash the complex holds does not).
 			s.logger.ErrorContext(sentryx.MarkReported(ctx), "refund-intent-sweep: a refund is owed that must be returned by hand",
 				"booking_id", b.ID, "amount", outcome.AmountCentavos, "reason", outcome.Reason)
 		}
