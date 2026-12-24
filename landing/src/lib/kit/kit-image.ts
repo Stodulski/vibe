@@ -25,5 +25,5 @@ export const STORY_LAYOUT: Readonly<KitLayout> = {
   bottom: 260,
   side: 64,
   gap: 56,
-  nameSize: 96,
+  nameSize: 60,
 };

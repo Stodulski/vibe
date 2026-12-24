@@ -20,7 +20,8 @@ export const instagram = {
     title: 'Historias automáticas',
     description: 'Vibe no publica nada hasta que actives alguna de estas historias.',
     daily: 'Turnos libres del día',
-    dailyHelp: 'Una vez por día, a la hora que elijas, publicamos una historia con los turnos libres de ese día.',
+    dailyHelp:
+      'Una vez por día, a la hora que elijas, publicamos una historia con los turnos libres de ese día. Si tenés más de dos deportes con turnos libres, los repartimos en varias historias.',
     dailyStartsNote: 'Si la activás después de ese horario, la primera sale mañana.',
     dailyTime: 'Hora de publicación',
     freed: 'Turnos que se liberan',
