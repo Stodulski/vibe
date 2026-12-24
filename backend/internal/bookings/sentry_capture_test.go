@@ -211,9 +211,8 @@ func TestACheckoutThatCannotBeCreatedIsOneEvent(t *testing.T) {
 	}
 }
 
-// A refund owed by hand is alerted where it is decided (payments,
-// MANUAL REFUND OWED); the cancel path's own line about the same refund is not
-// a second event.
+// Payments decides whether a refund owed by hand deserves an alert; the cancel
+// path's own line about the same refund never sends one.
 func TestARefundOwedByHandIsNotReportedAgainByTheCancel(t *testing.T) {
 	f := newFixture(t)
 	complexID := uuid.New()
@@ -236,6 +235,6 @@ func TestARefundOwedByHandIsNotReportedAgainByTheCancel(t *testing.T) {
 		t.Fatalf("want 200; got %d", w.Code)
 	}
 	if tr.count() != 0 {
-		t.Fatalf("the refund was alerted by payments; the cancel sent %v", tr.messages())
+		t.Fatalf("whether to alert is decided by payments; the cancel sent %v", tr.messages())
 	}
 }

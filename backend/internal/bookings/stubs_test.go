@@ -1133,13 +1133,6 @@ type stubRefunder struct {
 	// one.
 	onRefund func()
 	refunded []uuid.UUID
-	// staffRefunded lists the bookings refunded through AutoRefundStaffCancel.
-	staffRefunded []uuid.UUID
-}
-
-func (s *stubRefunder) AutoRefundStaffCancel(ctx context.Context, b *bookingstore.Booking) paymentstore.RefundOutcome {
-	s.staffRefunded = append(s.staffRefunded, b.ID)
-	return s.AutoRefundIfPaid(ctx, b)
 }
 
 func (s *stubRefunder) AutoRefundIfPaid(_ context.Context, b *bookingstore.Booking) paymentstore.RefundOutcome {

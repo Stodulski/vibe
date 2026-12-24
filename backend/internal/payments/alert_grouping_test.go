@@ -9,7 +9,6 @@ import (
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
 	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
-	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
 )
 
 // The money alerts went out at info level with the booking id in the message,
@@ -29,10 +28,8 @@ func TestAMoneyAlertIsAnErrorGroupedByKindNotByBooking(t *testing.T) {
 			Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusDepositPaid,
 			RefundStatus: bookingstore.RefundStatusNone, Price: 1_500_000, DepositAmount: 1_000_000,
 		}
-		f.payments.byBookingAll = []*paymentstore.Payment{{
-			ID: uuid.New(), BookingID: bookingID, ComplexID: complexID,
-			Amount: 1_000_000, Status: "deposit_paid", Method: "cash",
-		}}
+		// Paid, with no payment row to refund against: a failure of ours.
+		f.payments.byBookingAll = nil
 		f.complexes.complex = linkedComplex(complexID, "")
 		f.clients.client = &clientstore.Client{ID: booking.ClientID, FirstName: "Ana"}
 

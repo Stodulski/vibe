@@ -951,15 +951,15 @@ func (s *Service) Cancel(ctx context.Context, complex *complexstore.Complex, act
 		s.expireCheckoutPreference(ctx, booking, complex)
 		outcome = paymentstore.RefundOutcome{Result: paymentstore.RefundNone, Reason: "the booking was never paid"}
 	} else {
-		outcome = s.refunds.AutoRefundStaffCancel(ctx, booking)
+		outcome = s.refunds.AutoRefundIfPaid(ctx, booking)
 	}
 	if outcome.NeedsAHuman() {
 		// The owner is the person who has to hand the money back, and this
 		// response is the only moment they are looking.
 		//
-		// Every manual outcome was already alerted where payments decided it
-		// (MANUAL REFUND OWED, REFUND EXHAUSTED), so this line is marked as
-		// reported: the same refund is not a second event.
+		// Payments already decided whether this deserves an alert (a failure
+		// does, cash the complex holds does not), so this line is marked as
+		// reported and never raises one of its own.
 		s.logger.ErrorContext(sentryx.MarkReported(ctx), "cancel booking: a refund is owed that must be returned by hand",
 			"booking_id", booking.ID, "complex_id", complex.ID,
 			"amount", outcome.AmountCentavos, "reason", outcome.Reason)
