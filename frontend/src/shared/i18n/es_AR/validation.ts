@@ -4,8 +4,8 @@ export const validation = {
    * owns the wording — see internal/httpx/codes.go in backend.
    */
   server: {
-    slugTaken: 'Ya existe un complejo con esa URL, elegí otra',
-    courtNameTaken: 'Ya existe una cancha con ese nombre, elegí otro',
+    slugTaken: 'Ya existe un complejo con esa URL. Elegir otra.',
+    courtNameTaken: 'Ya existe una cancha con ese nombre. Elegir otro.',
     depositOver100: 'La seña no puede superar el 100%',
     depositExceedsPrice: 'La seña no puede superar el precio total',
     monthOutOfRange: 'El mes debe estar entre 1 y 12',
@@ -14,16 +14,16 @@ export const validation = {
     // The backend answers this same prose from both `products` (restock) and
     // `sales` (POS) when the till is closed — see `serverErrors.ts`'s own
     // comment. Kept neutral here on purpose: the restock-specific
-    // "necesitás la caja abierta" wording lives only in `RestockDialog`,
+    // "hace falta la caja abierta" wording lives only in `RestockDialog`,
     // which already knows the till state independently of this mapping.
-    cashClosed: 'La caja está cerrada. Abrila para continuar.',
+    cashClosed: 'La caja está cerrada. Abrirla para continuar.',
   },
 
   nameRequired: 'El nombre es requerido',
   lastNameRequired: 'El apellido es requerido',
   slugRequired: 'El slug es requerido',
   slugFormat: 'Solo letras minúsculas, números y guiones',
-  addressRequired: 'Seleccioná una dirección de la lista',
+  addressRequired: 'Falta elegir una dirección de la lista',
   phoneRequired: 'El teléfono es requerido',
   emailRequired: 'El email es requerido',
   emailInvalid: 'Email inválido',
@@ -68,15 +68,15 @@ export const validation = {
   // unshrunk) rather than `BandRow`'s compact one — kept short and distinct
   // from `priceRequiredForBand` rather than reused, since the two name
   // different things (the day's own price vs. a row's).
-  priceRequiredForDay: 'Poné un precio',
+  priceRequiredForDay: 'Falta un precio',
   closeNotEqualOpen: 'El horario de cierre no puede ser igual al de apertura',
-  selectCourt: 'Seleccioná una cancha',
+  selectCourt: 'Falta la cancha',
   dateRequired: 'La fecha es requerida',
   timeSlotRequired: 'El horario es requerido',
-  pastDate: 'No podés seleccionar una fecha pasada',
-  timeInPast: 'No podés crear una reserva en un horario pasado',
+  pastDate: 'La fecha no puede ser pasada',
+  timeInPast: 'El horario de la reserva no puede ser pasado',
   amountPositive: 'El monto debe ser mayor a 0',
-  amountRequired: 'Ingresá un monto',
+  amountRequired: 'Falta el monto',
   amountNonNegative: 'El monto no puede ser negativo',
   cashSessionTooLarge: 'El monto es demasiado grande',
   movementAmountTooLarge: 'El monto es demasiado grande',
@@ -87,9 +87,9 @@ export const validation = {
   // Every money-amount field's shared decimals rule (money-centavos change):
   // centavos are accepted everywhere now, up to 2 decimal digits.
   amountMaxTwoDecimals: 'Hasta 2 decimales',
-  selectCategory: 'Seleccioná una categoría',
-  selectPaymentMethod: 'Seleccioná un método de pago',
-  manualPriceRequired: 'Ingresá un precio: no hay una tarifa configurada para este horario',
+  selectCategory: 'Falta la categoría',
+  selectPaymentMethod: 'Falta el método de pago',
+  manualPriceRequired: 'Falta el precio: no hay una tarifa configurada para este horario',
   atLeastOnePrice: 'Debe haber al menos un precio',
   exactly7Days: 'Debe contener exactamente 7 días',
   min0Percent: 'Mínimo 0%',
@@ -99,11 +99,11 @@ export const validation = {
   max168HoursWeek: 'Máximo 168 horas (1 semana)',
   maxChars60: 'Máximo 60 caracteres',
   maxChars120: 'Máximo 120 caracteres',
-  quantityRequired: 'Ingresá una cantidad',
+  quantityRequired: 'Falta la cantidad',
   quantityPositive: 'La cantidad debe ser mayor a 0',
   quantityTooLarge: 'La cantidad es demasiado grande',
   quantityNonNegative: 'La cantidad no puede ser negativa',
   countedMustBeWhole: 'La cantidad contada debe ser un número entero',
-  selectReason: 'Seleccioná un motivo',
+  selectReason: 'Falta el motivo',
   maxChars600: 'Máximo 600 caracteres',
 } as const;

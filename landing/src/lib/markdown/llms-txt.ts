@@ -69,7 +69,7 @@ export function renderLlmsTxt({ title, description, summary, updated, pages, cit
     '',
     `Crear una cuenta para un complejo, gratis: ${OWNER_SIGNUP_URL}`,
     '',
-    'Toda página de este sitio responde en Markdown si la pedís con la cabecera ' +
+    'Toda página de este sitio responde en Markdown cuando se pide con la cabecera ' +
       '`Accept: text/markdown`, y en HTML si no. Los archivos `.md` listados abajo son ' +
       'ese mismo contenido, accesible directamente.',
     '',

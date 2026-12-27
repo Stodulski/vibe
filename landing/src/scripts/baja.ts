@@ -2,9 +2,9 @@ import { tokenFromSearch, unsubscribe, type UnsubscribeOutcome } from '../lib/un
 
 /** What each answer says to the person. The API's own words are never shown. */
 const MESSAGES: Record<UnsubscribeOutcome, string> = {
-  done: 'Listo. No vas a recibir más estos mails.',
-  invalid: 'El link no es válido. Escribinos a hola@vibe.com.ar y te damos de baja.',
-  retry: 'No pudimos darte de baja. Revisá tu conexión y volvé a intentar.',
+  done: 'Listo. Estos mails no van a llegar más.',
+  invalid: 'El link no es válido. Para la baja, escribir a hola@vibe.com.ar.',
+  retry: 'No se pudo completar la baja. Revisar la conexión e intentar de nuevo.',
 };
 
 const page = document.querySelector<HTMLElement>('[data-baja]');

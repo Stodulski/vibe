@@ -22,7 +22,7 @@ const (
 	// LineRefunded precedes the amount that came back.
 	LineRefunded = "Te devolvimos el pago:"
 	// LineRefundQueued says the money is on its way back.
-	LineRefundQueued = "Tu pago se está devolviendo y lo vas a ver acreditado en los próximos días."
+	LineRefundQueued = "El pago se está devolviendo y se va a ver acreditado en los próximos días."
 	// LineKept says the cancellation came too late for a refund.
 	LineKept = "La cancelación fue fuera de plazo, así que el pago no se devuelve."
 )
@@ -102,7 +102,7 @@ func pageOf(publicURL, slug string, ev *eventstore.Event) string {
 
 // LineExpired is the line of the notice that tells a person their unpaid hold
 // ran out: the spot went back on sale and nothing was charged.
-const LineExpired = "Tu lugar se liberó porque el pago no se completó a tiempo, así que no hay nada que devolver. Si todavía querés ir, podés anotarte de nuevo."
+const LineExpired = "El lugar se liberó porque el pago no se completó a tiempo, así que no hay nada que devolver. Si todavía querés ir, podés anotarte de nuevo."
 
 // Expired is the notice that a person's unpaid hold ran out, sent as the
 // cancellation of their spot with LineExpired as its money line.

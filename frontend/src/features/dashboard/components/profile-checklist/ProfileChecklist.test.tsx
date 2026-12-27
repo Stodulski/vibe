@@ -14,7 +14,7 @@ vi.mock('@/features/courts/hooks/useCourts', () => ({ useCourts: vi.fn() }));
 vi.mock('@/features/complex/hooks/useSchedules', () => ({ useSchedules: vi.fn() }));
 
 const EXPANDED_KEY = 'vibe.profileChecklist.expanded';
-const WHY_PHOTOS = 'Las fotos hacen que más jugadores elijan tu complejo.';
+const WHY_PHOTOS = 'Las fotos hacen que más jugadores elijan el complejo.';
 
 const MONDAY_OPEN: Schedule[] = [
   { id: 's1', complex_id: 'c1', day: 'monday', open_time: '08:00', close_time: '23:00', is_closed: false },
@@ -69,10 +69,10 @@ describe('ProfileChecklist: collapsed', () => {
   it('shows the progress and only the next pending item, prices first', () => {
     renderChecklist(fourOpen());
 
-    expect(screen.getByRole('heading', { name: 'Tus próximos pasos' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Próximos pasos' })).toBeInTheDocument();
     expect(screen.getByText('6 de 10 listos')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cargá los precios' })).toHaveAttribute('href', '/courts');
-    expect(screen.queryByRole('link', { name: 'Subí la foto de portada' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cargar los precios' })).toHaveAttribute('href', '/courts');
+    expect(screen.queryByRole('link', { name: 'Subir la foto de portada' })).not.toBeInTheDocument();
   });
 
   it('asks for the first bookings before the profile details', () => {
@@ -80,7 +80,7 @@ describe('ProfileChecklist: collapsed', () => {
 
     renderChecklist(makeCompleteComplex({ cover_url: null }), { hasBookings: false });
 
-    expect(screen.getByText('Cargá tus turnos de esta semana')).toBeInTheDocument();
+    expect(screen.getByText('Cargar los turnos de esta semana')).toBeInTheDocument();
     // Straight into the new-booking form: the calendar alone opened scrolled
     // past its own "Nueva reserva" button.
     expect(screen.getByRole('link', { name: 'Cargar un turno' })).toHaveAttribute('href', '/bookings?nueva=1');
@@ -102,8 +102,8 @@ describe('ProfileChecklist: collapsed', () => {
 
     renderChecklist(makeCompleteComplex({ payments_enabled: false, cover_url: null }));
 
-    expect(screen.getByText('Conectá Mercado Pago para cobrar señas online')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Conectá tu cuenta de Mercado Pago' })).toHaveAttribute(
+    expect(screen.getByText('Conectar Mercado Pago para cobrar señas online')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Conectar la cuenta de Mercado Pago' })).toHaveAttribute(
       'href',
       '/settings?tab=billing',
     );
@@ -125,7 +125,7 @@ describe('ProfileChecklist: expanded', () => {
       'Logo',
       'Descripción',
     ]);
-    expect(screen.getByRole('link', { name: 'Subí la foto de portada' })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: 'Subir la foto de portada' })).toHaveAttribute('href', '/settings');
     expect(screen.queryByText(WHY_PHOTOS)).not.toBeInTheDocument();
   });
 
@@ -137,7 +137,7 @@ describe('ProfileChecklist: expanded', () => {
     await user.click(screen.getByRole('button', { name: 'Ocultar pendientes' }));
 
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cargá los precios' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cargar los precios' })).toBeInTheDocument();
   });
 
   it('shows no disclosure when only one item is pending', () => {
@@ -145,7 +145,7 @@ describe('ProfileChecklist: expanded', () => {
 
     renderChecklist(makeCompleteComplex({ description: null }));
 
-    expect(screen.getByRole('link', { name: 'Escribí tu descripción' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Escribir la descripción' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /pendientes/ })).not.toBeInTheDocument();
   });
 });

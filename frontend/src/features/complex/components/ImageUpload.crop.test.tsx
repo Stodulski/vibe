@@ -98,7 +98,7 @@ describe('crop dialog', () => {
     render(<ImageUpload complex={mockComplex} />);
     pick('Portada', png);
 
-    expect(await screen.findByText('Recortá la imagen')).toBeInTheDocument();
+    expect(await screen.findByText('Recortar la imagen')).toBeInTheDocument();
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
@@ -109,7 +109,7 @@ describe('crop dialog', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
 
     expect(mockUpload).not.toHaveBeenCalled();
-    expect(screen.queryByText('Recortá la imagen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recortar la imagen')).not.toBeInTheDocument();
   });
 
   it('uploads the file with the chosen area on Guardar', async () => {
@@ -125,7 +125,7 @@ describe('crop dialog', () => {
     render(<ImageUpload complex={mockComplex} />);
     pick('Logo', new File(['x'], 'a.gif', { type: 'image/gif' }));
 
-    expect(screen.queryByText('Recortá la imagen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recortar la imagen')).not.toBeInTheDocument();
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
@@ -135,9 +135,9 @@ describe('crop dialog', () => {
     pick('Portada', png);
 
     await vi.waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledWith('No pudimos abrir la imagen. Probá con otro archivo.');
+      expect(mockToastError).toHaveBeenCalledWith('No se pudo abrir la imagen. Probar con otro archivo.');
     });
-    expect(screen.queryByText('Recortá la imagen')).not.toBeInTheDocument();
+    expect(screen.queryByText('Recortar la imagen')).not.toBeInTheDocument();
   });
 
   it('warns that an image smaller than the upload size may look blurry', async () => {
@@ -152,7 +152,7 @@ describe('crop dialog', () => {
     render(<ImageUpload complex={mockComplex} />);
     pick('Portada', png);
 
-    await screen.findByText('Recortá la imagen');
+    await screen.findByText('Recortar la imagen');
     expect(screen.queryByText(/puede verse borrosa/)).not.toBeInTheDocument();
   });
 });

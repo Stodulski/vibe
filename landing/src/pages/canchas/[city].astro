@@ -30,7 +30,7 @@ const errorCopy = {
   unavailable: {
     title: 'Canchas no disponibles - Vibe',
     h1: 'No podemos mostrar las canchas ahora',
-    lead: 'Tuvimos un problema para cargar esta ciudad. Probá de nuevo en un minuto.',
+    lead: 'No se pudo cargar esta ciudad. Intentar de nuevo en un minuto.',
   },
 };
 
@@ -171,7 +171,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
           href="/"
           class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
         >
-          Volvé al inicio
+          Volver al inicio
         </a>
       </>
     )}

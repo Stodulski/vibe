@@ -4,13 +4,13 @@
  * way back to a booking whose payment was rejected. Spread into `BOOKING_MESSAGES.publicBooking`.
  */
 export const HOLD_MESSAGES = {
-  holdCooldown: 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Probá en unos minutos o elegí otro horario.',
-  holdCap: 'Ya tenés 3 horarios reservándose desde esta conexión. Terminá o soltá uno para elegir otro.',
+  holdCooldown: 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Probar en unos minutos o elegir otro horario.',
+  holdCap: 'Ya hay 3 horarios reservándose desde esta conexión. Terminar o soltar uno para elegir otro.',
   paymentFailedHeldDescription:
-    'No se cobró nada. Tu turno sigue guardado unos minutos: podés reintentar el pago o liberarlo y elegir otro horario.',
+    'No se cobró nada. El turno sigue guardado unos minutos: se puede reintentar el pago o liberarlo y elegir otro horario.',
   paymentFailedRetry: 'Reintentar el pago',
-  paymentFailedRetryGone: 'Esta reserva ya no se puede pagar. Elegí un horario de nuevo.',
-  paymentFailedActionError: 'No pudimos completar la acción. Probá de nuevo.',
-  paymentFailedInProcess: 'Mercado Pago todavía está procesando tu pago. Esperá unos minutos antes de volver a intentar.',
+  paymentFailedRetryGone: 'Esta reserva ya no se puede pagar. Elegir un horario de nuevo.',
+  paymentFailedActionError: 'No se pudo completar la acción. Intentar de nuevo.',
+  paymentFailedInProcess: 'Mercado Pago todavía está procesando el pago. Esperar unos minutos antes de volver a intentar.',
   paymentFailedBackToComplex: 'Volver al complejo',
 } as const;

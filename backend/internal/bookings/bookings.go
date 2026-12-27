@@ -359,7 +359,7 @@ var refusals = httpx.Refusals{
 	ErrTooManyHolds:            httpx.HoldCap(tooManyHoldsMessage),
 	ErrClientBlocked:           httpx.Forbidden("your account is blocked, contact the complex for more information"),
 	ErrMercadoPagoNotConnected: httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
-	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intente nuevamente"),
+	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
 	ErrCheckoutPaid:            httpx.BookingPaid(checkoutPaidMessage),
 	ErrPaymentInProcess:        httpx.PaymentInProcess(paymentInProcessMessage),
 	ErrPaymentConfirming:       httpx.PaymentInProcess(paymentConfirmingMessage),

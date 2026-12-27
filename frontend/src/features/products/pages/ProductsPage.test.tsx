@@ -58,7 +58,7 @@ describe('ProductsPage', () => {
     mockProductsList([]);
     renderPage();
 
-    expect(screen.getByText('Todavía no cargaste productos')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay productos')).toBeInTheDocument();
     // Two buttons share the label: the header's own primary action and the
     // empty state's (rendered with `actionVariant="outline"` precisely
     // because it duplicates that primary action — `EmptyState`'s own doc

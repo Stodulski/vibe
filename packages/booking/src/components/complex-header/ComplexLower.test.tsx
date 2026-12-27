@@ -106,7 +106,7 @@ describe('ComplexLower map', () => {
       <ComplexLowerWithBrokenMap complex={makeComplex({ amenities: ['parking'], latitude: -34.5, longitude: -58.5 })} />,
     );
 
-    expect(await screen.findByText('No pudimos cargar el mapa')).toBeInTheDocument();
+    expect(await screen.findByText('No se pudo cargar el mapa')).toBeInTheDocument();
     // The services sit outside the map's own boundary and are unaffected.
     expect(screen.getByText(BOOKING_MESSAGES.complex.amenities.parking)).toBeInTheDocument();
   });

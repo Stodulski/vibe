@@ -65,13 +65,13 @@ async function sellThreeUnits(page: Page, name: string) {
  * backend writes a `sale` cash movement that the frontend's schema/types
  * used to reject entirely (a `CashMovement.category` enum missing `sale`
  * and `restock`), so the open session's own detail request failed to parse
- * and the whole Turno tab showed "No pudimos cargar la caja" instead of the
+ * and the whole Turno tab showed "No se pudo cargar la caja" instead of the
  * cash card — even though the sale itself had gone through.
  */
 async function assertCashPageRendersSale(page: Page) {
   await page.goto('/cash');
   await expect(page.getByRole('heading', { name: 'Caja', exact: true })).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('No pudimos cargar la caja')).toHaveCount(0);
+  await expect(page.getByText('No se pudo cargar la caja')).toHaveCount(0);
   await expect(page.getByText('Efectivo esperado')).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Venta').first()).toBeVisible({ timeout: 5_000 });
 }

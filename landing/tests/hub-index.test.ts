@@ -57,13 +57,13 @@ test('the index has its fixed title, H1 and canonical, and an intro from the dat
   assert.equal(view.title, 'Canchas para reservar por ciudad | Vibe');
   assert.equal(view.h1, 'Canchas por ciudad');
   assert.equal(view.canonical, 'https://vibe.com.ar/canchas');
-  assert.equal(view.intro, 'Elegí tu ciudad y reservá en 4 complejos de 3 ciudades.');
+  assert.equal(view.intro, 'Reserva online en 4 complejos de 3 ciudades.');
 });
 
 test('the description names the cities, in display order', () => {
   assert.equal(
     toHubIndexView(index).description,
-    'Canchas en Banfield, Caleta Olivia y Rosario. Elegí tu ciudad y reservá online en Vibe.',
+    'Canchas en Banfield, Caleta Olivia y Rosario. Elegir ciudad y reservar online en Vibe.',
   );
 });
 
@@ -81,7 +81,7 @@ test('a description with wide city names is cut to the width of the search snipp
 test('the intro is singular for one complex in one city', () => {
   const view = toHubIndexView(parseHubIndex({ hubs: [{ slug: 'x', name: 'X', province: '', complex_count: 1 }] }));
 
-  assert.equal(view.intro, 'Elegí tu ciudad y reservá en 1 complejo de 1 ciudad.');
+  assert.equal(view.intro, 'Reserva online en 1 complejo de 1 ciudad.');
 });
 
 test('cities are grouped by province in order, with cities without one under "Otras" last', () => {

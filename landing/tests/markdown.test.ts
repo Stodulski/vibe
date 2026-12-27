@@ -248,14 +248,14 @@ test('a complex page gives no way to contact the club, as the booking page does 
   assert.equal(md.includes('Teléfono'), false);
 });
 
-test('a complex that takes payments online says so, and one that does not never says "Reservá por WhatsApp"', () => {
+test('a complex that takes payments online says so, and one that does not never says "Reservar por WhatsApp"', () => {
   const online = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(online.includes('Reservá online'));
+  assert.ok(online.includes('Reservar online'));
   const offline = complexMarkdown(
     complexFactsOf('la-zona-f5', { ...complexPayload, complex: { ...complexPayload.complex, payments_enabled: false } }, labels),
   );
-  assert.equal(offline.includes('Reservá por WhatsApp'), false);
-  assert.equal(offline.includes('Reservá online'), false);
+  assert.equal(offline.includes('Reservar por WhatsApp'), false);
+  assert.equal(offline.includes('Reservar online'), false);
 });
 
 test('a complex page answers with the amenity labels and a data-only FAQ', () => {
@@ -340,7 +340,7 @@ test('the Markdown twin of a deleted complex names it as gone and lists the othe
   const md = goneMarkdown(goneView(deleted, parseHubData(hubRaw)), deletedUrl);
   assert.ok(md.includes('title: "Club Viejo ya no toma reservas por Vibe"'));
   assert.ok(md.includes('\n# Club Viejo ya no toma reservas por Vibe\n'));
-  assert.ok(md.includes('Pero hay otras canchas en Rosario donde podés reservar online.'));
+  assert.ok(md.includes('Pero hay otras canchas en Rosario donde se puede reservar online.'));
   assert.ok(md.includes('\n## Otras canchas en Rosario\n'));
   assert.ok(md.includes(`[La Zona F5](${SITE}/c/la-zona-f5)`));
   assert.ok(md.includes(`[Ver canchas en Rosario](${SITE}/canchas/rosario)`));
@@ -349,7 +349,7 @@ test('the Markdown twin of a deleted complex names it as gone and lists the othe
 
 test('the Markdown twin of a deleted complex whose city has no courts says so, and keeps the city index', () => {
   const md = goneMarkdown(goneView(deleted, null), deletedUrl);
-  assert.ok(md.includes('Mirá las canchas de otras ciudades.'));
+  assert.ok(md.includes('Se pueden ver las canchas de otras ciudades.'));
   assert.equal(md.includes('## Otras canchas'), false);
   assert.equal(md.includes('/canchas/rosario'), false);
   assert.ok(md.includes(`[Ver todas las ciudades](${SITE}/canchas)`));

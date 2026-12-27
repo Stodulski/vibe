@@ -43,7 +43,7 @@ describe('BookingContent', () => {
 
   it('shows the error state with a retry action instead of the empty state when the query fails', () => {
     render(<BookingContent {...baseProps} isError={true} />);
-    expect(screen.getByTestId('empty-state')).toHaveTextContent('No pudimos cargar los datos.');
+    expect(screen.getByTestId('empty-state')).toHaveTextContent('No se pudieron cargar los datos.');
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.queryByText('No hay reservas para esta fecha')).not.toBeInTheDocument();
     expect(screen.queryByTestId('booking-calendar')).not.toBeInTheDocument();

@@ -38,7 +38,7 @@ test('title falls back to the top sport when the full title is over 60 character
 });
 
 test('title keeps the generic copy when even the top sport does not fit, or there are no sports', () => {
-  assert.equal(complexHead({ ...base, sports: [] }).title, 'Club Sur en Banfield - Reservá tu cancha | Vibe');
+  assert.equal(complexHead({ ...base, sports: [] }).title, 'Club Sur en Banfield - Reservar cancha | Vibe');
 });
 
 test('title drops the city when the generic copy with it is over 60 characters', () => {
@@ -48,7 +48,7 @@ test('title drops the city when the generic copy with it is over 60 characters',
     city: 'San Fernando del Valle de Catamarca',
     sports: ['Fútbol', 'Pádel', 'Tenis', 'Vóley'],
   }).title;
-  assert.equal(title, 'Primer tiempo - Reservá tu cancha | Vibe');
+  assert.equal(title, 'Primer tiempo - Reservar cancha | Vibe');
 });
 
 test('title is only the complex and the app when even the short generic copy is over 60 characters', () => {
@@ -95,7 +95,7 @@ test('description drops the services when they fit in characters but not in the 
 });
 
 test('title drops the city when the complex has none', () => {
-  assert.equal(complexHead({ ...base, city: '' }).title, 'Club Sur - Reservá tu cancha | Vibe');
+  assert.equal(complexHead({ ...base, city: '' }).title, 'Club Sur - Reservar cancha | Vibe');
 });
 
 test('description names the street address between the complex and the city', () => {
@@ -176,7 +176,7 @@ test('names are trimmed and their inner spaces collapsed before they reach the c
   assert.equal(head.description, 'Canchas de pádel y tenis en La Zona, Rosario. Estacionamiento, Duchas.');
   assert.equal(
     complexHead({ ...base, name: 'Afa ', city: 'Rosario', sports: [] }).title,
-    'Afa en Rosario - Reservá tu cancha | Vibe',
+    'Afa en Rosario - Reservar cancha | Vibe',
   );
 });
 
@@ -199,13 +199,13 @@ test('the gone H1 always keeps "por Vibe", even when the title drops it', () => 
 });
 
 test('the gone description points to the other courts of the city, or to other cities when there are none', () => {
-  assert.equal(goneDescription('Rosario', true), 'Mirá otras canchas en Rosario que podés reservar online en Vibe.');
-  assert.equal(goneDescription('Rosario', false), 'Mirá las canchas de otras ciudades en Vibe.');
+  assert.equal(goneDescription('Rosario', true), 'Otras canchas en Rosario para reservar online en Vibe.');
+  assert.equal(goneDescription('Rosario', false), 'Canchas de otras ciudades para reservar en Vibe.');
 });
 
 test('the gone lead names the city when it has courts to book, and the other cities when it has none', () => {
-  assert.equal(goneLead('Rosario', true), 'Pero hay otras canchas en Rosario donde podés reservar online.');
-  assert.equal(goneLead('Rosario', false), 'Mirá las canchas de otras ciudades.');
+  assert.equal(goneLead('Rosario', true), 'Pero hay otras canchas en Rosario donde se puede reservar online.');
+  assert.equal(goneLead('Rosario', false), 'Se pueden ver las canchas de otras ciudades.');
 });
 
 test('the gone copy has no exclamation marks and no dashes', () => {

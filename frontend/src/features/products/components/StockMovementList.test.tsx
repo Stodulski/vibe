@@ -72,7 +72,7 @@ describe('StockMovementList', () => {
 
     // The already-loaded row is still shown, not the full-screen error.
     expect(screen.getByText('Reposición')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('No pudimos actualizar');
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudo actualizar');
 
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -82,6 +82,6 @@ describe('StockMovementList', () => {
     mockMovements({ isError: true });
 
     render(<StockMovementList complexId="c1" productId="p1" />);
-    expect(screen.getByText('No pudimos cargar los datos.')).toBeInTheDocument();
+    expect(screen.getByText('No se pudieron cargar los datos.')).toBeInTheDocument();
   });
 });

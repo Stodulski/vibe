@@ -42,7 +42,7 @@ describe('RestockDialog — closed-till state', () => {
     mockTillClosed();
     renderDialog(product);
 
-    expect(screen.getByText(/Para reponer necesitás la caja abierta/)).toBeInTheDocument();
+    expect(screen.getByText(/Para reponer hace falta la caja abierta/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a Caja' })).toHaveAttribute('href', '/cash');
     expect(screen.getByRole('button', { name: 'Reponer' })).toBeDisabled();
   });
@@ -51,7 +51,7 @@ describe('RestockDialog — closed-till state', () => {
     mockTillOpen();
     renderDialog(product);
 
-    expect(screen.queryByText(/Para reponer necesitás la caja abierta/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Para reponer hace falta la caja abierta/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reponer' })).toBeEnabled();
   });
 });

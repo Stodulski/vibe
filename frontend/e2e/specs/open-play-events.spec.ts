@@ -104,7 +104,7 @@ test('an event over an existing booking is refused with the court named, in Span
   const alert = page.getByRole('dialog').getByRole('alert');
   await expect(alert).toContainText('Ese horario no está libre');
   await expect(alert).toContainText('Ya hay una reserva en ese horario en Cancha 1.');
-  await expect(alert).toContainText('Cambiá el horario o sacá esa cancha del evento.');
+  await expect(alert).toContainText('Cambiar el horario o sacar esa cancha del evento.');
 });
 
 test('the owner creates the event for all courts in the free window', async () => {
@@ -151,7 +151,7 @@ test('an owner booking inside the event is refused', async () => {
   await gotoGrid(DATE);
   await page.getByRole('button', { name: 'Nueva reserva' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+  await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
   await page.getByRole('option', { name: court.name }).click();
   const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });
   await expect(timeSelect).toBeEnabled({ timeout: 10_000 });

@@ -153,7 +153,7 @@ function solveChallenge(token = 'solved-token') {
 async function pickCourt() {
   fireEvent.click(screen.getByRole('button', { name: /^10:00\b/ }));
   fireEvent.click(screen.getByRole('button', { name: /^Ver canchas a las/ }));
-  const courts = await screen.findByRole('group', { name: 'Elegí la cancha' });
+  const courts = await screen.findByRole('group', { name: 'Elegir la cancha' });
   const [courtCard] = within(courts).getAllByRole('button');
   if (!courtCard) throw new Error('expected a court card');
   fireEvent.click(courtCard);
@@ -331,7 +331,7 @@ function oldDraft() {
 
 describe('ComplexPage slot hold cooldown', () => {
   it('shows the cooldown refusal in the words the server wrote, with when the hours free up', async () => {
-    const detail = 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Vas a poder elegirlo de nuevo desde las 19:40.';
+    const detail = 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Se puede volver a elegir desde las 19:40, o elegir otro horario.';
     captureHolds(() =>
       HttpResponse.json(
         { type: 'https://vibe.com.ar/problems/hold-cooldown', title: '', status: 409, detail },

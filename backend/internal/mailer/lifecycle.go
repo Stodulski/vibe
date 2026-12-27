@@ -39,24 +39,24 @@ func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 	switch kind {
 	case "add_courts":
 		return nudgeCopy{
-			subject:   "Cargá tus canchas en Vibe",
-			preheader: "Cargá tus canchas para empezar a tomar reservas.",
-			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Cargá tus canchas y precios para empezar a usar el turnero y tomar reservas.",
+			subject:   "Cargar las canchas en Vibe",
+			preheader: "Con las canchas cargadas ya se pueden tomar reservas.",
+			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Falta cargar las canchas y los precios para usar el turnero y tomar reservas.",
 			cta:       "Cargar mis canchas",
 		}, true
 	case "first_bookings":
 		return nudgeCopy{
-			subject:   "Cargá tus primeros turnos en Vibe",
+			subject:   "Cargar los primeros turnos en Vibe",
 			preheader: "Tu complejo ya está listo para tomar reservas.",
-			body: hi + " " + sentenceStart(venue) + " ya tiene canchas y precios en Vibe. Cargá los turnos de esta semana en el turnero " +
-				"y compartí tu link de reservas para que tus clientes reserven solos. Si algo te frenó, respondé este mail.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene canchas y precios en Vibe. El próximo paso es cargar los turnos de esta semana en el turnero " +
+				"y compartir tu link de reservas para que tus clientes reserven solos. Si algo te frenó, respondé este mail.",
 			cta: "Cargar mis turnos",
 		}, true
 	case "connect_mp":
 		return nudgeCopy{
-			subject:   "Conectá MercadoPago y cobrá la seña online",
-			preheader: "Tus clientes pagan la seña al reservar y la plata va a tu cuenta.",
-			body: hi + " " + sentenceStart(venue) + " ya tiene sus canchas en Vibe. Conectá tu cuenta de MercadoPago y tus clientes pagan " +
+			subject:   "Conectar MercadoPago y cobrar la seña online",
+			preheader: "Los clientes pagan la seña al reservar y la plata va a tu cuenta.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene sus canchas en Vibe. Con tu cuenta de MercadoPago conectada, los clientes pagan " +
 				"la seña cuando reservan online. La plata va directo a tu cuenta. Si algo te frenó, respondé este mail.",
 			cta: "Conectar MercadoPago",
 		}, true
@@ -81,14 +81,14 @@ func accountNudgeCopy(kind, hi string) (nudgeCopy, bool) {
 		return nudgeCopy{
 			subject:   "Te falta confirmar tu email en Vibe",
 			preheader: "Te falta confirmar tu email para entrar a Vibe.",
-			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Tocá el botón y seguís donde quedaste.",
+			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Al tocar el botón seguís donde quedaste.",
 			cta:       "Confirmar mi email",
 		}, true
 	case "create_complex":
 		return nudgeCopy{
 			subject:   "Tu complejo te espera en Vibe",
 			preheader: "Te falta cargar tu complejo. Te lleva unos minutos.",
-			body:      hi + " Ya tenés tu cuenta. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
+			body:      hi + " Tu cuenta ya está creada. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
 			cta:       "Cargar mi complejo",
 		}, true
 	case "finish_signup":

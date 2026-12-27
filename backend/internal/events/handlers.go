@@ -33,7 +33,7 @@ type Handler struct {
 // refusals maps the sentinels the service raises onto HTTP.
 var refusals = httpx.Refusals{
 	ErrMercadoPagoNotConnected: httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
-	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intente nuevamente"),
+	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
 	ErrClientBlocked:           httpx.Forbidden("your account is blocked, contact the complex for more information"),
 	ErrEventFull:               httpx.EventFull("the event is full"),
 	ErrEventClosed:             httpx.EventClosed("sign-up for this event is closed"),

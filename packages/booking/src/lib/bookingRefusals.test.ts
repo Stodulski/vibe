@@ -8,7 +8,7 @@ const HOLD_CAP = 'https://vibe.com.ar/problems/hold-cap';
 
 describe('holdRefusalCopy on a 429', () => {
   it("shows the server's sentence when the visitor already holds too many slots", async () => {
-    const detail = 'Ya tenés 3 horarios reservándose desde esta conexión.';
+    const detail = 'Ya hay 3 horarios reservándose desde esta conexión.';
     const error = await makeConsumedHttpError(429, { type: HOLD_CAP, title: 'Hold cap', status: 429, detail });
     expect(holdRefusalCopy(error)).toBe(detail);
   });

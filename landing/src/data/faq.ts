@@ -43,39 +43,37 @@ export const faq: FaqItem[] = [
   {
     anim: 'anim-d4',
     question: '¿Puedo cargar las reservas que me llegan por WhatsApp?',
-    answer: 'Sí. Tocás el horario libre en la grilla y cargás la reserva con los datos del cliente. '
-      + 'La anotás sin cobro, con seña o con el pago completo, y elegís cómo te pagó.',
+    answer: 'Sí. Con un toque en el horario libre de la grilla se carga la reserva con los datos del cliente. '
+      + 'Puede quedar sin cobro, con seña o con el pago completo, y con la forma de pago elegida.',
   },
   {
     anim: 'anim-d5',
     question: '¿Puedo usar solo la caja y el bar?',
-    answer: 'Sí. La caja por turno y la venta de productos funcionan aunque no recibas reservas online. '
-      + 'Mercado Pago lo conectás cuando quieras.',
+    answer: 'Sí. La caja por turno y la venta de productos funcionan aunque no haya reservas online. Mercado '
+      + 'Pago se puede conectar en cualquier momento.',
   },
   {
     anim: 'anim-d6',
     question: '¿Cómo funciona la caja?',
-    answer: 'Abrís la caja con el efectivo del cajón. Mientras está abierta, anotás ingresos y egresos, '
-      + 'y los cobros en efectivo y las ventas entran solos. Al cerrar cargás lo que contaste y Vibe te '
-      + 'muestra la diferencia: sobrante o faltante. Una caja abierta por vez, y la que se cierra no se '
-      + 'reabre.',
+    answer: 'La caja se abre con el efectivo del cajón. Mientras está abierta, admite ingresos y egresos, y los '
+      + 'cobros en efectivo y las ventas entran solos. Al cerrar, con el efectivo contado, Vibe muestra la '
+      + 'diferencia: sobrante o faltante. Una caja abierta por vez, y la que se cierra no se reabre.',
   },
   {
     anim: 'anim-d7',
     question: '¿Qué pasa si vendo algo que figura sin stock?',
-    answer: 'La venta sale igual. Vibe te avisa que ese producto quedó en cero o menos, para que revises '
-      + 'el conteo. Y si le ponés un mínimo a cada producto, el dashboard te avisa cuando baja de ahí.',
+    answer: 'La venta sale igual. Vibe avisa que ese producto quedó en cero o menos, para revisar el conteo. Y '
+      + 'con un mínimo por producto, el dashboard avisa cuando baja de ahí.',
   },
   {
     anim: 'anim-d8',
     question: '¿Qué pasa si un cliente cancela?',
-    answer: 'Si cancela dentro del plazo que fijaste, Mercado Pago le devuelve la seña solo. Vos no hacés '
-      + 'nada.',
+    answer: 'Si cancela dentro del plazo fijado, Mercado Pago le devuelve la seña solo. No hay que hacer nada.',
   },
   {
     anim: 'anim-d9',
     question: '¿Dónde cae la plata de las señas?',
-    answer: 'Directo en tu cuenta de Mercado Pago. Vibe nunca toca tu plata.',
+    answer: 'Directo en tu cuenta de Mercado Pago. Vibe nunca toca esa plata.',
   },
   {
     anim: 'anim-d10',
@@ -93,13 +91,15 @@ export const faq: FaqItem[] = [
   {
     anim: 'anim-d10',
     question: '¿Vibe es una app? ¿Hay que instalar algo?',
-    answer: 'No hace falta instalar nada: funciona desde el navegador del celular o de la computadora. Si '
-      + 'querés, lo agregás a la pantalla de inicio del celular y se abre como una app.',
+    answer: 'No hace falta instalar nada: funciona desde el navegador del celular o de la computadora. También '
+      + 'se puede agregar a la pantalla de inicio del celular y se abre como una app.',
   },
   {
     anim: 'anim-d10',
     question: '¿Vibe sirve como sistema de turnos online gratis?',
-    answer: 'Sí. Tus clientes sacan turno desde la página de tu complejo, con la seña por Mercado Pago, y vos ves todo en la grilla. Vibe no le cobra al complejo: quien reserva online paga un cargo de servicio y lo ve antes de pagar.',
+    answer: 'Sí. Los clientes sacan turno desde la página de tu complejo, con la seña por Mercado Pago, y todo '
+      + 'queda a la vista en la grilla. Vibe no le cobra al complejo: quien reserva online paga un cargo de '
+      + 'servicio y lo ve antes de pagar.',
   },
   {
     anim: 'anim-d10',
@@ -109,7 +109,9 @@ export const faq: FaqItem[] = [
   {
     anim: 'anim-d10',
     question: '¿Cómo se conecta Mercado Pago?',
-    answer: 'Desde la configuración del panel, con tu propia cuenta de Mercado Pago. Las señas online caen directo ahí, y la comisión de Mercado Pago es aparte. Sin conectarlo igual podés usar la grilla, la caja y el bar.',
+    answer: 'Desde la configuración del panel, con tu propia cuenta de Mercado Pago. Las señas online caen '
+      + 'directo ahí, y la comisión de Mercado Pago es aparte. Sin conectarlo, la grilla, la caja y el bar '
+      + 'funcionan igual.',
   },
   {
     anim: 'anim-d10',

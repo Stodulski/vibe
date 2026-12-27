@@ -19,8 +19,8 @@ import { agrupar, TEMAS_GUIAS } from '../../data/temas';
 const grupos = agrupar(guias, TEMAS_GUIAS);
 
 const TITULO = 'Guías para dueños de complejos deportivos | Vibe';
-const BAJADA = 'Respuestas directas, con números y fuente, a lo que te preguntás antes de sumar un '
-  + 'sistema de gestión a tu complejo deportivo.';
+const BAJADA = 'Respuestas directas, con números y fuente, a las preguntas que surgen antes de sumar un sistema de '
+  + 'gestión a tu complejo deportivo.';
 ---
 <BaseLayout
   title={TITULO}
@@ -59,9 +59,9 @@ const BAJADA = 'Respuestas directas, con números y fuente, a lo que te pregunt�
 
       <p class="indice-intro">
         Antes de sumar un sistema de gestión a un complejo hay preguntas que se repiten siempre, y casi
-        todas terminan en un número. Acá va una pregunta por página, con el número adelante y la fuente
-        a la vista; no hace falta usar Vibe para que te sirvan. Si querés ver cómo funciona el panel,
-        eso está en los <a href="/tutoriales">tutoriales</a>.
+        todas terminan en un número. Aquí va una pregunta por página, con el número adelante y la fuente
+        a la vista; sirven aunque no se use Vibe. Cómo funciona el panel está explicado en los
+        <a href="/tutoriales">tutoriales</a>.
       </p>
 
       {grupos.map((grupo, g) => (

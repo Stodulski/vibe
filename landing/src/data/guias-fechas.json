@@ -1,138 +1,138 @@
 {
   "cuanto-cobra-mercadopago-por-una-sena": {
-    "hash": "e4af90ee9a4dd0e0",
-    "date": "2026-10-11"
+    "hash": "8f76e4b3d48cd053",
+    "date": "2026-12-27"
   },
   "cuanto-cuesta-un-sistema-de-reservas-para-canchas": {
-    "hash": "52f6346db27efc2b",
-    "date": "2026-11-14"
+    "hash": "9076f797e6dd0d5d",
+    "date": "2026-12-27"
   },
   "como-llenar-los-horarios-vacios-de-un-complejo": {
-    "hash": "4402fc16c839f651",
-    "date": "2026-10-11"
+    "hash": "736ab0eb943492cd",
+    "date": "2026-12-27"
   },
   "tutorial:grilla-de-reservas": {
-    "hash": "57044017fd45a0ab",
-    "date": "2026-11-20"
+    "hash": "ca8cdc4b657f12f1",
+    "date": "2026-12-27"
   },
   "tutorial:precios-por-horario": {
-    "hash": "afb1f24e7aaf2d02",
-    "date": "2026-11-25"
+    "hash": "f36d2b66a4055283",
+    "date": "2026-12-27"
   },
   "tutorial:base-de-clientes": {
-    "hash": "f5c06cdcd2470907",
-    "date": "2026-11-20"
+    "hash": "53e7f9f4f62ecfd9",
+    "date": "2026-12-27"
   },
   "tutorial:panel-de-control": {
-    "hash": "f8a92992cd78d2a0",
-    "date": "2026-11-20"
+    "hash": "057932c362e68b1b",
+    "date": "2026-12-27"
   },
   "tutorial:reportes-de-facturacion": {
-    "hash": "553ecc556448d389",
-    "date": "2026-11-20"
+    "hash": "f9b6c970e22db456",
+    "date": "2026-12-27"
   },
   "tutorial:configuracion-del-complejo": {
-    "hash": "f2625a30a3fa402d",
-    "date": "2026-11-20"
+    "hash": "d2ccdf9be6be8702",
+    "date": "2026-12-27"
   },
   "vibe-o-atc-sports-en-que-se-diferencian": {
-    "hash": "19e3cfea720d1e18",
-    "date": "2026-10-08"
+    "hash": "747d277e9edc5cf9",
+    "date": "2026-12-27"
   },
   "vibe-o-turnito-para-un-complejo-de-canchas": {
-    "hash": "c2e31ce90e715e71",
-    "date": "2026-10-11"
+    "hash": "534f4abbcde26bd1",
+    "date": "2026-12-27"
   },
   "vibe-o-canchafija-en-que-se-diferencian": {
-    "hash": "a3aa199ee95f4fa8",
-    "date": "2026-12-02"
+    "hash": "8b4cfc75629f020b",
+    "date": "2026-12-27"
   },
   "tutorial:abrir-y-cerrar-la-caja": {
-    "hash": "100592ba99892c22",
-    "date": "2026-12-01"
+    "hash": "5b5adbf776f8b670",
+    "date": "2026-12-27"
   },
   "tutorial:ingresos-egresos-y-anulaciones": {
-    "hash": "141ddb5f54694ed0",
-    "date": "2026-12-01"
+    "hash": "fe681fecd76af074",
+    "date": "2026-12-27"
   },
   "tutorial:vender-desde-el-mostrador": {
-    "hash": "ee99a223d2da3a65",
-    "date": "2026-11-30"
+    "hash": "8434d62a07f64a55",
+    "date": "2026-12-27"
   },
   "tutorial:productos-y-stock": {
-    "hash": "3b08fd46fdbc16fb",
-    "date": "2026-11-20"
+    "hash": "e45471c6146ac3b6",
+    "date": "2026-12-27"
   },
   "tutorial:cobrar-una-reserva-en-el-mostrador": {
-    "hash": "84cb164fabe9edc6",
-    "date": "2026-11-20"
+    "hash": "8d9ff7d9c4a60112",
+    "date": "2026-12-27"
   },
   "tutorial:plazo-de-acreditacion-mercado-pago": {
-    "hash": "1f3e431440f95416",
-    "date": "2026-11-20"
+    "hash": "7577d4389b94fdec",
+    "date": "2026-12-27"
   },
   "tutorial:asistencia-de-cada-turno": {
-    "hash": "1cd21ccc9e30373e",
-    "date": "2026-11-20"
+    "hash": "69e646c6b4e742c2",
+    "date": "2026-12-27"
   },
   "tutorial:cancelar-una-reserva-y-devolver": {
-    "hash": "52889f84b4f66507",
-    "date": "2026-12-02"
+    "hash": "a99b1efbeacbaa94",
+    "date": "2026-12-27"
   },
   "tutorial:turnos-fijos": {
-    "hash": "c5b9c24513748bf6",
-    "date": "2026-11-20"
+    "hash": "1e43a0c9533e24b5",
+    "date": "2026-12-27"
   },
   "tutorial:canchas-abiertas": {
-    "hash": "28d13573a203dd14",
-    "date": "2026-12-02"
+    "hash": "abf7021d2a92145d",
+    "date": "2026-12-27"
   },
   "tutorial:torneos": {
-    "hash": "e0c2a9689cf1e58e",
-    "date": "2026-12-02"
+    "hash": "a80b0a4d815fd565",
+    "date": "2026-12-27"
   },
   "tutorial:agregar-y-editar-canchas": {
-    "hash": "ddc93c89d9a5a952",
-    "date": "2026-12-02"
+    "hash": "f010904050ddfa63",
+    "date": "2026-12-27"
   },
   "tutorial:bloquear-un-cliente": {
-    "hash": "86f30f56cef049f7",
-    "date": "2026-12-02"
+    "hash": "2d9b630bbfea62d0",
+    "date": "2026-12-27"
   },
   "tutorial:perfil-del-complejo-y-link-publico": {
-    "hash": "fe4b9ab90a3bf44c",
-    "date": "2026-11-20"
+    "hash": "eff455922e696284",
+    "date": "2026-12-27"
   },
   "tutorial:conectar-mercado-pago": {
-    "hash": "5df6fb6a742dee26",
-    "date": "2026-12-02"
+    "hash": "e1965d82e41f2246",
+    "date": "2026-12-27"
   },
   "software-para-canchas-de-padel": {
-    "hash": "be4e0dcb3439ee03",
-    "date": "2026-12-02"
+    "hash": "f8d1e9fc72461384",
+    "date": "2026-12-27"
   },
   "software-para-canchas-de-futbol-5": {
-    "hash": "c67d33eec5f7b0ef",
-    "date": "2026-12-02"
+    "hash": "8c7486157856cf35",
+    "date": "2026-12-27"
   },
   "como-cobrar-la-sena-online-y-evitar-ausencias": {
-    "hash": "edae11d2abb969f5",
-    "date": "2026-12-02"
+    "hash": "6ba51fac388dac4f",
+    "date": "2026-12-27"
   },
   "como-organizar-un-torneo-de-padel": {
-    "hash": "f29337b121c87572",
-    "date": "2026-12-02"
+    "hash": "461811cf08329219",
+    "date": "2026-12-27"
   },
   "software-para-canchas-de-tenis": {
-    "hash": "947885cdd31b0e0b",
-    "date": "2026-12-02"
+    "hash": "deb615aff52251eb",
+    "date": "2026-12-27"
   },
   "vibe-o-playtomic-en-que-se-diferencian": {
-    "hash": "f5c1238c3c9d5e8a",
-    "date": "2026-12-02"
+    "hash": "32d342dd1fba6ce5",
+    "date": "2026-12-27"
   },
   "que-es-una-cancha-abierta-en-padel": {
-    "hash": "24ec33d7c58b2e34",
-    "date": "2026-12-02"
+    "hash": "bd40e724281c3678",
+    "date": "2026-12-27"
   }
 }

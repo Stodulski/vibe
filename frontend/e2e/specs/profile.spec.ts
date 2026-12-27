@@ -54,7 +54,7 @@ test.describe('Profile', () => {
     await page.goto('/profile?tab=security');
 
     await expect(
-      page.getByText('Al cambiar la contraseña se cerrará tu sesión en todos los dispositivos.'),
+      page.getByText('Al cambiar la contraseña se cerrará la sesión en todos los dispositivos.'),
     ).toBeVisible({
       timeout: 10_000,
     });

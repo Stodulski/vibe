@@ -241,7 +241,7 @@ describe('BookingForm privacy notice', () => {
     renderBooking(<BookingForm {...defaultProps} />);
 
     expect(
-      screen.getByText('Tus datos los gestiona el complejo para tu reserva. Vibe los procesa por su cuenta.'),
+      screen.getByText('Los datos los gestiona el complejo para la reserva. Vibe los procesa por su cuenta.'),
     ).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Política de privacidad' });
     expect(link).toHaveAttribute('href', 'https://vibe.com.ar/privacidad');

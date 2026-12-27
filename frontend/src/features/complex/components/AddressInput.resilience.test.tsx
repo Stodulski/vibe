@@ -23,7 +23,7 @@ describe('AddressInput error surfacing', () => {
     await act(() => vi.advanceTimersByTimeAsync(550));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('No se pudo buscar la dirección. Probá de nuevo.');
+      expect(screen.getByRole('alert')).toHaveTextContent('No se pudo buscar la dirección. Intentar de nuevo.');
     });
   });
 
@@ -54,7 +54,7 @@ describe('AddressInput error surfacing', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'No se pudo obtener la dirección seleccionada. Probá de nuevo.',
+        'No se pudo obtener la dirección seleccionada. Intentar de nuevo.',
       );
     });
   });

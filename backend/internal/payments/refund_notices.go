@@ -24,7 +24,7 @@ const (
 	latePaymentReason = "El pago llegó cuando la reserva ya estaba cancelada."
 	// slotTakenReason: the hours were sold to somebody else while the payment
 	// was in flight, so the booking could not be confirmed.
-	slotTakenReason = "No pudimos confirmar tu reserva: el turno se ocupó antes de que se acreditara tu pago."
+	slotTakenReason = "No se pudo confirmar la reserva: el turno se ocupó antes de que se acreditara el pago."
 )
 
 // slotLostCause says why a payment the confirmation refused is going back:

@@ -119,7 +119,7 @@ describe('CashSellPage', () => {
   it('shows the closed-till gate with a link to Turno when no session is open', () => {
     mockClosed();
     renderPage();
-    expect(screen.getByText('Abrí la caja para vender')).toBeInTheDocument();
+    expect(screen.getByText('Abrir la caja para vender')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir a la caja' })).toHaveAttribute('href', '/cash');
   });
 
@@ -127,13 +127,13 @@ describe('CashSellPage', () => {
     mockLoading();
     renderPage();
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByText('Abrí la caja para vender')).not.toBeInTheDocument();
+    expect(screen.queryByText('Abrir la caja para vender')).not.toBeInTheDocument();
   });
 
   it('shows the full-screen load error only when there is nothing cached', () => {
     mockRealError();
     renderPage();
-    expect(screen.getByText('No pudimos cargar el catálogo')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo cargar el catálogo')).toBeInTheDocument();
   });
 
   it('shows the product grid once the till is open, and tapping a tile adds it to the cart', async () => {
@@ -150,11 +150,11 @@ describe('CashSellPage', () => {
     renderPage();
 
     expect(screen.getByRole('button', { name: 'Agua' })).toBeInTheDocument();
-    expect(screen.getByText('El carrito está vacío. Tocá un producto para agregarlo.')).toBeInTheDocument();
+    expect(screen.getByText('El carrito está vacío. Tocar un producto para agregarlo.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Agua' }));
 
-    expect(screen.queryByText('El carrito está vacío. Tocá un producto para agregarlo.')).not.toBeInTheDocument();
+    expect(screen.queryByText('El carrito está vacío. Tocar un producto para agregarlo.')).not.toBeInTheDocument();
     expect(screen.getByTestId('sell-cart-total')).toHaveTextContent('$1.000');
     restoreViewport();
   });

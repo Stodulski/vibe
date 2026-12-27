@@ -32,7 +32,7 @@ const labels: ComplexLabels = {
 
 const COPY = {
   not_found: { title: 'Complejo no encontrado - Vibe', lead: 'No encontramos ese complejo en Vibe.' },
-  unavailable: { title: 'Complejo no disponible - Vibe', lead: 'No podemos mostrar este complejo ahora. Probá de nuevo en un minuto.' },
+  unavailable: { title: 'Complejo no disponible - Vibe', lead: 'No podemos mostrar este complejo ahora. Intentar de nuevo en un minuto.' },
 };
 
 export const GET: APIRoute = async ({ params }) => {

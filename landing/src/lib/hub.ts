@@ -392,8 +392,8 @@ export function hubH1(city: string, sports: readonly string[]): string {
 }
 
 /**
- * "Reservá canchas de {sports} en {City}, {Province}. {N} complejo(s): {names}. Mirá los
- * turnos libres y reservá online." Cut at a word boundary to HUB_DESCRIPTION_MAX and to the
+ * "Reservar canchas de {sports} en {City}, {Province}. {N} complejo(s): {names}. Turnos
+ * libres y reserva online." Cut at a word boundary to HUB_DESCRIPTION_MAX and to the
  * search snippet's width.
  */
 export function hubDescription(
@@ -406,17 +406,17 @@ export function hubDescription(
   const region = normalizeText(province);
   const place = region ? `${name}, ${region}` : name;
   const lead =
-    sports.length === 0 ? `Reservá canchas en ${place}` : `Reservá canchas de ${sportsPhrase(sports)} en ${place}`;
+    sports.length === 0 ? `Reservar canchas en ${place}` : `Reservar canchas de ${sportsPhrase(sports)} en ${place}`;
   const list =
     names.length === 0
       ? ''
       : ` ${plural(names.length, 'complejo', 'complejos')}: ${namesList(names.map(normalizeText))}.`;
-  return cutToSnippet(`${lead}.${list} Mirá los turnos libres y reservá online.`, HUB_DESCRIPTION_MAX);
+  return cutToSnippet(`${lead}.${list} Turnos libres y reserva online.`, HUB_DESCRIPTION_MAX);
 }
 
 /**
  * The intro built from the payload: "En {City} hay N complejos con M canchas de {sports}
- * que podés reservar online en Vibe." The court part is left out when the count is unknown.
+ * ... La reserva es online, en Vibe: ..." The court part is left out when the count is unknown.
  */
 export function hubIntro(
   city: string,
@@ -433,7 +433,7 @@ export function hubIntro(
     clause = courts ? ` con ${courts} de ${sportsPhrase(sports)}` : ` con canchas de ${sportsPhrase(sports)}`;
   }
   const count = plural(complexCount, 'complejo', 'complejos');
-  return `En ${name} hay ${count}${clause} que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.`;
+  return `En ${name} hay ${count}${clause}. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.`;
 }
 
 /**
@@ -484,7 +484,7 @@ function birthdayFaq(
   const lower = sport.toLowerCase();
   return {
     question: `¿Dónde festejar un cumpleaños con ${lower} en ${city}?`,
-    answer: `En ${city} podés festejar un cumpleaños con ${lower} en ${joinSpanish(names)}.`,
+    answer: `En ${city} se puede festejar un cumpleaños con ${lower} en ${joinSpanish(names)}.`,
   };
 }
 
@@ -508,7 +508,7 @@ export function hubFaq(
     const lower = sport.toLowerCase();
     faq.push({
       question: `¿Dónde hay canchas de ${lower} en ${name}?`,
-      answer: `En ${name} podés reservar canchas de ${lower} en ${joinSpanish(names)}.`,
+      answer: `En ${name} se pueden reservar canchas de ${lower} en ${joinSpanish(names)}.`,
     });
     const covered = coveredCourtsFaq(name, sport, complexes);
     if (covered) faq.push(covered);
@@ -518,7 +518,7 @@ export function hubFaq(
 
   faq.push({
     question: `¿Cómo reservo una cancha en ${name}?`,
-    answer: 'Elegí un complejo de la lista, mirá los turnos libres y confirmá tu reserva online.',
+    answer: 'Elegir un complejo de la lista, ver los turnos libres y confirmar la reserva online.',
   });
 
   const all = complexes.map((complex) => normalizeText(complex.name));
@@ -639,7 +639,7 @@ export function emptyHubDescription(city: string, province: string): string {
   const region = normalizeText(province);
   const place = region ? `${name}, ${region}` : name;
   return cutToSnippet(
-    `Todavía no hay canchas para reservar en ${place} con Vibe. Si tenés un complejo, podés sumarlo gratis.`,
+    `Todavía no hay canchas para reservar en ${place} con Vibe. Sumar un complejo es gratis.`,
     HUB_DESCRIPTION_MAX,
   );
 }

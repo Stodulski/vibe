@@ -82,7 +82,7 @@ describe('CourtsPage', () => {
     const CourtsPage = (await import('./CourtsPage')).default;
     render(<CourtsPage />);
     const emptyState = screen.getByTestId('empty');
-    expect(emptyState).toHaveTextContent('No pudimos cargar los datos.');
+    expect(emptyState).toHaveTextContent('No se pudieron cargar los datos.');
     // The header keeps its persistent "Crear cancha" button; only the
     // empty-state's own create CTA (which would open the form over a page
     // that actually has no courts) must not appear on an error.

@@ -25,7 +25,7 @@ export function complexMarkdown(facts: ComplexFacts, origin: string = SITE): str
   // Only when the complex books online: a "por WhatsApp" answer would go stale
   // the day it connects payments (owner rule: never "Reservá por WhatsApp").
   if (facts.online) {
-    faq.push([`¿Cómo reservo en ${facts.name}?`, `Reservá online en ${booking}: elegí fecha, deporte y horario.`]);
+    faq.push([`¿Cómo reservo en ${facts.name}?`, `Reservar online en ${booking}, con fecha, deporte y horario a elección.`]);
   }
   if (facts.amenities.length > 0) {
     faq.push([`¿Qué servicios tiene ${facts.name}?`, `${joinSpanish(facts.amenities)}.`]);

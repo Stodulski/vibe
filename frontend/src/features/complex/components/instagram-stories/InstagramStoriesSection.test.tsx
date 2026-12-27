@@ -216,7 +216,7 @@ describe('InstagramStoriesSection skip and failure explanations', () => {
 
   it.each([
     ['nothing_to_show', t.skipReasons.nothing_to_show],
-    ['disabled', 'la apagaste'],
+    ['disabled', 'estaba apagada'],
     ['account_unusable', 'Instagram desconectado'],
     ['day_passed', 'ya pasó el día'],
     ['too_close', 'faltaba menos de una hora'],

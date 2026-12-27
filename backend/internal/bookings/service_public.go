@@ -509,7 +509,7 @@ const startedBookingMessage = "La reserva ya empezó, no se puede cancelar desde
 
 // publicCancelRaceMessage is the 409 a client gets when their booking changed
 // between opening the link and cancelling it.
-const publicCancelRaceMessage = "La reserva cambió mientras la cancelabas. Recargá la página y volvé a intentarlo."
+const publicCancelRaceMessage = "La reserva cambió durante la cancelación. Recargar la página y volver a intentar."
 
 // PublicCancelResult is what a client's own cancellation produced.
 type PublicCancelResult struct {

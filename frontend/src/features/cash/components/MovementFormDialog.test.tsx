@@ -73,7 +73,7 @@ describe('MovementFormDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Registrar egreso' }));
 
-    expect(await screen.findByText('Ingresá un monto')).toBeInTheDocument();
+    expect(await screen.findByText('Falta el monto')).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
   });
 

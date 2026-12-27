@@ -163,7 +163,7 @@ export function guiasIndexJsonLd(lista: Guia[]): string[] {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Guías de Vibe',
-      description: 'Respuestas directas, con números y fuente, a lo que te preguntás para hacer crecer tu complejo deportivo.',
+      description: 'Respuestas directas, con números y fuente, a las preguntas sobre cómo hacer crecer tu complejo deportivo.',
       url: 'https://vibe.com.ar/guias',
       inLanguage: 'es-AR',
       dateModified: pageDateModified('/guias'),

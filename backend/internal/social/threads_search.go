@@ -56,7 +56,7 @@ func (t threadsSearchCheck) Check(ctx context.Context, _ ConnectionReport) Repor
 	case !ok:
 		return ReportLine{Text: searchLinePrefix + "sin permiso (no hay cuenta conectada)."}
 	case !conn.KeywordSearchRequested:
-		return ReportLine{Text: searchLinePrefix + "sin permiso. Volvé a conectar la cuenta para autorizarla.", Problem: true}
+		return ReportLine{Text: searchLinePrefix + "sin permiso. Volver a conectar la cuenta para autorizarla.", Problem: true}
 	}
 	approved, err := probeKeywordApproval(ctx, t.search, t.keywords, conn.Username)
 	switch {

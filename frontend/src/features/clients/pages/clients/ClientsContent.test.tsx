@@ -60,7 +60,7 @@ describe('ClientsContent', () => {
 
   it('shows the error state instead of the empty state when the query fails', () => {
     render(<ClientsContent {...baseProps} isError={true} />);
-    expect(screen.getByText('No pudimos cargar los datos.')).toBeInTheDocument();
+    expect(screen.getByText('No se pudieron cargar los datos.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.queryByText('Todavía no hay clientes registrados')).not.toBeInTheDocument();
   });

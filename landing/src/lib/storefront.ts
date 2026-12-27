@@ -43,7 +43,7 @@ export function storefrontRobots(pathname: string, status = 200): string {
 }
 
 /** The description the app ships in index.html, for pages with no complex of their own. */
-export const DEFAULT_DESCRIPTION = 'Reserva canchas de pádel, tenis y fútbol de forma rápida y segura.';
+export const DEFAULT_DESCRIPTION = 'Reservar canchas de pádel, tenis y fútbol de forma rápida y segura.';
 
 /**
  * The site's default share image (1200x630), used when a page has no picture of its own.

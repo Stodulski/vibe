@@ -18,7 +18,7 @@ test.describe('Auth Navigation', () => {
   test('register page has link back to login', async ({ page }) => {
     await page.goto('/register');
 
-    const loginLink = page.getByRole('link', { name: /Inicia sesión/ });
+    const loginLink = page.getByRole('link', { name: /Iniciar sesión/ });
     await expect(loginLink).toBeVisible();
     await loginLink.click();
 
