@@ -46,24 +46,24 @@ export const eventFormSchema = z
   })
   // `when` keeps these visible while a price or capacity is still blank (see tournamentForm.schema).
   .refine((data) => !!data.modality, {
-    message: t.events.validation.modalityRequired,
+    error: t.events.validation.modalityRequired,
     path: ['modality'],
     when: () => true,
   })
   .refine((data) => data.allLevels || data.levelMin !== undefined, {
-    message: t.events.validation.levelRangeIncomplete,
+    error: t.events.validation.levelRangeIncomplete,
     path: ['levelMin'],
     when: () => true,
   })
   .refine((data) => data.allLevels || data.levelMin === undefined || data.levelMax !== undefined, {
-    message: t.events.validation.levelRangeIncomplete,
+    error: t.events.validation.levelRangeIncomplete,
     path: ['levelMax'],
     when: () => true,
   })
   .refine(
     (data) =>
       data.allLevels || data.levelMin === undefined || data.levelMax === undefined || data.levelMin <= data.levelMax,
-    { message: t.events.validation.levelRangeOrder, path: ['levelMax'], when: () => true },
+    { error: t.events.validation.levelRangeOrder, path: ['levelMax'], when: () => true },
   )
   .superRefine((data, ctx) => {
     if (!data.allCourts && data.courtIds.length === 0) {

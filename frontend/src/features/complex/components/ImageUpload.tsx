@@ -125,7 +125,8 @@ function Slot({
       <input ref={fileRef} type="file" accept={ACCEPTED} className="hidden" onChange={handleFileChange} />
       <button
         type="button"
-        aria-label={label}
+        // An empty cover shows "Sin portada", and the name has to include it.
+        aria-label={!url && !isLoading && type === 'cover' ? `${label}: ${t.complex.noCover}` : label}
         onClick={() => {
           if (!isLoading) fileRef.current?.click();
         }}

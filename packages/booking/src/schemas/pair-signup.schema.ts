@@ -78,6 +78,6 @@ export function pairSignUpSchema(category: PairCategory) {
     })
     .refine((data) => data.phone !== data.partner.phone, {
       path: ['partner', 'phone'],
-      message: BOOKING_MESSAGES.tournaments.partnerPhoneSame,
+      error: BOOKING_MESSAGES.tournaments.partnerPhoneSame,
     });
 }

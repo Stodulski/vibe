@@ -52,19 +52,19 @@ const categoryFormSchema = z
   })
   // `when` runs these even when a number is still blank: otherwise zod skips the object's checks
   // and the owner sees the modality error only after typing the price.
-  .refine((data) => !!data.modality, { message: t.modalityRequired, path: ['modality'], when: () => true })
+  .refine((data) => !!data.modality, { error: t.modalityRequired, path: ['modality'], when: () => true })
   .refine((data) => data.kind !== 'level' || data.level !== undefined, {
-    message: t.levelRequired,
+    error: t.levelRequired,
     path: ['level'],
     when: () => true,
   })
   .refine((data) => data.kind !== 'suma' || data.suma !== undefined, {
-    message: t.sumaRange,
+    error: t.sumaRange,
     path: ['suma'],
     when: () => true,
   })
-  .refine((data) => !!data.starts_on, { message: t.startsOnRequired, path: ['starts_on'], when: () => true })
-  .refine((data) => !!data.starts_at, { message: t.startsAtRequired, path: ['starts_at'], when: () => true })
+  .refine((data) => !!data.starts_on, { error: t.startsOnRequired, path: ['starts_on'], when: () => true })
+  .refine((data) => !!data.starts_at, { error: t.startsAtRequired, path: ['starts_at'], when: () => true })
   .superRefine((data, ctx) => {
     if (data.format !== 'groups') return;
     const sizeOk = Number.isInteger(data.group_size) && data.group_size >= 2 && data.group_size <= 12;

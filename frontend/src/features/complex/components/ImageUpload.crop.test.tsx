@@ -96,7 +96,7 @@ describe('crop dialog', () => {
 
   it('opens on file select instead of uploading', async () => {
     render(<ImageUpload complex={mockComplex} />);
-    pick('Portada', png);
+    pick('Portada: Sin portada', png);
 
     expect(await screen.findByText('Recortar la imagen')).toBeInTheDocument();
     expect(mockUpload).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe('crop dialog', () => {
 
   it('uploads the file with the chosen area on Guardar', async () => {
     render(<ImageUpload complex={mockComplex} />);
-    pick('Portada', png);
+    pick('Portada: Sin portada', png);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Guardar' }));
 
@@ -132,7 +132,7 @@ describe('crop dialog', () => {
   it('shows an error and no dialog when the file is not a readable image', async () => {
     decodeAs = 'broken';
     render(<ImageUpload complex={mockComplex} />);
-    pick('Portada', png);
+    pick('Portada: Sin portada', png);
 
     await vi.waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('No se pudo abrir la imagen. Probar con otro archivo.');
@@ -143,14 +143,14 @@ describe('crop dialog', () => {
   it('warns that an image smaller than the upload size may look blurry', async () => {
     decodeAs = 'small';
     render(<ImageUpload complex={mockComplex} />);
-    pick('Portada', png);
+    pick('Portada: Sin portada', png);
 
     expect(await screen.findByText(/puede verse borrosa/)).toBeInTheDocument();
   });
 
   it('does not warn for an image at least as large as the upload size', async () => {
     render(<ImageUpload complex={mockComplex} />);
-    pick('Portada', png);
+    pick('Portada: Sin portada', png);
 
     await screen.findByText('Recortar la imagen');
     expect(screen.queryByText(/puede verse borrosa/)).not.toBeInTheDocument();

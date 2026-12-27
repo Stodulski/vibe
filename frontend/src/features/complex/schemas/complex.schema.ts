@@ -60,7 +60,7 @@ const complexShape = {
 export const createComplexSchema = z
   .object(complexShape)
   .refine((data) => data.latitude != null && data.longitude != null, {
-    message: t.validation.addressRequired,
+    error: t.validation.addressRequired,
     path: ['latitude'],
   });
 
@@ -74,7 +74,7 @@ const scheduleItemSchema = z
     is_closed: z.boolean(),
   })
   .refine((data) => data.is_closed || data.open_time !== data.close_time, {
-    message: t.validation.closeNotEqualOpen,
+    error: t.validation.closeNotEqualOpen,
     path: ['close_time'],
   });
 

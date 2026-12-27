@@ -17,6 +17,6 @@ describe('DatePickerPopover', () => {
 
     expect(screen.getByText('lun 7 dic')).toBeInTheDocument();
     expect(screen.getByText('lunes 7 de diciembre')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Fecha: lunes 7 de diciembre' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Fecha: .*lunes 7 de diciembre$/ })).toBeInTheDocument();
   });
 });

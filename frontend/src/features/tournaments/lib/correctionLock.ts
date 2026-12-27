@@ -22,7 +22,7 @@ export function isCorrectionLocked<T extends Match>(match: T, matches: T[]): boo
   if (match.stage === 'bracket') return nextOf(match, matches)?.status === 'completed';
   return matches.some((m) => {
     if (m.stage !== 'bracket') return false;
-    const fed = [m.source1, m.source2].some((source) => source !== null && source.group_id === match.group_id);
+    const fed = [m.source1, m.source2].some((source) => source?.group_id === match.group_id);
     if (!fed) return false;
     const target = m.bye ? nextOf(m, matches) : m;
     return target?.status === 'completed';

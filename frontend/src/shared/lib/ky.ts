@@ -308,14 +308,7 @@ const api = ky.create({
           if (csrfToken) {
             request.headers.set('X-CSRF-Token', csrfToken);
           }
-          // `options` is ky's own `NormalizedOptions` (the afterResponse hook's
-          // resolved view), not the public `Options` input type `ky()`
-          // accepts — under `exactOptionalPropertyTypes` a few of its
-          // normalized fields (e.g. `window: null`) don't structurally match
-          // `Options`'s own declarations, even though ky produced this exact
-          // object from an `Options` value in the first place. Retyping it as
-          // what it started as is ky's own typing gap, not a real mismatch.
-          return await ky(request, { ...options, hooks: {} } as Options);
+          return await ky(request, { ...options, hooks: {} });
         } catch {
           useStore.getState().logout();
           // The session's user is cached server state now, not store state, so

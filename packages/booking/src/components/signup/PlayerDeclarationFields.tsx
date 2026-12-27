@@ -153,7 +153,7 @@ export function PlayerDeclarationFields<T extends FieldValues>({
   asksLevel,
 }: PlayerDeclarationFieldsProps<T>) {
   const path = (field: string) => `${namePrefix}${field}` as Path<T>;
-  const errorOf = (field: string) => (get(errors, path(field)) as { message?: string } | undefined)?.message;
+  const errorOf = (field: string) => get<typeof errors, { message?: string } | undefined>(errors, path(field))?.message;
   const words = declarationWords(sport);
   const genders = [
     { value: 'men', label: words.gender.men },

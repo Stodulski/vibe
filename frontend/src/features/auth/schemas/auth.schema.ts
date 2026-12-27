@@ -19,7 +19,7 @@ export const registerSchema = z
     confirm_password: z.string().min(1, t.common.required),
   })
   .refine((d) => d.password === d.confirm_password, {
-    message: t.auth.passwordMismatch,
+    error: t.auth.passwordMismatch,
     path: ['confirm_password'],
   });
 

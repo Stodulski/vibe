@@ -180,7 +180,7 @@ export function PersonFields<T extends FieldValues>({
     control,
     path,
     id: (field) => `${idPrefix}${field}`,
-    errorOf: (field) => (get(errors, path(field)) as { message?: string } | undefined)?.message,
+    errorOf: (field) => get<typeof errors, { message?: string } | undefined>(errors, path(field))?.message,
     nested: namePrefix !== '',
   };
   return (
