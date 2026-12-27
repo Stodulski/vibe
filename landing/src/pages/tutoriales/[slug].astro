@@ -89,6 +89,7 @@ const primerPaso = t.bloques.map(b => {
                 <ol class="tutorial-pasos" start={primerPaso[b]}>
                   {bloque.pasos.map((paso, i) => (
                     <li class="tutorial-paso">
+                      <span class="tutorial-paso-marca" aria-hidden="true">{primerPaso[b]! + i}</span>
                       <h3 class="tutorial-paso-titulo">
                         <span class="tutorial-paso-numero">Paso {primerPaso[b]! + i}.</span> {paso.titulo}
                       </h3>
@@ -97,28 +98,30 @@ const primerPaso = t.bloques.map(b => {
                           the image's ratio, never a box of another shape around it. */}
                       {/* The page shows the crop around the step's markers, at no more than its
                           own size so the labels stay readable; a tap opens the whole screen. */}
-                      <a class="tutorial-paso-ampliar" href={`${paso.imagen.src}.webp`}>
-                      <picture>
-                        {paso.imagen.recorte ? (
-                          <source type="image/webp" srcset={`${paso.imagen.recorte.src}.webp`} />
-                        ) : (
-                          <source
-                            type="image/webp"
-                            srcset={`${paso.imagen.src}-960.webp 960w, ${paso.imagen.src}.webp ${paso.imagen.width}w`}
-                            sizes="(max-width: 860px) calc(100vw - 32px), 772px"
+                      {paso.imagen && (
+                        <a class="tutorial-paso-ampliar" href={`${paso.imagen.src}.webp`}>
+                        <picture>
+                          {paso.imagen.recorte ? (
+                            <source type="image/webp" srcset={`${paso.imagen.recorte.src}.webp`} />
+                          ) : (
+                            <source
+                              type="image/webp"
+                              srcset={`${paso.imagen.src}-960.webp 960w, ${paso.imagen.src}.webp ${paso.imagen.width}w`}
+                              sizes="(max-width: 860px) calc(100vw - 32px), 772px"
+                            />
+                          )}
+                          <img
+                            class:list={['tutorial-paso-captura', paso.imagen.recorte && 'tutorial-paso-captura--recorte']}
+                            src={`${(paso.imagen.recorte ?? paso.imagen).src}.webp`}
+                            width={(paso.imagen.recorte ?? paso.imagen).width}
+                            height={(paso.imagen.recorte ?? paso.imagen).height}
+                            alt={paso.imagen.alt}
+                            loading="lazy"
+                            decoding="async"
                           />
-                        )}
-                        <img
-                          class:list={['tutorial-paso-captura', paso.imagen.recorte && 'tutorial-paso-captura--recorte']}
-                          src={`${(paso.imagen.recorte ?? paso.imagen).src}.webp`}
-                          width={(paso.imagen.recorte ?? paso.imagen).width}
-                          height={(paso.imagen.recorte ?? paso.imagen).height}
-                          alt={paso.imagen.alt}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </picture>
-                      </a>
+                        </picture>
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -164,7 +167,7 @@ const primerPaso = t.bloques.map(b => {
       </article>
 
       <aside class="tutorial-cta">
-        <h2>Seguí con</h2>
+        <h2>Para seguir</h2>
         <ul class="tutorial-relacionados">
           {relacionados.map(r => (
             <li><a href={`/tutoriales/${r.slug}`}>{r.title}</a></li>
@@ -177,9 +180,9 @@ const primerPaso = t.bloques.map(b => {
       </aside>
 
       <aside class="tutorial-cta tutorial-cta-registro">
-        <h2>¿Lo querés en tu complejo?</h2>
+        <h2>¿Sumarlo a tu complejo?</h2>
         <p>
-          Es gratis para tu complejo. Creás la cuenta y cargás tus canchas hoy. Quién paga qué,
+          Es gratis para tu complejo. La cuenta y las canchas pueden quedar cargadas hoy. Quién paga qué,
           en <a href="/#precio">el precio</a>.
         </p>
         <a class="btn-primary" href="https://app.vibe.com.ar/register" rel="noopener">

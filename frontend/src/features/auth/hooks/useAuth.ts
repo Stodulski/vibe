@@ -44,6 +44,8 @@ export function useAuth(): AuthState {
         // The session could not be read at all — treated as signed out, as a
         // failed refresh always was; the next guarded request retries. The hint
         // is left alone: this is not an answer that the session has ended.
+        // A failure that is not the person's (a 5xx, a timeout) was already
+        // reported by `bootstrapSession`.
         return { user: identifySession(null), pendingEmail: null };
       }
       if (!session) {

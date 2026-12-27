@@ -54,7 +54,7 @@ describe('BookingInfoSection', () => {
     const payment = createPayment({ amount: 15000, method: 'cash' });
     renderWithProviders(<BookingInfoSection booking={booking} payments={[payment]} />);
 
-    expect(screen.getByText('$150 · Efectivo')).toBeInTheDocument();
+    expect(screen.getByText('$150 - Efectivo')).toBeInTheDocument();
     expect(screen.getAllByText('Precio')).toHaveLength(1);
     expect(screen.queryByText('Monto')).not.toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe('BookingInfoSection', () => {
     expect(screen.getByText('Precio')).toBeInTheDocument();
     expect(screen.getByText('$150')).toBeInTheDocument();
     expect(screen.getByText('Seña')).toBeInTheDocument();
-    expect(screen.getByText('$45 · Transferencia')).toBeInTheDocument();
+    expect(screen.getByText('$45 - Transferencia')).toBeInTheDocument();
   });
 
   it('falls back to Monto for a payment that is neither the price nor the deposit', () => {
@@ -81,7 +81,7 @@ describe('BookingInfoSection', () => {
     renderWithProviders(<BookingInfoSection booking={booking} payments={[payment]} />);
 
     expect(screen.getByText('Monto')).toBeInTheDocument();
-    expect(screen.getByText('$70 · Transferencia')).toBeInTheDocument();
+    expect(screen.getByText('$70 - Transferencia')).toBeInTheDocument();
   });
 
   it('shows a row per payment with role, amount and method when there are two payments', () => {
@@ -91,9 +91,9 @@ describe('BookingInfoSection', () => {
     renderWithProviders(<BookingInfoSection booking={booking} payments={[deposit, remainder]} />);
 
     expect(screen.getByText('Seña')).toBeInTheDocument();
-    expect(screen.getByText('$45 · Transferencia')).toBeInTheDocument();
+    expect(screen.getByText('$45 - Transferencia')).toBeInTheDocument();
     expect(screen.getByText('Resto')).toBeInTheDocument();
-    expect(screen.getByText('$105 · Efectivo')).toBeInTheDocument();
+    expect(screen.getByText('$105 - Efectivo')).toBeInTheDocument();
   });
 
   it('shows a loading placeholder instead of an empty ledger while payments are still loading', () => {

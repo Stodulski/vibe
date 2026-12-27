@@ -5,8 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
 	"github.com/stodulski/vibe-server/internal/booklink"
 	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
@@ -167,23 +165,16 @@ func firstRuleDate(ser *Series, from time.Time) time.Time {
 	return from.AddDate(0, 0, (ser.Weekday-int(from.Weekday())+7)%7)
 }
 
-// slotReleased tells the waitlist and, when the hours had been off sale
-// (announce), the freed-slot listener that a series' hours are free again: a
+// slotReleased tells the waitlist that a series' hours are free again: a
 // cancelled occurrence, a skipped date, or the dates an ended series stops
-// holding. Hours that have already started free nothing anyone can book, so
+// holding. All three are the owner's decision, so the freed-slot listener is
+// not told. Hours that have already started free nothing anyone can book, so
 // they are announced to nobody.
-func (s *Service) slotReleased(
-	ctx context.Context, complex *complexstore.Complex, courtID uuid.UUID, day, startsAt, endsAt time.Time, announce bool,
-) {
+func (s *Service) slotReleased(ctx context.Context, complex *complexstore.Complex, day, startsAt time.Time) {
 	if !startsAt.After(s.now()) {
 		return
 	}
 	s.freeWaitlistSlot(ctx, waitlist.Freed{ComplexID: complex.ID, ComplexName: complex.Name, ComplexSlug: complex.Slug, Day: day})
-	if announce && s.freedSlots != nil {
-		ctx = context.WithoutCancel(ctx)
-		complexID, slug := complex.ID, complex.Slug
-		s.run(func() { s.freedSlots.SlotCancelled(ctx, complexID, courtID, slug, startsAt, endsAt) })
-	}
 }
 
 // notifySeriesDatesLost tells the owner which dates of a series the job turned

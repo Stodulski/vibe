@@ -15,7 +15,8 @@ function day(name: string, open: string, close: string): Schedule {
 }
 
 const EVERY_DAY = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const schedules = EVERY_DAY.map((d) => day(d, '08:00', '23:00'));
+// Sunday closes early, so the week is not the same every day and every day keeps its row.
+const schedules = EVERY_DAY.map((d) => (d === 'sunday' ? day(d, '09:00', '20:00') : day(d, '08:00', '23:00')));
 
 describe('WeekScheduleList', () => {
   // A Saturday, chosen because it is never "today" in CI.
@@ -31,6 +32,21 @@ describe('WeekScheduleList', () => {
     render(<WeekScheduleList schedules={schedules} selectedDate={aSaturday} />);
 
     expect(screen.getByText('Lunes')).not.toHaveAttribute('aria-current');
+  });
+
+  it('shows one "Todos los días" row when the seven days have the same hours', () => {
+    render(<WeekScheduleList schedules={EVERY_DAY.map((d) => day(d, '08:00', '23:00'))} />);
+
+    expect(screen.getByText('Todos los días')).toBeInTheDocument();
+    expect(screen.getByText('08:00 - 23:00')).toBeInTheDocument();
+    expect(screen.queryByText('Lunes')).not.toBeInTheDocument();
+  });
+
+  it('keeps the seven rows when one day differs', () => {
+    render(<WeekScheduleList schedules={schedules} />);
+
+    expect(screen.queryByText('Todos los días')).not.toBeInTheDocument();
+    expect(screen.getByText('Domingo')).toBeInTheDocument();
   });
 
   it('falls back to bolding today when no selectedDate is given', () => {

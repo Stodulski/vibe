@@ -3,7 +3,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { lazyPage, lazyShell, ownerPage } from './routeHelpers';
 import { routeSkeleton } from './routeSkeletons';
 import { eventRedirectRoutes } from './eventRoutes';
-import { PageLoader } from './loaders';
+import { StandalonePageLoader } from './loaders';
 import { AppShellLoader } from '@/app/layout/AppShellLoader';
 
 // One pathless guard instead of a `<ProtectedRoute>` per element: the three
@@ -19,11 +19,11 @@ export const ownerStandaloneRoutes: RouteObject[] = [
     children: [
       {
         path: '/onboarding',
-        element: lazyPage(() => import('@/features/onboarding/pages/OnboardingPage'), <PageLoader />),
+        element: lazyPage(() => import('@/features/onboarding/pages/OnboardingPage'), <StandalonePageLoader />),
       },
       {
         path: '/settings/mp/callback',
-        element: lazyPage(() => import('@/features/complex/pages/MPCallbackPage'), <PageLoader />),
+        element: lazyPage(() => import('@/features/complex/pages/MPCallbackPage'), <StandalonePageLoader />),
       },
     ],
   },
@@ -97,10 +97,6 @@ export const ownerDashboardRoutes: RouteObject[] = [
       {
         path: '/reports',
         element: ownerPage(() => import('@/features/dashboard/pages/ReportsPage'), routeSkeleton('/reports')),
-      },
-      {
-        path: '/kit',
-        element: ownerPage(() => import('@/features/social-kit/pages/SocialKitPage'), routeSkeleton('/kit')),
       },
       {
         path: '/settings',

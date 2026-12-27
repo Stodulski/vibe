@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { format } from 'date-fns/format';
 import { addDays } from 'date-fns/addDays';
 import { server } from '../test/msw/server';
@@ -86,3 +86,28 @@ describe('ComplexPage — a day with nothing to offer', () => {
     expect(screen.queryByText(t.publicBooking.fullDayTitle)).not.toBeInTheDocument();
   });
 });
+
+describe('ComplexPage — going back to a day already loaded', () => {
+  it('shows its hours at once, with no loading state', async () => {
+    setBookingUrl(`/c/club-norte?date=${dayStr}&duration=90`);
+    serveAvailability({ 90: [court('padel', true)] });
+    renderBooking(<ComplexPage slug="club-norte" />);
+    await screen.findByTestId('time-options');
+
+    showDay(nextDayStr);
+    await screen.findByRole('status', { name: t.publicBooking.checkingAvailability });
+    await screen.findByTestId('time-options');
+
+    showDay(dayStr);
+    expect(screen.queryByRole('status', { name: t.publicBooking.checkingAvailability })).not.toBeInTheDocument();
+    expect(screen.getByTestId('time-options')).toBeInTheDocument();
+  });
+});
+
+/** Changes the day the way Back and Forward do: the URL moves and the page re-reads it. */
+function showDay(date: string) {
+  act(() => {
+    setBookingUrl(`/c/club-norte?date=${date}&duration=90`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+}

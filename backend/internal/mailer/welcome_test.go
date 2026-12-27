@@ -118,7 +118,7 @@ func TestWelcomeRepliesToSupportWithoutUnsubscribe(t *testing.T) {
 	if headers, ok := got["headers"]; ok {
 		t.Errorf("welcome carries headers %v; a transactional email has none", headers)
 	}
-	if body := welcomeHTML(t, "Ana"); strings.Contains(body, "/baja") || strings.Contains(body, "date de baja") {
+	if body := welcomeHTML(t, "Ana"); strings.Contains(body, "/baja") || strings.Contains(body, "darse de baja") {
 		t.Error("welcome has the lifecycle opt-out footer")
 	}
 }

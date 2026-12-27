@@ -44,7 +44,7 @@ function DesktopHeatmapRow({ hour, dataMap }: DesktopHeatmapRowProps) {
             </TooltipTrigger>
             <TooltipContent>
               <p className="text-xs">
-                {DAY_LABELS[dayIdx]} {String(hour).padStart(2, '0')}:00 · {pct}%{' '}
+                {DAY_LABELS[dayIdx]} {String(hour).padStart(2, '0')}:00 - {pct}%{' '}
                 {t.dashboard.occupancyRate.toLowerCase()}
               </p>
             </TooltipContent>

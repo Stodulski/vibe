@@ -12,7 +12,7 @@ export function hubIndexMarkdown(view: HubIndexView, origin: string = SITE): str
     heading(2, group.heading),
     bullets(
       group.hubs.map((hub) => {
-        const sports = hub.sportsLine ? `${hub.sportsLine} · ` : '';
+        const sports = hub.sportsLine ? `${hub.sportsLine} - ` : '';
         return `${link(hub.label, absolute(hub.href, origin))}: ${sports}${hub.complexLine}`;
       }),
     ),

@@ -215,8 +215,8 @@ describe('InstagramStoriesSection skip and failure explanations', () => {
   });
 
   it.each([
-    ['nothing_to_show', 'no quedaban turnos libres'],
-    ['disabled', 'la apagaste'],
+    ['nothing_to_show', t.skipReasons.nothing_to_show],
+    ['disabled', 'estaba apagada'],
     ['account_unusable', 'Instagram desconectado'],
     ['day_passed', 'ya pasó el día'],
     ['too_close', 'faltaba menos de una hora'],
@@ -251,7 +251,7 @@ describe('InstagramStoriesSection skip and failure explanations', () => {
 
     const [item] = await screen.findAllByRole('listitem');
     expect(item).toHaveTextContent('Falló');
-    expect(item).toHaveTextContent('Instagram no la aceptó');
+    expect(item).toHaveTextContent(t.failedReason);
     expect(item).not.toHaveTextContent('Invalid parameter');
   });
 });

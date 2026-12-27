@@ -25,7 +25,7 @@ import (
 
 // Limits of a tournament, mirrored by the schema's CHECK constraints where it
 // has them. The names are short because a category's sign-up container is named
-// "tournament · category" and event names stop at 100 characters.
+// "tournament - category" and event names stop at 100 characters.
 const (
 	MaxNameLength = 60
 	MaxCategories = 20

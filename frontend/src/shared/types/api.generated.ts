@@ -181,7 +181,10 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Verify an email address by token */
+    /**
+     * Verify an email address by token
+     * @description The first verification of an active owner also signs them in: the response sets the same cookies as `authLogin` and carries `user` and `csrf_token`. Any other verification (an address already verified, a deactivated account, a non-owner) answers with `message` only, and the caller signs in as usual.
+     */
     post: operations['authVerifyEmail'];
     delete?: never;
     options?: never;
@@ -348,9 +351,49 @@ export interface paths {
     put?: never;
     /**
      * Release a slot hold
-     * @description Public, and a POST so `navigator.sendBeacon` can call it when the page goes away. Releases the hold if it is still an untouched hold; a converted or paid booking is never touched. Answers 204 whatever happened, so it says nothing about which tokens exist. Cross-tenant bypass reason `resolves`.
+     * @description Public, and a POST so `navigator.sendBeacon` can call it. The visitor gives the hold back on purpose ("Cambiar horario"): it is released at once if it is still an untouched hold; a converted or paid booking is never touched. Answers 204 whatever happened, so it says nothing about which tokens exist. Leaving the page uses POST /api/v1/book/holds/{token}/leave instead. Cross-tenant bypass reason `resolves`.
      */
     post: operations['bookingsPublicHoldRelease'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/book/holds/{token}/leave': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Release a slot hold a minute after the visitor left
+     * @description Public, and a POST so `navigator.sendBeacon` can call it when the confirm page goes away. Records that the visitor left: the hold is released one minute later unless POST /api/v1/book/holds/{token}/reclaim takes it back first, so a reload or a discarded background tab does not lose the slot. A second call keeps the first one's instant. Submitting the booking with the hold calls the release off too. Answers 204 whatever happened, so it says nothing about which tokens exist. Cross-tenant bypass reason `resolves`.
+     */
+    post: operations['bookingsPublicHoldLeave'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/book/holds/{token}/reclaim': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take back a slot hold the visitor left
+     * @description Public, authenticated by the hold token alone, which is a bearer secret. The confirm page loaded again: a release asked for by POST /api/v1/book/holds/{token}/leave is called off and the hold is the visitor's again. It neither takes nor extends a hold, so it answers no expiry: the hold still ends at the instant POST /api/v1/book/holds answered. Cross-tenant bypass reason `resolves`.
+     */
+    post: operations['bookingsPublicHoldReclaim'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1177,11 +1220,51 @@ export interface paths {
     };
     /**
      * Finish connecting a complex's Instagram account
-     * @description Meta's redirect target. Public, because the browser arrives from Instagram. The state must match the cookie set by the connect call and name an unspent attempt; the attempt, not the request, says which complex the connection is stored for, and the write is scoped to that complex. The code is exchanged for a long-lived token (60 days), stored sealed. Always answers 303 to the panel: `<FRONTEND_URL>/settings?tab=instagram&instagram=connected`, or `...&instagram=error&reason=` one of `expired` (state missing, not this browser's, unknown, expired or already spent; nothing stored), `denied` (consent not given), `failed` (Meta refused the exchange), `unavailable` (Meta unreachable, or the feature is off).
+     * @description Meta's redirect target. Public, because the browser arrives from Instagram. The state must match the cookie set by the connect call and name an unspent attempt; the attempt, not the request, says which complex the connection is stored for, and the write is scoped to that complex. The code is exchanged for a long-lived token (60 days), stored sealed. Always answers 303 to the panel: `<FRONTEND_URL>/settings?tab=instagram&instagram=connected`, or `...&instagram=error&reason=` one of `expired` (state missing, not this browser's, unknown, expired or already spent; nothing stored), `denied` (consent not given), `permission` (consent given without publishing; nothing stored), `failed` (Meta refused the exchange), `unavailable` (Meta unreachable, or the feature is off).
      */
     get: operations['complexesInstagramCallback'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/instagram/uninstall': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Meta's deauthorize callback for the Instagram app
+     * @description Public and CSRF-exempt: Meta posts it with no session. The signed_request is verified with the app secret (HMAC-SHA256, constant-time). Cross-tenant bypass reason `resolves`. A valid request removes the connection of every complex connected to the account and turns their stories off, except a connection made after the request was signed; an account nobody connected removes nothing. Answers 501 when Instagram is not configured.
+     */
+    post: operations['complexesInstagramUninstall'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/instagram/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Meta's data-deletion callback for the Instagram app
+     * @description Public and CSRF-exempt, verified like the uninstall callback. Removes the same connections and answers with the status page and a confirmation code that Meta shows the person who asked for deletion.
+     */
+    post: operations['complexesInstagramDelete'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2129,8 +2212,10 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Void a sale
-     * @description Once only (409 on a second void). Requires an open cash session (409 otherwise): the void's own cash movement always lands in whichever session is open right now, which may not be the sale's own. In one transaction: restores stock for every tracked item this sale originally moved (even if the product is now inactive or no longer tracks stock), and voids the sale's own income movement (opposite kind, same amount/method/category, landing in the currently open session) — the same shape cashMovementsVoid gives an ordinary cash movement. A 'sale' category income movement can only be voided through this endpoint, never through cashMovementsVoid directly.
+     * Void a sale or a checkout that collected booking balances
+     * @description `saleID` is a sales-list entry id: a product sale's, or a balance-only checkout's. Once only (409 on a second void). Requires an open cash session (409 otherwise).
+     *     A product-only sale: in one transaction, restores stock for every tracked item this sale originally moved (even if the product is now inactive or no longer tracks stock), and voids the sale's own income movement (opposite kind, same amount/method/category, landing in the currently open session, which may not be the sale's own) — the same shape cashMovementsVoid gives an ordinary cash movement. A 'sale' category income movement can only be voided through this endpoint, never through cashMovementsVoid directly.
+     *     A checkout that collected booking balances (with or without products) is voided only while the cash session it was collected in is the open one (409 otherwise), and all or nothing: each balance's payment becomes `voided` (it stops counting as money received, so the till's expected cash drops by it; no expense movement is written for it), each booking goes back to the collection status it had before and owes that balance again, and the sale, if any, is voided as above. A booking that was cancelled, refunded or whose payment changed since refuses the whole void (409), and so does a checkout recorded before voiding existed (it has no record of what each booking held). The bookings' panels are refreshed and each reversal is audited; no email is sent.
      */
     post: operations['salesVoid'];
     delete?: never;
@@ -2797,6 +2882,8 @@ export interface components {
       sport: string;
       /** @description How many switched-on courts of this sport. */
       court_count: number;
+      /** @description How many of those courts are indoor (techadas). */
+      indoor_court_count: number;
     };
     /** @description A city hub as another hub's document names it. */
     PublicHubLink: {
@@ -2848,6 +2935,16 @@ export interface components {
       complex_count: number;
       /** @description The Spanish label of each sport the hub's switched-on courts carry, most-courted first, then by label. */
       sports: string[];
+      /**
+       * Format: double
+       * @description Average latitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+       */
+      latitude?: number | null;
+      /**
+       * Format: double
+       * @description Average longitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+       */
+      longitude?: number | null;
     };
     /** @description A switched-on complex as its city hub lists it. */
     PublicHubComplex: {
@@ -2874,6 +2971,10 @@ export interface components {
       sports: string[];
       /** @description The complex's switched-on courts counted by sport, most-courted first, then by label. */
       courts_by_sport: components['schemas']['PublicHubSport'][];
+      /** @description The lowest priced band of any switched-on court, in centavos ARS per hour (the figure the complex page shows as "desde $X la hora"), or null when no band is priced. */
+      min_hourly_price: number | null;
+      /** @description The complex's amenity keys. Empty when it has none. */
+      amenities: string[];
     };
     PublicHubList: {
       hubs: components['schemas']['PublicHubSummary'][];
@@ -3055,6 +3156,31 @@ export interface components {
       /** @description Centavos ARS. */
       refunded: number;
     };
+    /** @description One payment taken within the session's window. Only a cash payment feeds expected_cash; every other method is informational. */
+    CashSessionPayment: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      created_at: string;
+      /** @enum {string} */
+      method: 'mercadopago' | 'cash' | 'transfer' | 'debit_card' | 'credit_card' | 'qr_wallet';
+      /** @description Amount plus service fee: what the client paid. */
+      amount: number;
+      /**
+       * @description `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
+       * @enum {string}
+       */
+      status: 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'voided';
+      /** @description Empty for a payment that is not for a booking. */
+      client_name: string;
+      /** @description Empty for a payment that is not for a booking. */
+      court_name: string;
+      /**
+       * Format: date-time
+       * @description When the booked play starts; null for a payment that is not for a booking.
+       */
+      starts_at: string | null;
+    };
     /** @description One payment method's manual-refund total within the session's window — money handed back by hand (internal/payments.RecordManualRefund), read off payments.manual_refunded_at rather than created_at. Informational for every method except cash, which also feeds expected_cash (subtracted, not added). */
     CashManualRefundTotal: {
       /** @enum {string} */
@@ -3179,7 +3305,7 @@ export interface components {
        */
       void_cash_movement_id?: string | null;
       items: components['schemas']['SaleItem'][];
-      /** @description The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. A sale with booking payments cannot be voided. */
+      /** @description The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. Voiding the entry voids these payments too (see salesVoid). */
       booking_payments: components['schemas']['SaleBookingPayment'][];
       /** Format: date-time */
       created_at: string;
@@ -3332,11 +3458,24 @@ export interface components {
       /** @description Present on the `409` that refuses a series: the other active courts of the same complex and sport that are free that date at the series' hours, the most alike the chosen court first (same surface, covered or open, lighting). Empty when none is free. Absent from `skipped`. */
       free_courts?: components['schemas']['BookingSeriesFreeCourt'][];
     };
-    /** @description A court that is free on a date of a fixed weekly booking. */
+    /** @description A court that is free on a date of a fixed weekly booking, with the facts the ranking compares so the owner can tell the options apart. */
     BookingSeriesFreeCourt: {
       /** Format: uuid */
       court_id: string;
       court_name: string;
+      /**
+       * @description Sent by every current server.
+       * @enum {string}
+       */
+      court_type?: 'indoor' | 'outdoor' | 'semi_covered';
+      /** @description Sent by every current server. */
+      has_lighting?: boolean;
+      /**
+       * @description Playing surface; omitted when the owner has not said.
+       * @enum {string}
+       */
+      surface?:
+        'synthetic_grass' | 'natural_grass' | 'clay' | 'concrete' | 'parquet' | 'synthetic_floor' | 'sand' | 'rubber';
     };
     /** @description One upcoming date of a series. */
     BookingSeriesUpcoming: {
@@ -3536,7 +3675,7 @@ export interface components {
         deadline: string;
       };
     };
-    /** @description Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas · {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
+    /** @description Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas - {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
     EventBlock: {
       /** Format: uuid */
       event_id: string;
@@ -3552,7 +3691,7 @@ export interface components {
       duration_minutes: number;
       name: string;
     };
-    /** @description Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} · {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match. */
+    /** @description Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} - {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match. */
     MatchBlock: {
       /** Format: uuid */
       match_id: string;
@@ -3868,7 +4007,7 @@ export interface components {
         walkover: boolean;
       };
     };
-    /** @description A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo · client"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
+    /** @description A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo - client"). `end_time` may be earlier than `start_time` when the hours run past midnight. */
     FixedBlock: {
       /** Format: uuid */
       series_id: string;
@@ -3956,7 +4095,7 @@ export interface components {
        * @description The payments table's own, wider status vocabulary. Distinct from Booking.collection_status/refund_status, which were split off it at the booking level.
        * @enum {string}
        */
-      status: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'partial_refund';
+      status: 'unpaid' | 'deposit_paid' | 'fully_paid' | 'refunded' | 'refund_pending' | 'partial_refund' | 'voided';
       mp_payment_id?: string | null;
       mp_preference_id?: string | null;
       /** @description Centavos ARS. */
@@ -4021,6 +4160,14 @@ export interface components {
       sport: 'padel' | 'tennis' | 'soccer' | 'basketball' | 'volleyball' | 'hockey' | 'pickleball';
       /** @enum {string} */
       court_type: 'indoor' | 'outdoor' | 'semi_covered';
+      /** @description Whether the court has lights. Sent by every current server. */
+      has_lighting?: boolean;
+      /**
+       * @description Playing surface; omitted when the owner has not said.
+       * @enum {string}
+       */
+      surface?:
+        'synthetic_grass' | 'natural_grass' | 'clay' | 'concrete' | 'parquet' | 'synthetic_floor' | 'sand' | 'rubber';
       /** Format: date */
       date: string;
       start_time: string;
@@ -4061,6 +4208,14 @@ export interface components {
         sport: 'padel' | 'tennis' | 'soccer' | 'basketball' | 'volleyball' | 'hockey' | 'pickleball';
         /** @enum {string} */
         court_type: 'indoor' | 'outdoor' | 'semi_covered';
+        /** @description Whether the court has lights. Sent by every current server. */
+        has_lighting?: boolean;
+        /**
+         * @description Playing surface; omitted when the owner has not said.
+         * @enum {string}
+         */
+        surface?:
+          'synthetic_grass' | 'natural_grass' | 'clay' | 'concrete' | 'parquet' | 'synthetic_floor' | 'sand' | 'rubber';
         complex_name: string;
         complex_address?: string;
       };
@@ -4165,6 +4320,8 @@ export interface components {
       occupancy_rate: number;
       pending_bookings: number;
       total_clients: number;
+      /** @description Whether the complex has any booking the owner has, on any date: not cancelled and not a visitor's unpaid checkout. Always sent; optional only so a client built before it keeps parsing the answer. */
+      has_bookings?: boolean;
       /** @description The next 10 bookings due today. */
       upcoming_bookings: components['schemas']['Booking'][];
       payment_summary: components['schemas']['PaymentSummary'];
@@ -4784,15 +4941,20 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Email verified. */
+      /** @description Email verified, and for a new owner a session established. */
       200: {
         headers: {
+          /** @description Sets `access_token` and `refresh_token` when a session was established. */
+          'Set-Cookie'?: string;
           [name: string]: unknown;
         };
         content: {
           'application/json': {
             /** @example email verified successfully */
             message: string;
+            user?: components['schemas']['User'];
+            /** @description Present with `user`. Send this back as the `X-CSRF-Token` header on subsequent mutating requests. */
+            csrf_token?: string;
           };
         };
       };
@@ -5272,6 +5434,59 @@ export interface operations {
       500: components['responses']['ServerError'];
     };
   };
+  bookingsPublicHoldLeave: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Release scheduled, or there was nothing to release. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      429: components['responses']['RateLimited'];
+      500: components['responses']['ServerError'];
+    };
+  };
+  bookingsPublicHoldReclaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The hold is the visitor's again, ending when it always did. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The hold is gone (`hold-expired`): released, run out, converted, or never existed. The storefront sends the visitor back to pick a time. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+      500: components['responses']['ServerError'];
+    };
+  };
   bookingsPublicCheckoutRetry: {
     parameters: {
       query?: never;
@@ -5601,7 +5816,8 @@ export interface operations {
           client_phone: string;
           client_email?: string;
           client_first_name: string;
-          client_last_name: string;
+          /** @description Optional; a blank one never erases the surname already on file. */
+          client_last_name?: string;
           /** @enum {string} */
           payment_method?: '' | 'cash' | 'transfer' | 'debit_card' | 'credit_card' | 'qr_wallet';
           /** @enum {string} */
@@ -5672,7 +5888,8 @@ export interface operations {
           client_phone: string;
           client_email?: string;
           client_first_name: string;
-          client_last_name: string;
+          /** @description Optional; a blank one never erases the surname already on file. */
+          client_last_name?: string;
           notes?: string;
           /** @description Centavos ARS, applied to every occurrence. Absent: each is priced on the day its booking is created. */
           price?: number;
@@ -6550,6 +6767,8 @@ export interface operations {
             cash_session: components['schemas']['CashSession'];
             summary: components['schemas']['CashSessionSummary'];
             movements: components['schemas']['CashMovement'][];
+            /** @description The payments summary.booking_payments totals, one by one, newest first: who paid, for which court and time, by which method. */
+            booking_payments: components['schemas']['CashSessionPayment'][];
           };
         };
       };
@@ -7827,6 +8046,89 @@ export interface operations {
         headers: {
           /** @description The panel settings URL carrying the outcome. */
           Location?: string;
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  complexesInstagramUninstall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          signed_request: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The callback was verified and handled. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': Record<string, never>;
+        };
+      };
+      /** @description The signed_request is missing, malformed, or not signed by this app. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description INSTAGRAM_APP_SECRET is not set. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  complexesInstagramDelete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/x-www-form-urlencoded': {
+          signed_request: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The request was verified; the confirmation code identifies it. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            url: string;
+            confirmation_code: string;
+          };
+        };
+      };
+      /** @description The signed_request is missing, malformed, or not signed by this app. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description INSTAGRAM_APP_SECRET is not set. */
+      501: {
+        headers: {
           [name: string]: unknown;
         };
         content?: never;
@@ -10472,7 +10774,7 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       404: components['responses']['NotFound'];
-      /** @description No cash session is open; this sale has already been voided; or the sale includes booking payments, which cannot be reverted from the sell page (a booking payment has no reversal yet). Nothing is changed. */
+      /** @description No cash session is open; this entry has already been voided; it collected booking payments in a cash session that is not the open one; or a booking it collected was cancelled, refunded or changed since; or it was recorded before booking payments could be voided. Nothing is changed. */
       409: {
         headers: {
           [name: string]: unknown;

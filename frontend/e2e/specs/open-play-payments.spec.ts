@@ -74,7 +74,7 @@ test('a sign-up paid at checkout confirms the spot, and the owner sees it paid',
 
   await owner.page.goto(`/events/open-play?event=${eventId}`);
   const sheet = owner.page.getByRole('dialog');
-  await expect(sheet.getByText(`${te.detail.participants} · ${te.detail.confirmedCount(1)}`)).toBeVisible({
+  await expect(sheet.getByText(`${te.detail.participants} - ${te.detail.confirmedCount(1)}`)).toBeVisible({
     timeout: 10_000,
   });
   const row = sheet

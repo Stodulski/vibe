@@ -67,7 +67,23 @@ const (
 	instagramReasonExpired     = "expired"
 	instagramReasonFailed      = "failed"
 	instagramReasonUnavailable = "unavailable"
+	instagramReasonPermission  = "permission"
 )
+
+// connectFailureReason is the reason the panel is given for a failed connect.
+func connectFailureReason(err error) string {
+	switch {
+	case errors.Is(err, instagram.ErrUnavailable):
+		return instagramReasonUnavailable
+	case errors.Is(err, errInstagramNoPublishPermission):
+		return instagramReasonPermission
+	default:
+		return instagramReasonFailed
+	}
+}
+
+// errInstagramNoPublishPermission is a consent that left publishing out.
+var errInstagramNoPublishPermission = errors.New("the publishing permission was not granted")
 
 // InstagramAPI is Business Login for Instagram. *instagram.Client satisfies it.
 type InstagramAPI interface {
@@ -85,10 +101,11 @@ type InstagramStore interface {
 	GetInstagramConnection(ctx context.Context, complexID uuid.UUID) (*complexstore.InstagramConnection, error)
 	DeleteInstagramConnection(ctx context.Context, complexID uuid.UUID) (bool, error)
 	ListInstagramTokensDueForRefresh(ctx context.Context, now, refreshBefore, refreshedBefore time.Time, limit int) ([]complexstore.DueInstagramToken, []uuid.UUID, error)
-	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token string, expiresAt, refreshedAt time.Time) (bool, error)
+	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token, appScopedUserID string, expiresAt, refreshedAt time.Time) (bool, error)
 	MarkExpiredInstagramConnections(ctx context.Context, now time.Time) (int64, error)
 	MarkInstagramNeedsReconnect(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time) (bool, error)
 	InstagramComplexOwner(ctx context.Context, complexID uuid.UUID) (uuid.UUID, error)
+	DeleteInstagramConnectionsOfUser(ctx context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error)
 }
 
 // InstagramConfig tunes the connection flow.
@@ -309,10 +326,7 @@ func (ig *Instagram) Callback(w http.ResponseWriter, r *http.Request, in Instagr
 
 	conn, err := ig.connect(r.Context(), rec.ComplexID, in.Code)
 	if err != nil {
-		reason := instagramReasonFailed
-		if errors.Is(err, instagram.ErrUnavailable) {
-			reason = instagramReasonUnavailable
-		}
+		reason := connectFailureReason(err)
 		ig.logger.Error("instagram connect: failed", "complex_id", rec.ComplexID, "error", err)
 		ig.redirect(w, r, "", reason)
 		return
@@ -373,6 +387,9 @@ func (ig *Instagram) connect(ctx context.Context, complexID uuid.UUID, code stri
 	if err != nil {
 		return nil, fmt.Errorf("exchange code: %w", err)
 	}
+	if !short.CanPublish() {
+		return nil, errInstagramNoPublishPermission
+	}
 	long, err := ig.api.LongLived(ctx, short.AccessToken)
 	if err != nil {
 		return nil, fmt.Errorf("long-lived token: %w", err)
@@ -388,6 +405,7 @@ func (ig *Instagram) connect(ctx context.Context, complexID uuid.UUID, code stri
 	conn := &complexstore.InstagramConnection{
 		ComplexID:       complexID,
 		InstagramUserID: account.UserID,
+		AppScopedUserID: short.UserID,
 		Username:        account.Username,
 		AccountType:     account.AccountType,
 		AccessToken:     long.AccessToken,
@@ -452,6 +470,17 @@ type InstagramRefreshOutcome struct {
 	Expired, Refreshed, Failed, Unreadable, Revoked, Skipped int
 }
 
+// appScopedID asks Meta for the id its callbacks may name the account by. Empty
+// when Meta does not answer: the token is still good, and the next refresh asks
+// again.
+func (ig *Instagram) appScopedID(ctx context.Context, complexID uuid.UUID, token string) string {
+	account, err := ig.api.Me(ctx, token)
+	if err != nil {
+		ig.logger.Warn("instagram refresh: could not read the account id", "complex_id", complexID, "error", err)
+	}
+	return account.ID
+}
+
 // RefreshTokens is the daily sweep: it marks expired connections as needing a
 // reconnect, then refreshes every live token expiring within 15 days that is
 // at least 24 hours old. A failure is logged and the token is tried again on
@@ -500,7 +529,7 @@ func (ig *Instagram) RefreshTokens(ctx context.Context) InstagramRefreshOutcome 
 			continue
 		}
 		at := ig.cfg.Now()
-		stored, err := ig.store.UpdateInstagramToken(ctx, d.ComplexID, d.ExpiresAt, tok.AccessToken, at.Add(tok.ExpiresIn), at)
+		stored, err := ig.store.UpdateInstagramToken(ctx, d.ComplexID, d.ExpiresAt, tok.AccessToken, ig.appScopedID(ctx, d.ComplexID, tok.AccessToken), at.Add(tok.ExpiresIn), at)
 		if err != nil {
 			out.Failed++
 			ig.logger.Error("instagram refresh: could not store the refreshed token", "complex_id", d.ComplexID, "error", err)

@@ -119,12 +119,11 @@ export function BookingBlock({ booking, courtName, date, onSelect }: BookingBloc
         runsOnPastToday && 'rounded-b-none border-b-0',
         beganBeforeToday && 'rounded-t-none border-t-0',
         styles.bg,
-        styles.border,
       )}
-      // Inset 1px per side on the time axis: two back-to-back bookings share
-      // an edge, and two 1px borders meeting there read as a doubled line
-      // instead of a seam.
-      style={{ top: `calc(${String(topPct)}% + 1px)`, height: `calc(${String(heightPct)}% - 2px)` }}
+      // Fill only, no border, and 2px short at the bottom: back-to-back bookings
+      // read as two blocks with a slight cut between them, calendar style
+      // (owner's call, 2026-12-01).
+      style={{ top: `${String(topPct)}%`, height: `calc(${String(heightPct)}% - 2px)` }}
     >
       {showBoth && (
         // No status icon here: the block's own fill already carries the state,

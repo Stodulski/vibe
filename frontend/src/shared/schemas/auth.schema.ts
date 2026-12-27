@@ -42,6 +42,20 @@ export const authResponseSchema = z
   })
   .loose() satisfies z.ZodType<AuthResponse>;
 
+/**
+ * `authApi.verifyEmail`. `user` and `csrf_token` come together, and only when
+ * the verification signed a new owner in; otherwise there is just `message`.
+ */
+export const verifyEmailResponseSchema = z
+  .object({
+    message: z.string(),
+    user: userSchema.optional(),
+    csrf_token: z.string().optional(),
+  })
+  .loose();
+
+export type VerifyEmailResponse = z.infer<typeof verifyEmailResponseSchema>;
+
 export const refreshResponseSchema = z
   .object({
     csrf_token: z.string(),

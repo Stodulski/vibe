@@ -55,7 +55,6 @@ export function buildComplexSchema(
     '@type': 'SportsActivityLocation',
     name: complex.name,
     url,
-    telephone: complex.phone,
     address: {
       '@type': 'PostalAddress',
       streetAddress: complex.address,
@@ -67,7 +66,6 @@ export function buildComplexSchema(
 
   const image = schemaImage(complex);
   if (image) schema.image = image;
-  if (complex.email) schema.email = complex.email;
   if (complex.instagram) schema.sameAs = [instagramProfileUrl(complex.instagram)];
   if (complex.latitude && complex.longitude) {
     schema.geo = {

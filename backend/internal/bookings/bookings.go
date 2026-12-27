@@ -67,6 +67,9 @@ type Store interface {
 	GetHold(ctx context.Context, tokenHash []byte) (*bookingstore.Booking, error)
 	ConvertHold(ctx context.Context, b *bookingstore.Booking, tokenHash []byte) error
 	ReleaseHold(ctx context.Context, tokenHash []byte) (freed bookingstore.ReleasedHold, released bool, err error)
+	RequestHoldRelease(ctx context.Context, tokenHash []byte) error
+	ReclaimHold(ctx context.Context, tokenHash []byte) (createdAt time.Time, err error)
+	ReleaseLeftHolds(ctx context.Context, grace time.Duration) ([]bookingstore.ReleasedHold, error)
 	DeleteExpiredHolds(ctx context.Context, expiry time.Duration) ([]bookingstore.ReleasedHold, error)
 	DeleteComplexHolds(ctx context.Context, complexID uuid.UUID) error
 }
@@ -356,7 +359,7 @@ var refusals = httpx.Refusals{
 	ErrTooManyHolds:            httpx.HoldCap(tooManyHoldsMessage),
 	ErrClientBlocked:           httpx.Forbidden("your account is blocked, contact the complex for more information"),
 	ErrMercadoPagoNotConnected: httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
-	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intente nuevamente"),
+	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
 	ErrCheckoutPaid:            httpx.BookingPaid(checkoutPaidMessage),
 	ErrPaymentInProcess:        httpx.PaymentInProcess(paymentInProcessMessage),
 	ErrPaymentConfirming:       httpx.PaymentInProcess(paymentConfirmingMessage),

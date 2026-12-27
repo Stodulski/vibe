@@ -11,8 +11,8 @@ import (
 )
 
 // The sweep never calls MercadoPago for a payment with no MercadoPago id — a
-// cash or transfer booking stays routed to the existing owedManually alert,
-// not to an automatic provider call (refund-intent-durability spec, "the
+// cash or transfer booking stays owed by hand, not routed
+// to an automatic provider call (refund-intent-durability spec, "the
 // sweep never calls MercadoPago for a payment with no MercadoPago id"). The
 // marker is cleared exactly once, by AutoRefundIfPaid's own exit (Phase 15),
 // never by the sweep itself.
@@ -38,7 +38,7 @@ func TestSweepNeverCallsMercadoPagoForACashBooking(t *testing.T) {
 		t.Error("a cash booking must never reach RefundPayment")
 	}
 	if len(f.refundIntents.cleared) != 1 {
-		t.Errorf("want the marker cleared exactly once (by AutoRefundIfPaid's owedManually exit, not the sweep); got %d", len(f.refundIntents.cleared))
+		t.Errorf("want the marker cleared exactly once (by AutoRefundIfPaid's own exit, not the sweep); got %d", len(f.refundIntents.cleared))
 	}
 }
 

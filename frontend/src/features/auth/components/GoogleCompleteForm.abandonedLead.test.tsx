@@ -33,7 +33,8 @@ vi.mock('../api/leads.api', () => ({
 
 const PROFILE = { email: 'juan@test.com', first_name: 'Juan', last_name: 'Perez' };
 
-const ABANDONED_NOTICE = 'Si no terminás tu registro, te escribimos para ayudarte. Podés darte de baja cuando quieras.';
+const ABANDONED_NOTICE =
+  'Si el registro queda sin terminar, te escribimos para ayudarte. La baja se puede pedir en cualquier momento.';
 
 describe('GoogleCompleteForm abandoned-signup lead capture', () => {
   beforeEach(() => {

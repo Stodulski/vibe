@@ -132,6 +132,9 @@ describe('vercel.json CSP third-party origins', () => {
     // packages/booking/src/components/ComplexHeader.tsx.
     ['img-src', 'https://*.r2.dev'],
     ['img-src', 'https://*.vibe.com.ar'],
+    // Logo/cover cropper: the picked file is decoded and previewed from a
+    // blob: URL before upload — src/features/complex/components/useImageSlot.ts.
+    ['img-src', 'blob:'],
     // The app's own API, on a different origin than the SPA in production
     // (VITE_API_URL is absolute there) — src/shared/lib/ky.ts.
     ['connect-src', 'https://api.vibe.com.ar'],
@@ -172,11 +175,6 @@ describe('vercel.json CSP third-party origins', () => {
     // app never shows the Google profile photo, only the email/name preview
     // on `/register/google` (GoogleCompleteForm).
     expect(imgSrc).not.toContain('googleusercontent.com');
-    // No <img>, canvas or CSS in this app resolves to a blob: URL — the only
-    // `URL.createObjectURL` call is the report-export download link
-    // (src/features/dashboard/pages/reports/useReportExport.ts), which is an
-    // `<a download>` navigation, not an image/fetch destination.
-    expect(imgSrc).not.toContain('blob:');
     // R2's public domain is an img-src concern (rendering `public_url`), not
     // a connect-src one — nothing in src/ fetches it directly.
     expect(connectSrc).not.toContain('*.r2.dev');

@@ -79,13 +79,6 @@ describe('BookingConfirmed success state', () => {
 });
 
 describe('BookingConfirmed loading/pending states', () => {
-  it('renders loading state', () => {
-    render(
-      <BookingConfirmed {...defaultProps} view={{ kind: 'loading' }} status={undefined} collectionStatus={undefined} />,
-    );
-    expect(screen.getByText(/procesando/i)).toBeInTheDocument();
-  });
-
   // A screen reader needs to be told when this silently repaints (pending ->
   // under review, or -> timed out) since nothing else on screen announces it.
   it('announces the pending state through a polite live region', () => {
@@ -132,7 +125,7 @@ describe('BookingConfirmed cancelled state — not a rejected payment (money was
           collectionStatus={collectionStatus}
         />,
       );
-      expect(screen.getByText(/tu reserva fue cancelada/i)).toBeInTheDocument();
+      expect(screen.getByText(/la reserva fue cancelada/i)).toBeInTheDocument();
       expect(screen.queryByText(/no pudimos procesar/i)).not.toBeInTheDocument();
     },
   );
@@ -222,7 +215,7 @@ describe('BookingConfirmed error state (GET /book/status failed, no prior data)'
     render(
       <BookingConfirmed {...defaultProps} view={{ kind: 'error' }} status={undefined} collectionStatus={undefined} />,
     );
-    expect(screen.getByText(/no pudimos consultar el estado de tu pago/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se pudo consultar el estado del pago/i)).toBeInTheDocument();
     expect(screen.queryByText(/procesando/i)).not.toBeInTheDocument();
   });
 
@@ -234,5 +227,17 @@ describe('BookingConfirmed error state (GET /book/status failed, no prior data)'
     await user.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(defaultProps.onStatusRetry).toHaveBeenCalledTimes(1);
     expect(defaultProps.onRetry).not.toHaveBeenCalled();
+  });
+});
+
+// The first `GET /book/status` has not answered yet: a booking with no deposit never
+// had a payment to process, so the screen must not claim one.
+describe('BookingConfirmed while the status has not arrived', () => {
+  it('announces loading without saying a payment is being processed', () => {
+    render(
+      <BookingConfirmed {...defaultProps} view={{ kind: 'loading' }} status={undefined} collectionStatus={undefined} />,
+    );
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(screen.queryByText(/procesando/i)).not.toBeInTheDocument();
   });
 });

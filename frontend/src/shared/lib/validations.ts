@@ -26,3 +26,6 @@ export const passwordField = z.string().min(8, t.validation.minChars8).max(72, t
 export const firstNameField = z.string().trim().min(1, t.validation.nameRequired).max(100, t.validation.maxChars100);
 
 export const lastNameField = z.string().trim().min(1, t.validation.lastNameRequired).max(100, t.validation.maxChars100);
+
+/** A surname the person may leave blank: the owner booking a regular they know by first name only. */
+export const optionalLastNameField = z.string().trim().max(100, t.validation.maxChars100).optional();

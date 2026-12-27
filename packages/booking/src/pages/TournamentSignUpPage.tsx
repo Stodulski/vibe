@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { SkeletonCancelInfo } from '@vibe/ui';
 import { HTTPError } from 'ky';
 import { useTournament } from '../hooks/useTournament';
 import { useQueryParams } from '../lib/navigation';
 import { publicTournamentPath } from '../lib/publicPaths';
 import { BOOKING_MESSAGES } from '../messages';
 import { CheckoutBackLink, CheckoutLayout, type CheckoutBack } from '../components/CheckoutLayout';
+import { SkeletonCheckout } from '../components/skeletons/SkeletonCheckout';
 import { PairSignUpForm } from '../components/tournaments/PairSignUpForm';
 import { PairSummary } from '../components/tournaments/PairSummary';
 import { Notice } from '../components/tournaments/CategorySection';
@@ -43,7 +43,7 @@ export default function TournamentSignUpPage({ slug, tournamentId }: { slug: str
   const { data: detail, isLoading, error, refetch } = useTournament(slug, tournamentId);
   const back = { label: t.tournaments.backToTournamentLink, href: publicTournamentPath(slug, tournamentId) };
 
-  if (isLoading) return <SkeletonCancelInfo />;
+  if (isLoading) return <SkeletonCheckout variant="signup" />;
   if (error instanceof HTTPError && error.response.status === 404) return <TournamentNotFoundState slug={slug} />;
   if (error || !detail) {
     return (

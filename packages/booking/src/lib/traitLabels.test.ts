@@ -19,12 +19,12 @@ describe('openPlayLabel', () => {
 
 describe('openPlayAudience', () => {
   it('names the modality and the level range of pádel', () => {
-    expect(openPlayAudience({ sport: 'padel', modality: 'women', level_min: 6, level_max: 8 })).toBe('Damas · 6ta a 8va');
+    expect(openPlayAudience({ sport: 'padel', modality: 'women', level_min: 6, level_max: 8 })).toBe('Damas - 6ta a 8va');
   });
 
   it('names a single level as solo', () => {
     expect(openPlayAudience({ sport: 'padel', modality: 'men', level_min: 4, level_max: 4 })).toBe(
-      'Caballeros · solo 4ta',
+      'Caballeros - solo 4ta',
     );
   });
 
@@ -126,19 +126,19 @@ describe('openPlayTitle', () => {
 
   it('adds the modality and the level range', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'men', level_min: 6, level_max: 8 })).toBe(
-      'Cancha abierta de pádel · Caballeros · 6ta a 8va',
+      'Cancha abierta de pádel - Caballeros - 6ta a 8va',
     );
   });
 
   it('writes a range of one level as solo', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'women', level_min: 4, level_max: 4 })).toBe(
-      'Cancha abierta de pádel · Damas · solo 4ta',
+      'Cancha abierta de pádel - Damas - solo 4ta',
     );
   });
 
   it('keeps a mixed event named by its modality', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'mixed', level_min: null, level_max: null })).toBe(
-      'Cancha abierta de pádel · Mixto',
+      'Cancha abierta de pádel - Mixto',
     );
   });
 

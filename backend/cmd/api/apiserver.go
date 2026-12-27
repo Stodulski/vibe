@@ -159,6 +159,18 @@ func (s *apiServer) BookingsPublicHoldRelease(w http.ResponseWriter, r *http.Req
 	s.app.bookings.ReleaseHold(w, r, token)
 }
 
+// BookingsPublicHoldLeave implements gen.ServerInterface for bookingsPublicHoldLeave
+// (POST /api/v1/book/holds/{token}/leave). Guarded by routeGuards; see the type comment above.
+func (s *apiServer) BookingsPublicHoldLeave(w http.ResponseWriter, r *http.Request, token string) {
+	s.app.bookings.LeaveHold(w, r, token)
+}
+
+// BookingsPublicHoldReclaim implements gen.ServerInterface for bookingsPublicHoldReclaim
+// (POST /api/v1/book/holds/{token}/reclaim). Guarded by routeGuards; see the type comment above.
+func (s *apiServer) BookingsPublicHoldReclaim(w http.ResponseWriter, r *http.Request, token string) {
+	s.app.bookings.ReclaimHold(w, r, token)
+}
+
 // BookingsPublicCheckoutRetry implements gen.ServerInterface for bookingsPublicCheckoutRetry
 // (POST /api/v1/book/checkout/retry). Guarded by routeGuards; see the type comment above.
 func (s *apiServer) BookingsPublicCheckoutRetry(w http.ResponseWriter, r *http.Request) {
@@ -523,6 +535,18 @@ func (s *apiServer) ComplexesInstagramStories(w http.ResponseWriter, r *http.Req
 // (PUT /api/v1/complexes/{id}/instagram/stories). Guarded by routeGuards; see the type comment above.
 func (s *apiServer) ComplexesUpdateInstagramStories(w http.ResponseWriter, r *http.Request, id gen.PathID) {
 	s.app.instagram.UpdateStorySettings(w, r)
+}
+
+// ComplexesInstagramUninstall implements gen.ServerInterface for complexesInstagramUninstall
+// (POST /api/v1/instagram/uninstall). Public: Meta signs the request.
+func (s *apiServer) ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request) {
+	s.app.instagramDeauth.Uninstall(w, r)
+}
+
+// ComplexesInstagramDelete implements gen.ServerInterface for complexesInstagramDelete
+// (POST /api/v1/instagram/delete). Public: Meta signs the request.
+func (s *apiServer) ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request) {
+	s.app.instagramDeauth.Delete(w, r)
 }
 
 // ComplexesInstagramCallback implements gen.ServerInterface for complexesInstagramCallback

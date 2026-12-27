@@ -52,7 +52,7 @@ export function CourtField({
           <SelectContent>
             {activeCourts.map((court) => (
               <SelectItem key={court.id} value={court.id}>
-                {keepTogether(court.name)} · {t.courts.sportTypes[court.sport]}
+                {keepTogether(court.name)} - {t.courts.sportTypes[court.sport]}
               </SelectItem>
             ))}
           </SelectContent>

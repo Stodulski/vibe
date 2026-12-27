@@ -41,7 +41,7 @@ describe('ParticipantList money line', () => {
         ]}
       />,
     );
-    expect(screen.getByText(/^Pagó \$\s?2\.000 · Devuelto \$\s?500$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Pagó \$\s?2\.000 - Devuelto \$\s?500$/)).toBeInTheDocument();
   });
 
   it('shows only what came back for a cancelled participant who was refunded', () => {

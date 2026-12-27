@@ -8,10 +8,10 @@ export const courtFee = {
   editDescription: (category: string) =>
     `Lo que paga cada pareja de ${category} por partido, en el complejo. Los cobros ya registrados no cambian.`,
   editLabel: 'Monto por pareja y partido',
-  editHint: 'Dejalo en 0 si no cobrás cancha. Lo que ya cobraste queda con el monto de ese momento.',
+  editHint: 'Dejarlo en 0 si no se cobra cancha. Lo ya cobrado queda con el monto de ese momento.',
   editSubmit: 'Guardar monto',
   editSuccess: 'Monto de cancha actualizado',
-  editError: 'No pudimos cambiar el monto de la cancha',
+  editError: 'No se pudo cambiar el monto de la cancha',
   chargeAria: (name: string) => `Cobrar la cancha a ${name}`,
   chargeTitle: 'Cobrar la cancha',
   chargeDescription: (name: string, amount: string) => `${name} paga ${amount} en el complejo.`,
@@ -29,7 +29,7 @@ export const courtFee = {
     alreadyCharged: 'Esa pareja ya pagó la cancha de este partido.',
     notCharged: 'Ese cobro ya no existe.',
     notChargeable: 'Esa pareja no paga cancha en este partido.',
-    chargeUnknown: 'No pudimos registrar el cobro',
-    undoUnknown: 'No pudimos deshacer el cobro',
+    chargeUnknown: 'No se pudo registrar el cobro',
+    undoUnknown: 'No se pudo deshacer el cobro',
   },
 } as const;

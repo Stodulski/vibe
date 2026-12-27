@@ -4,12 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Install once from the repository root (`pnpm install`): `frontend/` and `landing/` share one workspace and `pnpm-lock.yaml`. Run these from `frontend/`:
+Install once from the repository root (`pnpm install`): `frontend/`, `landing/` and `packages/*` share one workspace and `pnpm-lock.yaml`. Run these from `frontend/`:
 
 ```bash
 pnpm dev              # Start Vite dev server (port 5173, proxies /api/* to localhost:8080)
 pnpm build            # Type-check (tsc -b) then Vite build
-pnpm lint             # ESLint
+pnpm lint             # ESLint (--max-warnings 0)
+pnpm typecheck        # tsc -b --force
+pnpm knip             # Unused files, exports and dependencies
+pnpm gen:api          # Regenerate src/shared/types/api.generated.ts from the backend OpenAPI spec (never edit that file by hand)
 pnpm test             # Vitest run (all unit/integration tests)
 pnpm test:watch       # Vitest watch mode
 pnpm test src/features/bookings/hooks/useBookings.test.ts  # Single test file
@@ -20,14 +23,15 @@ pnpm test:e2e:ui      # Playwright UI mode
 
 ## Architecture
 
-React 19 SPA for a padel court booking platform. Spanish (Argentina) only — all UI strings live in `src/shared/i18n/es_AR.ts` (no i18n library, just a constant object). Currency is ARS.
+React 19 SPA for a management and booking platform for sports complexes of every sport. Spanish (Argentina) only — UI strings live in `src/shared/i18n/es_AR/<domain>.ts`, assembled into the `ES_AR` constant by `src/shared/i18n/es_AR.ts` (no i18n library). Add new strings to the domain file. Currency is ARS.
 
 ### Routing & Layouts
 
-Three layout groups in `src/app/router.tsx`, all pages lazy-loaded:
+`src/app/router.tsx` assembles the route groups from `src/app/router/*Routes.tsx`, all pages lazy-loaded:
 
-- **Auth pages** (no layout): `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`
-- **Owner dashboard** (`DashboardLayout`): `/dashboard`, `/bookings`, `/courts`, `/clients`, `/reports`, `/settings`, `/profile`
+- **Auth pages** (no layout, `authRoutes.tsx`): `/login`, `/register`, `/register/google`, `/auth/google/callback`, `/verify-email`, `/verify-email-sent`, `/confirm-email-change`, `/forgot-password`, `/reset-password`
+- **Owner dashboard** (`DashboardLayout`, `ownerRoutes.tsx`): `/dashboard`, `/bookings`, `/cash` (and `/cash/sell`, `/cash/sessions/:sessionId`, `/cash/products`), `/events` (and `/events/tournaments/:tournamentId`), `/courts`, `/clients`, `/reports`, `/settings`, `/profile`. `eventRoutes.tsx` keeps the old `/open-play` and `/tournaments` URLs redirecting to `/events`.
+- **Owner pages without the dashboard layout**: `/onboarding`, `/settings/mp/callback`
 - **Admin** (`AdminLayout`, superadmin only): `/admin` only, a placeholder (`AdminPlaceholderPage`) while the admin area is rebuilt from scratch
 - **Public pages: none.** Storefronts and the booking flow live on vibe.com.ar (`landing/`). Every link to one goes through `publicComplexUrl` (`src/shared/lib/publicPaths.ts`). Unknown paths, `/c/*` included, render the 404 page.
 
@@ -48,18 +52,18 @@ feature/
 ### Data Flow
 
 1. **API calls**: `src/shared/lib/ky.ts` — ky-based HTTP client with automatic CSRF token injection (`X-CSRF-Token` header), 401 → token refresh → retry logic, and a write refused for a stale CSRF token (another tab renewed the session) → token from `GET /auth/me` → one retry.
-2. **Server state**: TanStack React Query. All query keys defined in `src/shared/lib/queryKeys.ts` factory. Config: 5min staleTime, 10min gcTime, 1 retry.
-3. **Client state**: Zustand store (`src/shared/stores/`) with auth slice (user, csrfToken) and UI slice (theme).
+2. **Server state**: TanStack React Query. All query keys defined in `src/shared/lib/queryKeys.ts` factory. Config (`queryClient.ts`): 5 min staleTime, 10 min gcTime, no query retry (the ky transport retries GETs), mutations `retry: 0`, 5xx errors thrown to the error boundary.
+3. **Client state**: Zustand store (`src/shared/stores/`) with a single auth slice (user, csrfToken). There is no UI or theme store: the app is dark-only.
 4. **Forms**: React Hook Form + Zod via `@hookform/resolvers`.
 
 ### Auth
 
-Cookie-based sessions with CSRF protection. The ky client auto-handles token refresh on 401. Role-based access: `superadmin`, `admin`, `owner`, `staff`. `ProtectedRoute` component guards routes.
+Cookie-based sessions with CSRF protection. The ky client auto-handles token refresh on 401. Roles: `owner`, `client`, `superadmin`. `ProtectedRoute` component guards routes.
 
 ### UI Stack
 
 - Tailwind CSS 4 with CSS custom properties for theming (defined in `src/styles/globals.css`)
-- shadcn/ui components in `src/shared/components/ui/` (configured via `components.json`)
+- shadcn/ui-style components live in `@vibe/ui` (`packages/ui/src/components/`). `src/shared/components/ui/*` only re-exports them: change a component in `packages/ui`, which `landing/` also uses.
 - `cn()` utility from `src/shared/lib/utils.ts` (clsx + tailwind-merge)
 
 ### Testing
@@ -72,16 +76,16 @@ Cookie-based sessions with CSRF protection. The ky client auto-handles token ref
 
 ### Environment Variables
 
-Defined in `.env.example`:
+Read and validated in `src/shared/lib/env.ts`:
 
 - `VITE_API_URL` — API base URL (default `/api/v1`, proxied in dev)
 - `VITE_APP_URL` — This app's own URL; the service worker and web manifest register only on this host
-- `VITE_LANDING_URL` — Landing URL (default `https://vibe.com.ar`): the MercadoPago fees JSON and links to public complex pages
+- `VITE_LANDING_URL` — optional, not in `.env.example`; landing URL (default `https://vibe.com.ar`): the MercadoPago fees JSON and links to public complex pages
 - `VITE_SENTRY_DSN`
 
 ### Deployment
 
-Vercel, with a `vercel.json` SPA rewrite and one `X-Robots-Tag: noindex` rule on `/(.*)`. The app serves no public pages, so there is no crawler prerender function and no API rewrite for them. PWA via vite-plugin-pwa with workbox: cache-first for fonts, and no API response is cached.
+Vercel. `vercel.json` has the Sentry tunnel rewrites (`/_r/e`, `/_r/s`) before the SPA rewrite, security headers (CSP, HSTS, frame and permissions policies), cache headers, one `X-Robots-Tag: noindex` rule on `/(.*)`, and an `ignoreCommand` that deploys `main` only. The app serves no public pages, so there is no crawler prerender function and no API rewrite for them. PWA via vite-plugin-pwa with workbox: cache-first for fonts, and no API response is cached.
 
 ### Loading skeletons
 
@@ -111,4 +115,4 @@ Every component that renders loaded data (card, table, panel, summary) has its l
 - **O — Open/Closed**: Extend behavior through composition (new hooks, new components) instead of modifying the existing ones in `src/shared/`. shadcn/ui components are extended with variants (CVA), not edited directly.
 - **L — Liskov Substitution**: Components that accept the same props must be interchangeable. Respect the defined prop interfaces. Do not add hidden side effects.
 - **I — Interface Segregation**: Component props should be specific to what the component needs. Do not pass whole objects (e.g. `Booking`) when the component only needs `bookingId` and `status`.
-- **D — Dependency Inversion**: Components and hooks depend on abstractions (`api` from ky, the `queryKeys` factory, types from `api.types.ts`), not on concrete implementations. Features never import directly from other features; shared code goes in `src/shared/`.
+- **D — Dependency Inversion**: Components and hooks depend on abstractions (`api` from ky, the `queryKeys` factory, types from `api.types.ts`), not on concrete implementations. Features import other features only through their `index.ts` barrel; shared code goes in `src/shared/`.

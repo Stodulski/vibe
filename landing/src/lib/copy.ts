@@ -9,6 +9,8 @@ export function joinSpanish(items: readonly string[]): string {
   return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }
 
+import { SERP, serpWidth } from './serp-width.ts';
+
 /**
  * Trims a name or a label and collapses its inner runs of whitespace to one space, so a
  * stored "Afa " or "La  Zona" reaches the copy as "Afa" and "La Zona".
@@ -28,6 +30,23 @@ export function cutAtWord(text: string, limit: number): string {
   const head = characters.slice(0, limit - 3).join('');
   const boundary = head.lastIndexOf(' ');
   return `${boundary > 0 ? head.slice(0, boundary) : head}...`;
+}
+
+/** True when a description fits both `limit` characters and the search snippet's width. */
+export function fitsSnippet(text: string, limit: number): boolean {
+  return (
+    Array.from(text).length <= limit && serpWidth(text, SERP.description.px) <= SERP.description.max
+  );
+}
+
+/**
+ * cutAtWord for a meta description: cut to `limit` characters, then shorter, a word at a
+ * time, until Google's snippet shows it whole (see serp-width.ts).
+ */
+export function cutToSnippet(text: string, limit: number): string {
+  let cut = cutAtWord(text, limit);
+  for (let n = limit; !fitsSnippet(cut, limit) && n > 3; n -= 1) cut = cutAtWord(text, n);
+  return cut;
 }
 
 /**

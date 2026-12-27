@@ -1,9 +1,8 @@
 package payments
 
 import (
-	"fmt"
-	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -84,21 +83,127 @@ func TestAnUnpaidCheckoutRowIsNotCountedAsMoneyTheClubHolds(t *testing.T) {
 	f.payments.byBookingAll = []*paymentstore.Payment{cash, checkout}
 	f.complexes.complex = linkedComplex(complexID, "")
 	f.clients.client = &clientstore.Client{ID: booking.ClientID, FirstName: "Ana"}
-	sentryEvents := withCapturedSentryEvents(t)
 
 	outcome := f.service.AutoRefundIfPaid(t.Context(), booking)
 
 	if want := cash.Amount; outcome.AmountCentavos != want {
 		t.Fatalf("only the 10,000 paid at the counter is owed back; want %d, got %d", want, outcome.AmountCentavos)
 	}
-	alert, found := findMessage(sentryEvents.messages(), "MANUAL REFUND OWED")
-	if !found {
-		t.Fatalf("the cash remainder must alert as money owed by hand; captured %q", sentryEvents.messages())
+}
+
+// The complex holds the cash it took and returning it is its owner's job,
+// whoever cancelled, so a Sentry alert for it reaches nobody who can act on it.
+// The cash is still owed (manual outcome, booking left open for the
+// manual-refund action), and a failure of ours still alerts.
+func TestCancellingACashBookingOwesItByHandWithoutAlerting(t *testing.T) {
+	newCashBooking := func(f *fixture) *bookingstore.Booking {
+		complexID := uuid.New()
+		bookingID := uuid.New()
+		booking := &bookingstore.Booking{
+			ID: bookingID, ComplexID: complexID, ClientID: uuid.New(), CourtID: uuid.New(),
+			Status: "cancelled", CollectionStatus: bookingstore.CollectionStatusFullyPaid,
+			RefundStatus: bookingstore.RefundStatusNone, Price: 1_600_000, DepositAmount: 480_000,
+		}
+		f.payments.byBookingAll = []*paymentstore.Payment{{
+			ID: uuid.New(), BookingID: bookingID, ComplexID: complexID,
+			Amount: 1_600_000, Status: "fully_paid", Method: "cash",
+		}}
+		f.complexes.complex = linkedComplex(complexID, "")
+		f.clients.client = &clientstore.Client{ID: booking.ClientID, FirstName: "Ana"}
+		return booking
 	}
-	if want := fmt.Sprintf("amount=%d", cash.Amount); !strings.Contains(alert, want) {
-		t.Errorf("the alert must carry the collected amount (%s); got %q", want, alert)
-	}
-	if strings.Contains(alert, fmt.Sprintf("amount=%d", cash.Amount+checkout.Amount)) {
-		t.Errorf("the unpaid checkout row must not be in the alert; got %q", alert)
-	}
+
+	t.Run("cash only", func(t *testing.T) {
+		f := newFixture(t)
+		booking := newCashBooking(f)
+		sentryEvents := withCapturedSentryEvents(t)
+
+		outcome := f.service.AutoRefundIfPaid(t.Context(), booking)
+
+		if outcome.Result != paymentstore.RefundManual || outcome.AmountCentavos != 1_600_000 {
+			t.Fatalf("the cash is still owed by hand; want %q for 1600000, got %q for %d", paymentstore.RefundManual, outcome.Result, outcome.AmountCentavos)
+		}
+		if len(f.bookings.markedOwed) != 1 || f.bookings.markedOwed[0] != booking.ID {
+			t.Fatalf("the booking must stay open for the owner's manual refund; marked %v", f.bookings.markedOwed)
+		}
+		if got := sentryEvents.messages(); len(got) != 0 {
+			t.Fatalf("cash the complex holds must not reach Sentry; got %q", got)
+		}
+	})
+
+	t.Run("cash finished by the sweep", func(t *testing.T) {
+		f := newFixture(t)
+		booking := newCashBooking(f)
+		now := time.Now()
+		booking.RefundIntentAt = &now
+		f.refundIntents.orphans = []*bookingstore.Booking{booking}
+		sentryEvents := withCapturedSentryEvents(t)
+
+		f.service.SweepOrphanedRefundIntents(t.Context())
+
+		if len(f.bookings.markedOwed) != 1 {
+			t.Fatalf("the sweep must leave the cash owed by hand; marked %v", f.bookings.markedOwed)
+		}
+		if got := sentryEvents.messages(); len(got) != 0 {
+			t.Fatalf("cash the complex holds must not reach Sentry; got %q", got)
+		}
+	})
+
+	// The complex holds no cash for this one: our record lost the id the
+	// automatic refund needs.
+	t.Run("MercadoPago payment without its id", func(t *testing.T) {
+		f := newFixture(t)
+		booking := newCashBooking(f)
+		f.payments.byBookingAll[0].Method = "mercadopago"
+		sentryEvents := withCapturedSentryEvents(t)
+
+		f.service.AutoRefundIfPaid(t.Context(), booking)
+
+		if _, found := findMessage(sentryEvents.messages(), "MANUAL REFUND OWED"); !found {
+			t.Fatalf("a failure of ours must still alert; captured %q", sentryEvents.messages())
+		}
+	})
+
+	t.Run("MercadoPago deposit plus cash balance", func(t *testing.T) {
+		f := newFixture(t)
+		booking := newCashBooking(f)
+		mpID := "mp-" + uuid.NewString()
+		deposit := &paymentstore.Payment{
+			ID: uuid.New(), BookingID: booking.ID, ComplexID: booking.ComplexID,
+			Amount: 480_000, Status: "deposit_paid", MPPaymentID: &mpID,
+		}
+		cash := &paymentstore.Payment{
+			ID: uuid.New(), BookingID: booking.ID, ComplexID: booking.ComplexID,
+			Amount: 1_120_000, Status: "deposit_paid", Method: "cash",
+		}
+		f.payments.byBookingAll = []*paymentstore.Payment{deposit, cash}
+		f.payments.claimAmount = 480_000
+		f.provider.refundAmount = 4_800.00
+		sentryEvents := withCapturedSentryEvents(t)
+
+		outcome := f.service.AutoRefundIfPaid(t.Context(), booking)
+
+		if len(f.payments.recordedSuccess) != 1 {
+			t.Fatalf("the MercadoPago deposit must still be refunded; got %d refunds", len(f.payments.recordedSuccess))
+		}
+		if outcome.ManualAmountCentavos != cash.Amount {
+			t.Fatalf("the cash balance is still owed by hand; want %d, got %d", cash.Amount, outcome.ManualAmountCentavos)
+		}
+		if got := sentryEvents.messages(); len(got) != 0 {
+			t.Fatalf("the cash balance must not reach Sentry; got %q", got)
+		}
+	})
+
+	t.Run("paid booking with no payment record", func(t *testing.T) {
+		f := newFixture(t)
+		booking := newCashBooking(f)
+		f.payments.byBookingAll = nil
+		sentryEvents := withCapturedSentryEvents(t)
+
+		f.service.AutoRefundIfPaid(t.Context(), booking)
+
+		if _, found := findMessage(sentryEvents.messages(), "MANUAL REFUND OWED"); !found {
+			t.Fatalf("a failure of ours must still alert; captured %q", sentryEvents.messages())
+		}
+	})
 }

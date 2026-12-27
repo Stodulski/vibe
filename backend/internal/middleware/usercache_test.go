@@ -330,6 +330,41 @@ func TestAStaleSchemaRecordIsNotReportedAsAFailure(t *testing.T) {
 	}
 }
 
+// A visitor who closes the page cancels the request's Redis calls. That is not
+// Redis failing, and it must not use up the one line per interval a real
+// failure needs.
+func TestARequestTheClientAbandonedIsNotReportedAsACacheFailure(t *testing.T) {
+	f, mr := newCacheFixture(t)
+	user := testUser(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	f.mw.getCachedUser(ctx, user.ID)
+	f.mw.cacheUser(ctx, user)
+	if got := f.logs.String(); got != "" {
+		t.Fatalf("an abandoned request is not a cache failure; the log held %q", got)
+	}
+
+	mr.SetError("the cache is not answering")
+	f.mw.getCachedUser(t.Context(), user.ID)
+	if got := f.logs.String(); !strings.Contains(got, "user cache: GET failed") {
+		t.Errorf("a real failure right after must still be reported; the log held %q", got)
+	}
+}
+
+// A Redis that accepts the call and never answers runs out the call's own
+// budget. That one is Redis failing, and stays reported.
+func TestACacheThatTimesOutIsStillReported(t *testing.T) {
+	f, _ := newCacheFixture(t)
+
+	ctx, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
+	defer cancel()
+	f.mw.getCachedUser(ctx, uuid.New())
+	if got := f.logs.String(); !strings.Contains(got, "user cache: GET failed") {
+		t.Errorf("a timeout must be reported; the log held %q", got)
+	}
+}
+
 // The cache fails once per request, so reporting every occurrence writes an
 // error line per authenticated request for as long as the incident lasts. That
 // does not report the incident — it buries it, and everything else in the log

@@ -16,7 +16,7 @@ function parse(instant: string | null | undefined): Date | null {
 
 /**
  * A cash session's span for a history row, venue-local and as short as the
- * dates allow: "20/9 · 09:00–22:00" when it opened and closed on the same
+ * dates allow: "20/9 - 09:00–22:00" when it opened and closed on the same
  * venue day, "20/9 09:00 – 21/9 02:00" when it ran past midnight. The
  * same-day form repeats no date, which is what keeps the row on one line at
  * 320 px.
@@ -27,10 +27,10 @@ export function formatSessionRange(openedAt: string | null | undefined, closedAt
   const openDay = DAY.format(opened);
   const openTime = TIME.format(opened);
   const closed = parse(closedAt);
-  if (!closed) return `${openDay} · ${openTime}`;
+  if (!closed) return `${openDay} - ${openTime}`;
   const closeDay = DAY.format(closed);
   const closeTime = TIME.format(closed);
   return openDay === closeDay
-    ? `${openDay} · ${openTime} a ${closeTime}`
+    ? `${openDay} - ${openTime} a ${closeTime}`
     : `${openDay} ${openTime} a ${closeDay} ${closeTime}`;
 }

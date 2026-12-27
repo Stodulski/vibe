@@ -257,6 +257,30 @@ func TestVoidASecondTimeIs409(t *testing.T) {
 	}
 }
 
+// TestVoidOfACheckoutRefusalsAre409 pins the two refusals a void of a checkout
+// with balances adds: a till that is not the open one, and a balance whose
+// payment or booking changed since.
+func TestVoidOfACheckoutRefusalsAre409(t *testing.T) {
+	cases := map[string]error{
+		"session closed":         salestore.ErrCheckoutSessionClosed,
+		"balance not reversible": salestore.ErrBalanceNotReversible,
+		"predates voiding":       salestore.ErrCheckoutNotVoidable,
+	}
+	for name, voidErr := range cases {
+		t.Run(name, func(t *testing.T) {
+			store := &stubStore{byID: &salestore.Sale{ID: uuid.New()}, voidErr: voidErr}
+			h, _ := newTestHandler(store)
+
+			w := httptest.NewRecorder()
+			h.Void(w, ownerRequest(t, http.MethodPost, "/", uuid.New(), map[string]string{"saleID": uuid.New().String()}, ""))
+
+			if w.Code != http.StatusConflict {
+				t.Fatalf("want 409; got %d (%s)", w.Code, w.Body.String())
+			}
+		})
+	}
+}
+
 func TestVoidOnAnUnknownSaleIs404(t *testing.T) {
 	store := &stubStore{getByIDErr: data.ErrRecordNotFound}
 	h, _ := newTestHandler(store)

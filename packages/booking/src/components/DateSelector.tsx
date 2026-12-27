@@ -9,6 +9,7 @@ import { useLoadMoreOnScroll } from './date-selector/useLoadMoreOnScroll';
 import { useAutoScrollToSelectedDate } from './date-selector/useAutoScrollToSelectedDate';
 import { useDateStripKeyboardNav } from './date-selector/useDateStripKeyboardNav';
 import { DateButton } from './date-selector/DateButton';
+import { edgeFadeMask, useEdgeFade } from './date-selector/useEdgeFade';
 import { lateNightGridDay, todayInVenueTz } from '../lib/venueDate';
 import { useVenueNow } from '../hooks/useVenueNow';
 
@@ -43,6 +44,7 @@ export function DateSelector({ selectedDate, onDateSelect, schedules }: DateSele
     setDaysCount((prev) => prev + 14);
   });
   useAutoScrollToSelectedDate(scrollRef, days, selectedDate);
+  const mask = edgeFadeMask(useEdgeFade(scrollRef, days.length));
   const { buttonRefs, handleKeyDown } = useDateStripKeyboardNav(days, schedules, onDateSelect);
 
   return (
@@ -58,6 +60,8 @@ export function DateSelector({ selectedDate, onDateSelect, schedules }: DateSele
         // page gutter, the padding puts the first day back in line), so a day
         // cut in half sits at the edge of the phone, where it reads as "swipe
         // for more", not at the edge of the column, where it reads as broken.
+        // Each edge fades out while more days lie past it.
+        style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
         className="scrollbar-none -mx-4 flex gap-3 overflow-x-auto scroll-px-4 px-4 pt-1 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:scroll-px-1 lg:px-1"
       >
         {days.map((date, index) => (

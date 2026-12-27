@@ -29,17 +29,17 @@ var welcomeBullets = []string{
 	"Ver todos los turnos del día en una sola pantalla.",
 	"Cobrar en mostrador y cerrar la caja de cada turno.",
 	"Cobrar señas online con MercadoPago.",
-	"Tener tu página para que tus clientes reserven.",
-	"Ver los reportes del mes, listos para tu contador.",
+	"Tener una página propia para que los clientes reserven.",
+	"Ver los reportes del mes, listos para el contador.",
 }
 
 // welcomeSteps are the first three moves, each with the panel page that does it.
 var welcomeSteps = []struct {
 	text, path, label string
 }{
-	{"Cargá tu complejo: nombre, dirección y horarios.", "/onboarding", "Cargar mi complejo"},
-	{"Sumá tus canchas y sus precios.", "/courts", "Cargar mis canchas"},
-	{"Conectá MercadoPago para cobrar señas.", "/settings?tab=billing", "Conectar MercadoPago"},
+	{"Cargar el complejo: nombre, dirección y horarios.", "/onboarding", "Cargar mi complejo"},
+	{"Sumar las canchas y sus precios.", "/courts", "Cargar mis canchas"},
+	{"Conectar MercadoPago para cobrar señas.", "/settings?tab=billing", "Conectar MercadoPago"},
 }
 
 // SendWelcome emails an owner once their account becomes usable: when the
@@ -71,19 +71,19 @@ func (m *Mailer) SendWelcome(ctx context.Context, to, firstName string) error {
 	dashboard := m.appURL + "/dashboard"
 	content := title("Bienvenido a Vibe.") +
 		p(greeting(firstName), 16, 12) +
-		p("Ya tenés tu cuenta de Vibe. Es gratis para tu complejo y la podés usar desde el celular o la compu.", 16, 16) +
-		p("<strong>Con Vibe podés:</strong>", 16, 8) +
+		p("Tu cuenta de Vibe ya está lista. Es gratis para tu complejo y se puede usar desde el celular o la compu.", 16, 16) +
+		p("<strong>Con Vibe se puede:</strong>", 16, 8) +
 		bullets.String() +
 		p("<strong>Tus primeros pasos:</strong>", 16, 12) +
 		steps.String() +
 		button(dashboard, "Ir a mi panel") +
-		p("Si el botón no funciona, copiá este link en el navegador:<br>"+link(dashboard, html.EscapeString(dashboard)), 13, 16) +
+		p("Si el botón no funciona, copiar este link en el navegador:<br>"+link(dashboard, html.EscapeString(dashboard)), 13, 16) +
 		p("<strong>Tutoriales para arrancar:</strong>", 16, 8) +
 		tutorials.String() +
 		p("Si te trabás en algo, respondé este mail y te ayudamos.", 16, 16) +
 		p("Máximo, de Vibe", 16, 0)
 
-	const preheader = "Ya tenés tu cuenta de Vibe. Te mostramos cómo arrancar."
+	const preheader = "Tu cuenta de Vibe ya está lista. Te mostramos cómo arrancar."
 	return m.sendWith(ctx, to, subject, m.wrap(html.EscapeString(subject), preheader, content), outbound{
 		replyTo: supportEmail,
 	})

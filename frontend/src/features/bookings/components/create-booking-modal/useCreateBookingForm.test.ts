@@ -312,3 +312,39 @@ describe('useCreateBookingForm — stale manual price once the span has a rate',
     expect(vi.mocked(bookingsApi.create).mock.calls[0]?.[1]).not.toHaveProperty('price');
   });
 });
+
+// With a single court there is nothing to choose; making the owner pick it
+// was one more tap on every booking they load.
+describe('useCreateBookingForm — court preselection', () => {
+  function openWith(courts: CourtWithPrices[]) {
+    return renderHook(
+      () => useCreateBookingForm({ open: true, complexId: 'c1', courts, depositPercentage: 0, schedules: SCHEDULES }),
+      { wrapper },
+    );
+  }
+
+  it('selects the court when the complex has only one active court', async () => {
+    const { result } = openWith([pricedCourt()]);
+
+    await waitFor(() => {
+      expect(result.current.courtId).toBe('ct1');
+    });
+  });
+
+  it('leaves the choice to the owner when there are several active courts', async () => {
+    const { result } = openWith([pricedCourt(), { ...makeCourt({ id: 'ct2' }), prices: [] }]);
+
+    await waitFor(() => {
+      expect(result.current.date).not.toBe('');
+    });
+    expect(result.current.courtId).toBe('');
+  });
+
+  it('ignores inactive courts when deciding there is only one', async () => {
+    const { result } = openWith([pricedCourt(), { ...makeCourt({ id: 'ct2', is_active: false }), prices: [] }]);
+
+    await waitFor(() => {
+      expect(result.current.courtId).toBe('ct1');
+    });
+  });
+});

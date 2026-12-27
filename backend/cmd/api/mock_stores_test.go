@@ -265,8 +265,8 @@ func (m *mockEmailVerificationStore) GetByHash(ctx context.Context, tokenHash []
 	return nil, data.ErrRecordNotFound
 }
 
-func (m *mockEmailVerificationStore) DeleteByUser(ctx context.Context, userID uuid.UUID) error {
-	return nil
+func (m *mockEmailVerificationStore) DeleteByUser(ctx context.Context, userID uuid.UUID) (int64, error) {
+	return 0, nil
 }
 
 func (m *mockEmailVerificationStore) DeleteExpired(ctx context.Context) error {
@@ -904,6 +904,16 @@ func (m *mockBookingStore) ReleaseHold(context.Context, []byte) (bookingstore.Re
 	return bookingstore.ReleasedHold{}, false, nil
 }
 
+func (m *mockBookingStore) RequestHoldRelease(context.Context, []byte) error { return nil }
+
+func (m *mockBookingStore) ReclaimHold(context.Context, []byte) (time.Time, error) {
+	return time.Time{}, bookingstore.ErrHoldNotFound
+}
+
+func (m *mockBookingStore) ReleaseLeftHolds(context.Context, time.Duration) ([]bookingstore.ReleasedHold, error) {
+	return nil, nil
+}
+
 func (m *mockBookingStore) DeleteExpiredHolds(context.Context, time.Duration) ([]bookingstore.ReleasedHold, error) {
 	return nil, nil
 }
@@ -1436,6 +1446,7 @@ type mockReportStore struct {
 	PaymentSummaryByMethodFn            func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error)
 	PaymentSummaryByMethodWindowFn      func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error)
 	ManualRefundSummaryByMethodWindowFn func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.ManualRefundMethodSummary, error)
+	PaymentItemsWindowFn                func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error)
 	PaymentSummaryByCourtFn             func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentCourtSummary, error)
 	PaymentDetailsFn                    func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentDetail, error)
 	CashSalesByMethodFn                 func(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.CashSalesSummary, error)
@@ -1452,6 +1463,13 @@ func (m *mockReportStore) PaymentSummaryByMethod(ctx context.Context, complexID 
 func (m *mockReportStore) PaymentSummaryByMethodWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentMethodSummary, error) {
 	if m.PaymentSummaryByMethodWindowFn != nil {
 		return m.PaymentSummaryByMethodWindowFn(ctx, complexID, from, to)
+	}
+	return nil, nil
+}
+
+func (m *mockReportStore) PaymentItemsWindow(ctx context.Context, complexID uuid.UUID, from, to time.Time) ([]reportstore.PaymentItem, error) {
+	if m.PaymentItemsWindowFn != nil {
+		return m.PaymentItemsWindowFn(ctx, complexID, from, to)
 	}
 	return nil, nil
 }
@@ -1503,7 +1521,7 @@ type mockCashboxStore struct {
 	GetOpenByComplexFn    func(ctx context.Context, complexID uuid.UUID) (*cashboxstore.CashSession, error)
 	GetByIDFn             func(ctx context.Context, complexID, sessionID uuid.UUID) (*cashboxstore.CashSession, error)
 	ListByComplexFn       func(ctx context.Context, complexID uuid.UUID, filters data.Filters) ([]*cashboxstore.CashSession, data.Metadata, error)
-	CloseFn               func(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error)
+	CloseFn               func(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error)
 	InsertMovementFn      func(ctx context.Context, m *cashboxstore.CashMovement) error
 	GetMovementByIDFn     func(ctx context.Context, complexID, movementID uuid.UUID) (*cashboxstore.CashMovement, error)
 	ListMovementsBySessFn func(ctx context.Context, complexID, sessionID uuid.UUID) ([]*cashboxstore.CashMovement, error)
@@ -1539,9 +1557,9 @@ func (m *mockCashboxStore) ListByComplex(ctx context.Context, complexID uuid.UUI
 	return nil, data.Metadata{}, nil
 }
 
-func (m *mockCashboxStore) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error) {
+func (m *mockCashboxStore) Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error) {
 	if m.CloseFn != nil {
-		return m.CloseFn(ctx, complexID, sessionID, closedBy, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow, closedAt, note)
+		return m.CloseFn(ctx, complexID, sessionID, closedBy, countedCash, note, totals)
 	}
 	return nil, data.ErrRecordNotFound
 }
@@ -1654,7 +1672,7 @@ type mockSalesStore struct {
 	ListItemsBySaleFn    func(ctx context.Context, complexID, saleID uuid.UUID) ([]*salestore.SaleItem, error)
 	ListItemsBySaleIDsFn func(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) ([]*salestore.SaleItem, error)
 	ListByComplexFn      func(ctx context.Context, complexID uuid.UUID, sessionID *uuid.UUID, filters data.Filters) ([]*salestore.Sale, data.Metadata, error)
-	VoidFn               func(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error)
+	VoidFn               func(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error)
 	CheckoutFn           func(ctx context.Context, complexID, actorID uuid.UUID, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error)
 	BalancesDueFn        func(ctx context.Context, complexID uuid.UUID, day time.Time) ([]*salestore.BalanceDue, error)
 }
@@ -1712,7 +1730,7 @@ func (m *mockSalesStore) ListByComplex(ctx context.Context, complexID uuid.UUID,
 	return nil, data.Metadata{}, nil
 }
 
-func (m *mockSalesStore) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error) {
+func (m *mockSalesStore) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error) {
 	if m.VoidFn != nil {
 		return m.VoidFn(ctx, complexID, saleID, actorID, note)
 	}

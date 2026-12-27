@@ -5,6 +5,7 @@ import { queryClient } from '@/shared/lib/queryClient';
 import { useStore } from '@/shared/stores';
 import { env } from '@/shared/lib/env';
 import { parseWith } from '@/shared/lib/apiParse';
+import { reportAuthFailure } from '@/shared/lib/errorReporting';
 import { currentUserResponseSchema, refreshResponseSchema } from '@/shared/schemas/auth.schema';
 import type { CurrentUserResponse, RefreshResponse } from '@/shared/types/api.types';
 
@@ -67,11 +68,19 @@ export async function refreshAccessToken({ retryOnFailure = true }: RefreshOptio
   refreshPromise = (async () => {
     let data: RefreshResponse;
     try {
-      data = await postRefresh();
+      try {
+        data = await postRefresh();
+      } catch (error) {
+        if (!retryOnFailure) throw error;
+        await delay(REFRESH_RETRY_DELAY_MS);
+        data = await postRefresh();
+      }
     } catch (error) {
-      if (!retryOnFailure) throw error;
-      await delay(REFRESH_RETRY_DELAY_MS);
-      data = await postRefresh();
+      // Every caller answers a failed refresh as "session gone". For a 5xx
+      // that answer is wrong and would otherwise reach nothing; reported here,
+      // once per refresh however many callers share it.
+      reportAuthFailure(error, 'auth_refresh');
+      throw error;
     }
 
     useStore.getState().setCsrfToken(data.csrf_token);
@@ -120,17 +129,27 @@ export async function bootstrapSession(
     return await getCurrentUser(signal);
   } catch (error) {
     if (!(error instanceof HTTPError) || error.response.status !== 401) {
+      // Callers answer this as "signed out" (`useAuth`) or a blip
+      // (`useRealtimeEvents`), so nothing downstream reports it.
+      reportAuthFailure(error, 'auth_bootstrap');
       throw error;
     }
   }
 
   try {
+    // A refresh that failed for a reason other than the session ending is
+    // reported inside `refreshAccessToken`.
     await refreshAccessToken({ retryOnFailure: mayHaveSession });
   } catch {
     return null;
   }
 
-  return getCurrentUser(signal);
+  try {
+    return await getCurrentUser(signal);
+  } catch (error) {
+    reportAuthFailure(error, 'auth_bootstrap');
+    throw error;
+  }
 }
 
 function getCurrentUser(signal?: AbortSignal): Promise<CurrentUserResponse> {

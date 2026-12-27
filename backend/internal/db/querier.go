@@ -116,6 +116,8 @@ type Querier interface {
 	CountCategoryLiveFees(ctx context.Context, categoryID pgtype.UUID) (int32, error)
 	// Matches of a category that were played (a bye is not a result).
 	CountCategoryResults(ctx context.Context, categoryID pgtype.UUID) (int32, error)
+	// Only the stories that went out or still may: one that was skipped or failed
+	// does not use up the owner's daily cap.
 	CountInstagramStoriesQueuedOnDay(ctx context.Context, arg CountInstagramStoriesQueuedOnDayParams) (int32, error)
 	// The spots of an event that are not free: registrations paid for, holds
 	// still inside their window, and holds whose window ended less than fifteen
@@ -135,8 +137,6 @@ type Querier interface {
 	// registration being decided about, which never counts against itself (NULL
 	// excludes nothing).
 	CountOpenPlaySpotsTaken(ctx context.Context, arg CountOpenPlaySpotsTakenParams) (int32, error)
-	// The balance lines a sale's checkout collected. A void refuses while any exist.
-	CountSaleBookingPayments(ctx context.Context, arg CountSaleBookingPaymentsParams) (int64, error)
 	// How many places one address is still waiting for at one complex; the join
 	// caps it.
 	CountWaitingPlaceEntriesOfEmail(ctx context.Context, arg CountWaitingPlaceEntriesOfEmailParams) (int32, error)
@@ -150,7 +150,7 @@ type Querier interface {
 	// is final like any other.
 	DeleteBookingHoldExpiry(ctx context.Context, bookingID pgtype.UUID) error
 	DeleteCourtPrice(ctx context.Context, id pgtype.UUID) error
-	DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) error
+	DeleteEmailVerificationTokensByUser(ctx context.Context, userID pgtype.UUID) (int64, error)
 	DeleteExpiredEmailVerificationTokens(ctx context.Context) error
 	DeleteExpiredRefreshTokens(ctx context.Context) error
 	// Disconnecting also turns both story switches off, in the same statement so
@@ -158,6 +158,12 @@ type Querier interface {
 	// nothing until the owner turns a story type back on. Answers how many
 	// connections were deleted (0 or 1).
 	DeleteInstagramConnection(ctx context.Context, complexID pgtype.UUID) (int32, error)
+	// Meta's deauthorize and data-deletion callbacks: every complex connected to
+	// the account loses the connection and has its stories turned off, as when the
+	// owner disconnects. Meta does not document which of the two ids it sends for
+	// this login, so either one matches. connected_before keeps a connection made
+	// after the callback was signed.
+	DeleteInstagramConnectionsOfUser(ctx context.Context, arg DeleteInstagramConnectionsOfUserParams) ([]pgtype.UUID, error)
 	// The daily cleanup: slot entries whose day is gone (kept one extra day for the
 	// hours past midnight), and event entries whose event was cancelled or whose day
 	// has passed.
@@ -306,6 +312,12 @@ type Querier interface {
 	// cannot land in a session that is being closed concurrently and a session
 	// cannot be closed twice.
 	GetCashSessionByIDForUpdate(ctx context.Context, arg GetCashSessionByIDForUpdateParams) (CashSession, error)
+	// Void locks the checkout row so two voids of it cannot both read voided_at IS
+	// NULL; the open cash session is already locked by then (see Store.Void).
+	GetCheckoutByIDForUpdate(ctx context.Context, arg GetCheckoutByIDForUpdateParams) (Checkout, error)
+	// The checkout a sale was part of, when the sale collected booking balances
+	// beside its products. No row means a product-only sale.
+	GetCheckoutBySaleID(ctx context.Context, arg GetCheckoutBySaleIDParams) (Checkout, error)
 	// Tenant-scoped: see the note on GetBookingByID in bookings.sql for why the
 	// predicate is optional.
 	GetClientByID(ctx context.Context, arg GetClientByIDParams) (GetClientByIDRow, error)
@@ -403,6 +415,8 @@ type Querier interface {
 	// cash row inserted by ConfirmPayment), and idx_payments_booking is not unique, so
 	// without an explicit order the driver returns an arbitrary row. Prefer the MercadoPago
 	// row: it is the one carrying mp_payment_id, which the refund path needs.
+	// A voided counter payment is a reversed record, not the booking's payment: it never
+	// stands in for the checkout row the webhook, the refund and the cancel path look for.
 	GetPaymentByBookingID(ctx context.Context, bookingID pgtype.UUID) (Payment, error)
 	// Tenant-scoped: see the note on GetBookingByID in bookings.sql for why the
 	// predicate is optional.
@@ -453,6 +467,9 @@ type Querier interface {
 	// holds that ran out less than fifteen minutes ago while their payment check is
 	// open (open_play.sql says why).
 	GetWaitlistableOpenPlayEvent(ctx context.Context, arg GetWaitlistableOpenPlayEventParams) (GetWaitlistableOpenPlayEventRow, error)
+	// A slot cancelled, booked and cancelled again before its first story went out
+	// gets one story, not two.
+	HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error)
 	IncrementNoShowCount(ctx context.Context, id pgtype.UUID) error
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) (AuditLog, error)
 	InsertBooking(ctx context.Context, arg InsertBookingParams) (Booking, error)
@@ -480,7 +497,7 @@ type Querier interface {
 	InsertComplex(ctx context.Context, arg InsertComplexParams) (Complex, error)
 	// Every court query names its columns instead of using *: sqlc expands * into
 	// the column list at generation time, so a * silently binds the code to
-	// whatever columns existed then (034 dropped courts.description this way).
+	// whatever columns existed then (035 dropped courts.description this way).
 	InsertCourt(ctx context.Context, arg InsertCourtParams) (Court, error)
 	InsertCourtPrice(ctx context.Context, arg InsertCourtPriceParams) (CourtPrice, error)
 	// Idempotent: a second unsubscribe of the same address is a no-op.
@@ -519,7 +536,9 @@ type Querier interface {
 	InsertVerificationTokenWithCooldown(ctx context.Context, arg InsertVerificationTokenWithCooldownParams) (EmailVerificationToken, error)
 	InsertWaitlistEntry(ctx context.Context, arg InsertWaitlistEntryParams) error
 	// The public city hubs and the sitemap read this. It reads active_complexes, so
-	// a soft-deleted venue is absent, and keeps only the switched-on ones. Each row
+	// a soft-deleted venue is absent, and keeps only the switched-on ones connected
+	// to MercadoPago: a venue that cannot take a booking online is not listed (owner
+	// decision 2026-12-04); its own page at /c/<slug> stays up. Each row
 	// carries one sport per switched-on court of that complex, read from
 	// active_courts so a soft-deleted court is absent too.
 	//
@@ -528,6 +547,8 @@ type Querier interface {
 	// the rows by city themselves. The order is by city then name so the grouping,
 	// and the spelling a hub takes from its first row, is stable.
 	ListActiveComplexesForHubs(ctx context.Context) ([]ListActiveComplexesForHubsRow, error)
+	// A complex with nothing a client could book: no live court, or live courts
+	// with no price yet. A court without prices cannot be booked either.
 	ListAddCourtsNudgeCandidates(ctx context.Context, maxRows int32) ([]ListAddCourtsNudgeCandidatesRow, error)
 	// The checkouts of this complex that collected booking balances and no product
 	// lines. They have no sales row, so the sales list merges them in (see
@@ -565,6 +586,8 @@ type Querier interface {
 	ListCashSessionsByComplex(ctx context.Context, arg ListCashSessionsByComplexParams) ([]CashSession, error)
 	ListCategoryMatches(ctx context.Context, categoryID pgtype.UUID) ([]TournamentMatch, error)
 	ListCategoryPairs(ctx context.Context, categoryID pgtype.UUID) ([]TournamentPair, error)
+	// The balances one checkout collected: which booking, which payment and how much.
+	ListCheckoutBookingPayments(ctx context.Context, arg ListCheckoutBookingPaymentsParams) ([]SaleBookingPayment, error)
 	// A city keeps its hub after its last switched-on complex goes, so the hub read
 	// needs every city a complex was ever recorded in. This reads the complexes table
 	// itself, not active_complexes, so a switched-off or soft-deleted venue still
@@ -584,8 +607,9 @@ type Querier interface {
 	// 12h tick regardless of how recently its token was issued; this narrows
 	// that to the complexes that actually need it.
 	ListComplexesNeedingMPRefresh(ctx context.Context) ([]ActiveComplex, error)
-	// A complex with a live court and no MercadoPago account, a day after it was
-	// created: it takes bookings but cannot take the deposit online.
+	// A complex with no MercadoPago account that already uses the panel: at least
+	// three bookings that were not cancelled. Asking for MercadoPago before the
+	// owner has used the agenda at all asked for the wrong step.
 	ListConnectMPNudgeCandidates(ctx context.Context, maxRows int32) ([]ListConnectMPNudgeCandidatesRow, error)
 	ListCreateComplexNudgeCandidates(ctx context.Context, maxRows int32) ([]ListCreateComplexNudgeCandidatesRow, error)
 	// The pairs a draw is made of: paid sign-ups that have not withdrawn, in the
@@ -596,21 +620,20 @@ type Querier interface {
 	// meanwhile already answered the question.
 	ListDueRegistrationPaymentChecks(ctx context.Context, pageLimit int32) ([]ListDueRegistrationPaymentChecksRow, error)
 	ListFinishSignupNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFinishSignupNudgeCandidatesRow, error)
+	// A complex that can be booked (a live court with a price) and has no booking
+	// that was not cancelled, a day after it was created. This is the step most
+	// owners stop at, so the email asks them to load the week's bookings.
+	ListFirstBookingsNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFirstBookingsNudgeCandidatesRow, error)
 	// An owner counts as active from the last request they made, or from account
 	// creation when they have never made one. A booking from any source (the
 	// public site, the owner's panel, the WhatsApp flow) keeps the complex alive.
 	ListInactiveNudgeCandidates(ctx context.Context, maxRows int32) ([]ListInactiveNudgeCandidatesRow, error)
 	// The live connections whose token expires before refresh_before and was last
 	// refreshed before refreshed_before (Meta refuses a token younger than 24 h),
-	// and that have not expired yet (an expired token cannot be refreshed).
+	// and that have not expired yet (an expired token cannot be refreshed). A
+	// deleted complex's is never renewed: one stored while the complex was being
+	// deleted runs out on its own.
 	ListInstagramConnectionsDueForRefresh(ctx context.Context, arg ListInstagramConnectionsDueForRefreshParams) ([]ListInstagramConnectionsDueForRefreshRow, error)
-	// One-off campaign (2026-11). Remove after it has been sent.
-	// The owners the social kit email has not reached yet, oldest account first, at
-	// most max_rows. Only owners whose complex is live and switched on: the email shows
-	// that complex's own kit image, which the landing renders only for a public page.
-	// complexes_owner_id_key allows one live complex per owner, so the join yields at
-	// most one row per owner.
-	ListKitCampaignRecipients(ctx context.Context, arg ListKitCampaignRecipientsParams) ([]ListKitCampaignRecipientsRow, error)
 	ListOpenPlayEventCourts(ctx context.Context, eventID pgtype.UUID) ([]ListOpenPlayEventCourtsRow, error)
 	// The events of one complex whose date is in the window, soonest first, with
 	// how many spots are taken: confirmed registrations plus the holds still
@@ -681,6 +704,14 @@ type Querier interface {
 	// sales; the OR's left side short-circuits instead of comparing against a
 	// zero-value uuid.
 	ListSalesByComplex(ctx context.Context, arg ListSalesByComplexParams) ([]Sale, error)
+	// A live complex that already uses the panel (at least three bookings that were
+	// not cancelled) and has never taken a booking from its public page. A public
+	// booking is one with created_by NULL (the storefront; the panel always stamps
+	// the owner), and one that was cancelled does not count, the same reading of
+	// "live booking" as connect_mp. The complex is at least three days old, and no
+	// other nudge went to the owner in the last three days, so this email does not
+	// land minutes after connect_mp.
+	ListShareLinkNudgeCandidates(ctx context.Context, maxRows int32) ([]ListShareLinkNudgeCandidatesRow, error)
 	// Keyset pagination, same shape as cash_sessions' own ListCashSessionsByComplex.
 	ListStockMovementsByProduct(ctx context.Context, arg ListStockMovementsByProductParams) ([]StockMovement, error)
 	// The categories of a tournament with what their sign-up container says: the
@@ -720,6 +751,18 @@ type Querier interface {
 	// wrapping round, so every entry is inspected however many are still taken: an
 	// entry is never starved behind older ones.
 	ListWaitingSlotGrids(ctx context.Context, arg ListWaitingSlotGridsParams) ([]ListWaitingSlotGridsRow, error)
+	// The owners due the Monday summary: a live complex with at least one booking
+	// dated in the week [week_start, week_end] that took the court's hours and was
+	// not an abandoned storefront checkout. The booking test is the dashboard's:
+	// status outside ('cancelled', 'no_show') (slotguard.ReleasedBookingStatuses)
+	// and not slotguard.UnpaidPublicBooking.
+	//
+	// collected is what the venue took in the week, by the Argentine calendar day of
+	// the record: booking payments in a collected status (paymentstatus.CollectedStatuses,
+	// the dashboard's revenue rule: MercadoPago, cash and transfer, including a
+	// booking balance paid at a counter sale) plus the products of sales that were not
+	// voided. A sale's total holds its products only, so nothing is counted twice.
+	ListWeeklySummaryCandidates(ctx context.Context, arg ListWeeklySummaryCandidatesParams) ([]ListWeeklySummaryCandidatesRow, error)
 	// Whether the tournament category an event is the sign-up container of has its
 	// draw, read under the category's row lock: the lock the draw itself holds, taken
 	// after the event's (payment confirmation takes them in the same order).
@@ -824,6 +867,14 @@ type Querier interface {
 	// Undoes a claim whose email never reached the queue, so the next pass retries it.
 	ReleaseOwnerNudge(ctx context.Context, arg ReleaseOwnerNudgeParams) error
 	ReleaseRegistrationLeadNudge(ctx context.Context, email string) error
+	// The inverse of a counter collection (Store.Void in internal/sales/store): the
+	// booking's collection_status goes back to what it was before. Only a booking
+	// that is still fully_paid with no refund started qualifies; zero rows means it
+	// changed since the checkout. Moving to 'unpaid' is refused by
+	// bookings_forbid_status_reversal unless the transaction set
+	// app.allow_collection_reversal, which only the void does. deposit_amount is not
+	// written: a counter collection never changes it.
+	RevertBookingCollection(ctx context.Context, arg RevertBookingCollectionParams) (Booking, error)
 	// Records a container the moment Meta creates it, before it is checked or
 	// published, and keeps the run's lease: whatever happens next, a later run
 	// finds this container instead of creating (and publishing) another.
@@ -917,7 +968,8 @@ type Querier interface {
 	UpdateCourt(ctx context.Context, arg UpdateCourtParams) (Court, error)
 	UpdateCourtPrice(ctx context.Context, arg UpdateCourtPriceParams) (CourtPrice, error)
 	// Stores a refreshed token. The old expiry is part of the match so a refresh
-	// that raced a reconnect does not overwrite the newer token.
+	// that raced a reconnect does not overwrite the newer token. The app-scoped id
+	// fills in connections made before it was kept.
 	UpdateInstagramToken(ctx context.Context, arg UpdateInstagramTokenParams) (int64, error)
 	UpdatePayment(ctx context.Context, arg UpdatePaymentParams) (Payment, error)
 	// UpdatePayment for the webhook's record of a refund MercadoPago reports. The
@@ -955,6 +1007,13 @@ type Querier interface {
 	// a later capture with an empty field never erases an earlier, fuller one.
 	UpsertRegistrationLead(ctx context.Context, arg UpsertRegistrationLeadParams) error
 	UpsertSchedule(ctx context.Context, arg UpsertScheduleParams) (ComplexSchedule, error)
+	// WHERE voided_at IS NULL is the second guard behind GetCheckoutByIDForUpdate's
+	// lock, the same pairing VoidSale uses.
+	VoidCheckout(ctx context.Context, arg VoidCheckoutParams) (Checkout, error)
+	// A counter payment's reversal (Store.Void in internal/sales/store): the row stops
+	// counting as money received anywhere. Only a payment still 'fully_paid' qualifies;
+	// zero rows means it was refunded or changed since the checkout.
+	VoidCounterPayment(ctx context.Context, arg VoidCounterPaymentParams) (Payment, error)
 	// WHERE voided_at IS NULL is a second, cheap guard against the same race
 	// GetSaleByIDForUpdate's lock already closes — see that query's comment and
 	// sales_forbid_update_after_void (db/migrations/005_pos_sales.sql) for the

@@ -335,6 +335,12 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 		pool = jobs.NewPool(d.models.Jobs, jobs.Config{
 			Workers:    4,
 			JobTimeout: 10 * time.Second,
+			// Every enqueue in this process goes through d.models.Jobs, the
+			// pool's own store, and wakes a worker at once. The poll only
+			// finds retries coming due and jobs another instance enqueued
+			// during a rolling deploy, so it can be slow: at 1s the four
+			// idle workers were most of the database's work.
+			PollInterval: 15 * time.Second,
 			// The payments export gets its own ceiling instead of running
 			// under the shared 10s JobTimeout above: it does everything the
 			// synchronous route does (see exportBudgetFor) plus an R2
@@ -655,6 +661,12 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 		FrontendURL:    cfg.FrontendURL,
 		TrustedProxies: d.trustedProxies,
 	})
+	// The Instagram app has its own secret, so its callbacks are not Threads'.
+	instagramDeauth := complexes.NewInstagramDeauth(d.models.Instagram, auditor, complexes.InstagramDeauthConfig{
+		AppSecret:      cfg.Instagram.AppSecret,
+		StatusURL:      "https://vibe.com.ar/privacidad",
+		TrustedProxies: d.trustedProxies,
+	}, respond, d.logger)
 	// The stories Vibe publishes on a connected account: the daily story of
 	// free hours and a story per freed slot. Queued by the booking service and
 	// the cron job, published by the cron job; the images come from the
@@ -765,6 +777,14 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 			PublicBaseURL: cfg.PublicBaseURL(),
 			BackendURL:    cfg.BackendURL,
 		}, d.logger)
+	// The Monday summary reads its free hours from the storefront's own
+	// availability grid, so it can never offer an hour a visitor could not book.
+	weeklySummarizer := lifecycle.NewWeeklySummarizer(d.models.Lifecycle, lifecycle.CourtsFreeSlots{Grid: courtsService},
+		notify, lifecycleSigner, lifecycle.NudgeConfig{
+			FrontendURL:   cfg.FrontendURL,
+			PublicBaseURL: cfg.PublicBaseURL(),
+			BackendURL:    cfg.BackendURL,
+		}, nil, d.logger)
 
 	// The one-off benefits email (2026-10). It schedules each owner's email on the
 	// durable queue, so it exists only when there is one, and the cron sends nothing
@@ -772,18 +792,6 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 	var campaignBenefits *campaign.Campaign
 	if enqueuer != nil && d.models.Campaign != nil {
 		campaignBenefits = campaign.New(d.models.Campaign, enqueuer, lifecycleSigner, campaign.Config{
-			Env:           cfg.Env,
-			FrontendURL:   cfg.FrontendURL,
-			PublicBaseURL: cfg.PublicBaseURL(),
-			BackendURL:    cfg.BackendURL,
-		}, d.logger)
-	}
-
-	// The one-off social kit email (2026-11), wired like the benefits email above.
-	// Remove with the campaign.
-	var campaignKit *campaign.KitCampaign
-	if enqueuer != nil && d.models.KitCampaign != nil {
-		campaignKit = campaign.NewKit(d.models.KitCampaign, enqueuer, lifecycleSigner, campaign.Config{
 			Env:           cfg.Env,
 			FrontendURL:   cfg.FrontendURL,
 			PublicBaseURL: cfg.PublicBaseURL(),
@@ -991,8 +999,8 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 	app.leads = leadsHandler
 	app.emailUnsubscribe = unsubscribeHandler
 	app.lifecycleNudger = lifecycleNudger
+	app.weeklySummarizer = weeklySummarizer
 	app.campaignBenefits = campaignBenefits
-	app.campaignKit = campaignKit
 	app.reporting = reportingHandler
 	app.queues = queues
 	app.health = healthHandler
@@ -1021,6 +1029,7 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 	app.complexes = complexesHandler
 	app.complexesService = complexesService
 	app.instagram = instagramConnect
+	app.instagramDeauth = instagramDeauth
 	app.instagramStories = instagramStories
 	app.scheduler = sched
 	app.mp = mpClient

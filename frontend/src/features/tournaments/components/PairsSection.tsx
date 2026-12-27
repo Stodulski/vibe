@@ -103,7 +103,7 @@ function PairRow({
     refundedLine(pair),
   ].filter((detail): detail is string => !!detail);
 
-  const detailLine = details.join(' · ');
+  const detailLine = details.join(' - ');
   const swapItems: OverflowMenuItem[] = onSwap
     ? [
         { kind: 'action', key: 'swap', label: t.swap, onClick: onSwap },

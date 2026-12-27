@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -37,52 +38,60 @@ func (s *Store) ListCandidates(ctx context.Context, kind lifecycle.Kind, limit i
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
 
-	var out []lifecycle.Candidate
 	switch kind {
 	case lifecycle.KindVerifyEmail:
 		rows, err := s.Q.ListVerifyEmailNudgeCandidates(ctx, limit)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, candidate(r.ID, r.Email, r.FirstName, r.ComplexName))
-		}
+		return collect(rows, err, func(r db.ListVerifyEmailNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
 	case lifecycle.KindCreateComplex:
 		rows, err := s.Q.ListCreateComplexNudgeCandidates(ctx, limit)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, candidate(r.ID, r.Email, r.FirstName, r.ComplexName))
-		}
+		return collect(rows, err, func(r db.ListCreateComplexNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
 	case lifecycle.KindAddCourts:
 		rows, err := s.Q.ListAddCourtsNudgeCandidates(ctx, limit)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, candidate(r.ID, r.Email, r.FirstName, r.ComplexName))
-		}
+		return collect(rows, err, func(r db.ListAddCourtsNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
+	case lifecycle.KindFirstBookings:
+		rows, err := s.Q.ListFirstBookingsNudgeCandidates(ctx, limit)
+		return collect(rows, err, func(r db.ListFirstBookingsNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
 	case lifecycle.KindConnectMP:
 		rows, err := s.Q.ListConnectMPNudgeCandidates(ctx, limit)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, candidate(r.ID, r.Email, r.FirstName, r.ComplexName))
-		}
+		return collect(rows, err, func(r db.ListConnectMPNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
+	case lifecycle.KindShareLink:
+		rows, err := s.Q.ListShareLinkNudgeCandidates(ctx, limit)
+		return collect(rows, err, func(r db.ListShareLinkNudgeCandidatesRow) lifecycle.Candidate {
+			c := candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+			c.Slug = r.Slug
+			return c
+		})
 	case lifecycle.KindInactive:
 		rows, err := s.Q.ListInactiveNudgeCandidates(ctx, limit)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			out = append(out, candidate(r.ID, r.Email, r.FirstName, r.ComplexName))
-		}
+		return collect(rows, err, func(r db.ListInactiveNudgeCandidatesRow) lifecycle.Candidate {
+			return candidate(r.ID, r.Email, r.FirstName, r.ComplexName)
+		})
 	case lifecycle.KindFinishSignup:
 		return nil, fmt.Errorf("lifecycle store: %q is a lead kind, use ListFinishSignupCandidates", kind)
 	default:
 		return nil, fmt.Errorf("lifecycle store: no owner candidate query for kind %q", kind)
+	}
+}
+
+// collect turns one candidate query's rows into Candidates. Each query has its
+// own sqlc row type, so to says how to read one.
+func collect[R any](rows []R, err error, to func(R) lifecycle.Candidate) ([]lifecycle.Candidate, error) {
+	if err != nil {
+		return nil, err
+	}
+	out := make([]lifecycle.Candidate, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, to(r))
 	}
 	return out, nil
 }
@@ -152,4 +161,27 @@ func (s *Store) TouchOwnerLastActive(ctx context.Context, id uuid.UUID) (bool, e
 
 	n, err := s.Q.TouchOwnerLastActive(ctx, data.UUIDToPg(id))
 	return n == 1, err
+}
+
+// ListWeeklySummaryCandidates returns the owners with at least one booking dated
+// from weekStart to weekEnd, with that week's booking count and money collected.
+func (s *Store) ListWeeklySummaryCandidates(ctx context.Context, weekStart, weekEnd time.Time, limit int32) ([]lifecycle.WeeklySummaryCandidate, error) {
+	ctx, cancel := data.QueryContext(ctx)
+	defer cancel()
+
+	rows, err := s.Q.ListWeeklySummaryCandidates(ctx, db.ListWeeklySummaryCandidatesParams{
+		WeekStart: data.DateToPg(weekStart), WeekEnd: data.DateToPg(weekEnd), MaxRows: limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]lifecycle.WeeklySummaryCandidate, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, lifecycle.WeeklySummaryCandidate{
+			UserID: data.PgToUUID(r.ID), Email: r.Email, FirstName: r.FirstName,
+			ComplexID: data.PgToUUID(r.ComplexID), ComplexName: r.ComplexName, Slug: r.Slug,
+			Bookings: int(r.Bookings), CollectedCentavos: r.Collected,
+		})
+	}
+	return out, nil
 }

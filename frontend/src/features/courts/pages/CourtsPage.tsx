@@ -33,7 +33,13 @@ function CourtsPageList({ complexId, courts, isLoading, isError, refetch, onCrea
     );
   }
 
-  if (isLoading) return <CourtGridSkeleton />;
+  if (isLoading) {
+    return (
+      <div role="status" aria-label={t.common.loading}>
+        <CourtGridSkeleton />
+      </div>
+    );
+  }
 
   if (!courts || courts.length === 0) {
     return (
@@ -124,7 +130,9 @@ export default function CourtsPage() {
     return (
       <div>
         <PageHeader title={t.courts.title} description={t.courts.pageDescription} />
-        <CourtGridSkeleton />
+        <div role="status" aria-label={t.common.loading}>
+          <CourtGridSkeleton />
+        </div>
       </div>
     );
   }

@@ -24,10 +24,10 @@ export function CourtCardSkeleton() {
         </div>
       </div>
       <div className={COURT_CARD_ACTIONS_CLASS}>
-        <Skeleton className="h-8 flex-1 rounded-lg sm:w-20 sm:flex-none" />
-        <Skeleton className="h-8 flex-1 rounded-lg sm:w-24 sm:flex-none" />
-        <Skeleton className="ml-auto hidden h-8 w-24 rounded-lg sm:block" />
-        <Skeleton className="h-8 w-8 shrink-0 rounded-lg sm:hidden" />
+        <Skeleton className="h-8 flex-1 rounded-lg sm:w-20 sm:flex-none pointer-coarse:h-11" />
+        <Skeleton className="h-8 flex-1 rounded-lg sm:w-24 sm:flex-none pointer-coarse:h-11" />
+        <Skeleton className="ml-auto hidden h-8 w-24 rounded-lg sm:block pointer-coarse:h-11" />
+        <Skeleton className="h-8 w-8 shrink-0 rounded-lg sm:hidden pointer-coarse:h-11" />
       </div>
     </div>
   );

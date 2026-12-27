@@ -17,8 +17,9 @@ import (
 // The JSON documents below spell their field names out, so the wire contract is
 // pinned here rather than read back from the encoder it would be checking.
 type hubSportBody struct {
-	Sport      string `json:"sport"`
-	CourtCount int    `json:"court_count"`
+	Sport            string `json:"sport"`
+	CourtCount       int    `json:"court_count"`
+	IndoorCourtCount int    `json:"indoor_court_count"`
 }
 
 type hubLinkBody struct {
@@ -38,16 +39,18 @@ type cityHubSummaryBody struct {
 }
 
 type hubComplexBody struct {
-	Slug          string         `json:"slug"`
-	Name          string         `json:"name"`
-	Address       string         `json:"address"`
-	City          string         `json:"city"`
-	Province      string         `json:"province"`
-	CoverURL      *string        `json:"cover_url"`
-	LogoURL       *string        `json:"logo_url"`
-	CourtCount    int            `json:"court_count"`
-	Sports        []string       `json:"sports"`
-	CourtsBySport []hubSportBody `json:"courts_by_sport"`
+	Slug           string         `json:"slug"`
+	Name           string         `json:"name"`
+	Address        string         `json:"address"`
+	City           string         `json:"city"`
+	Province       string         `json:"province"`
+	CoverURL       *string        `json:"cover_url"`
+	LogoURL        *string        `json:"logo_url"`
+	CourtCount     int            `json:"court_count"`
+	Sports         []string       `json:"sports"`
+	CourtsBySport  []hubSportBody `json:"courts_by_sport"`
+	MinHourlyPrice *int           `json:"min_hourly_price"`
+	Amenities      []string       `json:"amenities"`
 }
 
 type cityHubBody struct {
@@ -164,12 +167,14 @@ func TestCityHubJSONIsServedWithItsCacheHeader(t *testing.T) {
 				Slug: "club-norte", Name: "Club Norte", Address: "Av. Rivadavia 100", City: "Banfield",
 				Province: "Buenos Aires", CoverURL: nil, CourtCount: 1, Sports: []string{"Pádel"},
 				CourtsBySport: []hubSportBody{{Sport: "Pádel", CourtCount: 1}},
+				Amenities:     []string{},
 			},
 			{
 				Slug: "canchas-sur", Name: "Canchas Sur", Address: "Calle 9 200", City: "Banfield",
 				Province: "Buenos Aires", CoverURL: strPtr("https://cdn.example.test/sur.jpg"), CourtCount: 2,
 				Sports:        []string{"Tenis", "squash"},
 				CourtsBySport: []hubSportBody{{Sport: "Tenis", CourtCount: 1}, {Sport: "squash", CourtCount: 1}},
+				Amenities:     []string{},
 			},
 		},
 		OtherHubs: []hubLinkBody{{Slug: "rosario", Name: "Rosario", Province: "Santa Fe", ComplexCount: 1}},
@@ -402,5 +407,105 @@ func TestHubListJSONStoreFailureAnswersUnavailableWithRetryAfter(t *testing.T) {
 	}
 	if got := w.Header().Get("Cache-Control"); got == hubCacheControl {
 		t.Errorf("a 503 carries the hub's public Cache-Control %q", got)
+	}
+}
+
+func TestCityHubJSONCountsTheIndoorCourtsOfEachSport(t *testing.T) {
+	jan := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	norte := hubRow("Club Norte", "club-norte", "Av. Rivadavia 100", "Banfield", []string{"padel", "padel"}, jan, true)
+	norte.IndoorCourtSports = []string{"padel"}
+	sur := hubRow("Canchas Sur", "canchas-sur", "Calle 9 200", "Banfield", []string{"tennis"}, jan, true)
+	store := &stubStore{hubs: []complexstore.HubComplex{norte, sur}}
+
+	var body cityHubBody
+	decodeHubBody(t, serveHubJSON(newHubHandler(store), "banfield"), &body)
+
+	wantHub := []hubSportBody{{Sport: "Pádel", CourtCount: 2, IndoorCourtCount: 1}, {Sport: "Tenis", CourtCount: 1}}
+	if !reflect.DeepEqual(body.Hub.Sports, wantHub) {
+		t.Errorf("hub sports = %+v; want %+v", body.Hub.Sports, wantHub)
+	}
+	wantNorte := []hubSportBody{{Sport: "Pádel", CourtCount: 2, IndoorCourtCount: 1}}
+	if !reflect.DeepEqual(body.Complexes[0].CourtsBySport, wantNorte) {
+		t.Errorf("club-norte courts = %+v; want %+v", body.Complexes[0].CourtsBySport, wantNorte)
+	}
+}
+
+func TestCityHubJSONCarriesEachComplexsLowestHourlyPriceAndAmenities(t *testing.T) {
+	jan := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	price := 3000000
+	norte := hubRow("Club Norte", "club-norte", "Av. Rivadavia 100", "Banfield", []string{"padel"}, jan, true)
+	norte.MinHourlyPrice = &price
+	norte.Amenities = []string{"birthdays", "parking"}
+	sur := hubRow("Canchas Sur", "canchas-sur", "Calle 9 200", "Banfield", []string{"tennis"}, jan, true)
+	store := &stubStore{hubs: []complexstore.HubComplex{norte, sur}}
+
+	w := serveHubJSON(newHubHandler(store), "banfield")
+	var body cityHubBody
+	decodeHubBody(t, w, &body)
+
+	if got := body.Complexes[0].MinHourlyPrice; got == nil || *got != price {
+		t.Errorf("club-norte min_hourly_price = %v; want %d", got, price)
+	}
+	if want := []string{"birthdays", "parking"}; !reflect.DeepEqual(body.Complexes[0].Amenities, want) {
+		t.Errorf("club-norte amenities = %v; want %v", body.Complexes[0].Amenities, want)
+	}
+	if body.Complexes[1].MinHourlyPrice != nil {
+		t.Errorf("canchas-sur min_hourly_price = %d; want null, no band is priced", *body.Complexes[1].MinHourlyPrice)
+	}
+	if body.Complexes[1].Amenities == nil || len(body.Complexes[1].Amenities) != 0 {
+		t.Errorf("canchas-sur amenities = %#v; want [] on the wire, never null", body.Complexes[1].Amenities)
+	}
+	if !strings.Contains(w.Body.String(), `"min_hourly_price":null`) || !strings.Contains(w.Body.String(), `"amenities":[]`) {
+		t.Errorf("body %s lacks the null price or the empty amenities list", w.Body.String())
+	}
+}
+
+type hubCoordsBody struct {
+	Slug      string   `json:"slug"`
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
+}
+
+func coordsRow(name, city string, lat, lon *float64) complexstore.HubComplex {
+	row := hubRow(name, name, "Calle 1", city, []string{"padel"}, time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC), true)
+	row.Latitude, row.Longitude = lat, lon
+	return row
+}
+
+func f64(v float64) *float64 { return &v }
+
+// The hub index places a city at the average of the complexes that carry both
+// coordinates: a complex missing either one is ignored, and a city none of whose
+// complexes has coordinates is null rather than 0,0.
+func TestHubsJSONAveragesTheCoordinatesOfTheComplexesThatHaveThem(t *testing.T) {
+	store := &stubStore{hubs: []complexstore.HubComplex{
+		coordsRow("a1", "Rosario", f64(-32.0), f64(-60.0)),
+		coordsRow("a2", "Rosario", f64(-33.0), f64(-61.0)),
+		coordsRow("a3", "Rosario", nil, nil),
+		coordsRow("a4", "Rosario", f64(-10.0), nil),
+		coordsRow("b1", "Banfield", nil, nil),
+		coordsRow("c1", "Salta", f64(95), f64(10)),
+	}}
+	w := serveHubList(newHubHandler(store))
+
+	var doc struct {
+		Hubs []hubCoordsBody `json:"hubs"`
+	}
+	decodeHubBody(t, w, &doc)
+	got := map[string]hubCoordsBody{}
+	for _, h := range doc.Hubs {
+		got[h.Slug] = h
+	}
+	r := got["rosario"]
+	if r.Latitude == nil || r.Longitude == nil || *r.Latitude != -32.5 || *r.Longitude != -60.5 {
+		t.Errorf("rosario = %v, %v; want -32.5, -60.5", r.Latitude, r.Longitude)
+	}
+	for _, slug := range []string{"banfield", "salta"} {
+		if h := got[slug]; h.Latitude != nil || h.Longitude != nil {
+			t.Errorf("%s = %v, %v; want null, null", slug, h.Latitude, h.Longitude)
+		}
+	}
+	if !strings.Contains(w.Body.String(), `"latitude":null`) {
+		t.Errorf("a city without coordinates must encode null, got %s", w.Body.String())
 	}
 }

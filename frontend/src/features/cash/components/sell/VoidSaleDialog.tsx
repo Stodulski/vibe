@@ -38,7 +38,11 @@ export function VoidSaleDialog({ sale, onClose, complexId, sessionId }: VoidSale
         voidSale.mutate({ saleId: sale.id, note: blankToUndefined(note) }, { onSuccess: onClose });
       }}
       title={t.cash.saleVoidConfirmTitle}
-      description={t.cash.saleVoidConfirmDescription}
+      description={
+        sale && sale.booking_payments.length > 0
+          ? t.cash.saleVoidBookingsConfirmDescription
+          : t.cash.saleVoidConfirmDescription
+      }
       confirmLabel={t.cash.saleVoidAction}
       // "Cancelar" next to "Anular" would read as the same action.
       cancelLabel={t.common.back}

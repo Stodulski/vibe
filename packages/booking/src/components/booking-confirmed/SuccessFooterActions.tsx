@@ -2,6 +2,7 @@ import { Button } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
 import { publicComplexPath } from '../../lib/publicPaths';
 import type { BookingStatus } from '../../api/types';
+import { SUCCESS_ACTIONS_CLASS } from './successLayout';
 
 const t = BOOKING_MESSAGES;
 
@@ -21,7 +22,7 @@ interface SuccessFooterActionsProps {
 // of the two.
 export function SuccessFooterActions({ slug, token, status, canCancel }: SuccessFooterActionsProps) {
   return (
-    <div className="mt-4 flex w-full max-w-sm flex-col gap-3 sm:flex-row">
+    <div className={SUCCESS_ACTIONS_CLASS}>
       <Button
         className="min-h-12 w-full rounded-xl sm:min-w-[14rem] sm:flex-1"
         onClick={() => {

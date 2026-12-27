@@ -35,13 +35,12 @@ function ordenDeLectura(route) {
 }
 
 /* Everything here is layout, not content: carousel clones repeat slides that
-   already appear once, the mobile tab strip repeats the comparison, and the
+   already appear once, and the
    arrows and dots are controls with nothing to say to a reader. */
 const DROP_CLASSES = [
   'ft-block--clone',
   'ft-arrow',
   'ft-dots',
-  'comparison-tabs',
   'skip-link',
   /* Eyebrow labels ("Precio", "Funcionalidades") only repeat the heading that
      follows them, and the numbered node is decoration for an ordered list. */
@@ -58,6 +57,8 @@ const turndown = new TurndownService({
 });
 
 turndown.remove(['script', 'style', 'noscript', 'svg', 'head']);
+/* A guide's table of contents repeats its headings: noise in the Markdown twin. */
+turndown.remove(n => n.nodeName === 'NAV' && n.classList?.contains('guia-toc'));
 
 turndown.addRule('drop-decorative', {
   filter(node) {
@@ -121,32 +122,6 @@ turndown.addRule('trust-badge', {
   replacement: (_, node) => `\n- ${esc(txt(node))}`,
 });
 
-/* Turndown has no table support of its own, and this one carries the answer to
-   "which should I pick": printed as loose paragraphs it says nothing. The per-cell
-   mark is the accessible stand-in for the page's green/grey/red colouring. */
-turndown.addRule('comparison', {
-  filter: n => hasClass(n, 'comparison-table'),
-  replacement(_, node) {
-    const marcas = { good: '\u2705', bad: '\u274c' };
-    const encabezados = Array.from(node.querySelectorAll('thead th')).map(th => {
-      const img = th.querySelector('img');
-      return (img && img.getAttribute('alt')) || txt(th);
-    });
-    if (!encabezados.length) return '';
-    /* The first cell of a row is its criterion (a row header), printed as is. */
-    const filas = Array.from(node.querySelectorAll('tbody tr')).map(tr =>
-      Array.from(tr.querySelectorAll('th, td')).map(c => {
-        if (c.tagName === 'TH') return cell(txt(c));
-        const tipo = ['good', 'bad'].find(k => hasClass(c, `comparison-${k}`));
-        return `${marcas[tipo] || '\u2796'} ${cell(txt(c))}`;
-      }));
-    const caption = txt(node.querySelector('caption'));
-    return `\n\n${caption ? caption + '\n\n' : ''}| ${encabezados.map(cell).join(' | ')} |\n`
-         + `| ${encabezados.map(() => '---').join(' | ')} |\n`
-         + filas.map(f => `| ${f.join(' | ')} |`).join('\n') + '\n\n';
-  },
-});
-
 /* Turndown no sabe de tablas, y la de una guia es justamente el dato que un
    agente vendria a buscar: sin esta regla se desarma en una columna de lineas
    sueltas ("Provincia", "Al instante", "6,60%"...) donde ya no se sabe que
@@ -183,7 +158,7 @@ turndown.addRule('guia-meta', {
         return `${prefijo ? esc(prefijo) + ' ' : ''}[${esc(txt(enlace))}](${enlace.getAttribute('href')})`;
       })
       .filter(Boolean);
-    return partes.length ? `\n\n${partes.join(' · ')}\n\n` : '';
+    return partes.length ? `\n\n${partes.join(' - ')}\n\n` : '';
   },
 });
 

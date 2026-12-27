@@ -20,6 +20,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	platformredis "github.com/stodulski/vibe-server/internal/platform/redis"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // channelSuffix names the Redis Pub/Sub channel every instance publishes to
@@ -141,7 +142,9 @@ func (h *Hub) supervise(what string, fn func()) {
 	h.wg.Go(func() {
 		defer func() {
 			if r := recover(); r != nil {
-				h.logger.Error("realtime: goroutine panicked",
+				ctx := context.Background()
+				sentryx.ReportPanic(ctx, "realtime:"+what, r)
+				h.logger.ErrorContext(sentryx.MarkReported(ctx), "realtime: goroutine panicked",
 					"goroutine", what, "panic", r, "stack", string(debug.Stack()))
 			}
 		}()
@@ -296,7 +299,9 @@ func (h *Hub) consume() {
 func (h *Hub) handle(payload string) {
 	defer func() {
 		if r := recover(); r != nil {
-			h.logger.Error("realtime: panic while relaying an event, the event is dropped",
+			ctx := context.Background()
+			sentryx.ReportPanic(ctx, "realtime:relay event", r)
+			h.logger.ErrorContext(sentryx.MarkReported(ctx), "realtime: panic while relaying an event, the event is dropped",
 				"panic", r, "stack", string(debug.Stack()))
 		}
 	}()

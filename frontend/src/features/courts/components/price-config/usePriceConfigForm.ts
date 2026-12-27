@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useAppForm } from '@/shared/lib/form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -9,7 +9,7 @@ import { pesosToCentavos } from '@/shared/lib/money';
 import { priceFormSchema, type PriceBandValues } from '../../schemas/courts.schema';
 import { ALL_DAYS, type PriceFormValues } from './days';
 import { bandField, buildDayBands, dayPriceField, nextDifferentiatedBand, priceFormValues } from './bands';
-import type { UseFormSetError } from 'react-hook-form';
+import type { UseFormReturn, UseFormSetError } from 'react-hook-form';
 import type { CourtWithPrices, DayType, Schedule, UpdatePricesRequest } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -73,7 +73,7 @@ export function usePriceConfigForm(
     [schedules],
   );
 
-  const onSubmit = (data: PriceFormValues) => {
+  const save = (data: PriceFormValues) => {
     const { prices, sent } = buildPrices(data, schedules);
 
     if (prices.length === 0) {
@@ -107,7 +107,75 @@ export function usePriceConfigForm(
     );
   };
 
-  return { form, onSubmit, nextBand, isPending: updatePrices.isPending };
+  const guard = useUnpricedGuard(form, schedules, save);
+
+  return { form, nextBand, isPending: updatePrices.isPending, ...guard };
+}
+
+/**
+ * Holds a save that would leave open days without any rate, and offers the two
+ * ways out. Saving like that used to pass silently, and those days then showed
+ * no time slots on the public page: the owner thought the court was bookable
+ * all week.
+ */
+function useUnpricedGuard(
+  form: UseFormReturn<PriceFormValues>,
+  schedules: Schedule[],
+  save: (data: PriceFormValues) => void,
+) {
+  const [unpriced, setUnpriced] = useState<UnpricedDays | null>(null);
+
+  const onSubmit = (data: PriceFormValues) => {
+    const held = unpricedOpenDays(data, schedules);
+    if (held) {
+      setUnpriced(held);
+      return;
+    }
+    save(data);
+  };
+
+  const fillUnpricedAndSave = async () => {
+    if (!unpriced) return;
+    for (const day of unpriced.days) {
+      form.setValue(dayPriceField(day), unpriced.price, { shouldValidate: true });
+    }
+    setUnpriced(null);
+    await form.handleSubmit(save)();
+  };
+
+  const saveWithUnpriced = async () => {
+    setUnpriced(null);
+    await form.handleSubmit(save)();
+  };
+
+  return { onSubmit, unpriced, fillUnpricedAndSave, saveWithUnpriced };
+}
+
+/** Open days with no rate, and the rate the owner already typed to offer for them. */
+export interface UnpricedDays {
+  days: DayType[];
+  price: number;
+}
+
+function hasRate(values: PriceFormValues[DayType]): boolean {
+  return values.price > 0 || values.bands.length > 0;
+}
+
+/**
+ * The open days left without a rate while at least one other day has one.
+ *
+ * Only a day with a schedule row that is not closed counts: a day the venue
+ * does not open needs no price, and a day with no schedule row at all says
+ * nothing about whether it opens. With no day priced there is nothing to
+ * offer, and the "at least one price" check answers instead.
+ */
+function unpricedOpenDays(data: PriceFormValues, schedules: Schedule[]): UnpricedDays | null {
+  const openDays = new Set(schedules.filter((s) => !s.is_closed).map((s) => s.day));
+  const priced = ALL_DAYS.find(({ value }) => data[value].price > 0);
+  if (!priced) return null;
+  const days = ALL_DAYS.map(({ value }) => value).filter((day) => openDays.has(day) && !hasRate(data[day]));
+  if (days.length === 0) return null;
+  return { days, price: data[priced.value].price };
 }
 
 /**

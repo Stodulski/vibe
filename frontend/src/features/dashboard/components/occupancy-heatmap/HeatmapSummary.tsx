@@ -36,7 +36,7 @@ export function HeatmapSummary({
                 Promedio <span className="text-text-secondary font-medium">{avgOccupancy}%</span>
                 {peakDay && peakHour && (
                   <span className="hidden sm:inline">
-                    {' · '}Pico:{' '}
+                    {' - '}Pico:{' '}
                     <span className="text-text-secondary font-medium">
                       {peakDay} {peakHour}
                     </span>

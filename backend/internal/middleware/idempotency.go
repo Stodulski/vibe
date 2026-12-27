@@ -138,7 +138,7 @@ func (i *Idempotency) serve(scope string, w http.ResponseWriter, r *http.Request
 		// the way it did before the header existed, which is the same thing a
 		// caller that sends no key gets. Refusing the booking instead would
 		// turn a cache outage into an outage.
-		i.respond.LogError(r, fmt.Errorf("idempotency: claiming %q, continuing without it: %w", scope, err))
+		i.respond.LogSideFailure(r, "idempotency: store unavailable, continuing without it", fmt.Errorf("claiming %q: %w", scope, err))
 		next(w, r)
 		return
 	}

@@ -201,7 +201,7 @@ describe('EventsAgenda detail', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Cancha abierta de pádel' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Sábado 05/12 · 19:00 a 22:00')).toBeInTheDocument();
+    expect(within(dialog).getByText('Sábado 05/12 - 19:00 a 22:00')).toBeInTheDocument();
     expect(within(dialog).getByText(t.detailPriceLabel)).toBeInTheDocument();
     expect(within(dialog).getByText('$10.000 por persona')).toBeInTheDocument();
     expect(within(dialog).getByText('Cancha 1, Cancha 2')).toBeInTheDocument();
@@ -223,7 +223,7 @@ describe('EventsAgenda detail', () => {
 
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByRole('heading', { name: 'Caballeros 8va' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Domingo 06/12 · 18:00 hs')).toBeInTheDocument();
+    expect(within(dialog).getByText('Domingo 06/12 - 18:00 hs')).toBeInTheDocument();
     expect(within(dialog).getByText('$20.000 por pareja')).toBeInTheDocument();
     expect(within(dialog).getByRole('link', { name: BOOKING_MESSAGES.tournaments.signUpCategory })).toHaveAttribute(
       'href',

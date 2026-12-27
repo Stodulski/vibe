@@ -10,6 +10,7 @@ import { useSelectedComplex } from '@/features/complex/hooks/useSelectedComplex'
 import { useCashSession } from '@/shared/hooks/useCashSession';
 import { useProducts } from '@/shared/hooks/useProducts';
 import { makeCashSession, makeProduct } from '@/test/factories';
+import { ES_AR } from '@/shared/i18n/es_AR';
 
 vi.mock('@/features/complex/hooks/useSelectedComplex', () => ({ useSelectedComplex: vi.fn() }));
 vi.mock('@/shared/hooks/useCashSession', () => ({ useCashSession: vi.fn() }));
@@ -119,21 +120,21 @@ describe('CashSellPage', () => {
   it('shows the closed-till gate with a link to Turno when no session is open', () => {
     mockClosed();
     renderPage();
-    expect(screen.getByText('Abrí la caja para vender')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ir a Turno' })).toHaveAttribute('href', '/cash');
+    expect(screen.getByText('Abrir la caja para vender')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir a la caja' })).toHaveAttribute('href', '/cash');
   });
 
   it('shows a loading skeleton while the session query is in flight', () => {
     mockLoading();
     renderPage();
     expect(screen.getByRole('status')).toBeInTheDocument();
-    expect(screen.queryByText('Abrí la caja para vender')).not.toBeInTheDocument();
+    expect(screen.queryByText('Abrir la caja para vender')).not.toBeInTheDocument();
   });
 
   it('shows the full-screen load error only when there is nothing cached', () => {
     mockRealError();
     renderPage();
-    expect(screen.getByText('No pudimos cargar el catálogo')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo cargar el catálogo')).toBeInTheDocument();
   });
 
   it('shows the product grid once the till is open, and tapping a tile adds it to the cart', async () => {
@@ -150,12 +151,57 @@ describe('CashSellPage', () => {
     renderPage();
 
     expect(screen.getByRole('button', { name: 'Agua' })).toBeInTheDocument();
-    expect(screen.getByText('El carrito está vacío. Tocá un producto para agregarlo.')).toBeInTheDocument();
+    expect(screen.getByText('El carrito está vacío. Tocar un producto para agregarlo.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Agua' }));
 
-    expect(screen.queryByText('El carrito está vacío. Tocá un producto para agregarlo.')).not.toBeInTheDocument();
+    expect(screen.queryByText('El carrito está vacío. Tocar un producto para agregarlo.')).not.toBeInTheDocument();
     expect(screen.getByTestId('sell-cart-total')).toHaveTextContent('$1.000');
     restoreViewport();
+  });
+});
+
+describe('CashSellPage catalog before the products arrive', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useSelectedComplex).mockReturnValue({
+      complex: { id: 'c1' },
+      selectedComplexId: 'c1',
+    } as unknown as ReturnType<typeof useSelectedComplex>);
+    mockOpen();
+  });
+
+  function mockProducts(state: { isPending: boolean; isError: boolean; data?: { products: never[] } }) {
+    const refetch = vi.fn();
+    vi.mocked(useProducts).mockReturnValue({
+      data: undefined,
+      isLoading: state.isPending,
+      isSuccess: !!state.data,
+      refetch,
+      ...state,
+    } as unknown as ReturnType<typeof useProducts>);
+    return refetch;
+  }
+
+  it('does not call the catalog empty while the products are still loading', () => {
+    mockProducts({ isPending: true, isError: false });
+    renderPage();
+    expect(screen.queryByText(ES_AR.cash.sellEmptyCatalog)).not.toBeInTheDocument();
+  });
+
+  it('offers a retry, not an empty catalog, when the products cannot be loaded', async () => {
+    const user = userEvent.setup();
+    const refetch = mockProducts({ isPending: false, isError: true });
+    renderPage();
+    expect(screen.queryByText(ES_AR.cash.sellEmptyCatalog)).not.toBeInTheDocument();
+    expect(screen.getByText(ES_AR.products.loadError)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: ES_AR.layout.retry }));
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('still shows the empty catalog when the complex has no products', () => {
+    mockProducts({ isPending: false, isError: false, data: { products: [] } });
+    renderPage();
+    expect(screen.getByText(ES_AR.cash.sellEmptyCatalog)).toBeInTheDocument();
   });
 });

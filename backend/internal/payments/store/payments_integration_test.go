@@ -142,3 +142,44 @@ func TestOneMercadoPagoPaymentIDCannotBeOnTwoPaymentRows(t *testing.T) {
 		t.Errorf("want the recorded payment %s; got %s", recorded.ID, found.ID)
 	}
 }
+
+// A voided counter payment is a reversed record. It is newer than the booking's
+// unpaid MercadoPago checkout row, so without an explicit exclusion it was the row
+// the webhook, the refund and the cancel path read as "the booking's payment": its
+// amount became the expected charge of a genuine online payment and its status
+// refused the write.
+func TestGetPaymentByBookingIDIgnoresAVoidedCounterPayment(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := context.Background()
+
+	booking := f.CreateBooking(t, datatest.BookingOptions{})
+	checkout := f.CreatePayment(t, booking.ID, 150_000, 7_500, nil)
+	counter := f.CreatePayment(t, booking.ID, 350_000, 0, nil)
+	for _, q := range []struct {
+		sql string
+		id  uuid.UUID
+	}{
+		{`UPDATE payments SET status = 'unpaid', created_at = now() - interval '1 hour' WHERE id = $1`, checkout.ID},
+		{`UPDATE payments SET status = 'voided', created_at = now() WHERE id = $1`, counter.ID},
+	} {
+		if _, err := f.DB.Exec(ctx, q.sql, q.id); err != nil {
+			t.Fatalf("%s: %v", q.sql, err)
+		}
+	}
+
+	found, err := f.Stores.Payments.GetByBookingID(f.Scoped(ctx), booking.ID)
+	if err != nil {
+		t.Fatalf("GetByBookingID: %v", err)
+	}
+	if found.ID != checkout.ID {
+		t.Fatalf("lookup returned %s (status %s); want the unpaid checkout row %s", found.ID, found.Status, checkout.ID)
+	}
+
+	// Nothing but voided rows: the booking has no payment as far as these callers go.
+	if _, err := f.DB.Exec(ctx, `DELETE FROM payments WHERE id = $1`, checkout.ID); err != nil {
+		t.Fatalf("deleting the checkout row: %v", err)
+	}
+	if _, err := f.Stores.Payments.GetByBookingID(f.Scoped(ctx), booking.ID); err == nil {
+		t.Error("a booking holding only a voided payment must read as having none")
+	}
+}

@@ -43,7 +43,7 @@ export function storefrontRobots(pathname: string, status = 200): string {
 }
 
 /** The description the app ships in index.html, for pages with no complex of their own. */
-export const DEFAULT_DESCRIPTION = 'Reserva canchas de pádel, tenis y fútbol de forma rápida y segura.';
+export const DEFAULT_DESCRIPTION = 'Reservar canchas de pádel, tenis y fútbol de forma rápida y segura.';
 
 /**
  * The site's default share image (1200x630), used when a page has no picture of its own.
@@ -56,6 +56,9 @@ export const DEFAULT_SHARE_IMAGE = 'https://vibe.com.ar/og-image.png';
  * and the privacy link points at this origin's /privacidad. The Turnstile site key
  * (PUBLIC_TURNSTILE_SITE_KEY) is passed only when set: without it the complex page runs
  * no challenge and the slot hold carries no token.
+ *
+ * It carries no `reportError`: island props are serialized to JSON, which drops functions.
+ * The storefront's islands (components/booking/StorefrontIslands.tsx) add it in the browser.
  */
 export function storefrontBookingConfig(apiBaseUrl: string, turnstileSiteKey?: string) {
   return {
@@ -74,18 +77,18 @@ export function storefrontBookingConfig(apiBaseUrl: string, turnstileSiteKey?: s
  * and fails until these are updated.
  */
 export const ASTRO_INLINE_SCRIPT_HASHES = [
-  "'sha256-QzWFZi+FLIx23tnm9SBU4aEgx4x8DsuASP07mfqol/c='",
-  "'sha256-eIXWvAmxkr251LJZkjniEK5LcPF3NkapbJepohwYRIc='",
-  "'sha256-Ya0pUYrC7nM5Cn/056TyVuEiz6dFGrzmkWzgON0pF0U='",
+  "'sha256-1BvDVWLr3QCC20uHhUDi27eDFVJpk1uMQJGIWKUks2I='",
+  "'sha256-Y8t0ntteBwH+PqGKUyjWW3CAk+BNJKSoQc0xZ68FjhM='",
+  "'sha256-xKBggZ2csD5Lp4tQr9izOLUTCZc1Nf4gged/rUHQ2+Y='",
 ];
 
 /**
  * The storefront's Content-Security-Policy, Report-Only first. It mirrors the app's
- * policy (frontend/vercel.json) with two changes, both because the storefront does not
- * use them:
- * - no *.r2.cloudflarestorage.com in connect-src: uploads live in the owner panel;
- * - no report-uri/report-to: the app's report endpoint is a rewrite in frontend/vercel.json,
- *   and this site has no such rewrite yet. Add it when the reports need to be collected.
+ * policy (frontend/vercel.json) without *.r2.cloudflarestorage.com in connect-src: uploads
+ * live in the owner panel. Violations go to /_r/s (report-uri and report-to), which
+ * vercel.json rewrites to the app's Sentry intake, as the app does. Error reports go to the
+ * same-origin tunnel /_r/e, so connect-src 'self' covers them, and the lazily loaded Sentry
+ * chunk is a same-origin script under script-src 'self'.
  * `style-src 'unsafe-inline'` stays because React sets inline styles, and frame-ancestors
  * is kept in the header, where it applies (a meta tag cannot set it).
  * challenges.cloudflare.com is allowed in script-src and frame-src, as in the app: the

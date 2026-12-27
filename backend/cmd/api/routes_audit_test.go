@@ -41,6 +41,8 @@ var publicRoutes = map[string]string{
 	"PUT /api/v1/social/posts/{id}":                                                                 "public: the content sync authenticates with a GitHub Actions OIDC token, not a session",
 	"PUT /api/v1/social/posts/{id}/media/{name}":                                                    "public: the content sync uploads media with its GitHub Actions OIDC token, not a session",
 	"POST /api/v1/social/reconcile":                                                                 "public: the content sync reconciles with its GitHub Actions OIDC token, not a session",
+	"POST /api/v1/instagram/uninstall":                                                              "public: Meta posts the deauthorize callback with no session; the signed_request HMAC, keyed by the app secret, is the authentication",
+	"POST /api/v1/instagram/delete":                                                                 "public: Meta posts the data-deletion callback with no session; the signed_request HMAC, keyed by the app secret, is the authentication",
 	"GET /api/v1/instagram/callback":                                                                "public: Meta redirects the owner's browser here; the state cookie set by connect and the single-use attempt it names are the check, and the complex comes from that attempt",
 	"GET /api/v1/social/threads/callback":                                                           "public: Meta redirects the owner's browser here; the state cookie set by connect is the check, and the code is exchanged server-side",
 	"POST /api/v1/social/threads/uninstall":                                                         "public: Meta posts the uninstall callback with no session; the signed_request HMAC, keyed by the app secret, is the authentication",
@@ -74,6 +76,8 @@ var publicRoutes = map[string]string{
 	"POST /api/v1/book/checkout/release":      "a visitor whose payment failed gives the slot back, authenticated by the booking's link token",
 	"POST /api/v1/book/holds":                 "the storefront holds the slot a visitor picked, before they have an account or a booking",
 	"POST /api/v1/book/holds/{token}/release": "the visitor lets their slot hold go, authenticated by the hold's own token",
+	"POST /api/v1/book/holds/{token}/leave":   "the visitor left the confirm page; the hold goes a minute later, authenticated by the hold's own token",
+	"POST /api/v1/book/holds/{token}/reclaim": "the visitor came back to the confirm page and takes the hold back, authenticated by the hold's own token",
 
 	"POST /api/v1/webhooks/mercadopago": "authenticated by MercadoPago's signature, not a session",
 

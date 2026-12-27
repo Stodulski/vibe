@@ -28,38 +28,35 @@ type nudgeCopy struct {
 // the HTML body verbatim.
 func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 	hi := nudgeGreeting(firstName)
+	if c, ok := accountNudgeCopy(kind, hi); ok {
+		return c, true
+	}
 	venue := html.EscapeString(strings.TrimSpace(complexName))
 	if venue == "" {
 		venue = "tu complejo"
 	}
 
 	switch kind {
-	case "verify_email":
-		return nudgeCopy{
-			subject:   "Te falta confirmar tu email en Vibe",
-			preheader: "Te falta confirmar tu email para entrar a Vibe.",
-			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Tocá el botón y seguís donde quedaste.",
-			cta:       "Confirmar mi email",
-		}, true
-	case "create_complex":
-		return nudgeCopy{
-			subject:   "Tu complejo te espera en Vibe",
-			preheader: "Te falta cargar tu complejo. Te lleva unos minutos.",
-			body:      hi + " Ya tenés tu cuenta. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
-			cta:       "Cargar mi complejo",
-		}, true
 	case "add_courts":
 		return nudgeCopy{
-			subject:   "Cargá tus canchas en Vibe",
-			preheader: "Cargá tus canchas para empezar a tomar reservas.",
-			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Cargá tus canchas y precios para empezar a usar el turnero y tomar reservas.",
+			subject:   "Cargar las canchas en Vibe",
+			preheader: "Con las canchas cargadas ya se pueden tomar reservas.",
+			body:      hi + " " + sentenceStart(venue) + " ya está en Vibe. Falta cargar las canchas y los precios para usar el turnero y tomar reservas.",
 			cta:       "Cargar mis canchas",
+		}, true
+	case "first_bookings":
+		return nudgeCopy{
+			subject:   "Cargar los primeros turnos en Vibe",
+			preheader: "Tu complejo ya está listo para tomar reservas.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene canchas y precios en Vibe. El próximo paso es cargar los turnos de esta semana en el turnero " +
+				"y compartir tu link de reservas para que tus clientes reserven solos. Si algo te frenó, respondé este mail.",
+			cta: "Cargar mis turnos",
 		}, true
 	case "connect_mp":
 		return nudgeCopy{
-			subject:   "Conectá MercadoPago y cobrá la seña online",
-			preheader: "Tus clientes pagan la seña al reservar y la plata va a tu cuenta.",
-			body: hi + " " + sentenceStart(venue) + " ya tiene sus canchas en Vibe. Conectá tu cuenta de MercadoPago y tus clientes pagan " +
+			subject:   "Conectar MercadoPago y cobrar la seña online",
+			preheader: "Los clientes pagan la seña al reservar y la plata va a tu cuenta.",
+			body: hi + " " + sentenceStart(venue) + " ya tiene sus canchas en Vibe. Con tu cuenta de MercadoPago conectada, los clientes pagan " +
 				"la seña cuando reservan online. La plata va directo a tu cuenta. Si algo te frenó, respondé este mail.",
 			cta: "Conectar MercadoPago",
 		}, true
@@ -70,6 +67,29 @@ func nudgeCopyFor(kind, firstName, complexName string) (nudgeCopy, bool) {
 			body: hi + " Vi que hace unos días no entrás a Vibe. Si algo te frenó, respondé este mail y te ayudo a dejar " +
 				venue + " andando. Mientras tanto, podés cargar tus turnos de la semana en el turnero.",
 			cta: "Ir a mi panel",
+		}, true
+	}
+	return nudgeCopy{}, false
+}
+
+// accountNudgeCopy returns the copy for the nudges about the account itself,
+// which name no complex: confirming the email, creating the complex, and the
+// lead who never finished signing up.
+func accountNudgeCopy(kind, hi string) (nudgeCopy, bool) {
+	switch kind {
+	case "verify_email":
+		return nudgeCopy{
+			subject:   "Te falta confirmar tu email en Vibe",
+			preheader: "Te falta confirmar tu email para entrar a Vibe.",
+			body:      hi + " Empezaste a crear tu cuenta en Vibe y te falta confirmar tu email. Al tocar el botón seguís donde quedaste.",
+			cta:       "Confirmar mi email",
+		}, true
+	case "create_complex":
+		return nudgeCopy{
+			subject:   "Tu complejo te espera en Vibe",
+			preheader: "Te falta cargar tu complejo. Te lleva unos minutos.",
+			body:      hi + " Tu cuenta ya está creada. Te falta cargar tu complejo: nombre, dirección y horarios. Te lleva unos minutos.",
+			cta:       "Cargar mi complejo",
 		}, true
 	case "finish_signup":
 		return nudgeCopy{
@@ -128,8 +148,7 @@ func (m *Mailer) SendLifecycleNudge(ctx context.Context, to, kind, firstName, co
 	content := p(c.body, 16, 16) +
 		button(ctaURL, c.cta) +
 		fallback(ctaURL) +
-		p("Máximo, de Vibe", 16, 24) +
-		p("Si no querés recibir más estos mails, "+link(optOutURL, "date de baja acá")+".", 13, 0)
+		nudgeFooter(optOutURL)
 
 	return m.sendWith(ctx, to, c.subject, m.wrap(c.subject, c.preheader, content), outbound{
 		headers: listHeaders(unsubscribeURL),

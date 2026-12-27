@@ -8,7 +8,7 @@
  * lack are optional: a payload without them renders the page with the same rules, with
  * fewer facts.
  */
-import { cutAtWord, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
+import { cutToSnippet, joinSpanish, jsonLdScript, normalizeText } from './copy.ts';
 import { robotsDirective, STOREFRONT_ORIGIN } from './storefront.ts';
 
 export { jsonLdScript };
@@ -47,6 +47,8 @@ export interface SportCount {
   sport: string;
   /** Null when the payload does not carry court counts. */
   courtCount: number | null;
+  /** How many of those courts are indoor (techadas). Absent when the payload does not say. */
+  indoorCourtCount?: number;
 }
 
 export interface HubComplex {
@@ -65,6 +67,10 @@ export interface HubComplex {
   courtCount: number | null;
   /** Courts per sport, when the payload carries them. */
   courtsBySport: SportCount[] | null;
+  /** The lowest priced band of a switched-on court, in centavos per hour; null when absent or not positive. */
+  minHourlyPrice: number | null;
+  /** The complex's amenity keys ("birthdays", "parking"); empty when the payload has none. */
+  amenities: string[];
 }
 
 export interface HubOther {
@@ -104,8 +110,10 @@ export interface HubComplexView {
   logoAlt?: string;
   /** Spanish labels, in the API's order. */
   sports: string[];
-  /** "2 canchas de tenis · 1 de pádel", or null when the payload has no courts per sport. */
+  /** "2 canchas de tenis - 1 de pádel", or null when the payload has no courts per sport. */
   courtsLine: string | null;
+  /** "desde $30.000 la hora", or null when the complex has no priced band. */
+  priceLine: string | null;
 }
 
 export interface HubOtherView {
@@ -211,7 +219,12 @@ function sportCounts(value: unknown[]): SportCount[] {
   const counts: SportCount[] = [];
   for (const item of value) {
     if (isRecord(item) && typeof item.sport === 'string' && normalizeText(item.sport) !== '') {
-      counts.push({ sport: normalizeText(item.sport), courtCount: countField(item.court_count) });
+      const indoor = countField(item.indoor_court_count);
+      counts.push({
+        sport: normalizeText(item.sport),
+        courtCount: countField(item.court_count),
+        ...(indoor === null ? {} : { indoorCourtCount: indoor }),
+      });
     }
   }
   return counts;
@@ -232,7 +245,37 @@ function parseComplex(input: unknown): HubComplex {
     sports: labelList(input.sports),
     courtCount: countField(input.court_count),
     courtsBySport: Array.isArray(input.courts_by_sport) ? sportCounts(input.courts_by_sport) : null,
+    minHourlyPrice: priceField(input.min_hourly_price),
+    amenities: amenityList(input.amenities),
   };
+}
+
+/** A price in centavos: a positive integer, or null. Absent, null or 0 never reads as "desde $0". */
+function priceField(value: unknown): number | null {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null;
+}
+
+/** The amenity keys the payload lists; anything else is dropped. */
+function amenityList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string' && item !== '');
+}
+
+/**
+ * "$30.000" from centavos, the way the complex page's formatPrice writes it: whole pesos
+ * with no decimals, two decimals when the amount carries centavos, no space after "$".
+ * It is not imported from @vibe/ui because that package is bundled, not run by node --test.
+ */
+export function formatHourlyPrice(cents: number): string {
+  const hasCentavos = cents % 100 !== 0;
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    minimumFractionDigits: hasCentavos ? 2 : 0,
+    maximumFractionDigits: hasCentavos ? 2 : 0,
+  })
+    .format(cents / 100)
+    .replace(/\s/, '');
 }
 
 /** Another city. One without a slug or a name is skipped: it must not fail this page. */
@@ -335,7 +378,11 @@ export function hubTitle(city: string, province: string, sports: readonly string
   const plain = `Canchas de ${phrase} en ${name} | Vibe`;
   if (runeLength(plain) <= TITLE_MAX) return plain;
 
-  return `Canchas de ${sportsPhrase(sports.slice(0, 1))} en ${name} | Vibe`;
+  const topSport = `Canchas de ${sportsPhrase(sports.slice(0, 1))} en ${name} | Vibe`;
+  if (runeLength(topSport) <= TITLE_MAX) return topSport;
+
+  /* A long city name can leave no room for even one sport. */
+  return `Canchas en ${name} | Vibe`;
 }
 
 /** "Canchas de {sports} en {City}", or "Canchas en {City}" with no sports. */
@@ -345,8 +392,9 @@ export function hubH1(city: string, sports: readonly string[]): string {
 }
 
 /**
- * "Reservá canchas de {sports} en {City}, {Province}. {N} complejo(s): {names}. Mirá los
- * turnos libres y reservá online." Cut at a word boundary to HUB_DESCRIPTION_MAX.
+ * "Reservar canchas de {sports} en {City}, {Province}. {N} complejo(s): {names}. Turnos
+ * libres y reserva online." Cut at a word boundary to HUB_DESCRIPTION_MAX and to the
+ * search snippet's width.
  */
 export function hubDescription(
   city: string,
@@ -358,17 +406,17 @@ export function hubDescription(
   const region = normalizeText(province);
   const place = region ? `${name}, ${region}` : name;
   const lead =
-    sports.length === 0 ? `Reservá canchas en ${place}` : `Reservá canchas de ${sportsPhrase(sports)} en ${place}`;
+    sports.length === 0 ? `Reservar canchas en ${place}` : `Reservar canchas de ${sportsPhrase(sports)} en ${place}`;
   const list =
     names.length === 0
       ? ''
       : ` ${plural(names.length, 'complejo', 'complejos')}: ${namesList(names.map(normalizeText))}.`;
-  return cutAtWord(`${lead}.${list} Mirá los turnos libres y reservá online.`, HUB_DESCRIPTION_MAX);
+  return cutToSnippet(`${lead}.${list} Turnos libres y reserva online.`, HUB_DESCRIPTION_MAX);
 }
 
 /**
  * The intro built from the payload: "En {City} hay N complejos con M canchas de {sports}
- * que podés reservar online en Vibe." The court part is left out when the count is unknown.
+ * ... La reserva es online, en Vibe: ..." The court part is left out when the count is unknown.
  */
 export function hubIntro(
   city: string,
@@ -385,17 +433,70 @@ export function hubIntro(
     clause = courts ? ` con ${courts} de ${sportsPhrase(sports)}` : ` con canchas de ${sportsPhrase(sports)}`;
   }
   const count = plural(complexCount, 'complejo', 'complejos');
-  return `En ${name} hay ${count}${clause} que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.`;
+  return `En ${name} hay ${count}${clause}. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.`;
 }
 
 /**
  * The FAQ, built only from data: where each of the top sports is played (from the
  * complexes that offer it), how to book, and how many complexes take bookings.
  */
+/**
+ * "¿Hay canchas de {sport} techadas en {City}?", answered from the indoor counts each
+ * complex reports for that sport. Null when no complex has an indoor court of it, or the
+ * payload carries no counts: the question is never asked to answer "no".
+ */
+function coveredCourtsFaq(
+  city: string,
+  sport: string,
+  complexes: ReadonlyArray<{ name: string; courtsBySport?: SportCount[] | null }>,
+): FaqItem | null {
+  let total = 0;
+  const names: string[] = [];
+  for (const complex of complexes) {
+    const indoor = complex.courtsBySport?.find((entry) => entry.sport === sport)?.indoorCourtCount ?? 0;
+    if (indoor > 0) {
+      total += indoor;
+      names.push(normalizeText(complex.name));
+    }
+  }
+  if (total === 0) return null;
+  const lower = sport.toLowerCase();
+  return {
+    question: `¿Hay canchas de ${lower} techadas en ${city}?`,
+    answer: `Sí. En ${city} hay ${plural(total, `cancha de ${lower} techada`, `canchas de ${lower} techadas`)}, en ${joinSpanish(names)}.`,
+  };
+}
+
+/**
+ * "¿Dónde festejar un cumpleaños con {sport} en {City}?", answered with the complexes that
+ * offer the sport and list the "birthdays" amenity. Null when none does, or the payload
+ * carries no amenities.
+ */
+function birthdayFaq(
+  city: string,
+  sport: string,
+  complexes: ReadonlyArray<{ name: string; sports: readonly string[]; amenities?: readonly string[] }>,
+): FaqItem | null {
+  const names = complexes
+    .filter((complex) => complex.sports.includes(sport) && complex.amenities?.includes('birthdays'))
+    .map((complex) => normalizeText(complex.name));
+  if (names.length === 0) return null;
+  const lower = sport.toLowerCase();
+  return {
+    question: `¿Dónde festejar un cumpleaños con ${lower} en ${city}?`,
+    answer: `En ${city} se puede festejar un cumpleaños con ${lower} en ${joinSpanish(names)}.`,
+  };
+}
+
 export function hubFaq(
   city: string,
   sports: readonly string[],
-  complexes: ReadonlyArray<{ name: string; sports: readonly string[] }>,
+  complexes: ReadonlyArray<{
+    name: string;
+    sports: readonly string[];
+    courtsBySport?: SportCount[] | null;
+    amenities?: readonly string[];
+  }>,
 ): FaqItem[] {
   if (complexes.length === 0) return [];
   const name = normalizeText(city);
@@ -407,13 +508,17 @@ export function hubFaq(
     const lower = sport.toLowerCase();
     faq.push({
       question: `¿Dónde hay canchas de ${lower} en ${name}?`,
-      answer: `En ${name} podés reservar canchas de ${lower} en ${joinSpanish(names)}.`,
+      answer: `En ${name} se pueden reservar canchas de ${lower} en ${joinSpanish(names)}.`,
     });
+    const covered = coveredCourtsFaq(name, sport, complexes);
+    if (covered) faq.push(covered);
+    const birthday = birthdayFaq(name, sport, complexes);
+    if (birthday) faq.push(birthday);
   }
 
   faq.push({
     question: `¿Cómo reservo una cancha en ${name}?`,
-    answer: 'Elegí un complejo de la lista, mirá los turnos libres y confirmá tu reserva online.',
+    answer: 'Elegir un complejo de la lista, ver los turnos libres y confirmar la reserva online.',
   });
 
   const all = complexes.map((complex) => normalizeText(complex.name));
@@ -431,6 +536,16 @@ export function hubFaq(
 export function hubRobots(complexCount: number, status = 200): string {
   const directive = robotsDirective(status);
   return directive === 'index, follow' && complexCount < MIN_INDEXABLE_HUB_COMPLEXES ? 'noindex, follow' : directive;
+}
+
+/**
+ * The canonical the hub page declares in its head: the city URL while the page is indexable,
+ * none when it is noindex. A page that asks not to be indexed must not present itself as the
+ * canonical version of anything (the same rule BaseLayout and the SEO gate apply). The view
+ * keeps `canonical` either way, for the breadcrumb.
+ */
+export function pageCanonical(view: Pick<HubView, 'canonical' | 'robots'>): string | undefined {
+  return view.robots.startsWith('index') ? view.canonical : undefined;
 }
 
 /** Relative path of a city hub. */
@@ -466,7 +581,7 @@ export function breadcrumbJsonLd(trail: readonly Crumb[]): string {
   });
 }
 
-/** "2 canchas de tenis · 1 de pádel": the first part in full, the rest short. */
+/** "2 canchas de tenis - 1 de pádel": the first part in full, the rest short. */
 function courtsLine(entries: readonly SportCount[] | null): string | null {
   const parts = (entries ?? []).flatMap((entry) =>
     entry.courtCount !== null && entry.courtCount > 0
@@ -478,7 +593,7 @@ function courtsLine(entries: readonly SportCount[] | null): string | null {
     .map((part, index) =>
       index === 0 ? `${plural(part.courtCount, 'cancha', 'canchas')} de ${part.sport}` : `${part.courtCount} de ${part.sport}`,
     )
-    .join(' · ');
+    .join(' - ');
 }
 
 function complexView(complex: HubComplex): HubComplexView {
@@ -492,6 +607,7 @@ function complexView(complex: HubComplex): HubComplexView {
     coverAlt: complex.city ? `${name} en ${complex.city}` : name,
     sports: complex.sports.map(sportLabel),
     courtsLine: courtsLine(complex.courtsBySport),
+    priceLine: complex.minHourlyPrice === null ? null : `desde ${formatHourlyPrice(complex.minHourlyPrice)} la hora`,
     // A complex without a logo has no logo keys at all: the card then reads them as undefined.
     ...(complex.logoUrl ? { logoUrl: complex.logoUrl, logoAlt: `Logo de ${name}` } : {}),
   };
@@ -522,8 +638,8 @@ export function emptyHubDescription(city: string, province: string): string {
   const name = normalizeText(city);
   const region = normalizeText(province);
   const place = region ? `${name}, ${region}` : name;
-  return cutAtWord(
-    `Todavía no hay canchas para reservar en ${place} con Vibe. Si tenés un complejo, podés sumarlo gratis.`,
+  return cutToSnippet(
+    `Todavía no hay canchas para reservar en ${place} con Vibe. Sumar un complejo es gratis.`,
     HUB_DESCRIPTION_MAX,
   );
 }
@@ -582,7 +698,15 @@ export function toHubView(data: HubData, origin: string = STOREFRONT_ORIGIN): Hu
   const empty = complexes.length === 0;
   const h1 = hubH1(city, empty ? [] : sports);
   const canonical = `${origin}${cityPath(slug)}`;
-  const faq = hubFaq(city, sports, complexes);
+  const faq = hubFaq(
+    city,
+    sports,
+    complexes.map((complex, index) => ({
+      ...complex,
+      courtsBySport: data.complexes[index]?.courtsBySport ?? null,
+      amenities: data.complexes[index]?.amenities ?? [],
+    })),
+  );
 
   const collectionJsonLd = jsonLdScript({
     '@context': 'https://schema.org',

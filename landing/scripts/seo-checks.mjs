@@ -75,3 +75,44 @@ export function dateDriftProblems({ jsonLd, sitemap, routes }) {
   }
   return problems;
 }
+
+/* ------------------------------------------------- fichas: complejos y ciudades */
+
+/**
+ * Que tipo de pagina es una ruta. Las fichas (la pagina de un complejo, /c/<slug>, y
+ * la de una ciudad, /canchas/<ciudad>) salen todas de una plantilla y su texto es el
+ * dato que cargo cada dueno: el minimo de palabras y el solapamiento de vocabulario,
+ * pensados para guias y tutoriales, en ellas solo miden la plantilla. Una ficha se
+ * juzga por sus datos, como una ficha de negocio en Google: ver fichaProblems.
+ */
+export function pageKind(route) {
+  if (/^\/c\/[^/]+$/.test(route)) return 'ficha';
+  if (/^\/canchas\/[^/]+$/.test(route)) return 'hub';
+  return 'contenido';
+}
+
+const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '');
+
+/**
+ * Lo que una ficha indexable tiene que declarar en su JSON-LD. La de un complejo, el
+ * lugar (SportsActivityLocation) con su nombre y la localidad de su direccion: es lo
+ * que la identifica. La de una ciudad, la lista de complejos (CollectionPage con su
+ * ItemList). Devuelve los problemas, vacio si esta bien.
+ */
+export function fichaProblems(kind, bloques) {
+  if (kind === 'ficha') {
+    const lugar = bloques.find((b) => b?.['@type'] === 'SportsActivityLocation');
+    if (!lugar || !texto(lugar.name) || !texto(lugar.address?.addressLocality)) {
+      return ['la ficha del complejo no declara su lugar (SportsActivityLocation) con nombre y localidad'];
+    }
+    return [];
+  }
+  if (kind === 'hub') {
+    const coleccion = bloques.find((b) => b?.['@type'] === 'CollectionPage');
+    if (coleccion?.mainEntity?.['@type'] !== 'ItemList') {
+      return ['la ficha de la ciudad no declara su lista de complejos (CollectionPage con ItemList)'];
+    }
+    return [];
+  }
+  return [];
+}

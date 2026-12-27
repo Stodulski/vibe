@@ -1,0 +1,25 @@
+---
+const sports = [
+  { name: 'Pádel', text: 'Canchas abiertas, torneos por parejas y turnos con seña.', link: 'Ver cómo funciona para pádel', href: '/guias/software-para-canchas-de-padel' },
+  { name: 'Fútbol 5', text: 'Turnos fijos, seña y la caja del bar.', link: 'Ver cómo funciona para fútbol 5', href: '/guias/software-para-canchas-de-futbol-5' },
+  { name: 'Tenis', text: 'Superficie, luz y precios por horario.', link: 'Ver cómo funciona para tenis', href: '/guias/software-para-canchas-de-tenis' },
+];
+---
+<section class="sports" id="deportes">
+ <div class="container">
+  <div class="sports-header">
+   <div class="section-label anim">Deportes</div>
+   <h2 class="section-title anim anim-d1">Un sistema para cada deporte</h2>
+   <p class="section-desc anim anim-d2">Vibe sirve para pádel, fútbol, tenis, básquet, vóley, hockey y pickleball, y para complejos con varios deportes en una sola cuenta.</p>
+  </div>
+  <div class="sports-grid">
+   {sports.map((s, i) => (
+    <a class={`sport-card anim anim-d${i + 1}`} href={s.href}>
+     <h3>{s.name}</h3>
+     <p>{s.text}</p>
+     <span class="sport-card-link">{s.link}</span>
+    </a>
+   ))}
+  </div>
+ </div>
+</section>

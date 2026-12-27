@@ -313,3 +313,35 @@ func value(m *expvar.Map, name string) int64 {
 	}
 	return v.Value()
 }
+
+// TestAJobEnqueuedWhileTheWorkersSleepIsRunAtOnce proves an enqueue wakes an
+// idle worker instead of leaving the job for the next poll. The poll interval
+// here is an hour, so the job only runs inside the test's lifetime if the
+// enqueue itself wakes a worker: production polls rarely and relies on this
+// for a verification email to leave within a second.
+func TestAJobEnqueuedWhileTheWorkersSleepIsRunAtOnce(t *testing.T) {
+	s, jobType := newStore(t)
+	ctx := bypass(t)
+
+	ran := make(chan struct{}, 1)
+	pool := jobs.NewPool(s, jobs.Config{
+		Workers: 2, PollInterval: time.Hour, Logger: discardLogger(),
+	})
+	pool.RegisterHandler(jobType, func(context.Context, json.RawMessage) error {
+		ran <- struct{}{}
+		return nil
+	})
+	pool.Start()
+	t.Cleanup(pool.Shutdown)
+
+	// Let both workers find the table empty and go to sleep first.
+	time.Sleep(200 * time.Millisecond)
+
+	enqueue(t, s, ctx, jobType, map[string]string{"to": "ana@example.com"}, time.Time{}, 5, "")
+
+	select {
+	case <-ran:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the job waited for the next poll; the enqueue did not wake a worker")
+	}
+}

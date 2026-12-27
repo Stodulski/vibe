@@ -188,31 +188,64 @@ func (s *Service) List(ctx context.Context, complexID uuid.UUID, sessionID *uuid
 	return result, meta, nil
 }
 
-// Void corrects a sale and audits it — see salestore.Store.Void for the whole
-// transaction. salestore.ErrAlreadyVoided answers a sale voided already;
-// salestore.ErrNoOpenCashSession answers a complex with nothing open right
-// now (the void's own cash movement needs somewhere to land);
-// salestore.ErrIncomeAlreadyVoided is defense in depth only — see that
+// Void corrects a sale, or a checkout that collected booking balances, and audits
+// it — see salestore.Store.Void for the whole transaction. salestore.ErrAlreadyVoided
+// answers an entry voided already; salestore.ErrNoOpenCashSession a complex with
+// nothing open right now; salestore.ErrCheckoutSessionClosed a checkout that
+// collected balances in a session that is not the open one;
+// salestore.ErrBalanceNotReversible a balance whose payment or booking changed
+// since; salestore.ErrIncomeAlreadyVoided is defense in depth only — see that
 // sentinel's own comment.
+//
+// Each balance it gave back is audited on its booking (void_payment) beside the
+// sale-or-checkout's own entry, and open booking pages are told to refresh. No
+// email goes to the player: the money was taken at the counter and given back
+// there.
 func (s *Service) Void(ctx context.Context, complexID, saleID uuid.UUID, actor Actor, actorID uuid.UUID, note *string) (*SaleWithItems, error) {
 	before, err := s.store.GetByID(ctx, complexID, saleID)
 	if err != nil {
 		return nil, err
 	}
 
-	voided, err := s.store.Void(ctx, complexID, saleID, actorID, note)
+	result, err := s.store.Void(ctx, complexID, saleID, actorID, note)
 	if err != nil {
 		return nil, err
 	}
+	voided := result.Sale
 
-	// Recorded before the read below: the void has already committed, and a
+	// Recorded before the reads below: the void has already committed, and a
 	// failed read must not leave it without an audit entry that no retry
 	// could write (a retry answers ErrAlreadyVoided).
-	s.record(complexID, actor, "void", &voided.ID, map[string]any{"before": before, "after": voided})
+	s.record(complexID, actor, "void", &voided.ID, map[string]any{"before": before, "after": voided, "booking_payments": result.Reversals})
+	for _, rev := range result.Reversals {
+		bookingID := rev.BookingID
+		s.audit.Record(audit.Entry{
+			UserID:     actor.UserID,
+			ComplexID:  &complexID,
+			Action:     "void_payment",
+			EntityType: "booking",
+			EntityID:   &bookingID,
+			NewValue: map[string]any{
+				"payment_id":        rev.PaymentID,
+				"amount":            rev.Amount,
+				"collection_before": rev.CollectionBefore,
+				"collection_after":  rev.CollectionAfter,
+				"sale_id":           voided.ID,
+			},
+			IPAddress: actor.IP,
+		})
+	}
+	if len(result.Reversals) > 0 && s.realtime != nil {
+		s.realtime.PublishBookingChanged(complexID)
+	}
 
 	items, err := s.store.ListItemsBySale(ctx, complexID, saleID)
 	if err != nil {
 		return nil, err
 	}
-	return &SaleWithItems{Sale: voided, Items: items}, nil
+	lines, err := s.store.ListBookingPaymentsByEntryIDs(ctx, complexID, []uuid.UUID{saleID})
+	if err != nil {
+		return nil, err
+	}
+	return &SaleWithItems{Sale: voided, Items: items, BookingPayments: lines[saleID]}, nil
 }

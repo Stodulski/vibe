@@ -51,6 +51,7 @@ func (app *application) cronJobs() []scheduler.Job {
 		job("threads_keyword_digest", time.Hour, app.cronThreadsKeywordDigest),
 		job("release_expired_payments", 5*time.Minute, app.cronReleaseExpiredPayments),
 		job("keep_paying_holds", bookings.KeepPayingHoldsEvery, app.cronKeepPayingHolds),
+		job("release_left_holds", bookings.ReleaseLeftHoldsEvery, app.bookingsService.ReleaseLeftHolds),
 		job("clean_slot_locks", 5*time.Minute, app.cronCleanSlotLocks),
 		job("report_queue_depth", 5*time.Minute, app.cronReportQueueDepth),
 		job("retry_refunds", 2*time.Minute, app.paymentsService.RetryFailedRefunds),
@@ -73,10 +74,9 @@ func (app *application) cronJobs() []scheduler.Job {
 		job("notify_place_waitlist", time.Minute, app.placeWaitlistService.Sweep),
 		job("clean_place_waitlist_entries", 24*time.Hour, app.cronCleanPlaceWaitlistEntries),
 		job("send_lifecycle_nudges", 15*time.Minute, app.cronLifecycleNudges),
+		job("send_weekly_summaries", time.Hour, app.cronWeeklySummaries),
 		// One-off campaign (2026-10). Remove after it has been sent.
 		job("campaign_benefits_2026_10", 10*time.Minute, app.cronCampaignBenefits),
-		// One-off campaign (2026-11). Remove after it has been sent.
-		job("campaign_social_kit_2026_11", 10*time.Minute, app.cronCampaignKit),
 		job("clean_registration_leads", 24*time.Hour, app.cronCleanRegistrationLeads),
 
 		// The token blacklist is an in-process fallback when Redis is absent,
@@ -265,6 +265,15 @@ func (app *application) cronLifecycleNudges(ctx context.Context) {
 	app.logger.Info("cron_lifecycle_nudges: completed", "sent", sent)
 }
 
+// cronWeeklySummaries queues the owners' Monday summary. It runs hourly and answers
+// only on Monday morning in Buenos Aires (lifecycle.WeeklySummarizer), so a restart
+// or a missed tick inside the window is made up by the next one, and the queue's
+// per-owner, per-ISO-week deduplication key keeps it to one email a week.
+func (app *application) cronWeeklySummaries(ctx context.Context) {
+	outcome, queued := app.weeklySummarizer.Run(ctx)
+	app.logger.Info("cron_weekly_summaries: completed", "outcome", outcome, "queued", queued)
+}
+
 // cronCampaignBenefits schedules the one-off benefits email (2026-10). Each owner is
 // claimed durably, so a pass only reaches owners not yet reached, and nothing is
 // scheduled outside production. One-off campaign (2026-10). Remove after it has been sent.
@@ -274,17 +283,6 @@ func (app *application) cronCampaignBenefits(ctx context.Context) {
 	}
 	scheduled := app.campaignBenefits.Run(ctx)
 	app.logger.Info("cron_campaign_benefits: completed", "scheduled", scheduled)
-}
-
-// cronCampaignKit schedules the one-off social kit email (2026-11), with the same
-// once-only claims as the benefits email. Nothing is scheduled outside production.
-// One-off campaign (2026-11). Remove after it has been sent.
-func (app *application) cronCampaignKit(ctx context.Context) {
-	if app.campaignKit == nil {
-		return
-	}
-	scheduled := app.campaignKit.Run(ctx)
-	app.logger.Info("cron_campaign_social_kit: completed", "scheduled", scheduled)
 }
 
 // cronCleanRegistrationLeads deletes the registration leads captured more than

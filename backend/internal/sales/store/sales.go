@@ -191,7 +191,7 @@ func (m *Store) balanceOnlyByID(ctx context.Context, complexID, checkoutID uuid.
 		}
 		return nil, err
 	}
-	return balanceOnlyFromDB(row.ID, row.ComplexID, row.SessionID, row.Method, row.CreatedBy, row.CreatedAt, row.Total), nil
+	return balanceOnlyFromDB(row.ID, row.ComplexID, row.SessionID, row.Method, row.CreatedBy, row.CreatedAt, row.VoidedAt, row.VoidedBy, row.Total), nil
 }
 
 // ListItemsBySale returns one sale's own line items, in insertion order.
@@ -289,7 +289,7 @@ func (m *Store) ListByComplex(ctx context.Context, complexID uuid.UUID, sessionI
 		entries = append(entries, saleFromDB(r))
 	}
 	for _, c := range checkouts {
-		entries = append(entries, balanceOnlyFromDB(c.ID, c.ComplexID, c.SessionID, c.Method, c.CreatedBy, c.CreatedAt, c.Total))
+		entries = append(entries, balanceOnlyFromDB(c.ID, c.ComplexID, c.SessionID, c.Method, c.CreatedBy, c.CreatedAt, c.VoidedAt, c.VoidedBy, c.Total))
 	}
 	sortNewestFirst(entries)
 
@@ -311,42 +311,55 @@ func sortNewestFirst(entries []*Sale) {
 
 // balanceOnlyFromDB maps a balance-only checkout onto the list entry that stands
 // for it. It has no sale, so no cash income and no items.
-func balanceOnlyFromDB(id, complexID, sessionID pgtype.UUID, method db.PaymentMethod, createdBy pgtype.UUID, createdAt pgtype.Timestamptz, total int32) *Sale {
+func balanceOnlyFromDB(id, complexID, sessionID pgtype.UUID, method db.PaymentMethod, createdBy pgtype.UUID, createdAt, voidedAt pgtype.Timestamptz, voidedBy pgtype.UUID, total int32) *Sale {
 	return &Sale{
 		ID:        data.PgToUUID(id),
 		ComplexID: data.PgToUUID(complexID),
 		SessionID: data.PgToUUID(sessionID),
 		Method:    string(method),
 		Total:     int(total),
+		VoidedAt:  data.PgToTimePtr(voidedAt),
+		VoidedBy:  data.PgToUUIDPtr(voidedBy),
 		CreatedAt: data.PgToTime(createdAt),
 		CreatedBy: data.PgToUUID(createdBy),
 	}
 }
 
-// Void corrects a sale in ONE transaction: it locks the sale row (refusing
-// ErrAlreadyVoided if it is already voided) and the CURRENTLY open cash
-// session (ErrNoOpenCashSession if none — the void's own cash movement, like
-// cashbox's own VoidMovement, always lands in whichever session is open
-// right now, which may not be the sale's own session), reads exactly the
-// 'sale' stock movements this sale originally wrote (ListSaleStockMovements
-// — never re-derived from the products' CURRENT tracks_stock/active state,
-// so a product later deactivated or untracked is still restored exactly as
-// much as it was sold), locks each of those products in ascending id order
-// (same reasoning as Create) and reverses each with a 'sale_void' movement
-// and a matching stock_on_hand delta, inserts the cash movement that voids
-// the sale's own income (opposite kind, same amount/method/category,
-// voids_movement_id set — the same shape cashbox.Service.VoidMovement
-// builds), and marks the sale voided.
+// VoidResult is what one void changed: the entry that was voided and, for a
+// checkout that collected booking balances, each payment it reverted.
+type VoidResult struct {
+	Sale      *Sale
+	Reversals []*BookingReversal
+}
+
+// BookingReversal is one booking balance a void gave back: the booking owes it
+// again, and the payment that collected it no longer counts as money received.
+type BookingReversal struct {
+	PaymentID uuid.UUID
+	BookingID uuid.UUID
+	Amount    int
+	// CollectionBefore and CollectionAfter are the booking's collection_status
+	// before and after the void (fully_paid, then what it was before the collection).
+	CollectionBefore string
+	CollectionAfter  string
+}
+
+// Void corrects one sales-list entry in ONE transaction. The id is a product
+// sale's, or a balance-only checkout's (see ListByComplex); a sale that was part
+// of a checkout collecting booking balances voids the whole checkout.
 //
-// ErrIncomeAlreadyVoided answers the income movement already carrying a
-// void — defense in depth only: internal/cashbox.Service.VoidMovement
-// refuses to manually void a 'sale' category movement precisely so this
-// state is normally unreachable, but a movement voided before that
-// restriction existed, or reached some other way, must still fail cleanly
-// here rather than write a second, constraint-violating void.
+// A product-only sale: it locks the sale row (ErrAlreadyVoided if voided) and the
+// CURRENTLY open cash session (ErrNoOpenCashSession if none — the void's own cash
+// movement, like cashbox's own VoidMovement, lands in whichever session is open
+// right now, which may not be the sale's own), reverses the stock and voids the
+// sale's income (voidSaleRows).
 //
-//nolint:funlen // one cohesive transaction, the same shape and justification as Create above.
-func (m *Store) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*Sale, error) {
+// A checkout with booking balances (voidCheckout) is stricter: it is accepted only
+// while the checkout's own cash session is the open one (ErrCheckoutSessionClosed
+// otherwise), and it voids every balance, the sale included, or nothing.
+//
+//nolint:funlen // one cohesive dispatch over the three kinds of entry.
+func (m *Store) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*VoidResult, error) {
 	ctx, cancel := data.TxContext(ctx)
 	defer cancel()
 
@@ -354,153 +367,191 @@ func (m *Store) Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, 
 		return nil, err
 	}
 
-	var voided *Sale
+	var result *VoidResult
 	err := m.DB.WithTx(ctx, func(tx pgx.Tx, qtx *db.Queries) error {
-		lockedSale, err := qtx.GetSaleByIDForUpdate(ctx, db.GetSaleByIDForUpdateParams{
+		sale, err := qtx.GetSaleByID(ctx, db.GetSaleByIDParams{
 			ID:        data.UUIDToPg(saleID),
 			ComplexID: data.UUIDToPg(complexID),
 		})
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return voidOfNonSale(ctx, qtx, complexID, saleID)
+		switch {
+		case err == nil:
+			checkout, err := qtx.GetCheckoutBySaleID(ctx, db.GetCheckoutBySaleIDParams{
+				SaleID:    data.UUIDToPg(saleID),
+				ComplexID: data.UUIDToPg(complexID),
+			})
+			if err == nil {
+				if sale.VoidedAt.Valid {
+					return ErrAlreadyVoided
+				}
+				result, err = m.voidCheckout(ctx, tx, qtx, complexID, actorID, data.PgToUUID(checkout.ID), note)
+				return err
 			}
-			return fmt.Errorf("sale: lock for void: %w", err)
-		}
-		if lockedSale.VoidedAt.Valid {
-			return ErrAlreadyVoided
-		}
-
-		// A balance collected with this sale has no reversal: refuse before any
-		// write, so the void never half-undoes a checkout.
-		linked, err := qtx.CountSaleBookingPayments(ctx, db.CountSaleBookingPaymentsParams{
-			SaleID:    lockedSale.ID,
-			ComplexID: data.UUIDToPg(complexID),
-		})
-		if err != nil {
-			return fmt.Errorf("sale void: count booking payments: %w", err)
-		}
-		if linked > 0 {
-			return ErrSaleHasBookingPayments
-		}
-
-		session, err := qtx.GetOpenCashSessionForUpdate(ctx, data.UUIDToPg(complexID))
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNoOpenCashSession
+			if !errors.Is(err, pgx.ErrNoRows) {
+				return fmt.Errorf("sale void: look up the sale's checkout: %w", err)
 			}
-			return fmt.Errorf("sale void: lock open cash session: %w", err)
-		}
-
-		debits, err := qtx.ListSaleStockMovements(ctx, db.ListSaleStockMovementsParams{
-			SaleID:    lockedSale.ID,
-			ComplexID: data.UUIDToPg(complexID),
-		})
-		if err != nil {
-			return fmt.Errorf("sale void: list original stock movements: %w", err)
-		}
-		sort.Slice(debits, func(i, j int) bool {
-			return bytes.Compare(debits[i].ProductID.Bytes[:], debits[j].ProductID.Bytes[:]) < 0
-		})
-
-		for _, debit := range debits {
-			lockedProduct, err := qtx.GetProductByIDForUpdate(ctx, db.GetProductByIDForUpdateParams{
-				ID:        debit.ProductID,
+			voided, err := voidProductSale(ctx, qtx, complexID, saleID, actorID, note)
+			if err != nil {
+				return err
+			}
+			result = &VoidResult{Sale: voided}
+			return nil
+		case errors.Is(err, pgx.ErrNoRows):
+			entry, err := qtx.GetBalanceOnlyCheckoutByID(ctx, db.GetBalanceOnlyCheckoutByIDParams{
+				ID:        data.UUIDToPg(saleID),
 				ComplexID: data.UUIDToPg(complexID),
 			})
 			if err != nil {
-				return fmt.Errorf("sale void: lock product %s: %w", data.PgToUUID(debit.ProductID), err)
+				if errors.Is(err, pgx.ErrNoRows) {
+					return data.ErrRecordNotFound
+				}
+				return fmt.Errorf("sale void: look up balance-only checkout: %w", err)
 			}
-
-			restore := -debit.Quantity // debit.Quantity is negative (a 'sale' row); restore is positive.
-			if _, err := qtx.InsertStockMovement(ctx, db.InsertStockMovementParams{
-				ComplexID: data.UUIDToPg(complexID),
-				ProductID: lockedProduct.ID,
-				Kind:      "sale_void",
-				Quantity:  restore,
-				SaleID:    lockedSale.ID,
-				CreatedBy: data.UUIDToPg(actorID),
-			}); err != nil {
-				return fmt.Errorf("sale void: insert sale_void movement for product %s: %w", data.PgToUUID(lockedProduct.ID), err)
-			}
-
-			if _, err := qtx.UpdateProductStock(ctx, db.UpdateProductStockParams{
-				ID:        lockedProduct.ID,
-				ComplexID: data.UUIDToPg(complexID),
-				Delta:     restore,
-			}); err != nil {
-				return fmt.Errorf("sale void: restore stock for product %s: %w", data.PgToUUID(lockedProduct.ID), err)
-			}
-		}
-
-		originalIncome, err := qtx.GetCashMovementByID(ctx, db.GetCashMovementByIDParams{
-			ID:        lockedSale.CashMovementID,
-			ComplexID: data.UUIDToPg(complexID),
-		})
-		if err != nil {
-			return fmt.Errorf("sale void: read the sale's own income movement: %w", err)
-		}
-
-		voidMovement, err := qtx.InsertCashMovement(ctx, db.InsertCashMovementParams{
-			ComplexID:       data.UUIDToPg(complexID),
-			SessionID:       session.ID,
-			Kind:            "expense",
-			Category:        originalIncome.Category,
-			Method:          originalIncome.Method,
-			Amount:          originalIncome.Amount,
-			Note:            data.TextToPg(note),
-			VoidsMovementID: originalIncome.ID,
-			CreatedBy:       data.UUIDToPg(actorID),
-		})
-		if err != nil {
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.ConstraintName == voidsMovementUnique {
-				return ErrIncomeAlreadyVoided
-			}
-			return fmt.Errorf("sale void: void the income movement: %w", err)
-		}
-
-		updatedRow, err := qtx.VoidSale(ctx, db.VoidSaleParams{
-			VoidedAt:           data.TimeToPg(time.Now()),
-			VoidedBy:           data.UUIDToPg(actorID),
-			VoidCashMovementID: voidMovement.ID,
-			ID:                 lockedSale.ID,
-			ComplexID:          data.UUIDToPg(complexID),
-		})
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
+			if entry.VoidedAt.Valid {
 				return ErrAlreadyVoided
 			}
-			var pgErr *pgconn.PgError
-			if errors.As(err, &pgErr) && pgErr.ConstraintName == saleVoidedImmutable {
-				return ErrAlreadyVoided
-			}
-			return fmt.Errorf("sale void: mark voided: %w", err)
+			result, err = m.voidCheckout(ctx, tx, qtx, complexID, actorID, data.PgToUUID(entry.ID), note)
+			return err
+		default:
+			return fmt.Errorf("sale void: look up sale: %w", err)
 		}
-
-		voided = saleFromDB(updatedRow)
-		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return voided, nil
+	return result, nil
 }
 
-// voidOfNonSale answers a void of an id that is no product sale. A balance-only
-// checkout is a list entry with no reversal, so it gets the refusal a sale that
-// collected a balance gets; any other id is not found.
-func voidOfNonSale(ctx context.Context, qtx *db.Queries, complexID, id uuid.UUID) error {
-	_, err := qtx.GetBalanceOnlyCheckoutByID(ctx, db.GetBalanceOnlyCheckoutByIDParams{
-		ID:        data.UUIDToPg(id),
+// voidProductSale is Void for a sale that collected no booking balance: lock the
+// sale (ErrAlreadyVoided), then the open session, then reverse it.
+func voidProductSale(ctx context.Context, qtx *db.Queries, complexID, saleID, actorID uuid.UUID, note *string) (*Sale, error) {
+	lockedSale, err := qtx.GetSaleByIDForUpdate(ctx, db.GetSaleByIDForUpdateParams{
+		ID:        data.UUIDToPg(saleID),
 		ComplexID: data.UUIDToPg(complexID),
 	})
-	if err == nil {
-		return ErrSaleHasBookingPayments
+	if err != nil {
+		return nil, fmt.Errorf("sale: lock for void: %w", err)
 	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return data.ErrRecordNotFound
+	if lockedSale.VoidedAt.Valid {
+		return nil, ErrAlreadyVoided
 	}
-	return fmt.Errorf("sale void: look up balance-only checkout: %w", err)
+
+	session, err := qtx.GetOpenCashSessionForUpdate(ctx, data.UUIDToPg(complexID))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNoOpenCashSession
+		}
+		return nil, fmt.Errorf("sale void: lock open cash session: %w", err)
+	}
+	return voidSaleRows(ctx, qtx, complexID, actorID, session.ID, lockedSale, note)
+}
+
+// voidSaleRows reverses a locked, unvoided sale inside the caller's transaction:
+// it reads exactly the 'sale' stock movements this sale originally wrote
+// (ListSaleStockMovements — never re-derived from the products' CURRENT
+// tracks_stock/active state, so a product later deactivated or untracked is
+// still restored exactly as much as it was sold), locks each of those products
+// in ascending id order (same reasoning as Create) and reverses each with a
+// 'sale_void' movement and a matching stock_on_hand delta, inserts the cash
+// movement that voids the sale's own income (opposite kind, same
+// amount/method/category, voids_movement_id set — the same shape
+// cashbox.Service.VoidMovement builds) into the given open session, and marks
+// the sale voided.
+//
+// ErrIncomeAlreadyVoided answers the income movement already carrying a void —
+// defense in depth only: internal/cashbox.Service.VoidMovement refuses to
+// manually void a 'sale' category movement precisely so this state is normally
+// unreachable, but a movement voided before that restriction existed, or reached
+// some other way, must still fail cleanly here rather than write a second,
+// constraint-violating void.
+//
+//nolint:funlen // one cohesive reversal, the same shape and justification as Create.
+func voidSaleRows(ctx context.Context, qtx *db.Queries, complexID, actorID uuid.UUID, sessionID pgtype.UUID, lockedSale db.Sale, note *string) (*Sale, error) {
+	debits, err := qtx.ListSaleStockMovements(ctx, db.ListSaleStockMovementsParams{
+		SaleID:    lockedSale.ID,
+		ComplexID: data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("sale void: list original stock movements: %w", err)
+	}
+	sort.Slice(debits, func(i, j int) bool {
+		return bytes.Compare(debits[i].ProductID.Bytes[:], debits[j].ProductID.Bytes[:]) < 0
+	})
+
+	for _, debit := range debits {
+		lockedProduct, err := qtx.GetProductByIDForUpdate(ctx, db.GetProductByIDForUpdateParams{
+			ID:        debit.ProductID,
+			ComplexID: data.UUIDToPg(complexID),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("sale void: lock product %s: %w", data.PgToUUID(debit.ProductID), err)
+		}
+
+		restore := -debit.Quantity // debit.Quantity is negative (a 'sale' row); restore is positive.
+		if _, err := qtx.InsertStockMovement(ctx, db.InsertStockMovementParams{
+			ComplexID: data.UUIDToPg(complexID),
+			ProductID: lockedProduct.ID,
+			Kind:      "sale_void",
+			Quantity:  restore,
+			SaleID:    lockedSale.ID,
+			CreatedBy: data.UUIDToPg(actorID),
+		}); err != nil {
+			return nil, fmt.Errorf("sale void: insert sale_void movement for product %s: %w", data.PgToUUID(lockedProduct.ID), err)
+		}
+
+		if _, err := qtx.UpdateProductStock(ctx, db.UpdateProductStockParams{
+			ID:        lockedProduct.ID,
+			ComplexID: data.UUIDToPg(complexID),
+			Delta:     restore,
+		}); err != nil {
+			return nil, fmt.Errorf("sale void: restore stock for product %s: %w", data.PgToUUID(lockedProduct.ID), err)
+		}
+	}
+
+	originalIncome, err := qtx.GetCashMovementByID(ctx, db.GetCashMovementByIDParams{
+		ID:        lockedSale.CashMovementID,
+		ComplexID: data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("sale void: read the sale's own income movement: %w", err)
+	}
+
+	voidMovement, err := qtx.InsertCashMovement(ctx, db.InsertCashMovementParams{
+		ComplexID:       data.UUIDToPg(complexID),
+		SessionID:       sessionID,
+		Kind:            "expense",
+		Category:        originalIncome.Category,
+		Method:          originalIncome.Method,
+		Amount:          originalIncome.Amount,
+		Note:            data.TextToPg(note),
+		VoidsMovementID: originalIncome.ID,
+		CreatedBy:       data.UUIDToPg(actorID),
+	})
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.ConstraintName == voidsMovementUnique {
+			return nil, ErrIncomeAlreadyVoided
+		}
+		return nil, fmt.Errorf("sale void: void the income movement: %w", err)
+	}
+
+	updatedRow, err := qtx.VoidSale(ctx, db.VoidSaleParams{
+		VoidedAt:           data.TimeToPg(time.Now()),
+		VoidedBy:           data.UUIDToPg(actorID),
+		VoidCashMovementID: voidMovement.ID,
+		ID:                 lockedSale.ID,
+		ComplexID:          data.UUIDToPg(complexID),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrAlreadyVoided
+		}
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.ConstraintName == saleVoidedImmutable {
+			return nil, ErrAlreadyVoided
+		}
+		return nil, fmt.Errorf("sale void: mark voided: %w", err)
+	}
+	return saleFromDB(updatedRow), nil
 }
 
 func saleFromDB(s db.Sale) *Sale {

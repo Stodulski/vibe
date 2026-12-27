@@ -1,4 +1,3 @@
-import { SkeletonSlotGrid } from '../../components/SkeletonSlotGrid';
 import { BOOKING_MESSAGES } from '../../messages';
 import type { DurationMinutes } from '../../api/types';
 import { FullDayPanel } from './FullDayPanel';
@@ -6,10 +5,9 @@ import type { EmptyDay } from './emptyDay';
 
 const t = BOOKING_MESSAGES;
 
-/** Who the full-day panel belongs to, and where its next-day and WhatsApp actions lead. */
+/** Who the full-day panel belongs to, and where its next-day action leads. */
 export interface FullDayContext {
   slug: string;
-  phone: string;
   /** The chosen duration, or `null` while the visitor has not answered that question. */
   duration: DurationMinutes | null;
   /** Selects another day, from the panel's "Ver el ..." action. */
@@ -17,29 +15,21 @@ export interface FullDayContext {
 }
 
 interface EmptyDayStateProps extends FullDayContext {
-  emptyDay: EmptyDay;
+  /** `checking` never reaches here: `AvailabilitySection` keeps its loading grid. */
+  emptyDay: Exclude<EmptyDay, 'checking'>;
   /** The selected day, `YYYY-MM-DD`. */
   dateStr: string;
 }
 
 /**
  * What an open day shows in place of its courts when none has a free slot to
- * offer: a skeleton while the other durations are checked, the full-day panel
- * when the day is booked out, or a hint when a filter is what hides the slots.
+ * offer: the full-day panel when the day is booked out, or a hint when a filter is what hides the slots.
  */
-export function EmptyDayState({ emptyDay, dateStr, slug, phone, duration, onSelectDate }: EmptyDayStateProps) {
-  if (emptyDay === 'checking') {
-    return (
-      <div className="animate-fade-in">
-        <SkeletonSlotGrid />
-      </div>
-    );
-  }
-
+export function EmptyDayState({ emptyDay, dateStr, slug, duration, onSelectDate }: EmptyDayStateProps) {
   if (emptyDay === 'full') {
     return (
       <div className="animate-fade-in">
-        <FullDayPanel slug={slug} date={dateStr} duration={duration} phone={phone} onSelectDate={onSelectDate} />
+        <FullDayPanel slug={slug} date={dateStr} duration={duration} onSelectDate={onSelectDate} />
       </div>
     );
   }

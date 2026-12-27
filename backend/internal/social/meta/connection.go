@@ -64,7 +64,7 @@ func (c *Client) describeConnectionPage(pages []connectionPage, r *social.Connec
 		r.Problems = append(r.Problems, "el token no ve ninguna página para publicar")
 		return
 	case len(selected) > 1:
-		r.Problems = append(r.Problems, fmt.Sprintf("el token ve %d páginas; configurá META_SOCIAL_PAGE_ID", len(selected)))
+		r.Problems = append(r.Problems, fmt.Sprintf("el token ve %d páginas; configurar META_SOCIAL_PAGE_ID", len(selected)))
 		return
 	}
 

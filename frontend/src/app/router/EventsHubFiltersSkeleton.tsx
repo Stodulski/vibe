@@ -6,7 +6,7 @@ function FilterSkeleton() {
   return (
     <div className={EVENTS_FILTER_FIELD_CLASS}>
       <Skeleton className="h-3.5 w-12 rounded-lg" />
-      <Skeleton className="h-10 w-full rounded-md" />
+      <Skeleton className="h-10 w-full rounded-md pointer-coarse:h-11" />
     </div>
   );
 }

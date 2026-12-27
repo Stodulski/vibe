@@ -16,7 +16,7 @@ import { readWaitlistNotice } from './waitlistNotice';
 // picker will show once it renders. This is a request default only — it must
 // never be read as "what the picker should show as selected"; see
 // `selectedDuration` below, which is what the picker actually uses.
-const DEFAULT_DURATION: DurationMinutes = 90;
+const DEFAULT_DURATION: DurationMinutes = 60;
 
 const SPORTS: readonly Sport[] = ['padel', 'tennis', 'soccer', 'basketball', 'volleyball', 'hockey', 'pickleball'];
 export const DURATIONS: readonly DurationMinutes[] = [60, 90, 120];
@@ -151,7 +151,7 @@ export function useComplexPageState(schedules: readonly Schedule[] = NO_SCHEDULE
   // or the initial availability fetch and the picker would disagree about
   // what they are showing. `selectedDuration` answers the second, and stays
   // exactly what the visitor answered (or hasn't): passing the defaulted
-  // value to a "selected" prop is what used to make 90 min arrive already
+  // value to a "selected" prop is what used to make the default arrive already
   // highlighted, answering a question nobody had asked yet.
   const duration = flow.duration ?? DEFAULT_DURATION;
   const selectedDuration = flow.duration;

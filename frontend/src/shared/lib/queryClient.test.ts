@@ -2,7 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // @vitest-environment node
 import { HTTPError, NetworkError, TimeoutError } from 'ky';
 import type { NormalizedOptions } from 'ky';
+import { z } from 'zod';
 import { ApiError } from './ApiError';
+import { ApiResponseError } from './apiParse';
 
 const mockCaptureException = vi.fn<(...args: unknown[]) => void>();
 
@@ -121,9 +123,49 @@ describe('queryClient error reporting', () => {
     queryClient.getMutationCache().config.onError?.(error, {}, {}, {} as never, {} as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error);
   });
+});
 
-  it('does not report a schema mismatch or other plain error', () => {
-    queryClient.getQueryCache().config.onError?.(new Error('Invalid API response shape'), {} as never);
+describe('queryClient error reporting: everything else is reported', () => {
+  beforeEach(() => {
+    mockCaptureException.mockClear();
+  });
+
+  // A bug in a queryFn, a `select` or a mutation (a TypeError reading a
+  // missing field, a raw `fetch` that failed) is exactly what Sentry is for:
+  // it has no status and never came through ky, and it used to be dropped.
+  it('reports a plain error thrown by a query or a mutation', () => {
+    const queryBug = new TypeError("Cannot read properties of undefined (reading 'id')");
+    queryClient.getQueryCache().config.onError?.(queryBug, {} as never);
+    const mutationBug = new Error('Failed to load MercadoPago fees');
+    queryClient.getMutationCache().config.onError?.(mutationBug, {}, {}, {} as never, {} as never);
+    expect(mockCaptureException).toHaveBeenCalledWith(queryBug);
+    expect(mockCaptureException).toHaveBeenCalledWith(mutationBug);
+  });
+
+  // `parseWith` already reported it, with its context, when it threw.
+  it('does not report an ApiResponseError a second time', () => {
+    const error = new ApiResponseError('test.context', new z.ZodError([]));
+    queryClient.getQueryCache().config.onError?.(error, {} as never);
+    expect(mockCaptureException).not.toHaveBeenCalled();
+  });
+
+  it('does not report an aborted request', () => {
+    queryClient
+      .getQueryCache()
+      .config.onError?.(new DOMException('The user aborted a request.', 'AbortError'), {} as never);
+    expect(mockCaptureException).not.toHaveBeenCalled();
+  });
+
+  // 409 is how this backend answers a business conflict (a slot already
+  // taken, a series that overlaps), and 429 a rate limit: both are rendered
+  // in place and neither is the app breaking.
+  it('does not report a 409 conflict or a 429 rate limit', () => {
+    for (const status of [409, 429]) {
+      queryClient.getQueryCache().config.onError?.(makeHttpError(status), {} as never);
+      queryClient
+        .getMutationCache()
+        .config.onError?.(new ApiError(makeHttpError(status)), {}, {}, {} as never, {} as never);
+    }
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 });

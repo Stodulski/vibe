@@ -381,7 +381,7 @@ func TestSweepEmailsEveryClaimedEventEntry(t *testing.T) {
 	st := &fakePlaceStore{freedEvents: []store.FreedEventEntry{
 		{ID: entryA, Email: "ana@example.com", EventID: eventID, EventName: "Cancha abierta de pádel",
 			EventDay: wednesday, EventStart: "20:00", ComplexName: "Vibe Padel", ComplexSlug: "vibe-padel"},
-		{ID: entryB, Email: "bruno@example.com", EventID: uuid.New(), EventName: "Torneo Vibe · 6ta",
+		{ID: entryB, Email: "bruno@example.com", EventID: uuid.New(), EventName: "Torneo Vibe - 6ta",
 			EventDay: wednesday, EventStart: "00:00", TournamentID: &tournamentID, CategoryName: "6ta",
 			ComplexName: "Vibe Padel", ComplexSlug: "vibe-padel"},
 	}}
@@ -397,7 +397,7 @@ func TestSweepEmailsEveryClaimedEventEntry(t *testing.T) {
 		open.BookURL != "https://vibe.test/c/vibe-padel/events/"+eventID.String() {
 		t.Errorf("open play email = %+v", open)
 	}
-	if cat.EntryID != entryB.String() || cat.PlaceLabel != "Torneo Vibe · 6ta" ||
+	if cat.EntryID != entryB.String() || cat.PlaceLabel != "Torneo Vibe - 6ta" ||
 		cat.BookURL != "https://vibe.test/c/vibe-padel/tournaments/"+tournamentID.String() {
 		t.Errorf("tournament email = %+v", cat)
 	}

@@ -28,9 +28,9 @@ async function startBooking(page: Page, date: string, courtName: string): Promis
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible({ timeout: 5_000 });
 
-  await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
-  // Options read "<court> · <sport>".
-  await page.getByRole('option', { name: new RegExp(`^${courtName} ·`) }).click();
+  await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
+  // Options read "<court> - <sport>".
+  await page.getByRole('option', { name: new RegExp(`^${courtName} -`) }).click();
   const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });
   await expect(timeSelect).toBeEnabled({ timeout: 10_000 });
   await timeSelect.click();

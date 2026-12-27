@@ -124,7 +124,7 @@ export function openPlayIssues(event: EventTraits, player: Declared): Declaratio
 }
 
 /**
- * The line under a pair sign-up's heading: "Caballeros · 7ma o menor", or the
+ * The line under a pair sign-up's heading: "Caballeros - 7ma o menor", or the
  * Suma it needs. A sport without levels states its modality alone, "Masculino".
  * `null` when there is none.
  */
@@ -132,12 +132,12 @@ export function pairRequirement(category: PairCategory): string | null {
   if (!isModality(category.modality)) return null;
   const who = modalityLabel(category.modality, category.sport);
   if (!hasLevels(category.sport)) return who;
-  if (typeof category.level === 'number') return `${who} · ${t.levelOrWeaker(levelLabel(category.level))}`;
-  if (typeof category.suma === 'number') return `${who} · ${t.sumaRequirement(category.suma)}`;
+  if (typeof category.level === 'number') return `${who} - ${t.levelOrWeaker(levelLabel(category.level))}`;
+  if (typeof category.suma === 'number') return `${who} - ${t.sumaRequirement(category.suma)}`;
   return who;
 }
 
-/** The line under an open-play sign-up's heading: "Caballeros · de 6ta a 8va", or "Damas · solo 4ta". `null` when there is none. */
+/** The line under an open-play sign-up's heading: "Caballeros - de 6ta a 8va", or "Damas - solo 4ta". `null` when there is none. */
 export function openPlayRequirement(event: EventTraits): string | null {
   const parts: string[] = [];
   if (isModality(event.modality)) parts.push(modalityLabel(event.modality, event.sport));
@@ -146,7 +146,7 @@ export function openPlayRequirement(event: EventTraits): string | null {
     const range = levelRangeLabel(min, max);
     parts.push(min === max ? range : `de ${range}`);
   }
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(' - ') : null;
 }
 
 /** The form's strings as a declaration: an empty gender or level is left out. */

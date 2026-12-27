@@ -100,7 +100,7 @@ func (e *engine) charge(cat db.TournamentCategory, in ChargeInput) (*MatchFee, e
 	movement, err := e.q.InsertCashMovement(e.ctx, db.InsertCashMovementParams{
 		ComplexID: cat.ComplexID, SessionID: session.ID, Kind: "income", Category: incomeCategory,
 		Method: db.PaymentMethod(in.Method), Amount: cat.CourtFee,
-		Note:      data.TextToPg(ptr("Cancha de torneo: " + t.Name + " · " + cat.Name)),
+		Note:      data.TextToPg(ptr("Cancha de torneo: " + t.Name + " - " + cat.Name)),
 		CreatedBy: data.UUIDToPg(in.By),
 	})
 	if err != nil {

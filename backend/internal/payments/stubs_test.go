@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/stodulski/vibe-server/internal/audit"
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
 	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
@@ -22,6 +23,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/pricing"
 	"github.com/stodulski/vibe-server/internal/waitlist"
 )
@@ -775,15 +777,24 @@ type stubProvider struct {
 	signatureErr error
 	payment      *mp.Payment
 	paymentErr   error
-	refundErr    error
+	// sellerPayment and sellerPaymentErr, when either is set, are what a
+	// GetPayment made as a seller answers: MercadoPago shows the same payment
+	// differently to the platform and to the account that collected it.
+	sellerPayment    *mp.Payment
+	sellerPaymentErr error
+	refundErr        error
 	// refundAmount is what MercadoPago answers an accepted refund with, in
-	// pesos. Zero is the real client's zero value too — an accepted refund whose
-	// response carried no usable amount — so it stands for that case rather than
-	// for "nothing moved".
+	// pesos; zero answers with the amount asked for, as MercadoPago does.
 	refundAmount float64
+	// refundNoAmount and refundNoStatus make an accepted refund answer without
+	// that field, as a 2xx whose body did not carry it decodes.
+	refundNoAmount bool
+	refundNoStatus bool
 
 	verified []string
 	refunds  []float64
+	// refundKeys is the idempotency key each RefundPayment call carried, in order.
+	refundKeys []string
 	// callers is who each provider call was made as, in order. mp.Caller is
 	// comparable, so a test says which party it expected by building the same
 	// one — mp.AsPlatform() or mustSeller — rather than by matching a token
@@ -810,6 +821,9 @@ func (s *stubProvider) VerifyWebhookSignature(_ *http.Request, dataID string) er
 
 func (s *stubProvider) GetPayment(_ context.Context, _ string, caller mp.Caller) (*mp.Payment, error) {
 	s.callers = append(s.callers, caller)
+	if caller != mp.AsPlatform() && (s.sellerPayment != nil || s.sellerPaymentErr != nil) {
+		return s.sellerPayment, s.sellerPaymentErr
+	}
 	if s.paymentErr != nil {
 		return nil, s.paymentErr
 	}
@@ -821,13 +835,24 @@ func (s *stubProvider) GetPayment(_ context.Context, _ string, caller mp.Caller)
 	return s.payment, nil
 }
 
-func (s *stubProvider) RefundPayment(_ context.Context, _ string, amount float64, caller mp.Caller) (*mp.Refund, error) {
+func (s *stubProvider) RefundPayment(_ context.Context, _ string, amount float64, idempotencyKey string, caller mp.Caller) (*mp.Refund, error) {
 	s.callers = append(s.callers, caller)
+	s.refundKeys = append(s.refundKeys, idempotencyKey)
 	if s.refundErr != nil {
 		return nil, s.refundErr
 	}
 	s.refunds = append(s.refunds, amount)
-	return &mp.Refund{Amount: s.refundAmount, Status: "approved"}, nil
+	refund := &mp.Refund{Amount: amount, Status: "approved"}
+	if s.refundAmount != 0 {
+		refund.Amount = s.refundAmount
+	}
+	if s.refundNoAmount {
+		refund.Amount = 0
+	}
+	if s.refundNoStatus {
+		refund.Status = ""
+	}
+	return refund, nil
 }
 
 type stubNotifier struct {
@@ -961,7 +986,9 @@ func newFixture(t *testing.T) *fixture {
 		trace:         trace,
 		logs:          logs,
 	}
-	logger := slog.New(slog.NewTextHandler(logs, nil))
+	// The production log bridge, so a test that binds a Sentry client sees
+	// every event a failure produces: the alert and any bridged log line.
+	logger := slog.New(sentryx.NewHandler(slog.NewTextHandler(logs, nil), sentry.CurrentHub()))
 	f.service = NewService(Dependencies{
 		Payments:      f.payments,
 		Bookings:      f.bookings,

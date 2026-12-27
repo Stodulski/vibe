@@ -42,11 +42,12 @@ function paymentRoles(payments: Payment[], price: number): string[] {
 
 function PaymentExtraRows({ payment, prefix }: { payment: Payment; prefix?: string }) {
   const refundLabel = prefix ? `${t.bookings.refunded} (${prefix})` : t.bookings.refunded;
-  const feeLabel = prefix ? `${t.serviceFee.label} (${prefix})` : t.serviceFee.label;
+  // The fee is charged on top of the payment above it, never inside it, so it
+  // carries no "(Seña)" tag: that read as if the fee were part of the deposit.
   return (
     <>
       {payment.service_fee > 0 && (
-        <InfoRow label={feeLabel}>
+        <InfoRow label={t.serviceFee.label}>
           <span className="score-text font-medium">{formatPrice(payment.service_fee)}</span>
         </InfoRow>
       )}
@@ -87,7 +88,7 @@ function SinglePaymentRows({
     <>
       <InfoRow label={singlePaymentLabel(payment, bookingPrice, depositAmount)}>
         <span className="score-text font-medium">
-          {formatPrice(payment.amount)} · {methodLabel(payment.method)}
+          {formatPrice(payment.amount)} - {methodLabel(payment.method)}
         </span>
       </InfoRow>
       <PaymentExtraRows payment={payment} />
@@ -107,7 +108,7 @@ function MultiPaymentRows({ payments, total }: { payments: Payment[]; total: num
           <Fragment key={payment.id}>
             <InfoRow label={role}>
               <span className="score-text font-medium">
-                {formatPrice(payment.amount)} · {methodLabel(payment.method)}
+                {formatPrice(payment.amount)} - {methodLabel(payment.method)}
               </span>
             </InfoRow>
             <PaymentExtraRows payment={payment} prefix={role} />
@@ -129,14 +130,16 @@ function showsBareRow(payments: Payment[], amount: number): boolean {
   return only?.amount !== amount;
 }
 
-// A couple of label/value skeleton rows in the ledger's own shape, so the
-// section doesn't collapse to nothing while the detail request is in flight.
+// One `InfoRow` in outline (label line, then value line), so the section
+// doesn't collapse while the detail request is in flight.
 function PaymentLedgerSkeleton() {
   return (
-    <div className="space-y-2" role="status" aria-label={t.common.loading}>
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-4 w-16 rounded" />
-        <Skeleton className="h-4 w-24 rounded" />
+    <div role="status" aria-label={t.common.loading}>
+      <div className="flex h-4 items-center">
+        <Skeleton className="h-3 w-16 rounded" />
+      </div>
+      <div className="mt-0.5 flex h-5 items-center">
+        <Skeleton className="h-4 w-32 rounded" />
       </div>
     </div>
   );

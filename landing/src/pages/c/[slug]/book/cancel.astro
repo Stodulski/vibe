@@ -4,7 +4,7 @@
  * (its query comes from the server, and it reads nothing from storage on render), so it
  * hydrates with the server markup. Never indexable, never cached by a shared cache.
  */
-import { BookCancelEntry } from '@vibe/booking/book-cancel';
+import { StorefrontBookCancel } from '../../../../components/booking/StorefrontIslands.tsx';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
 import StorefrontLayout from '../../../../layouts/StorefrontLayout.astro';
@@ -22,5 +22,5 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <BookCancelEntry client:load slug={slug} config={config} initialSearch={Astro.url.search} />
+  <StorefrontBookCancel client:load slug={slug} config={config} initialSearch={Astro.url.search} />
 </StorefrontLayout>

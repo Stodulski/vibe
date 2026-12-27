@@ -9,8 +9,6 @@ import (
 	"github.com/google/uuid"
 
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
-	"github.com/stodulski/vibe-server/internal/slots"
-	"github.com/stodulski/vibe-server/internal/timezone"
 )
 
 // waitlistDays is the set of days handed to the waitlist, as dates.
@@ -18,15 +16,6 @@ func (f *seriesFx) waitlistDays() map[string]bool {
 	out := map[string]bool{}
 	for _, fr := range f.waitlist.freed {
 		out[fr.Day.Format(time.DateOnly)] = true
-	}
-	return out
-}
-
-// freedStarts is the set of start instants handed to the freed-slot listener.
-func (f *seriesFx) freedStarts() map[time.Time]bool {
-	out := map[time.Time]bool{}
-	for _, s := range f.freedSlots.slots {
-		out[s.StartsAt] = true
 	}
 	return out
 }
@@ -53,15 +42,14 @@ func TestEndingASeriesLeavesAnOccurrenceThatHasStarted(t *testing.T) {
 	if n := len(decode(t, w)["cancelled"].([]any)); n != 0 {
 		t.Errorf("want nothing cancelled, got %d", n)
 	}
-	if f.waitlistDays()[f.day(0).Format(time.DateOnly)] || f.freedStarts()[started.StartsAt] {
+	if f.waitlistDays()[f.day(0).Format(time.DateOnly)] || len(f.freedSlots.slots) != 0 {
 		t.Error("hours already under way were announced as free")
 	}
 }
 
 // Skipping a date puts its hours back on sale, so the people waiting for that
-// day and the freed-slot listener hear about it, as they do for a cancelled
-// booking.
-func TestSkippingAFutureDateAnnouncesTheFreedSlot(t *testing.T) {
+// day hear about it. The owner decided it, so the freed-slot listener does not.
+func TestSkippingAFutureDateTellsOnlyTheWaitlist(t *testing.T) {
 	f := newSeriesFixture(t)
 	first := f.day(3)
 	f.create(t, first, "")
@@ -74,8 +62,8 @@ func TestSkippingAFutureDateAnnouncesTheFreedSlot(t *testing.T) {
 	if !f.waitlistDays()[target.Format(time.DateOnly)] {
 		t.Errorf("the waitlist for %s was not told; got %v", target.Format(time.DateOnly), f.waitlist.freed)
 	}
-	if !f.freedStarts()[slots.At(timezone.Day(target), "18:00")] {
-		t.Errorf("the freed-slot listener was not told; got %v", f.freedSlots.slots)
+	if len(f.freedSlots.slots) != 0 {
+		t.Errorf("the owner skipping a date was announced as a freed slot: %v", f.freedSlots.slots)
 	}
 }
 
@@ -184,8 +172,8 @@ func TestGetSeriesDoesNotReportACancelledOccurrenceAsBooked(t *testing.T) {
 }
 
 // Ending a series frees the dates it held without a booking yet, and those are
-// announced like any freed slot.
-func TestEndingASeriesAnnouncesTheDatesItStopsHolding(t *testing.T) {
+// told to the waitlist only: the owner ended it.
+func TestEndingASeriesTellsTheWaitlistTheDatesItStopsHolding(t *testing.T) {
 	f := newSeriesFixture(t)
 	first := f.day(3)
 	f.create(t, first, "")
@@ -202,8 +190,8 @@ func TestEndingASeriesAnnouncesTheDatesItStopsHolding(t *testing.T) {
 		if !days[d.Format(time.DateOnly)] {
 			t.Errorf("the freed date %s was not announced; got %v", d.Format(time.DateOnly), f.waitlist.freed)
 		}
-		if !f.freedStarts()[slots.At(timezone.Day(d), "18:00")] {
-			t.Errorf("the freed-slot listener did not hear about %s", d.Format(time.DateOnly))
-		}
+	}
+	if len(f.freedSlots.slots) != 0 {
+		t.Errorf("the owner ending a series was announced as freed slots: %v", f.freedSlots.slots)
 	}
 }

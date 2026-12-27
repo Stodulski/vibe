@@ -1,12 +1,14 @@
 # Vibe
 
-Court booking for padel clubs. One repository, three packages, each with its own `CLAUDE.md`:
+Management and online bookings for sports complexes of every sport (pádel, fútbol, tenis, básquet, vóley, hockey, pickleball). One repository, three deployables (`backend/` and `frontend/` have their own `CLAUDE.md`; `landing/` has none yet):
 
 - `backend/` — Go API (Railway)
 - `frontend/` — React app (Vercel, app.vibe.com.ar)
 - `landing/` — Astro site (Vercel, vibe.com.ar)
 
-Work inside the package you are changing. `frontend/` and `landing/` share one pnpm workspace and one `pnpm-lock.yaml` at the root: run `pnpm install` there once. CI and deployment are described in `README.md`. Refer to packages by directory name; the pre-2026-09 names `padel-server` and `padel-client` are gone.
+`packages/` holds the shared workspace packages `@vibe/ui` (`packages/ui`, the UI components) and `@vibe/booking` (`packages/booking`, the public booking flow). Both `frontend/` and `landing/` consume them, so a change there reaches both.
+
+Work inside the package you are changing. `frontend/`, `landing/` and `packages/*` share one pnpm workspace and one `pnpm-lock.yaml` at the root: run `pnpm install` there once. CI and deployment are described in `README.md`. Refer to packages by directory name; the pre-2026-09 names `padel-server` and `padel-client` are gone.
 
 ## Memory (Engram)
 

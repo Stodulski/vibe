@@ -1,6 +1,7 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { usePublicBookingApi } from '../api/context';
 import { queryKeys } from '../lib/queryKeys';
+import { AVAILABILITY_STALE_MS } from '../lib/availability';
 import type { DurationMinutes } from '../api/types';
 
 export function useAvailability(slug: string | undefined, date: string, duration: DurationMinutes) {
@@ -21,7 +22,7 @@ export function useAvailability(slug: string | undefined, date: string, duration
     // `AvailabilitySection` draws its own error state for a failed slot
     // lookup — the rest of the complex page stays usable around it.
     throwOnError: false,
-    staleTime: 30 * 1000,
+    staleTime: AVAILABILITY_STALE_MS,
     // Duration and date each own a cache entry, so moving between them used to
     // empty the grid and redraw it from a skeleton. That is the wrong feeling
     // for a filter: someone comparing 60 against 90 minutes loses the very

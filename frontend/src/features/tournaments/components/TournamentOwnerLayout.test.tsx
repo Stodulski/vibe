@@ -187,7 +187,7 @@ describe('owner tournament page details', () => {
     const user = await renderDetail(detail);
     await user.click(screen.getByRole('combobox', { name: t.detail.categoriesLabel }));
     expect(
-      await screen.findByRole('option', { name: `Damas 5ta · ${t.categoryStatus.cancelled}` }),
+      await screen.findByRole('option', { name: `Damas 5ta - ${t.categoryStatus.cancelled}` }),
     ).toBeInTheDocument();
   });
 

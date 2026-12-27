@@ -6,6 +6,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // ServeMux is the application's router: net/http's own ServeMux, behind the
@@ -54,8 +56,16 @@ func (m *ServeMux) HandlerFunc(method, path string, handler http.HandlerFunc) {
 }
 
 // Handler registers a plain http.Handler for method and path.
+//
+// The handler is wrapped to name its route pattern to the request's Sentry
+// scope (sentryx.SetRoute), so an event reports "/book/holds/{token}/release"
+// and never the token the path carried.
 func (m *ServeMux) Handler(method, path string, handler http.Handler) {
-	m.mux.Handle(method+" "+path, handler)
+	pattern := method + " " + path
+	m.mux.Handle(pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sentryx.SetRoute(r.Context(), pattern)
+		handler.ServeHTTP(w, r)
+	}))
 	m.methods[path] = append(m.methods[path], method)
 }
 

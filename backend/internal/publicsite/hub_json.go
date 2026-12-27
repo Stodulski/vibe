@@ -18,8 +18,9 @@ type hubLinkJSON struct {
 
 // hubSportJSON is how many switched-on courts of one sport a hub or complex has.
 type hubSportJSON struct {
-	Sport      string `json:"sport"`
-	CourtCount int    `json:"court_count"`
+	Sport            string `json:"sport"`
+	CourtCount       int    `json:"court_count"`
+	IndoorCourtCount int    `json:"indoor_court_count"`
 }
 
 // cityHubJSON is the hub a city's document opens with: its link fields, its court
@@ -35,6 +36,10 @@ type cityHubJSON struct {
 type hubSummaryJSON struct {
 	hubLinkJSON
 	Sports []string `json:"sports"`
+	// Latitude and Longitude are the average position of the hub's complexes that
+	// carry coordinates, or null when none does.
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
 }
 
 // hubComplexJSON is one switched-on complex in a city hub, with the fields the hub
@@ -50,6 +55,11 @@ type hubComplexJSON struct {
 	CourtCount    int            `json:"court_count"`
 	Sports        []string       `json:"sports"`
 	CourtsBySport []hubSportJSON `json:"courts_by_sport"`
+	// MinHourlyPrice is the lowest priced band of a switched-on court, in centavos
+	// per hour, or null when none is priced.
+	MinHourlyPrice *int `json:"min_hourly_price"`
+	// Amenities are the complex's amenity keys; [] when it has none.
+	Amenities []string `json:"amenities"`
 }
 
 func hubLinkOf(hub cityHub) hubLinkJSON {
@@ -66,12 +76,20 @@ func hubSportsOf(counts []hubSportCount) []hubSportJSON {
 	return sports
 }
 
+// hubAmenitiesOf encodes amenity keys as a non-nil list, so none encodes as [].
+func hubAmenitiesOf(amenities []string) []string {
+	if amenities == nil {
+		return []string{}
+	}
+	return amenities
+}
+
 func cityHubOf(hub cityHub) cityHubJSON {
 	courtSports := hub.courtSports()
 	return cityHubJSON{
 		hubLinkJSON: hubLinkOf(hub),
 		CourtCount:  len(courtSports),
-		Sports:      hubSportsOf(courtCountsBySport(courtSports)),
+		Sports:      hubSportsOf(withIndoorCounts(courtCountsBySport(courtSports), hub.indoorCourtSports())),
 	}
 }
 
@@ -81,23 +99,26 @@ func hubSummaryOf(hub cityHub) hubSummaryJSON {
 	for _, c := range counts {
 		labels = append(labels, c.Sport)
 	}
-	return hubSummaryJSON{hubLinkJSON: hubLinkOf(hub), Sports: labels}
+	lat, lon := hub.centroid()
+	return hubSummaryJSON{hubLinkJSON: hubLinkOf(hub), Sports: labels, Latitude: lat, Longitude: lon}
 }
 
 func hubComplexesOf(hub cityHub) []hubComplexJSON {
 	complexes := make([]hubComplexJSON, 0, len(hub.Complexes))
 	for _, c := range hub.Complexes {
 		complexes = append(complexes, hubComplexJSON{
-			Slug:          c.Slug,
-			Name:          c.Name,
-			Address:       c.Address,
-			City:          displayName(c.City),
-			Province:      displayName(c.Province),
-			CoverURL:      c.CoverURL,
-			LogoURL:       c.LogoURL,
-			CourtCount:    len(c.CourtSports),
-			Sports:        hubSportLabelList(c.CourtSports),
-			CourtsBySport: hubSportsOf(courtCountsBySport(c.CourtSports)),
+			Slug:           c.Slug,
+			Name:           c.Name,
+			Address:        c.Address,
+			City:           displayName(c.City),
+			Province:       displayName(c.Province),
+			CoverURL:       c.CoverURL,
+			LogoURL:        c.LogoURL,
+			CourtCount:     len(c.CourtSports),
+			Sports:         hubSportLabelList(c.CourtSports),
+			CourtsBySport:  hubSportsOf(withIndoorCounts(courtCountsBySport(c.CourtSports), c.IndoorCourtSports)),
+			MinHourlyPrice: c.MinHourlyPrice,
+			Amenities:      hubAmenitiesOf(c.Amenities),
 		})
 	}
 	return complexes

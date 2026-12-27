@@ -187,7 +187,7 @@ describe('PairSignUpForm declarations', () => {
   it('states the requirement of the category under the heading', () => {
     renderBooking(<PairSignUpForm slug="test-club" tournament={TOURNAMENT} category={MEN_8VA} />, { config: BASE_CONFIG });
 
-    expect(screen.getByText('Caballeros · 8va o menor')).toBeInTheDocument();
+    expect(screen.getByText('Caballeros - 8va o menor')).toBeInTheDocument();
   });
 
   it('asks each player for a caballero or a dama and a category, only for a category with a modality', () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildWeekSchedule } from './weekSchedule';
+import { buildWeekSchedule, sameHoursAllWeek } from './weekSchedule';
 import type { Schedule } from '../../api/types';
 
 function day(name: string, open: string, close: string, closed = false): Schedule {
@@ -75,5 +75,17 @@ describe('buildWeekSchedule', () => {
 
     expect(rows.filter((r) => r.isToday)).toHaveLength(1);
     expect(rows.find((r) => r.isToday)?.day).toBe('saturday');
+  });
+});
+
+describe('sameHoursAllWeek', () => {
+  it('answers the shared hours when the seven days open and close at the same time', () => {
+    expect(sameHoursAllWeek(EVERY_DAY.map((d) => day(d, '08:00', '23:00')))).toEqual({ open: '08:00', close: '23:00' });
+  });
+
+  it('answers null when one day has other hours, is closed, or is missing', () => {
+    expect(sameHoursAllWeek(EVERY_DAY.map((d) => day(d, '08:00', d === 'sunday' ? '20:00' : '23:00')))).toBeNull();
+    expect(sameHoursAllWeek(EVERY_DAY.map((d) => day(d, '08:00', '23:00', d === 'monday')))).toBeNull();
+    expect(sameHoursAllWeek(EVERY_DAY.slice(1).map((d) => day(d, '08:00', '23:00')))).toBeNull();
   });
 });

@@ -226,6 +226,69 @@
       ]
     },
     {
+      "source": "/guias/como-cobrar-la-sena-online-y-evitar-ausencias",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-como-cobrar-la-sena-online-y-evitar-ausencias.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/software-para-canchas-de-futbol-5",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-software-para-canchas-de-futbol-5.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/software-para-canchas-de-padel",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-software-para-canchas-de-padel.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/como-organizar-un-torneo-de-padel",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-como-organizar-un-torneo-de-padel.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/software-para-canchas-de-tenis",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-software-para-canchas-de-tenis.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/vibe-o-playtomic-en-que-se-diferencian",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-vibe-o-playtomic-en-que-se-diferencian.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
+      "source": "/guias/que-es-una-cancha-abierta-en-padel",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://vibe.com.ar/guias-que-es-una-cancha-abierta-en-padel.md>; rel=\"alternate\"; type=\"text/markdown\", <https://vibe.com.ar/llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+        }
+      ]
+    },
+    {
       "source": "/tutoriales/conectar-mercado-pago",
       "headers": [
         {
@@ -442,6 +505,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/_r/e",
+      "destination": "https://o4511023559868416.ingest.us.sentry.io/api/4512086199631872/envelope/?sentry_key=a544aae361b0942642803f08c82eea60"
+    },
     {
       "source": "/_r/s",
       "destination": "https://o4511023559868416.ingest.us.sentry.io/api/4512086199631872/security/?sentry_key=a544aae361b0942642803f08c82eea60"

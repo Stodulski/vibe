@@ -362,7 +362,7 @@ func TestListBlockedSlotsReturnsScheduledMatchesAsMatchBlocks(t *testing.T) {
 	day := mustParseDate(t, "2026-03-05")
 	pair1 := "Pérez / Gómez"
 	bookings := &stubBookings{events: []bookingstore.EventOccupancy{{
-		EventID: matchID, ComplexID: complexID, CourtID: courtID, Date: day, Name: "Torneo · 6ta",
+		EventID: matchID, ComplexID: complexID, CourtID: courtID, Date: day, Name: "Torneo - 6ta",
 		Kind: bookingstore.OccupancyMatch, ParentID: &tournamentID, Pair1: &pair1,
 		StartsAt: slots.At(timezone.Day(day), "18:00"), EndsAt: slots.At(timezone.Day(day), "19:30"),
 	}}}
@@ -392,7 +392,7 @@ func TestListBlockedSlotsReturnsScheduledMatchesAsMatchBlocks(t *testing.T) {
 	}
 	mb := resp.MatchBlocks[0]
 	if mb.MatchID != matchID || mb.TournamentID != tournamentID || mb.CourtID != courtID || mb.StartTime != "18:00" ||
-		mb.EndTime != "19:30" || mb.DurationMinutes != 90 || mb.Name != "Torneo · 6ta" {
+		mb.EndTime != "19:30" || mb.DurationMinutes != 90 || mb.Name != "Torneo - 6ta" {
 		t.Errorf("match block = %+v", mb)
 	}
 	if mb.Pair1 == nil || *mb.Pair1 != "Pérez / Gómez" {

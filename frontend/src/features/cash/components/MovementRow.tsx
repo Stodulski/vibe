@@ -32,11 +32,11 @@ function MovementDetails({ row }: { row: LedgerRow }) {
         {voidedBy && <Badge variant="outline">{t.cash.voidedBadge}</Badge>}
       </div>
       <p className="text-text-secondary text-xs">
-        {t.cash.kinds[movement.kind]} · {t.bookings.paymentMethods[movement.method]}
+        {t.cash.kinds[movement.kind]} - {t.bookings.paymentMethods[movement.method]}
       </p>
       <p className="text-text-secondary text-xs">
         {formatInstantTime(movement.created_at)}
-        {voidedBy && ` · ${t.cash.voidedBadge} ${formatInstantTime(voidedBy.created_at)}`}
+        {voidedBy && ` - ${t.cash.voidedBadge} ${formatInstantTime(voidedBy.created_at)}`}
       </p>
       {note && <p className="text-text-secondary text-xs italic">{note}</p>}
     </div>

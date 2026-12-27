@@ -1,12 +1,13 @@
 import { useEffect, useMemo } from 'react';
 import { BookingConfirmed } from '../components/BookingConfirmed';
-import { resolveBookingStatusView } from '../components/booking-confirmed/statusView';
+import { resolveBookingStatusView, type BookingStatusView } from '../components/booking-confirmed/statusView';
 import { statusViewTitle } from '../components/booking-confirmed/statusTitle';
 import { readStoredBookingInfo } from '../lib/storedBookingInfo';
 import { useBookingStatus } from '../hooks/useBookingStatus';
 import { publicComplexPath } from '../lib/publicPaths';
 import { navigateTo, useQueryParams } from '../lib/navigation';
 import { readBookingResult } from '../lib/handoff';
+import { useHasMounted } from '../hooks/useHasMounted';
 
 export default function BookSuccessPage({ slug }: { slug: string }) {
   const [searchParams] = useQueryParams();
@@ -39,7 +40,10 @@ export default function BookSuccessPage({ slug }: { slug: string }) {
     refetch,
   } = useBookingStatus(token);
 
-  const view = resolveBookingStatusView({
+  // The stored token can only be read in the browser, so a missing one is not
+  // judged before mount.
+  const mounted = useHasMounted();
+  const resolved = resolveBookingStatusView({
     status: bookingStatus?.status,
     collectionStatus: bookingStatus?.collection_status,
     isLoading,
@@ -49,13 +53,19 @@ export default function BookSuccessPage({ slug }: { slug: string }) {
     linkExpired,
     linkNotFound,
   });
+  // With no token the query never runs, so loading would never end.
+  const view: BookingStatusView =
+    mounted && !token && resolved.kind === 'loading' ? { kind: 'link_not_found' } : resolved;
 
   // The server can only guess the title; the tab follows the screen once the
   // status is known.
   const title = statusViewTitle(view, bookingStatus?.collection_status);
+  const loading = view.kind === 'loading';
   useEffect(() => {
+    // Nothing is known yet, so the server's title stays.
+    if (loading) return;
     document.title = `${title} - Vibe`;
-  }, [title]);
+  }, [title, loading]);
 
   function handleRetry() {
     navigateTo(publicComplexPath(slug), { replace: true });

@@ -28,7 +28,7 @@ export function PaymentStatusBreakdown({
   return (
     <div className="space-y-2">
       <p className="text-text-tertiary text-sm font-semibold tracking-wider uppercase">{t.dashboard.paymentStatus}</p>
-      {statusEntries.length === 0 && <p className="text-text-tertiary text-sm">{t.dashboard.noBookingsToday}</p>}
+      {statusEntries.length === 0 && <p className="text-text-tertiary text-sm">{t.dashboard.noCollectionsToday}</p>}
       {statusEntries.map(([key, val]) => {
         // Widened on the way in, not on the way out: STATUS_CONFIG stays an
         // exhaustive Record so a new collection status fails to compile here,

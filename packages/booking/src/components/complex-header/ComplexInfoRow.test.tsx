@@ -41,9 +41,11 @@ describe('ComplexInfoRow', () => {
     expect(screen.queryByText(/Santa Cruz/)).not.toBeInTheDocument();
   });
 
-  it('makes the phone callable', () => {
-    render(<ComplexInfoRow complex={makeComplex()} />);
-    expect(screen.getByRole('link', { name: /\+541155550000/ })).toHaveAttribute('href', 'tel:+541155550000');
+  it('shows neither the phone nor the email, even when the club has both', () => {
+    render(<ComplexInfoRow complex={makeComplex({ email: 'club@test.com' })} />);
+    expect(screen.queryByText('+541155550000')).not.toBeInTheDocument();
+    expect(screen.queryByText('club@test.com')).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
   });
 
   it('links the club\'s Instagram profile in a new tab', () => {
@@ -55,17 +57,15 @@ describe('ComplexInfoRow', () => {
     expect(link).toHaveTextContent('@club.test');
   });
 
-  it('leaves out the email and Instagram rows when the club has neither', () => {
+  it('leaves out the Instagram row when the club has none', () => {
     render(<ComplexInfoRow complex={makeComplex()} />);
     expect(screen.queryByRole('link', { name: /Instagram/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Sin Instagram')).not.toBeInTheDocument();
-    expect(screen.queryByText('Sin email')).not.toBeInTheDocument();
   });
 
   // Players book through the platform, so the header offers no WhatsApp chat.
   it('offers no WhatsApp link, even with a phone and online booking', () => {
     render(<ComplexInfoRow complex={makeComplex()} />);
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /\+541155550000/ })).toBeInTheDocument();
   });
 });

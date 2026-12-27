@@ -1,0 +1,36 @@
+---
+---
+<section class="respage" id="pagina-de-reservas">
+ <div class="container">
+  <div class="respage-body">
+  <div class="respage-text">
+  <div class="respage-header">
+   <div class="section-label anim">Página de reservas</div>
+   <h2 class="section-title anim anim-d1">Tu página de reservas, lista sin armar una web</h2>
+   <p class="section-desc anim anim-d2">Cada complejo tiene su propia página en Vibe, con un link para compartir: vibe.com.ar/c/tu-complejo. Es tu sistema de reservas online, gratis.</p>
+  </div>
+   <ul class="respage-list">
+    <li class="anim anim-d1">Los clientes ven las canchas y los horarios libres, y reservan desde el celular.</li>
+    <li class="anim anim-d2">Pagan la seña o el total con Mercado Pago, y la plata cae en tu cuenta.</li>
+    <li class="anim anim-d3">El link va en Instagram, en Google Maps y en WhatsApp, sin necesitar una página web propia.</li>
+   </ul>
+  </div>
+   <div class="respage-shot anim anim-d2">
+    <video class="respage-video" width="640" height="1288" autoplay muted loop playsinline preload="metadata" poster="/screenshots/reserva-celular-flujo-poster.webp" aria-label="Página de reservas de un complejo vista en el celular: se elige el deporte, el día y la duración, se pasa por los horarios y se recorren las canchas libres hasta una con su precio y el botón para reservar.">
+     <source src="/screenshots/reserva-celular-flujo.webm" type="video/webm" />
+     <source src="/screenshots/reserva-celular-flujo.mp4" type="video/mp4" />
+    </video>
+   </div>
+  </div>
+ </div>
+</section>
+
+<script>
+  // With reduced motion the video stays on its poster instead of autoplaying.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLVideoElement>('.respage-video').forEach((v) => {
+      v.autoplay = false;
+      v.pause();
+    });
+  }
+</script>

@@ -28,8 +28,10 @@ import (
 // Two kinds of story are queued as pending rows of instagram_stories:
 //
 //   - daily: the day's free hours, once per venue day, at or after the time the
-//     owner picked. The cron job queues it (QueueDailyStories).
-//   - freed: a slot a cancellation put back on sale. The booking service calls
+//     owner picked. The cron job queues it (QueueDailyStories). A complex with
+//     more sports than fit one image gets more stories: the image route says
+//     how many, and the first story queues the rest (queueOtherParts).
+//   - freed: a slot a client's cancellation put back on sale. The booking service calls
 //     SlotCancelled, which only inserts a row: nothing is published inside the
 //     request that cancelled.
 //
@@ -77,6 +79,12 @@ const (
 	storyMetaCalls     = 4
 	maxStoryReason     = 500
 	maxStoryImageBytes = 16 << 20
+	// storyPartsHeader is the image route's count of the stories the day needs,
+	// and storyPartParam the query parameter that asks for one of them. Four
+	// hold the seven sports, two each.
+	storyPartsHeader = "X-Story-Parts"
+	storyPartParam   = "parte"
+	storyMaxParts    = 4
 )
 
 // The reasons a skipped story is stored with: stable codes the panel maps to
@@ -168,12 +176,12 @@ func NewInstagramStories(deps InstagramStoriesDeps, cfg InstagramStoriesConfig) 
 	}
 }
 
-// SlotCancelled queues the story of a slot a cancellation freed, when the
+// SlotCancelled queues the story of a slot a client's cancellation freed, when the
 // complex wants freed stories, its Instagram is usable, the slot starts at
 // least an hour after the story could go out and within 48 hours, and the
 // day's cap is not reached. It never fails the cancellation: every problem is
 // logged. ctx is scoped to the complex here.
-func (s *InstagramStories) SlotCancelled(ctx context.Context, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
+func (s *InstagramStories) SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
 	if !s.cfg.Available || slug == "" {
 		return
 	}
@@ -201,10 +209,14 @@ func (s *InstagramStories) SlotCancelled(ctx context.Context, complexID, courtID
 		"duracion": {strconv.Itoa(int(endsAt.Sub(startsAt).Minutes()))},
 	}
 	starts := startsAt
+	slotKey := "freed:" + courtID.String() + ":" + day + ":" + hour
 	queued, err := s.store.QueueFreedStory(ctx, complexstore.NewStory{
-		ComplexID:    complexID,
-		Kind:         complexstore.StoryKindFreed,
-		DedupKey:     "freed:" + courtID.String() + ":" + day + ":" + hour,
+		ComplexID: complexID,
+		Kind:      complexstore.StoryKindFreed,
+		// Keyed by the booking too: the slot booked and cancelled again is a
+		// new story, unless one for the slot is still waiting to go out.
+		DedupKey:     slotKey + ":" + bookingID.String(),
+		SlotKey:      slotKey,
 		ImageURL:     s.imageURL(slug, "liberado", q),
 		QueuedDay:    timezone.Day(now.In(timezone.Argentina)),
 		SlotStartsAt: &starts,
@@ -381,7 +393,7 @@ func (s *InstagramStories) process(ctx context.Context, st *complexstore.QueuedS
 	if !createdNow || s.cfg.Now().Sub(*st.ContainerCreatedAt) > storyImageRecheckAge {
 		// The container holds the image as it was drawn when it was created.
 		// Before it goes out, make sure there is still something true to show.
-		if err := s.fetchImage(ctx, s.freshImageURL(st)); err != nil {
+		if _, err := s.fetchImage(ctx, s.freshImageURL(st)); err != nil {
 			if errors.Is(err, errStoryImageGone) {
 				return s.skipped(st, StorySkipNothingToShow), token
 			}
@@ -391,7 +403,7 @@ func (s *InstagramStories) process(ctx context.Context, st *complexstore.QueuedS
 
 	mediaID, err := s.api.PublishContainer(ctx, acct.InstagramUserID, token, st.ContainerID)
 	if err != nil {
-		return s.failed(ctx, st, acct, err, instagram.GraphCode(err) != instagram.CodeResourceMissing), token
+		return s.failed(ctx, st, acct, err, !instagram.NeedsNewContainer(err)), token
 	}
 	return s.publishedState(st, mediaID), token
 }
@@ -464,11 +476,15 @@ func (s *InstagramStories) gate(ctx context.Context, st *complexstore.QueuedStor
 func (s *InstagramStories) createContainer(ctx context.Context, st *complexstore.QueuedStory, acct *complexstore.StoryAccount, now time.Time) *complexstore.StoryState {
 	stop := func(state complexstore.StoryState) *complexstore.StoryState { return &state }
 	imageURL := s.freshImageURL(st)
-	if err := s.fetchImage(ctx, imageURL); err != nil {
+	parts, err := s.fetchImage(ctx, imageURL)
+	if err != nil {
 		if errors.Is(err, errStoryImageGone) {
 			return stop(s.skipped(st, StorySkipNothingToShow))
 		}
 		return stop(s.failed(ctx, st, acct, err, false))
+	}
+	if err := s.queueOtherParts(ctx, st, parts, now); err != nil {
+		return stop(s.deferred(st, now, err))
 	}
 	used, total, err := s.api.PublishingLimit(ctx, acct.InstagramUserID, acct.AccessToken)
 	if err != nil {
@@ -495,30 +511,69 @@ func (s *InstagramStories) createContainer(ctx context.Context, st *complexstore
 	return nil
 }
 
-// fetchImage asks the story image route for the image Instagram will fetch. A
-// 404 means there is nothing true to show; anything but a 200 is retried.
-func (s *InstagramStories) fetchImage(ctx context.Context, imageURL string) error {
+// queueOtherParts queues the day's stories after the first, one per image the
+// complex's sports need. Only the first daily story does it, and the dedup key
+// makes a retry queue nothing twice.
+func (s *InstagramStories) queueOtherParts(ctx context.Context, st *complexstore.QueuedStory, parts int, now time.Time) error {
+	if st.Kind != complexstore.StoryKindDaily || parts < 2 {
+		return nil
+	}
+	u, err := url.Parse(st.ImageURL)
+	if err != nil {
+		return fmt.Errorf("story image url: %w", err)
+	}
+	q := u.Query()
+	if q.Has(storyPartParam) {
+		return nil
+	}
+	for part := 2; part <= min(parts, storyMaxParts); part++ {
+		q.Set(storyPartParam, strconv.Itoa(part))
+		u.RawQuery = q.Encode()
+		if _, err := s.store.QueueStory(ctx, complexstore.NewStory{
+			ComplexID:    st.ComplexID,
+			Kind:         complexstore.StoryKindDaily,
+			DedupKey:     "daily:" + st.QueuedDay.Format("2006-01-02") + ":" + strconv.Itoa(part),
+			ImageURL:     u.String(),
+			QueuedDay:    st.QueuedDay,
+			ScheduledFor: now,
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// fetchImage asks the story image route for the image Instagram will fetch and
+// returns how many stories the route says the day needs (0 when it does not
+// say). A 404 means there is nothing true to show; anything but a 200 is
+// retried.
+func (s *InstagramStories) fetchImage(ctx context.Context, imageURL string) (parts int, err error) {
 	ctx, cancel := context.WithTimeout(ctx, storyImageTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, imageURL, nil)
 	if err != nil {
-		return fmt.Errorf("story image: %w", err)
+		return 0, fmt.Errorf("story image: %w", err)
 	}
 	resp, err := s.images.Do(req)
 	if err != nil {
-		return fmt.Errorf("story image: %w", err)
+		return 0, fmt.Errorf("story image: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if _, err := io.Copy(io.Discard, io.LimitReader(resp.Body, maxStoryImageBytes)); err != nil {
-		return fmt.Errorf("story image: read: %w", err)
+		return 0, fmt.Errorf("story image: read: %w", err)
 	}
 	switch resp.StatusCode {
 	case http.StatusOK:
-		return nil
+		// A missing or unreadable header is a single story.
+		n, convErr := strconv.Atoi(resp.Header.Get(storyPartsHeader))
+		if convErr != nil {
+			return 0, nil //nolint:nilerr // the image is fine; only its part count is unknown.
+		}
+		return n, nil
 	case http.StatusNotFound:
-		return errStoryImageGone
+		return 0, errStoryImageGone
 	default:
-		return fmt.Errorf("story image answered %d", resp.StatusCode)
+		return 0, fmt.Errorf("story image answered %d", resp.StatusCode)
 	}
 }
 
@@ -548,11 +603,12 @@ func (s *InstagramStories) skipped(st *complexstore.QueuedStory, reason string) 
 	}
 }
 
-// failed classifies a failed attempt. An invalid token fails the story and
+// failed classifies a failed attempt. An invalid token, or one without the
+// publishing permission, fails the story and
 // flags the connection, but only while the connection still holds the token
 // that failed (acct, matched on its expiry as the token refresh does), so a
-// reconnect that landed while the story was in flight is not undone; Meta being down, throttling, a container not ready or
-// missing, or a failed image fetch is retried with backoff until the attempts
+// reconnect that landed while the story was in flight is not undone; Meta being down, throttling
+// or failing for a moment, a container not ready or missing, or a failed image fetch is retried with backoff until the attempts
 // run out; any other refusal fails at once. An open circuit breaker is a wait
 // that spends no attempt. keepContainer keeps the container for the retry.
 func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedStory, acct *complexstore.StoryAccount, err error, keepContainer bool) complexstore.StoryState {
@@ -567,7 +623,7 @@ func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedSt
 	if keepContainer {
 		state.ContainerID, state.ContainerCreatedAt = st.ContainerID, st.ContainerCreatedAt
 	}
-	if code == instagram.CodeInvalidToken {
+	if code == instagram.CodeInvalidToken || code == instagram.CodePermission {
 		markCtx, cancel := data.DetachedQueryContext(ctx)
 		defer cancel()
 		if markErr := s.store.MarkStoryAccountNeedsReconnect(markCtx, st.ComplexID, acct.ExpiresAt); markErr != nil {
@@ -578,7 +634,7 @@ func (s *InstagramStories) failed(ctx context.Context, st *complexstore.QueuedSt
 		return state
 	}
 	retryable := code == instagram.CodeMediaNotReady || code == instagram.CodeResourceMissing ||
-		instagram.Throttled(err) || errors.Is(err, instagram.ErrUnavailable) || !errors.Is(err, instagram.ErrRejected)
+		instagram.Temporary(err) || errors.Is(err, instagram.ErrUnavailable) || !errors.Is(err, instagram.ErrRejected)
 	if retryable && state.Attempts <= len(s.cfg.Backoff) {
 		state.Status = complexstore.StoryPending
 		state.NextAttemptAt = now.Add(s.cfg.Backoff[state.Attempts-1])

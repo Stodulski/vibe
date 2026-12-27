@@ -48,7 +48,7 @@ function person(n: number) {
 
 /** The event's blocks on the grid, one per court. */
 function eventBlocks(p: Page) {
-  return p.getByRole('button', { name: new RegExp(`Canchas libres · ${EVENT_NAME}`) });
+  return p.getByRole('button', { name: new RegExp(`Canchas libres - ${EVENT_NAME}`) });
 }
 
 async function gotoGrid(date: string): Promise<void> {
@@ -104,7 +104,7 @@ test('an event over an existing booking is refused with the court named, in Span
   const alert = page.getByRole('dialog').getByRole('alert');
   await expect(alert).toContainText('Ese horario no está libre');
   await expect(alert).toContainText('Ya hay una reserva en ese horario en Cancha 1.');
-  await expect(alert).toContainText('Cambiá el horario o sacá esa cancha del evento.');
+  await expect(alert).toContainText('Cambiar el horario o sacar esa cancha del evento.');
 });
 
 test('the owner creates the event for all courts in the free window', async () => {
@@ -133,15 +133,15 @@ test('the owner creates the event for all courts in the free window', async () =
   eventId = created?.id ?? '';
 });
 
-test('the grid shows "Canchas libres · {nombre}" on every court', async () => {
+test('the grid shows "Canchas libres - {nombre}" on every court', async () => {
   await gotoGrid(DATE);
   await expect(eventBlocks(page)).toHaveCount(2, { timeout: 10_000 });
-  // "{cancha}, 20:00 a 22:00, Canchas libres · {nombre}" (EventBlockBar): the
+  // "{cancha}, 20:00 a 22:00, Canchas libres - {nombre}" (EventBlockBar): the
   // court first, the range spelled with "a" (formatEventTimeRange). The court
   // name is kept on one line with no-break spaces, hence `\s`.
   const courtName = (world.courts[0]?.name ?? '').replace(/ /g, '\\s');
   await expect(eventBlocks(page).first()).toHaveAccessibleName(
-    new RegExp(`^${courtName}, 20:00 a 22:00, Canchas libres · ${EVENT_NAME}$`),
+    new RegExp(`^${courtName}, 20:00 a 22:00, Canchas libres - ${EVENT_NAME}$`),
   );
 });
 
@@ -151,7 +151,7 @@ test('an owner booking inside the event is refused', async () => {
   await gotoGrid(DATE);
   await page.getByRole('button', { name: 'Nueva reserva' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+  await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
   await page.getByRole('option', { name: court.name }).click();
   const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });
   await expect(timeSelect).toBeEnabled({ timeout: 10_000 });
@@ -190,7 +190,7 @@ test('the participants list shows each spot with its payment state', async () =>
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByText(EVENT_NAME)).toBeVisible({ timeout: 10_000 });
   await expect(sheet.getByText('2 de 4 anotados')).toBeVisible();
-  await expect(sheet.getByText('Participantes · 2 confirmados')).toBeVisible();
+  await expect(sheet.getByText('Participantes - 2 confirmados')).toBeVisible();
 
   const list = sheet.getByRole('list', { name: 'Participantes' });
   const first = list.getByRole('listitem').filter({ hasText: 'Jugador1 Libre' });
@@ -270,7 +270,7 @@ test('public: an event that already started says the sign-up closed', async ({ p
 test('cancelling shows the paid count and frees the grid', async ({ page: visitor }) => {
   await page.goto(`/events/open-play?event=${eventId}`);
   const sheet = page.getByRole('dialog');
-  await expect(sheet.getByText('Participantes · 3 confirmados')).toBeVisible({ timeout: 10_000 });
+  await expect(sheet.getByText('Participantes - 3 confirmados')).toBeVisible({ timeout: 10_000 });
   await sheet.getByRole('button', { name: 'Cancelar evento' }).click();
 
   const confirm = page.getByRole('alertdialog');

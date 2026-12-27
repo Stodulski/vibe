@@ -37,7 +37,7 @@ type Handler struct {
 var refusals = httpx.Refusals{
 	tournamentstore.ErrCategoryTaken:  httpx.Unprocessable(httpx.CodeCategoryDuplicate),
 	events.ErrMercadoPagoNotConnected: httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
-	events.ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intente nuevamente"),
+	events.ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
 	events.ErrClientBlocked:           httpx.Forbidden("your account is blocked, contact the complex for more information"),
 	events.ErrEventFull:               httpx.EventFull("the category is full"),
 	events.ErrEventClosed:             httpx.EventClosed("sign-up for this category is closed"),

@@ -9,6 +9,7 @@ import { useAppForm, submitHandler } from '@/shared/lib/form';
 import { useAuth } from '../hooks/useAuth';
 import { useUpdateProfile } from '../hooks/useUpdateProfile';
 import { personalInfoSchema, type PersonalInfoFormData } from './personal-info-form/personalInfo.schema';
+import { PERSONAL_INFO_FORM_CLASS, PERSONAL_INFO_PHONE_CLASS } from './personal-info-form/personalInfoLayout';
 import { PersonalInfoNameFields } from './personal-info-form/PersonalInfoNameFields';
 
 const t = ES_AR;
@@ -33,7 +34,7 @@ export function PersonalInfoForm() {
       onSubmit={submitHandler(form.handleSubmit, (d) => {
         mutation.mutate(d);
       })}
-      className="max-w-xl space-y-4"
+      className={PERSONAL_INFO_FORM_CLASS}
     >
       <PersonalInfoNameFields register={form.register} errors={form.formState.errors} />
       <FormField
@@ -58,7 +59,7 @@ export function PersonalInfoForm() {
             // Same 288px as the complex's phone field. A phone number is a
             // known length, and two of them at different widths on two screens
             // of the same app says the two expect different answers.
-            <div className="sm:max-w-72">
+            <div className={PERSONAL_INFO_PHONE_CLASS}>
               <PhoneInput
                 id="phone"
                 value={field.value}

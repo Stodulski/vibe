@@ -4,9 +4,9 @@ import { cn } from '@vibe/ui';
 import { StepIndicator } from './StepIndicator';
 import { BOOKING_STEPS } from './checkoutSteps';
 import { BRAND_BAND_CLASS } from './brandBand';
+import { CHECKOUT_BACK_BOX_CLASS, CHECKOUT_BAND_STACK_CLASS, CHECKOUT_COLUMN_CLASS } from './checkoutLayout';
 
-const BACK_CLASS =
-  'text-text-tertiary hover:text-text-secondary flex min-h-12 items-center gap-1.5 text-sm transition-colors sm:min-h-0';
+const BACK_CLASS = cn(CHECKOUT_BACK_BOX_CLASS, 'text-text-tertiary hover:text-text-secondary transition-colors');
 
 export interface CheckoutBack {
   label: string;
@@ -66,10 +66,9 @@ export function CheckoutLayout({
   aside,
   children,
 }: CheckoutLayoutProps) {
-  // gap, not space-y: the band resets its own margins at lg, which would swallow a space-y margin.
   return (
-    <div className="animate-fade-in flex w-full flex-col gap-6 sm:gap-8">
-      <div className={cn(BRAND_BAND_CLASS, 'space-y-6 sm:space-y-8')}>
+    <div className={cn('animate-fade-in', CHECKOUT_COLUMN_CLASS)}>
+      <div className={cn(BRAND_BAND_CLASS, CHECKOUT_BAND_STACK_CLASS)}>
         <CheckoutBackLink {...back} />
         <StepIndicator currentStep={currentStep} steps={steps} tone="brand" />
         {aside}

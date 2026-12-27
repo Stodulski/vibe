@@ -31,7 +31,7 @@ func (m *mockInstagramStore) ListInstagramTokensDueForRefresh(context.Context, t
 	return nil, nil, nil
 }
 
-func (m *mockInstagramStore) UpdateInstagramToken(context.Context, uuid.UUID, time.Time, string, time.Time, time.Time) (bool, error) {
+func (m *mockInstagramStore) UpdateInstagramToken(context.Context, uuid.UUID, time.Time, string, string, time.Time, time.Time) (bool, error) {
 	return false, nil
 }
 
@@ -41,6 +41,10 @@ func (m *mockInstagramStore) MarkExpiredInstagramConnections(context.Context, ti
 
 func (m *mockInstagramStore) MarkInstagramNeedsReconnect(context.Context, uuid.UUID, time.Time) (bool, error) {
 	return false, nil
+}
+
+func (m *mockInstagramStore) DeleteInstagramConnectionsOfUser(context.Context, string, time.Time) ([]uuid.UUID, error) {
+	return nil, nil
 }
 
 func (m *mockInstagramStore) InstagramComplexOwner(context.Context, uuid.UUID) (uuid.UUID, error) {

@@ -13,6 +13,8 @@ import (
 	"math/rand/v2"
 	"runtime/debug"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // jobTimeout bounds a single run. A job that hangs would otherwise hold its
@@ -161,7 +163,10 @@ func wait(ctx context.Context, d time.Duration) bool {
 func (s *Scheduler) once(ctx context.Context, job Job) {
 	defer func() {
 		if r := recover(); r != nil {
-			s.logger.Error("cron: job panicked, its schedule is unaffected",
+			// Reported with the stack, then logged marked so the log bridge
+			// does not send the same panic a second time.
+			sentryx.ReportPanic(ctx, "cron:"+job.Name, r)
+			s.logger.ErrorContext(sentryx.MarkReported(ctx), "cron: job panicked, its schedule is unaffected",
 				"job", job.Name, "panic", r, "stack", string(debug.Stack()))
 		}
 	}()

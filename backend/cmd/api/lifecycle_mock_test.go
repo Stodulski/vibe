@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -45,4 +46,8 @@ func (m *mockLifecycleStore) Suppress(context.Context, string, string) error { r
 
 func (m *mockLifecycleStore) TouchOwnerLastActive(context.Context, uuid.UUID) (bool, error) {
 	return false, nil
+}
+
+func (m *mockLifecycleStore) ListWeeklySummaryCandidates(context.Context, time.Time, time.Time, int32) ([]lifecycle.WeeklySummaryCandidate, error) {
+	return nil, nil
 }

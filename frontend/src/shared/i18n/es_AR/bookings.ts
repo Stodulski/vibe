@@ -1,5 +1,5 @@
 export const bookings = {
-  clientBlocked: 'Este cliente está bloqueado. Desbloquealo desde Clientes para cargarle una reserva.',
+  clientBlocked: 'Este cliente está bloqueado. Desbloquearlo desde Clientes para cargarle una reserva.',
   title: 'Reservas',
   create: 'Nueva reserva',
   edit: 'Editar reserva',
@@ -35,11 +35,11 @@ export const bookings = {
   duration: 'Duración',
   payment: 'Pago',
   noBookings: 'No hay reservas para esta fecha',
-  noBookingsDescription: 'Creá una reserva para comenzar.',
+  noBookingsDescription: 'Crear una reserva para comenzar.',
   today: 'Hoy',
   cancelReason: 'Motivo de cancelación',
   cancelReasonPlaceholder: 'Motivo de la cancelación...',
-  cancelConfirm: '¿Estás seguro que querés cancelar esta reserva? Esta acción no se puede deshacer.',
+  cancelConfirm: '¿Cancelar esta reserva? Esta acción no se puede deshacer.',
   cancelSuccess: 'Reserva cancelada',
   // The server's own refund sentences are written for the client who booked
   // ("el complejo tiene que devolverte…"), which reads as nonsense on the
@@ -51,17 +51,17 @@ export const bookings = {
     not_eligible: 'La cancelación quedó fuera del plazo, así que no corresponde devolver la seña.',
     issued: 'La devolución se envió a Mercado Pago y se acredita en los próximos días hábiles.',
     already_issued: 'La devolución ya se había enviado.',
-    queued: 'La devolución está en curso. Te avisamos por mail cuando se complete.',
-    manual: 'Tenés que devolverle esta plata al cliente a mano.',
+    queued: 'La devolución está en curso. Avisamos por mail cuando se complete.',
+    manual: 'Hay que devolverle esta plata al cliente a mano.',
   },
-  refundOwnerManualPart: 'La parte en efectivo se la tenés que devolver a mano.',
+  refundOwnerManualPart: 'La parte en efectivo hay que devolverla a mano.',
   // The detail sheet's refund summary: what a cancelled booking still owes
   // the client by hand, and how it gets there.
   refundOwedLabel: 'Monto a devolver',
-  refundOwedHint: 'Devolvéselo al cliente. Cuando lo hagas, marcá la devolución como realizada.',
+  refundOwedHint: 'Devolver al cliente y después marcar la devolución como realizada.',
   refundInProgressLabel: 'Devolución',
   refundWaitsForMp:
-    'Primero tiene que terminar la devolución de Mercado Pago. Después marcás como realizada la parte que devolvés vos.',
+    'Primero tiene que terminar la devolución de Mercado Pago. Después se marca como realizada la parte devuelta a mano.',
   cancelError: 'Error al cancelar la reserva',
   confirmPaymentError: 'Error al confirmar el pago',
   updateError: 'Error al actualizar la reserva',
@@ -78,9 +78,9 @@ export const bookings = {
   clientData: 'Datos del cliente',
   /** Under the optional email of a booking the staff creates: email is the only automatic notice. */
   clientEmailHint: 'Sin email, el cliente no recibe la confirmación ni el recordatorio.',
-  selectCourt: 'Seleccioná una cancha',
-  selectDateAndCourt: 'Seleccioná fecha y cancha',
-  selectDateFirst: 'Seleccioná una fecha',
+  selectCourt: 'Seleccionar una cancha',
+  selectDateAndCourt: 'Seleccionar fecha y cancha',
+  selectDateFirst: 'Seleccionar una fecha',
   confirmCancel: 'Confirmar cancelación',
   bookingTotal: 'Total de la reserva',
   turnDuration: 'Duración del turno',
@@ -136,7 +136,7 @@ export const bookings = {
   timelineFreeSlot: 'Crear reserva',
   minutesShort: 'min',
   markManualRefund: 'Marcar devolución realizada',
-  manualRefundConfirmBefore: 'Confirmás que le devolviste',
+  manualRefundConfirmBefore: '¿Confirmar la devolución de',
   manualRefundConfirmAfter: 'al cliente?',
   manualRefundSuccess: 'Devolución registrada',
   manualRefundError: 'Error al registrar la devolución',
@@ -154,21 +154,23 @@ export const bookings = {
       `${tournament}: ${String(count)} ${count === 1 ? 'partido' : 'partidos'} sin cancha ni horario`,
     schedule: 'Programar',
   },
+  outsideOpeningHours: 'Fuera de horario',
   series: {
     repeatWeekly: 'Repetir todas las semanas',
+    repeatWeeklyHint: 'Para un turno fijo: se carga una vez y queda en todas las semanas.',
     endLabel: 'Hasta cuándo',
     endNever: 'Sin fecha de fin',
     endUntil: 'Hasta',
     endWeeks: 'Por N semanas',
     weeksLabel: 'Cantidad de semanas',
-    untilRequired: 'Elegí la fecha de fin',
+    untilRequired: 'Falta la fecha de fin',
     untilBeforeStart: 'La fecha de fin no puede ser anterior a la primera fecha',
-    weeksRange: 'Ingresá entre 2 y 52 semanas',
+    weeksRange: 'La cantidad va de 2 a 52 semanas',
     paymentNote: 'Cada turno se cobra como una reserva normal.',
     conflictsTitle: (court: string, count: number, weekdayPlural: string, weekdaySingular: string) =>
       `${court} está ocupada ${String(count)} ${count === 1 ? weekdaySingular : weekdayPlural}`,
     // One line under the title: each occupied date gets its own answer.
-    conflictsHint: 'Para cada día ocupado, elegí si no se reserva o si ese turno va en otra cancha abierta.',
+    conflictsHint: 'Para cada día ocupado, elegir si no se reserva o si ese turno va en otra cancha abierta.',
     // A series with no end is only checked for the year ahead, the booking horizon.
     conflictsEndless: 'Como el turno fijo no tiene fecha de fin, revisamos las fechas del próximo año.',
     // The occupied dates of the court, one row each with its own selector.
@@ -203,7 +205,7 @@ export const bookings = {
     createSuccess: (weekdayPlural: string, time: string, skipped: number) => {
       const created = `Turno fijo creado: todos los ${weekdayPlural} a las ${time}`;
       if (skipped === 0) return created;
-      return `${created} · ${String(skipped)} ${skipped === 1 ? 'fecha salteada' : 'fechas salteadas'}`;
+      return `${created} - ${String(skipped)} ${skipped === 1 ? 'fecha salteada' : 'fechas salteadas'}`;
     },
     createError: 'Error al crear el turno fijo',
     // The last step's button when the booking repeats every week.
@@ -241,18 +243,18 @@ export const bookings = {
           : []),
         ...(kept > 0 ? [`${String(kept)} ${kept === 1 ? 'paga se mantiene' : 'pagas se mantienen'}`] : []),
       ];
-      return [ended, ...parts].join(' · ');
+      return [ended, ...parts].join(' - ');
     },
     skipSuccess: (dayMonth: string) => `Fecha liberada: ${dayMonth}`,
     skipError: 'Error al liberar la fecha',
     // The blocked slot of a date no booking exists for yet.
-    blockLabel: (client: string) => `Turno fijo · ${client}`,
+    blockLabel: (client: string) => `Turno fijo - ${client}`,
     blockTitle: 'Turno fijo',
     blockLabelCompact: 'Turno fijo',
     blockDetailTitle: 'Turno fijo',
-    slotTaken: 'Ese horario es de un turno fijo. Cancelá esa fecha del turno fijo para usarlo.',
+    slotTaken: 'Ese horario es de un turno fijo. Para usarlo, cancelar esa fecha del turno fijo.',
     endError: 'Error al cancelar el turno fijo',
   },
-  paymentsLoadError: 'No pudimos cargar los pagos',
-  paymentsLoadErrorDescription: 'Revisá tu conexión e intentá de nuevo.',
+  paymentsLoadError: 'No se pudieron cargar los pagos',
+  paymentsLoadErrorDescription: 'Revisar la conexión e intentar de nuevo.',
 } as const;

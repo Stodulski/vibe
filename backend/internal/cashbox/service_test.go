@@ -374,3 +374,29 @@ func TestGetOnAClosedSessionEchoesTheStoredSnapshotRatherThanRecomputing(t *test
 		t.Errorf("want counted_cash=%d; got %+v", countedCash, detail.Summary.CountedCash)
 	}
 }
+
+// A closed session lists the payments of its own window, opened_at to
+// closed_at, not up to now: a payment taken after the close belongs to the
+// next session and must not show up in this one's detail.
+func TestGetListsThePaymentsOfAClosedSessionsOwnWindow(t *testing.T) {
+	var countedCash, expectedCash, difference int64 = 5000, 5000, 0
+	closedAt := time.Now().Add(-2 * time.Hour)
+	session := &cashboxstore.CashSession{
+		ID: uuid.New(), ComplexID: uuid.New(), OpenedAt: closedAt.Add(-time.Hour),
+		OpeningCash: 1000, ClosedAt: &closedAt, CountedCash: &countedCash, ExpectedCash: &expectedCash, Difference: &difference,
+	}
+	payment := reportstore.PaymentItem{ID: uuid.New(), Method: "cash", Amount: 4000, ClientName: "Pedro", CourtName: "Cancha 1"}
+	payments := &stubPayments{items: []reportstore.PaymentItem{payment}}
+	svc := newTestService(&stubStore{byID: session}, payments, &stubRecorder{})
+
+	detail, err := svc.Get(t.Context(), session.ComplexID, session.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if len(detail.BookingPayments) != 1 || detail.BookingPayments[0].ID != payment.ID {
+		t.Fatalf("want the session's payment listed; got %+v", detail.BookingPayments)
+	}
+	if !payments.lastItemsFrom.Equal(session.OpenedAt) || !payments.lastItemsTo.Equal(closedAt) {
+		t.Errorf("want the window [%v, %v); got [%v, %v)", session.OpenedAt, closedAt, payments.lastItemsFrom, payments.lastItemsTo)
+	}
+}

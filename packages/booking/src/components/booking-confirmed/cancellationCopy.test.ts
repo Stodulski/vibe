@@ -21,7 +21,7 @@ function bookingInfo(overrides: Partial<BookingInfo> = {}): BookingInfo {
 
 describe('cancellationWindowText', () => {
   it('states the cancellation window in hours', () => {
-    expect(cancellationWindowText(24)).toBe('Podés cancelar hasta 24h antes del turno');
+    expect(cancellationWindowText(24)).toBe('Se puede cancelar hasta 24h antes del turno');
   });
 
   it('returns null when there is no window', () => {
@@ -36,7 +36,7 @@ describe('cancellationWindowText', () => {
 describe('cancellationLineText generic branch', () => {
   it('keeps the same sentence for an older server that only sends the hours', () => {
     expect(cancellationLineText(bookingInfo({ cancellationHours: 24 }))).toBe(
-      'Podés cancelar hasta 24h antes del turno',
+      'Se puede cancelar hasta 24h antes del turno',
     );
   });
 

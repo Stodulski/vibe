@@ -4,10 +4,10 @@ import { formatDateFull } from '@/shared/lib/utils';
 
 function formatNow(): string {
   const now = new Date();
-  return `${formatDateFull(now)} · ${format(now, 'HH:mm')}`;
+  return `${formatDateFull(now)} - ${format(now, 'HH:mm')}`;
 }
 
-/** Live-updating "day, date · time" string — the dashboard masthead subtitle. */
+/** Live-updating "day, date - time" string — the dashboard masthead subtitle. */
 export function useLiveClock(): string {
   const [text, setText] = useState(formatNow);
 

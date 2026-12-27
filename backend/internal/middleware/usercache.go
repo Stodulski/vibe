@@ -99,8 +99,20 @@ func (c *cacheReports) admit(op string, now time.Time) (suppressed int, ok bool)
 	return suppressed, true
 }
 
-// reportCacheFailure records a cache operation that did not happen.
+// abandonedByClient reports whether a Redis call failed only because the
+// request it served was cancelled: the visitor closed the page or navigated
+// away. That says nothing about Redis. A Redis too slow to answer runs out the
+// call's own budget instead, which is context.DeadlineExceeded and still counts.
+func abandonedByClient(err error) bool {
+	return errors.Is(err, context.Canceled)
+}
+
+// reportCacheFailure records a cache operation that did not happen, unless the
+// client abandoned the request.
 func (m *Middleware) reportCacheFailure(op string, err error) {
+	if abandonedByClient(err) {
+		return
+	}
 	suppressed, ok := m.cacheReports.admit(op, m.now())
 	if !ok {
 		return

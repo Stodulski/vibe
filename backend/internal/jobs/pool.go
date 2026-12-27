@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // Config configures a Pool. Every zero value gets a production default.
@@ -34,7 +36,10 @@ type Config struct {
 	// every other type.
 	Timeouts map[string]time.Duration
 	// PollInterval is how long a worker waits after finding nothing before it
-	// asks again. Default: 1s.
+	// asks again. Default: 1s. An enqueue on the pool's own Store wakes a
+	// waiting worker early, so the interval only bounds how late a job no
+	// enqueue announced is found: a retry coming due, or a job another
+	// instance enqueued.
 	PollInterval time.Duration
 	// Lease is how long a claim may go unfinished before another worker may
 	// take the job back. Default: 60s, and never less than six times the
@@ -209,14 +214,21 @@ func (p *Pool) stopping() bool {
 	}
 }
 
-// sleep waits for d, returning true if shutdown came first.
+// sleep waits for d, or until an enqueue on the store signals a job due now,
+// returning true if shutdown came first.
 func (p *Pool) sleep(d time.Duration) bool {
 	timer := time.NewTimer(d)
 	defer timer.Stop()
+	var wake chan struct{} // nil without a store: never ready
+	if p.store != nil {
+		wake = p.store.wakeups()
+	}
 	select {
 	case <-p.shutdown:
 		return true
 	case <-timer.C:
+		return false
+	case <-wake:
 		return false
 	}
 }
@@ -281,6 +293,9 @@ func (p *Pool) handle(job *Job) {
 func (p *Pool) run(job *Job, handler Handler) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			// Reported here, inside the recover, because this is the only
+			// place the panicking goroutine's stack still exists.
+			sentryx.ReportPanic(context.Background(), "job:"+job.Type, r)
 			err = fmt.Errorf("jobs: handler panicked: %v", r)
 		}
 	}()
@@ -409,7 +424,20 @@ func (p *Pool) log(job *Job, result string, cause, settleErr error, start time.T
 		p.cfg.Logger.Info("jobs: job finished", args...)
 		return
 	}
+	if kind, ok := terminalAlerts[result]; ok {
+		// A job that will never run again is a message nobody received. One
+		// issue per job type: the type, not the job id, is the kind of failure.
+		sentryx.Alert(context.Background(), p.cfg.Logger, "jobs: job will not run again",
+			kind+": "+job.Type, append(args, "job_type", job.Type)...)
+		return
+	}
 	p.cfg.Logger.Warn("jobs: job did not finish", args...)
+}
+
+// terminalAlerts names the outcomes after which a job never runs again.
+var terminalAlerts = map[string]string{
+	"dead_lettered": "JOB DEAD-LETTERED",
+	"expired":       "JOB EXPIRED",
 }
 
 // reclaimLoop hands claims whose lease lapsed back to the queue.

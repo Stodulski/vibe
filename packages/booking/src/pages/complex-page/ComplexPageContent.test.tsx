@@ -127,13 +127,13 @@ describe('ComplexPageContent placement of the services', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('keeps the services after the phone panel when the club is not booked online', () => {
+  it('keeps the services after the offline notice when the club is not booked online', () => {
     const container = serverDom({ complex: withMap, mpConnected: false });
     const headings = Array.from(container.querySelectorAll('h2'));
-    const phone = headings.find((h) => h.textContent === BOOKING_MESSAGES.publicBooking.phoneOnlyTitle);
+    const notice = headings.find((h) => h.textContent === BOOKING_MESSAGES.publicBooking.offlineTitle);
     const services = headings.find((h) => h.textContent === BOOKING_MESSAGES.complex.amenitiesSection);
 
-    expect(follows(phone, services)).toBe(true);
+    expect(follows(notice, services)).toBe(true);
   });
 });
 

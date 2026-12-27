@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -16,6 +18,7 @@ import (
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // refreshWorld is the state the refresh routine reads and writes: one venue's
@@ -56,6 +59,7 @@ type credentialStore struct {
 	mu        sync.Mutex
 	access    string
 	refresh   string
+	userID    string
 	updateErr error
 	writes    int
 }
@@ -66,16 +70,25 @@ func (c *credentialStore) GetByID(_ context.Context, id uuid.UUID) (*complexstor
 	access, refresh := c.access, c.refresh
 	complex := complexstore.NewComplexForTest(id, &access, &refresh)
 	complex.Name = "Vibe"
+	if c.userID != "" {
+		userID := c.userID
+		complex.MPUserID = &userID
+	}
 	return complex, nil
 }
 
-func (c *credentialStore) UpdateMPCredentials(_ context.Context, _ uuid.UUID, access, refresh, _ string, _ int) error {
+func (c *credentialStore) UpdateMPCredentials(_ context.Context, _ uuid.UUID, access, refresh, userID string, _ int) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.updateErr != nil {
 		return c.updateErr
 	}
+	// An empty user id leaves the stored one as it is, as the store's
+	// COALESCE(NULLIF(...)) does.
 	c.access, c.refresh = access, refresh
+	if userID != "" {
+		c.userID = userID
+	}
 	c.writes++
 	return nil
 }
@@ -92,6 +105,8 @@ type rotatingMP struct {
 	store *credentialStore
 	delay time.Duration
 	err   error
+	// noUserID answers a refresh without user_id, which decodes to 0.
+	noUserID bool
 
 	mu     sync.Mutex
 	calls  int
@@ -119,12 +134,16 @@ func (m *rotatingMP) RefreshOAuthToken(_ context.Context, refreshToken string) (
 	if spent {
 		return nil, &mp.APIError{StatusCode: http.StatusBadRequest, Body: `{"error":"invalid_grant"}`}
 	}
-	return &mp.OAuthTokens{
+	tokens := &mp.OAuthTokens{
 		AccessToken:  fmt.Sprintf("access-%d", n),
 		RefreshToken: fmt.Sprintf("refresh-%d", n),
 		UserID:       42,
 		ExpiresIn:    3600,
-	}, nil
+	}
+	if m.noUserID {
+		tokens.UserID = 0
+	}
+	return tokens, nil
 }
 
 func (m *rotatingMP) callCount() int {
@@ -181,7 +200,7 @@ func sentryMessages(t *testing.T) func() []string {
 		defer tr.mu.Unlock()
 		out := make([]string, 0, len(tr.events))
 		for _, e := range tr.events {
-			out = append(out, e.Message)
+			out = append(out, renderEvent(e))
 		}
 		return out
 	}
@@ -465,7 +484,9 @@ func TestTheSweepAlertsWhenMercadoPagoFails(t *testing.T) {
 	var sawFailure, sawSummary bool
 	for _, m := range messages() {
 		sawFailure = sawFailure || strings.Contains(m, "MP OAuth refresh FAILED")
-		sawSummary = sawSummary || strings.Contains(m, "1/1 complexes failed to refresh")
+		// The summary is one issue for every run; the counts are its data.
+		sawSummary = sawSummary || (strings.HasPrefix(m, "MP OAuth refresh sweep had failures") &&
+			strings.Contains(m, "failed=1") && strings.Contains(m, "total=1"))
 	}
 	if !sawFailure || !sawSummary {
 		t.Errorf("want the per-venue alert and the run summary; captured %q", messages())
@@ -512,5 +533,139 @@ func TestTheSweepSkipsAVenueWithNoRefreshToken(t *testing.T) {
 	}
 	if got := messages(); len(got) != 0 {
 		t.Errorf("a skipped venue must not alert; captured %q", got)
+	}
+}
+
+// MercadoPago answering a refresh without user_id decoded to 0, and "0" was
+// stored as the venue's seller id: every later payment then failed the
+// collector check as a mismatch. The stored id is kept instead, with an alert;
+// the new tokens are still stored, since the old refresh token is spent.
+func TestARefreshWithoutAUserIDKeepsTheStoredSellerID(t *testing.T) {
+	w := newRefreshWorld(t)
+	w.store.userID = "111111111"
+	w.mercado.noUserID = true
+	messages := sentryMessages(t)
+
+	got, err := w.f.service.RefreshMPCredentials(t.Context(), w.id, "access-0")
+	if err != nil {
+		t.Fatalf("RefreshMPCredentials: %v", err)
+	}
+
+	if got != "access-1" {
+		t.Errorf("the new access token must be returned; got %q", got)
+	}
+	if access, refresh := w.store.tokens(); access != "access-1" || refresh != "refresh-1" {
+		t.Errorf("the new tokens must be stored; got %q %q", access, refresh)
+	}
+	if w.store.userID != "111111111" {
+		t.Errorf("the stored seller id must be kept; got %q", w.store.userID)
+	}
+	var alerted bool
+	for _, m := range messages() {
+		alerted = alerted || (strings.Contains(m, "without user_id") && strings.Contains(m, w.id.String()))
+	}
+	if !alerted {
+		t.Errorf("a refresh without user_id must alert, naming the venue; captured %q", messages())
+	}
+}
+
+// A venue whose seller id was stored as "0" before connect and refresh refused
+// it heals on its next refresh that names the account.
+func TestARefreshWithAUserIDReplacesAStoredZero(t *testing.T) {
+	w := newRefreshWorld(t)
+	w.store.userID = "0"
+
+	if _, err := w.f.service.RefreshMPCredentials(t.Context(), w.id, "access-0"); err != nil {
+		t.Fatalf("RefreshMPCredentials: %v", err)
+	}
+	if w.store.userID != "42" {
+		t.Errorf("the refreshed user id must replace the stored \"0\"; got %q", w.store.userID)
+	}
+}
+
+// With no stored seller id and none in the refresh answer, the rotated tokens
+// are still stored: the old refresh token is already spent, and refusing the
+// write lost the connection. The id stays unknown and the venue is alerted on.
+func TestARefreshWithoutAUserIDAndNoneStoredStillStoresTheTokens(t *testing.T) {
+	for _, stored := range []string{"", "0"} {
+		w := newRefreshWorld(t)
+		w.store.userID = stored
+		w.mercado.noUserID = true
+		messages := sentryMessages(t)
+
+		if _, err := w.f.service.RefreshMPCredentials(t.Context(), w.id, "access-0"); err != nil {
+			t.Fatalf("stored %q: RefreshMPCredentials: %v", stored, err)
+		}
+		if access, refresh := w.store.tokens(); access != "access-1" || refresh != "refresh-1" {
+			t.Errorf("stored %q: the rotated tokens must be stored; got %q %q", stored, access, refresh)
+		}
+		if w.store.userID != stored {
+			t.Errorf("stored %q: no id may be invented; got %q", stored, w.store.userID)
+		}
+		var alerted bool
+		for _, m := range messages() {
+			alerted = alerted || (strings.Contains(m, "without user_id") && strings.Contains(m, w.id.String()))
+		}
+		if !alerted {
+			t.Errorf("stored %q: want an alert naming the venue; captured %q", stored, messages())
+		}
+	}
+}
+
+// renderEvent is an event as an operator reads it: the title, then its data
+// (sentryx.ContextKey) sorted by key.
+func renderEvent(e *sentry.Event) string {
+	data := e.Contexts["log"]
+	keys := make([]string, 0, len(data))
+	for k := range data {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := []string{e.Message}
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s=%v", k, data[k]))
+	}
+	return strings.Join(parts, " ")
+}
+
+// MercadoPago being down during connect answers 502: one event for it, not
+// the log line plus the refusal.
+func TestAMercadoPagoOutageOnConnectIsOneEvent(t *testing.T) {
+	f := newFixture(t)
+	f.payments.err = fmt.Errorf("%w: status 503", mp.ErrOAuthUnavailable)
+	complex := &complexstore.Complex{ID: uuid.New()}
+	messages := sentryMessages(t)
+
+	w := httptest.NewRecorder()
+	r := sentryx.WithRequestScope(ownerRequest(t, http.MethodPost, "/", uuid.New(), complex, nil, connectBody), "req-connect")
+	f.handler.ConnectMercadoPago(w, r)
+
+	if w.Code != http.StatusBadGateway {
+		t.Fatalf("want 502; got %d", w.Code)
+	}
+	if got := messages(); len(got) != 1 {
+		t.Fatalf("want one event; captured %q", got)
+	}
+}
+
+// A seller who revoked access (invalid_grant) is an expected answer, not an
+// incident: it stays in the log at warning and in the run summary, and sends
+// no per-venue event.
+func TestARevokedSellerIsNotAPerVenueEvent(t *testing.T) {
+	w := newRefreshWorld(t)
+	access, refresh := w.store.tokens()
+	w.f.store.needingRefresh = []*complexstore.Complex{complexstore.NewComplexForTest(w.id, &access, &refresh)}
+	w.mercado.err = &mp.APIError{StatusCode: http.StatusBadRequest, Body: `{"error":"invalid_grant"}`}
+	messages := sentryMessages(t)
+
+	w.f.service.RefreshMPTokens(t.Context())
+
+	for _, m := range messages() {
+		if strings.HasPrefix(m, "MP OAuth refresh FAILED") {
+			t.Errorf("a revoked grant is expected; got the per-venue event %q", m)
+		}
+	}
+	if !strings.Contains(w.f.logs.String(), "level=WARN") {
+		t.Errorf("the revoked grant must still be logged at warning; log:\n%s", w.f.logs.String())
 	}
 }

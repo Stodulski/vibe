@@ -88,11 +88,11 @@ func (m *Store) Create(ctx context.Context, t *Tournament, cats []NewCategory) e
 }
 
 // insertCategory writes a category and its sign-up container. The container's
-// name is "tournament · category", which is what notices and the checkout say;
+// name is "tournament - category", which is what notices and the checkout say;
 // it starts on the tournament's first day and holds no courts.
 func insertCategory(ctx context.Context, q *db.Queries, t db.Tournament, c NewCategory) error {
 	ev, err := q.InsertOpenPlayEvent(ctx, db.InsertOpenPlayEventParams{
-		ComplexID: t.ComplexID, Name: t.Name + " · " + c.Name, Sport: t.Sport, Date: t.StartDate,
+		ComplexID: t.ComplexID, Name: t.Name + " - " + c.Name, Sport: t.Sport, Date: t.StartDate,
 		StartTime: data.TimeStrToPg("00:00"), DurationMinutes: 30,
 		//nolint:gosec // G115: validated by the service (2..128).
 		Capacity: int32(c.Capacity),

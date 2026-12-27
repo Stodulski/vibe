@@ -11,27 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const countSaleBookingPayments = `-- name: CountSaleBookingPayments :one
-SELECT COUNT(*)::bigint FROM sale_booking_payments sbp
-JOIN checkouts ch ON ch.id = sbp.checkout_id AND ch.complex_id = sbp.complex_id
-WHERE ch.sale_id = $1 AND sbp.complex_id = $2
-`
-
-type CountSaleBookingPaymentsParams struct {
-	SaleID    pgtype.UUID `json:"sale_id"`
-	ComplexID pgtype.UUID `json:"complex_id"`
-}
-
-// The balance lines a sale's checkout collected. A void refuses while any exist.
-func (q *Queries) CountSaleBookingPayments(ctx context.Context, arg CountSaleBookingPaymentsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countSaleBookingPayments, arg.SaleID, arg.ComplexID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const getBalanceOnlyCheckoutByID = `-- name: GetBalanceOnlyCheckoutByID :one
-SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at,
+SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at, ch.voided_at, ch.voided_by,
        (SELECT COALESCE(SUM(sbp.amount), 0) FROM sale_booking_payments sbp
         WHERE sbp.checkout_id = ch.id)::int AS total
 FROM checkouts ch
@@ -50,6 +31,8 @@ type GetBalanceOnlyCheckoutByIDRow struct {
 	Method    PaymentMethod      `json:"method"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	VoidedAt  pgtype.Timestamptz `json:"voided_at"`
+	VoidedBy  pgtype.UUID        `json:"voided_by"`
 	Total     int32              `json:"total"`
 }
 
@@ -65,7 +48,68 @@ func (q *Queries) GetBalanceOnlyCheckoutByID(ctx context.Context, arg GetBalance
 		&i.Method,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.VoidedAt,
+		&i.VoidedBy,
 		&i.Total,
+	)
+	return i, err
+}
+
+const getCheckoutByIDForUpdate = `-- name: GetCheckoutByIDForUpdate :one
+SELECT id, complex_id, session_id, method, sale_id, created_by, created_at, voided_at, voided_by FROM checkouts
+WHERE id = $1 AND complex_id = $2
+FOR UPDATE
+`
+
+type GetCheckoutByIDForUpdateParams struct {
+	ID        pgtype.UUID `json:"id"`
+	ComplexID pgtype.UUID `json:"complex_id"`
+}
+
+// Void locks the checkout row so two voids of it cannot both read voided_at IS
+// NULL; the open cash session is already locked by then (see Store.Void).
+func (q *Queries) GetCheckoutByIDForUpdate(ctx context.Context, arg GetCheckoutByIDForUpdateParams) (Checkout, error) {
+	row := q.db.QueryRow(ctx, getCheckoutByIDForUpdate, arg.ID, arg.ComplexID)
+	var i Checkout
+	err := row.Scan(
+		&i.ID,
+		&i.ComplexID,
+		&i.SessionID,
+		&i.Method,
+		&i.SaleID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.VoidedAt,
+		&i.VoidedBy,
+	)
+	return i, err
+}
+
+const getCheckoutBySaleID = `-- name: GetCheckoutBySaleID :one
+SELECT id, complex_id, session_id, method, sale_id, created_by, created_at, voided_at, voided_by FROM checkouts
+WHERE sale_id = $1 AND complex_id = $2
+`
+
+type GetCheckoutBySaleIDParams struct {
+	SaleID    pgtype.UUID `json:"sale_id"`
+	ComplexID pgtype.UUID `json:"complex_id"`
+}
+
+// The checkout a sale was part of, when the sale collected booking balances
+// beside its products. No row means a product-only sale.
+func (q *Queries) GetCheckoutBySaleID(ctx context.Context, arg GetCheckoutBySaleIDParams) (Checkout, error) {
+	row := q.db.QueryRow(ctx, getCheckoutBySaleID, arg.SaleID, arg.ComplexID)
+	var i Checkout
+	err := row.Scan(
+		&i.ID,
+		&i.ComplexID,
+		&i.SessionID,
+		&i.Method,
+		&i.SaleID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.VoidedAt,
+		&i.VoidedBy,
 	)
 	return i, err
 }
@@ -136,7 +180,7 @@ func (q *Queries) GetSaleByIDForUpdate(ctx context.Context, arg GetSaleByIDForUp
 const insertCheckout = `-- name: InsertCheckout :one
 INSERT INTO checkouts (complex_id, session_id, method, sale_id, created_by)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, complex_id, session_id, method, sale_id, created_by, created_at
+RETURNING id, complex_id, session_id, method, sale_id, created_by, created_at, voided_at, voided_by
 `
 
 type InsertCheckoutParams struct {
@@ -166,6 +210,8 @@ func (q *Queries) InsertCheckout(ctx context.Context, arg InsertCheckoutParams) 
 		&i.SaleID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.VoidedAt,
+		&i.VoidedBy,
 	)
 	return i, err
 }
@@ -212,17 +258,18 @@ func (q *Queries) InsertSale(ctx context.Context, arg InsertSaleParams) (Sale, e
 }
 
 const insertSaleBookingPayment = `-- name: InsertSaleBookingPayment :one
-INSERT INTO sale_booking_payments (complex_id, checkout_id, booking_id, payment_id, amount)
-VALUES ($1, $2, $3, $4, $5)
-RETURNING id, complex_id, booking_id, payment_id, amount, created_at, checkout_id
+INSERT INTO sale_booking_payments (complex_id, checkout_id, booking_id, payment_id, amount, collection_before)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, complex_id, booking_id, payment_id, amount, created_at, checkout_id, collection_before
 `
 
 type InsertSaleBookingPaymentParams struct {
-	ComplexID  pgtype.UUID `json:"complex_id"`
-	CheckoutID pgtype.UUID `json:"checkout_id"`
-	BookingID  pgtype.UUID `json:"booking_id"`
-	PaymentID  pgtype.UUID `json:"payment_id"`
-	Amount     int32       `json:"amount"`
+	ComplexID        pgtype.UUID `json:"complex_id"`
+	CheckoutID       pgtype.UUID `json:"checkout_id"`
+	BookingID        pgtype.UUID `json:"booking_id"`
+	PaymentID        pgtype.UUID `json:"payment_id"`
+	Amount           int32       `json:"amount"`
+	CollectionBefore pgtype.Text `json:"collection_before"`
 }
 
 func (q *Queries) InsertSaleBookingPayment(ctx context.Context, arg InsertSaleBookingPaymentParams) (SaleBookingPayment, error) {
@@ -232,6 +279,7 @@ func (q *Queries) InsertSaleBookingPayment(ctx context.Context, arg InsertSaleBo
 		arg.BookingID,
 		arg.PaymentID,
 		arg.Amount,
+		arg.CollectionBefore,
 	)
 	var i SaleBookingPayment
 	err := row.Scan(
@@ -242,6 +290,7 @@ func (q *Queries) InsertSaleBookingPayment(ctx context.Context, arg InsertSaleBo
 		&i.Amount,
 		&i.CreatedAt,
 		&i.CheckoutID,
+		&i.CollectionBefore,
 	)
 	return i, err
 }
@@ -288,7 +337,7 @@ func (q *Queries) InsertSaleItem(ctx context.Context, arg InsertSaleItemParams) 
 }
 
 const listBalanceOnlyCheckoutsByComplex = `-- name: ListBalanceOnlyCheckoutsByComplex :many
-SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at,
+SELECT ch.id, ch.complex_id, ch.session_id, ch.method, ch.created_by, ch.created_at, ch.voided_at, ch.voided_by,
        (SELECT COALESCE(SUM(sbp.amount), 0) FROM sale_booking_payments sbp
         WHERE sbp.checkout_id = ch.id)::int AS total
 FROM checkouts ch
@@ -318,6 +367,8 @@ type ListBalanceOnlyCheckoutsByComplexRow struct {
 	Method    PaymentMethod      `json:"method"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	VoidedAt  pgtype.Timestamptz `json:"voided_at"`
+	VoidedBy  pgtype.UUID        `json:"voided_by"`
 	Total     int32              `json:"total"`
 }
 
@@ -349,6 +400,8 @@ func (q *Queries) ListBalanceOnlyCheckoutsByComplex(ctx context.Context, arg Lis
 			&i.Method,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.VoidedAt,
+			&i.VoidedBy,
 			&i.Total,
 		); err != nil {
 			return nil, err
@@ -497,6 +550,47 @@ func (q *Queries) ListBookingPaymentLinesByPaymentIDs(ctx context.Context, arg L
 			&i.CourtName,
 			&i.ClientFirstName,
 			&i.ClientLastName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCheckoutBookingPayments = `-- name: ListCheckoutBookingPayments :many
+SELECT id, complex_id, booking_id, payment_id, amount, created_at, checkout_id, collection_before FROM sale_booking_payments
+WHERE checkout_id = $1 AND complex_id = $2
+ORDER BY booking_id
+`
+
+type ListCheckoutBookingPaymentsParams struct {
+	CheckoutID pgtype.UUID `json:"checkout_id"`
+	ComplexID  pgtype.UUID `json:"complex_id"`
+}
+
+// The balances one checkout collected: which booking, which payment and how much.
+func (q *Queries) ListCheckoutBookingPayments(ctx context.Context, arg ListCheckoutBookingPaymentsParams) ([]SaleBookingPayment, error) {
+	rows, err := q.db.Query(ctx, listCheckoutBookingPayments, arg.CheckoutID, arg.ComplexID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SaleBookingPayment
+	for rows.Next() {
+		var i SaleBookingPayment
+		if err := rows.Scan(
+			&i.ID,
+			&i.ComplexID,
+			&i.BookingID,
+			&i.PaymentID,
+			&i.Amount,
+			&i.CreatedAt,
+			&i.CheckoutID,
+			&i.CollectionBefore,
 		); err != nil {
 			return nil, err
 		}
@@ -779,6 +873,44 @@ func (q *Queries) ListSalesByComplex(ctx context.Context, arg ListSalesByComplex
 		return nil, err
 	}
 	return items, nil
+}
+
+const voidCheckout = `-- name: VoidCheckout :one
+UPDATE checkouts
+SET voided_at = $1, voided_by = $2
+WHERE id = $3 AND complex_id = $4 AND voided_at IS NULL
+RETURNING id, complex_id, session_id, method, sale_id, created_by, created_at, voided_at, voided_by
+`
+
+type VoidCheckoutParams struct {
+	VoidedAt  pgtype.Timestamptz `json:"voided_at"`
+	VoidedBy  pgtype.UUID        `json:"voided_by"`
+	ID        pgtype.UUID        `json:"id"`
+	ComplexID pgtype.UUID        `json:"complex_id"`
+}
+
+// WHERE voided_at IS NULL is the second guard behind GetCheckoutByIDForUpdate's
+// lock, the same pairing VoidSale uses.
+func (q *Queries) VoidCheckout(ctx context.Context, arg VoidCheckoutParams) (Checkout, error) {
+	row := q.db.QueryRow(ctx, voidCheckout,
+		arg.VoidedAt,
+		arg.VoidedBy,
+		arg.ID,
+		arg.ComplexID,
+	)
+	var i Checkout
+	err := row.Scan(
+		&i.ID,
+		&i.ComplexID,
+		&i.SessionID,
+		&i.Method,
+		&i.SaleID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.VoidedAt,
+		&i.VoidedBy,
+	)
+	return i, err
 }
 
 const voidSale = `-- name: VoidSale :one

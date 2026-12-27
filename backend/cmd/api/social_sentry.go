@@ -7,16 +7,18 @@ import (
 
 	"github.com/getsentry/sentry-go"
 
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/social"
 )
 
 // socialFailureHandler sends one Sentry error for each social post that ends
-// partial or failed. It forwards the single record internal/social writes at
-// that moment and nothing else: a general logger-to-Sentry bridge would change
-// what every error line in the process reports, and this is one deliberate
-// report per post.
+// partial or failed, grouped by post rather than by message. It reports the
+// single record internal/social writes at that moment and nothing else; every
+// other error record is left to the general bridge (sentryx.NewHandler) it
+// wraps in the process logger.
 //
-// Every record, forwarded or not, still reaches the inner handler unchanged.
+// Every record still reaches the inner handler. The one it reported carries a
+// context marked by sentryx.MarkReported, so the bridge does not send it again.
 type socialFailureHandler struct {
 	inner slog.Handler
 	hub   *sentry.Hub
@@ -35,6 +37,7 @@ func (h socialFailureHandler) Enabled(ctx context.Context, level slog.Level) boo
 func (h socialFailureHandler) Handle(ctx context.Context, r slog.Record) error {
 	if r.Level >= slog.LevelError && r.Message == social.FailureLogMessage {
 		h.hub.CaptureEvent(socialFailureEvent(r))
+		ctx = sentryx.MarkReported(ctx)
 	}
 	if err := h.inner.Handle(ctx, r); err != nil {
 		return fmt.Errorf("social sentry log: %w", err)
@@ -53,9 +56,8 @@ func (h socialFailureHandler) WithGroup(name string) slog.Handler {
 // socialFailureEvent builds the event for one failure record. The fingerprint is
 // the post id, so every report about one post groups together.
 //
-// The last error is scrubbed here as well as by the publisher. scrubEvent, the
-// BeforeSend hook, does not walk event contexts, so this is the only pass the
-// context value gets.
+// The last error is scrubbed here as well as by the publisher and by scrubEvent,
+// the BeforeSend hook, which walks event contexts too.
 func socialFailureEvent(r slog.Record) *sentry.Event {
 	var postID, status, kind, lastErr string
 	r.Attrs(func(a slog.Attr) bool {

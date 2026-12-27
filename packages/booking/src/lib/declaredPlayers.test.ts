@@ -148,12 +148,12 @@ describe('level declarations', () => {
 
 describe('requirements', () => {
   it('states a level category as its level or weaker', () => {
-    expect(pairRequirement(men7)).toBe('Caballeros · 7ma o menor');
+    expect(pairRequirement(men7)).toBe('Caballeros - 7ma o menor');
   });
 
   it('states a Suma as the sum it needs', () => {
     expect(pairRequirement(mixedSuma15)).toBe(
-      'Mixto · Suma 15: la suma de las dos categorías tiene que ser 15 o más.',
+      'Mixto - Suma 15: la suma de las dos categorías tiene que ser 15 o más.',
     );
   });
 
@@ -167,9 +167,9 @@ describe('requirements', () => {
 
   it('states an open play by its modality and range', () => {
     expect(openPlayRequirement({ sport: 'padel', modality: 'men', level_min: 6, level_max: 8 })).toBe(
-      'Caballeros · de 6ta a 8va',
+      'Caballeros - de 6ta a 8va',
     );
-    expect(openPlayRequirement({ sport: 'padel', modality: 'women', level_min: 4, level_max: 4 })).toBe('Damas · solo 4ta');
+    expect(openPlayRequirement({ sport: 'padel', modality: 'women', level_min: 4, level_max: 4 })).toBe('Damas - solo 4ta');
     expect(openPlayRequirement({ sport: 'padel', modality: null, level_min: null, level_max: null })).toBeNull();
   });
 

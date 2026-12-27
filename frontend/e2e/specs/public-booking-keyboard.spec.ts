@@ -129,7 +129,7 @@ test.describe('Public booking flow, keyboard only', () => {
     await page.keyboard.press('Enter');
 
     // Choosing a court continues.
-    const court = page.getByRole('group', { name: 'Elegí la cancha' }).getByRole('button').first();
+    const court = page.getByRole('group', { name: 'Elegir la cancha' }).getByRole('button').first();
     await expect(court).toBeVisible({ timeout: 10_000 });
     await tabTo(page, court);
     await page.keyboard.press('Enter');

@@ -20,12 +20,14 @@ export const TERTIARY = '#8a8a8a';
 /** The green light behind every card: a radial glow that fades out before the edge of its box. */
 const GLOW = 'radial-gradient(circle, rgba(29,185,84,0.22) 0%, rgba(29,185,84,0) 62%)';
 
-export const FONT_FAMILY = 'DM Sans';
+export const FONT_FAMILY = 'Geist';
 
 export interface CardAssets {
-  /** DM Sans 400 and 700 in WOFF or TTF: satori reads neither WOFF2 nor variable axes. */
+  /** Geist 400 and 700 in WOFF or TTF: satori reads neither WOFF2 nor variable axes. */
   regular: ArrayBuffer;
   bold: ArrayBuffer;
+  /** Geist 900, for the trees that use it: the story headlines. */
+  black?: ArrayBuffer;
   /** The resvg wasm module, as bytes or a compiled module. */
   wasm: InitInput;
 }
@@ -160,6 +162,7 @@ async function withRender(
     fonts: [
       { name: FONT_FAMILY, data: assets.regular, weight: 400, style: 'normal' },
       { name: FONT_FAMILY, data: assets.bold, weight: 700, style: 'normal' },
+      ...(assets.black ? [{ name: FONT_FAMILY, data: assets.black, weight: 900 as const, style: 'normal' as const }] : []),
     ],
   });
   const resvg = new Resvg(svg, { fitTo: { mode: 'width', value: outputWidth } });

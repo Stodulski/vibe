@@ -776,8 +776,8 @@ const (
 	// RefundManual means the money is owed and nothing automatic can return it. Cash
 	// or a transfer, a payment carrying no MercadoPago id, a booking that reads
 	// as paid with no payment row, a claim nothing durable recorded, or a retry
-	// budget that is spent. A person has to return this money, so every branch
-	// that produces it also alerts.
+	// budget that is spent. A person has to return this money. Every branch that
+	// produces it alerts, except cash or a transfer the complex itself holds.
 	RefundManual RefundResult = "manual"
 )
 

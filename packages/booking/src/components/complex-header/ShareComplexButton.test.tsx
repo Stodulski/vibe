@@ -11,7 +11,7 @@ const config: BookingConfig = {
 };
 
 const canonical = 'https://vibe.com.ar/c/club-padel-norte';
-const text = 'Reservá tu cancha en Club Padel Norte';
+const text = 'Reservar cancha en Club Padel Norte';
 
 function setNavigator(properties: { share?: unknown; clipboard?: unknown }) {
   Object.defineProperty(navigator, 'share', { value: properties.share, configurable: true, writable: true });

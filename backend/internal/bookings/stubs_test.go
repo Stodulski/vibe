@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/stodulski/vibe-server/internal/audit"
 	authstore "github.com/stodulski/vibe-server/internal/auth/store"
 	bookingstore "github.com/stodulski/vibe-server/internal/bookings/store"
@@ -26,6 +27,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/notifications"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/slots"
 	"github.com/stodulski/vibe-server/internal/timezone"
 	"github.com/stodulski/vibe-server/internal/waitlist"
@@ -117,19 +119,30 @@ type stubStore struct {
 	// GetHold finds for heldHash; convertErr fails ConvertHold and converted
 	// records the conversions. releaseFinds says whether ReleaseHold finds a
 	// hold to delete. holdCalls records "insert"/"release" in call order.
-	holdErr             error
-	holds               []*bookingstore.Booking
-	holdHashes          [][]byte
-	holdIPs             []string
-	holdCaps            []int
-	held                *bookingstore.Booking
-	heldHash            []byte
-	convertErr          error
-	converted           []*bookingstore.Booking
-	releaseFinds        bool
-	releasedHolds       [][]byte
-	holdCalls           []string
-	expiredHolds        []bookingstore.ReleasedHold
+	holdErr       error
+	holds         []*bookingstore.Booking
+	holdHashes    [][]byte
+	holdIPs       []string
+	holdCaps      []int
+	held          *bookingstore.Booking
+	heldHash      []byte
+	convertErr    error
+	converted     []*bookingstore.Booking
+	releaseFinds  bool
+	releasedHolds [][]byte
+	holdCalls     []string
+	expiredHolds  []bookingstore.ReleasedHold
+	// leftHolds records the hashes RequestHoldRelease was handed. reclaimed
+	// is the created_at ReclaimHold answers for heldHash (ErrHoldNotFound for
+	// any other hash, or when reclaimGone), and reclaims records the hashes
+	// asked. leftReleased is what ReleaseLeftHolds answers and leftGraces the
+	// grace each call was handed.
+	leftHolds           [][]byte
+	reclaimed           time.Time
+	reclaimGone         bool
+	reclaims            [][]byte
+	leftReleased        []bookingstore.ReleasedHold
+	leftGraces          []time.Duration
 	expiredHoldWindows  []time.Duration
 	complexHoldsDeleted []uuid.UUID
 
@@ -203,6 +216,25 @@ func (s *stubStore) ReleaseHold(_ context.Context, tokenHash []byte) (bookingsto
 		return bookingstore.ReleasedHold{}, false, nil
 	}
 	return bookingstore.ReleasedHold{ComplexID: uuid.New(), Day: time.Now()}, true, nil
+}
+
+func (s *stubStore) RequestHoldRelease(_ context.Context, tokenHash []byte) error {
+	s.holdCalls = append(s.holdCalls, "leave")
+	s.leftHolds = append(s.leftHolds, tokenHash)
+	return nil
+}
+
+func (s *stubStore) ReclaimHold(_ context.Context, tokenHash []byte) (time.Time, error) {
+	s.reclaims = append(s.reclaims, tokenHash)
+	if s.reclaimGone || !bytes.Equal(tokenHash, s.heldHash) {
+		return time.Time{}, bookingstore.ErrHoldNotFound
+	}
+	return s.reclaimed, nil
+}
+
+func (s *stubStore) ReleaseLeftHolds(_ context.Context, grace time.Duration) ([]bookingstore.ReleasedHold, error) {
+	s.leftGraces = append(s.leftGraces, grace)
+	return s.leftReleased, nil
 }
 
 func (s *stubStore) DeleteExpiredHolds(_ context.Context, expiry time.Duration) ([]bookingstore.ReleasedHold, error) {
@@ -511,6 +543,7 @@ func (s *stubStore) ExpiredHoldsToReconcile(_ context.Context, _ time.Duration, 
 		if slices.Contains(s.holdReconciled, b.ID) || s.holdFailures[b.ID] >= maxFailures {
 			continue
 		}
+		b.HoldReconcileFailures = s.holdFailures[b.ID]
 		out = append(out, b)
 		if len(out) == limit {
 			break
@@ -1125,7 +1158,7 @@ type stubFreedSlots struct {
 	slots []freedSlot
 }
 
-func (s *stubFreedSlots) SlotCancelled(_ context.Context, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
+func (s *stubFreedSlots) SlotCancelled(_ context.Context, _, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
 	s.slots = append(s.slots, freedSlot{complexID, courtID, slug, startsAt, endsAt})
 }
 
@@ -1292,7 +1325,9 @@ func newFixture(t *testing.T) *fixture {
 		linkResolver: &stubLinkResolver{}, linkTokens: &stubLinkTokens{},
 		notify: &stubNotifier{}, waitlist: &stubWaitlist{}, freedSlots: &stubFreedSlots{}, realtime: &stubBroadcaster{}, audit: &stubRecorder{},
 	}
-	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	// The production log bridge, so a test that binds a Sentry client sees
+	// every event a failure produces: the alert and any bridged log line.
+	logger := slog.New(sentryx.NewHandler(slog.NewTextHandler(&bytes.Buffer{}, nil), sentry.CurrentHub()))
 	f.service = NewService(Dependencies{
 		Facade: NewFacade(f.store),
 		Store:  f.store, Clients: f.clients, Complexes: f.complexes, Courts: f.courts,

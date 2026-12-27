@@ -59,7 +59,7 @@ export function OpenCashView({
     );
   }
 
-  const { cash_session: session, summary, movements } = detailQuery.data;
+  const { cash_session: session, summary, movements, booking_payments: payments } = detailQuery.data;
 
   return (
     <div className={CASH_STACK_CLASS}>
@@ -83,7 +83,7 @@ export function OpenCashView({
         onClose={onOpenCloseDialog}
       />
 
-      <MovementList movements={movements} onVoid={onVoidTarget} />
+      <MovementList movements={movements} payments={payments} onVoid={onVoidTarget} />
       <BookingPaymentsBreakdown bookingPayments={summary.booking_payments} />
 
       <OpenCashDialogs

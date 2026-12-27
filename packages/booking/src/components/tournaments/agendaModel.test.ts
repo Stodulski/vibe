@@ -155,7 +155,7 @@ describe('categoryWhen', () => {
   it('writes the day and the time as the detail reads them', () => {
     const row = agendaRows([summary([men8])])[0];
 
-    expect(row && categoryWhen(row)).toBe('Domingo 06/12 · 18:00 hs');
+    expect(row && categoryWhen(row)).toBe('Domingo 06/12 - 18:00 hs');
   });
 
   it('writes a day without a time alone', () => {

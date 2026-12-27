@@ -8,8 +8,9 @@
  * when the read fails. Indexing follows STOREFRONT_INDEXABLE.
  */
 import { PUBLIC_API_URL } from 'astro:env/server';
-import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
-import { ComplexPageEntry } from '@vibe/booking/complex-page';
+import { PUBLIC_SENTRY_DSN, PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+import { waitUntil } from '@vercel/functions';
+import { StorefrontComplexPage } from '../../../components/booking/StorefrontIslands.tsx';
 import { buildComplexSchema } from '@vibe/booking/complex-schema';
 import { publicComplexResponseSchema } from '@vibe/booking/complex-response';
 import { publicEventListResponseSchema } from '@vibe/booking/events-response';
@@ -30,6 +31,7 @@ import { GONE_CACHE_CONTROL, loadGoneView, type GoneView } from '../../../lib/co
 import { complexHead, jsonLdScript } from '../../../lib/complex-meta.ts';
 import { activeSportLabels } from '../../../lib/complex-share.ts';
 import { storefrontBookingConfig, storefrontRobots } from '../../../lib/storefront.ts';
+import { isReportableComplexFailure, reportServerError } from '../../../lib/error-reporting/server.ts';
 
 export const prerender = false;
 
@@ -77,6 +79,17 @@ try {
     const notFound = error instanceof ApiError && error.kind === 'not_found';
     status = notFound ? 404 : 503;
     if (!notFound) console.error('complex page unavailable', error);
+  }
+  if (isReportableComplexFailure(error)) {
+    // Sent after the response, so the 503 page does not wait on Sentry.
+    waitUntil(
+      reportServerError(error, {
+        dsn: PUBLIC_SENTRY_DSN,
+        release: __LANDING_RELEASE__ || undefined,
+        tags: { page: 'complex' },
+        path: Astro.url.pathname,
+      }),
+    );
   }
 }
 
@@ -164,7 +177,7 @@ const errorLead = status === 404 ? t.publicBooking.complexNotFoundDescription : 
       {/* The layout's <main> is a flex row. The island keeps a full-width column
           of its own, so the flex row cannot squeeze it on a narrow screen. */}
       <div class="flex w-full min-w-0 flex-col">
-        <ComplexPageEntry
+        <StorefrontComplexPage
           client:load
           slug={slug}
           config={config}

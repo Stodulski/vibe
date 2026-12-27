@@ -8,18 +8,18 @@ const plural = (count: number, one: string, many: string) => (count === 1 ? `1 $
 export const tournaments = {
   title: 'Torneos',
   create: 'Crear torneo',
-  // The grid bar: "Torneo · {torneo} · {categoría}".
-  blockLabel: (name: string) => `Torneo · ${name}`,
+  // The grid bar: "Torneo - {torneo} - {categoría}".
+  blockLabel: (name: string) => `Torneo - ${name}`,
   blockLabelCompact: 'Torneo',
   upcoming: 'Próximos',
   past: 'Pasados',
   listLabel: 'Torneos',
   noUpcoming: 'No hay torneos próximos',
   noUpcomingDescription:
-    'Creá un torneo con sus categorías: las parejas se anotan y pagan online, y vos armás zonas y cuadro.',
+    'Crear un torneo con sus categorías: las parejas se anotan y pagan online, y después se arman zonas y cuadro.',
   noPast: 'No hay torneos pasados',
-  loadError: 'No pudimos cargar los torneos',
-  detailLoadError: 'No pudimos cargar el torneo',
+  loadError: 'No se pudieron cargar los torneos',
+  detailLoadError: 'No se pudo cargar el torneo',
   backToList: 'Volver a eventos',
   categoriesCount: (count: number) => plural(count, 'categoría', 'categorías'),
   pairsCount: (count: number) => plural(count, 'pareja', 'parejas'),
@@ -36,18 +36,18 @@ export const tournaments = {
   validation: {
     endBeforeStart: 'El último día no puede ser anterior al primero',
     tooLong: 'El torneo puede durar hasta 60 días',
-    categoriesRequired: 'Agregá al menos una categoría',
+    categoriesRequired: 'Falta al menos una categoría',
     categoriesMax: 'Un torneo puede tener hasta 20 categorías',
-    modalityRequired: 'Elegí la modalidad: Caballeros, Damas o Mixto',
-    levelRequired: 'Elegí el nivel de la categoría',
+    modalityRequired: 'Falta la modalidad: Caballeros, Damas o Mixto',
+    levelRequired: 'Falta el nivel de la categoría',
     sumaRange: 'La suma va de 2 a 18',
-    startsOnRequired: 'Elegí la fecha de la categoría',
+    startsOnRequired: 'Falta la fecha de la categoría',
     startsOnRange: 'La fecha tiene que caer dentro de los días del torneo',
-    startsAtRequired: 'Elegí la hora de inicio',
+    startsAtRequired: 'Falta la hora de inicio',
     prizesMax: 'Los premios pueden tener hasta 200 caracteres',
     categoryDuplicate: 'Ya hay una categoría con esa modalidad y nivel o suma en este torneo.',
     capacityRange: 'El cupo va de 2 a 128 parejas',
-    priceRequired: 'Ingresá el precio por pareja',
+    priceRequired: 'Falta el precio por pareja',
     pricePositive: 'El precio tiene que ser mayor a 0',
     groupSizeRange: 'Las zonas tienen de 2 a 12 parejas',
     qualifiersRange: 'Tienen que pasar menos parejas que las que tiene la zona, y al menos una',
@@ -99,11 +99,11 @@ export const tournaments = {
     refundedAmount: (amount: string) => `Devuelto ${amount}`,
     swap: 'Intercambiar',
     swapTitle: 'Intercambiar pareja',
-    swapDescription: (name: string) => `Elegí con qué pareja intercambia lugar ${name}.`,
+    swapDescription: (name: string) => `Elegir con qué pareja intercambia lugar ${name}.`,
     swapWith: 'Intercambiar con',
-    swapPlaceholder: 'Elegí una pareja',
+    swapPlaceholder: 'Elegir una pareja',
     swapConfirm: 'Intercambiar',
-    swapError: 'No pudimos intercambiar las parejas',
+    swapError: 'No se pudieron intercambiar las parejas',
     swapGroupHint: 'Tienen que estar en zonas distintas.',
     // The owner taking one pair out of the category (S17).
     withdraw: 'Dar de baja',
@@ -115,8 +115,8 @@ export const tournaments = {
     withdrawDrawnNote: 'Ya está en el cuadro: los partidos que le faltan los gana el rival por W.O.',
     withdrawConfirm: 'Sí, dar de baja',
     withdrawBack: 'Volver',
-    withdrawSuccess: (refunded: boolean) => (refunded ? 'Baja hecha · reembolso en curso' : 'Baja hecha'),
-    withdrawError: 'No pudimos dar de baja a la pareja',
+    withdrawSuccess: (refunded: boolean) => (refunded ? 'Baja hecha - reembolso en curso' : 'Baja hecha'),
+    withdrawError: 'No se pudo dar de baja a la pareja',
   },
 
   // Draw
@@ -137,16 +137,16 @@ export const tournaments = {
     errors: {
       locked: 'Ya hay resultados cargados: el sorteo no se puede cambiar.',
       notEnough: 'Hacen falta al menos dos parejas que hayan pagado.',
-      settings: 'La configuración de zonas no alcanza para esas parejas. Cambiala o esperá más inscriptas.',
+      settings: 'La configuración de zonas no alcanza para esas parejas. Cambiarla o esperar más inscriptas.',
       settingsWhy: (pairs: number, size: number, qualifiers: number) =>
-        `Con ${String(pairs)} parejas no se pueden armar zonas de ${String(size)} donde pasen ${String(qualifiers)}. Bajá cuántas pasan o el tamaño de la zona.`,
-      unknown: 'No pudimos hacer el sorteo',
+        `Con ${String(pairs)} parejas no se pueden armar zonas de ${String(size)} donde pasen ${String(qualifiers)}. Bajar cuántas pasan o el tamaño de la zona.`,
+      unknown: 'No se pudo hacer el sorteo',
     },
   },
 
   // Groups
   groups: {
-    none: 'Todavía no hay sorteo: acá vas a ver las zonas y sus posiciones.',
+    none: 'Todavía no hay sorteo. Después aparecen las zonas y sus posiciones.',
     zone: (name: string) => `Zona ${name}`,
     table: (name: string) => `Posiciones de la zona ${name}`,
     columns: {
@@ -165,7 +165,7 @@ export const tournaments = {
 
   // Bracket
   bracket: {
-    none: 'Todavía no hay sorteo: acá vas a ver el cuadro.',
+    none: 'Todavía no hay sorteo. Después aparece el cuadro.',
     label: 'Cuadro del torneo',
     round: (round: number) => `Ronda ${String(round)}`,
     final: 'Final',
@@ -188,7 +188,7 @@ export const tournaments = {
     pending: 'Pendiente',
     completed: 'Jugado',
     unscheduled: 'Sin horario',
-    scheduledAt: (court: string, date: string, time: string) => `${court} · ${date} · ${time}`,
+    scheduledAt: (court: string, date: string, time: string) => `${court} - ${date} - ${time}`,
     schedule: 'Programar',
     reschedule: 'Cambiar horario',
     unschedule: 'Sacar de la cancha',
@@ -206,7 +206,7 @@ export const tournaments = {
   schedule: {
     title: 'Programar partido',
     court: 'Cancha',
-    courtPlaceholder: 'Seleccioná una cancha',
+    courtPlaceholder: 'Seleccionar una cancha',
     date: 'Día',
     time: 'Hora',
     duration: 'Duración (minutos)',
@@ -214,12 +214,12 @@ export const tournaments = {
     submit: 'Guardar horario',
     success: 'Partido programado',
     removed: 'Partido sacado de la cancha',
-    courtRequired: 'Elegí la cancha',
-    dateRequired: 'Elegí el día',
-    timeRequired: 'Elegí la hora',
+    courtRequired: 'Falta la cancha',
+    dateRequired: 'Falta el día',
+    timeRequired: 'Falta la hora',
     durationRange: 'El partido dura entre 30 y 480 minutos',
-    outsideDays: 'Elegí un día dentro de los días del torneo.',
-    unscheduleError: 'No pudimos sacar el partido de la cancha',
+    outsideDays: 'El día tiene que estar dentro de los días del torneo.',
+    unscheduleError: 'No se pudo sacar el partido de la cancha',
     conflict: {
       title: 'Ese horario no está libre',
       booking: (court: string) => `Ya hay una reserva en ese horario en ${court}.`,
@@ -228,9 +228,9 @@ export const tournaments = {
       event: (court: string) => `Ya hay un evento de canchas abiertas en ese horario en ${court}.`,
       match: (court: string) => `Ya hay otro partido de torneo en ese horario en ${court}.`,
       unknown: 'La cancha ya está ocupada en ese horario.',
-      hint: 'Cambiá la cancha o el horario.',
+      hint: 'Cambiar la cancha o el horario.',
     },
-    error: 'No pudimos programar el partido',
+    error: 'No se pudo programar el partido',
   },
 
   // Result
@@ -242,34 +242,34 @@ export const tournaments = {
     modeLabel: 'Cómo se definió',
     columnsLabel: 'Parejas del partido',
     set: (n: number) => `Set ${String(n)}`,
-    superTiebreakSet: (n: number) => `Set ${String(n)} · súper tie-break`,
+    superTiebreakSet: (n: number) => `Set ${String(n)} - súper tie-break`,
     games: (name: string) => `Games de ${name}`,
     points: (name: string) => `Puntos de ${name}`,
     optionalSet: 'Solo si hizo falta',
     winnerQuestion: 'Quién ganó el partido',
-    winnerHint: 'No hace falta el marcador: el ganador pasa de ronda igual. Si querés, cargalo por sets.',
+    winnerHint: 'No hace falta el marcador: el ganador pasa de ronda igual. También se puede cargar por sets.',
     walkoverQuestion: 'Quién no se presentó',
     walkoverHint: 'Cuenta como una victoria por el resultado máximo para la otra pareja.',
     submit: 'Guardar resultado',
     success: 'Resultado guardado',
     errors: {
-      pickWinner: 'Elegí quién ganó el partido.',
-      pickAbsent: 'Elegí quién no se presentó.',
-      missing: (n: number) => `Cargá los games del set ${String(n)}.`,
-      gap: (n: number) => `Completá el set ${String(n)} antes del siguiente.`,
+      pickWinner: 'Falta indicar quién ganó el partido.',
+      pickAbsent: 'Falta indicar quién no se presentó.',
+      missing: (n: number) => `Faltan los games del set ${String(n)}.`,
+      gap: (n: number) => `Falta completar el set ${String(n)} antes del siguiente.`,
       invalidSet: (n: number, a: number, b: number, games: number) =>
         `El set ${String(n)} (${String(a)}-${String(b)}) no es un set terminado de ${String(games)} games.`,
       invalidSuper: 'El súper tie-break se juega a 10 puntos con dos de diferencia.',
       decided: (n: number) => `El partido ya estaba definido: no se juega el set ${String(n)}.`,
       undecided: 'Nadie llegó a los sets necesarios: falta cargar un set.',
       decisiveSuper: 'El tercer set es un súper tie-break.',
-      notNumber: 'Cargá solo números enteros.',
+      notNumber: 'Solo se admiten números enteros.',
     },
     apiErrors: {
       locked: 'No se puede corregir: el partido siguiente ya tiene resultado.',
       invalid: 'El resultado no es válido para el formato de esta categoría.',
       notReady: 'El partido todavía no tiene a las dos parejas.',
-      unknown: 'No pudimos guardar el resultado',
+      unknown: 'No se pudo guardar el resultado',
     },
   },
 
@@ -288,8 +288,8 @@ export const tournaments = {
     success: (refunded: number) =>
       refunded === 0
         ? 'Torneo cancelado'
-        : `Torneo cancelado · ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
-    error: 'No pudimos cancelar el torneo',
+        : `Torneo cancelado - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
+    error: 'No se pudo cancelar el torneo',
     categoryAction: 'Cancelar categoría',
     categoryTitle: (name: string) => `Cancelar la categoría ${name}`,
     categoryDescription: 'Se cancelan sus partidos y las canchas quedan libres. Ninguna pareja pagó todavía.',
@@ -301,7 +301,7 @@ export const tournaments = {
     categorySuccess: (refunded: number) =>
       refunded === 0
         ? 'Categoría cancelada'
-        : `Categoría cancelada · ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
-    categoryError: 'No pudimos cancelar la categoría',
+        : `Categoría cancelada - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
+    categoryError: 'No se pudo cancelar la categoría',
   },
 } as const;

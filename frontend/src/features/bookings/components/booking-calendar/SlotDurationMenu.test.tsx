@@ -14,7 +14,6 @@ function anchorOf(columnIndex: number, columnWidth: number): HTMLElement {
   const open: OpenSlot = {
     columnIndex,
     courtId: `ct${String(columnIndex + 1)}`,
-    courtName: `Cancha ${String(columnIndex + 1)}`,
     slot: '10:00',
     durations: [60],
   };

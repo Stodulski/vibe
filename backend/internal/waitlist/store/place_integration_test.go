@@ -72,7 +72,7 @@ func newCategory(t *testing.T, f *datatest.Fixture, day time.Time, capacity int)
 	}
 	if err := f.DB.QueryRow(ctx, `
 		INSERT INTO open_play_events (complex_id, name, date, start_time, duration_minutes, capacity, price, created_by, tournament_id)
-		VALUES ($1, 'Torneo Vibe · 6ta', $2, '00:00', 30, $3, 1000000, $4, $5) RETURNING id`,
+		VALUES ($1, 'Torneo Vibe - 6ta', $2, '00:00', 30, $3, 1000000, $4, $5) RETURNING id`,
 		f.ComplexID, day, capacity, f.UserID, tournamentID).Scan(&eventID); err != nil {
 		t.Fatalf("insert category event: %v", err)
 	}

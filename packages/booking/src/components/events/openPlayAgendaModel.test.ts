@@ -30,7 +30,7 @@ describe('openPlayRows', () => {
     const anyone = rows.find((row) => row.event.id === 'ev1');
 
     expect(men?.label).toBe('Cancha abierta de pádel');
-    expect(men?.title).toBe('Caballeros · 6ta a 8va');
+    expect(men?.title).toBe('Caballeros - 6ta a 8va');
     expect(anyone?.title).toBe('Abierta a todos');
   });
 });

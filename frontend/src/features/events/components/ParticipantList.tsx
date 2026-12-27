@@ -26,7 +26,7 @@ function moneyLine(participant: OpenPlayParticipant): string | null {
   const paid = participant.status === 'confirmed' ? t.participant.paid(formatPrice(payment.amount)) : null;
   const refunded = payment.refund_amount > 0 ? t.participant.refundedAmount(formatPrice(payment.refund_amount)) : null;
   const parts = [paid, refunded].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(' - ') : null;
 }
 
 function cancelledBy(participant: OpenPlayParticipant): string | null {
@@ -47,7 +47,7 @@ function ParticipantRow({
 }) {
   const key = participantStatusKey(participant);
   const traits = playerTraitsLabel({ ...participant, sport });
-  const detail = [moneyLine(participant), cancelledBy(participant)].filter(Boolean).join(' · ');
+  const detail = [moneyLine(participant), cancelledBy(participant)].filter(Boolean).join(' - ');
 
   return (
     <li className="border-border-subtle flex items-start justify-between gap-3 border-b py-3 last:border-b-0">

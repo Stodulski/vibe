@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/stodulski/vibe-server/internal/audit"
 	authstore "github.com/stodulski/vibe-server/internal/auth/store"
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
@@ -20,6 +21,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/httpx"
 	"github.com/stodulski/vibe-server/internal/mp"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 	"github.com/stodulski/vibe-server/internal/storage"
 )
 
@@ -362,7 +364,9 @@ func newFixture(t *testing.T) *fixture {
 		notices:  &stubRefreshNotices{told: map[uuid.UUID]string{}},
 		logs:     &bytes.Buffer{},
 	}
-	logger := slog.New(slog.NewTextHandler(f.logs, nil))
+	// The production log bridge, so a test that binds a Sentry client sees
+	// every event a failure produces: the alert and any bridged log line.
+	logger := slog.New(sentryx.NewHandler(slog.NewTextHandler(f.logs, nil), sentry.CurrentHub()))
 	responder := httpx.NewResponder(slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
 	cfg := Config{FrontendURL: "https://vibe.test", MPAppID: "app-123"}
 	f.service = NewService(Dependencies{

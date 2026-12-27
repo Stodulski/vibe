@@ -5,7 +5,7 @@
  * drift apart in size or spacing.
  */
 export const BLOCK_BASE_CLASSES =
-  'focus-self absolute inset-x-[3px] flex cursor-pointer flex-col overflow-hidden rounded-md border px-1.5 py-0.5 text-left transition-[filter] focus-visible:brightness-150';
+  'focus-self absolute inset-x-[3px] flex cursor-pointer flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left transition-[filter] focus-visible:brightness-150';
 
 /** The time range on a block's first line: dimmed white, in the mono score face. */
 export const BLOCK_TIME_CLASSES = 'score-text text-text-primary/80 text-[0.6875rem]';

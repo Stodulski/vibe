@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,6 +31,32 @@ const jobColumns = `id, type, payload, status, run_at, attempts, max_attempts,
 type Store struct {
 	DB      *data.DB
 	Backoff []time.Duration
+
+	// wake carries one signal per job recorded as due now, so an idle worker
+	// of a Pool on this Store claims it at once instead of at its next poll.
+	// That is what lets the poll interval be long: a poll only has to find
+	// what no enqueue in this process announced (a retry coming due, a job
+	// enqueued by another instance). Created on first use, so a Store
+	// literal needs no constructor.
+	wakeOnce sync.Once
+	wake     chan struct{}
+}
+
+// wakeBuffer bounds the signals waiting for a worker. A burst larger than this
+// loses nothing: a woken worker keeps claiming until the table is empty.
+const wakeBuffer = 16
+
+func (s *Store) wakeups() chan struct{} {
+	s.wakeOnce.Do(func() { s.wake = make(chan struct{}, wakeBuffer) })
+	return s.wake
+}
+
+// signal wakes one idle worker without ever blocking the enqueue.
+func (s *Store) signal() {
+	select {
+	case s.wakeups() <- struct{}{}:
+	default:
+	}
 }
 
 // Enqueue records a job and reports whether it was recorded.
@@ -75,6 +102,9 @@ func (s *Store) Enqueue(ctx context.Context, jobType string, payload any, runAt 
 		return uuid.Nil, false, nil
 	case err != nil:
 		return uuid.Nil, false, fmt.Errorf("enqueue %s: %w", jobType, err)
+	}
+	if !runAt.After(time.Now()) {
+		s.signal()
 	}
 	return id, true, nil
 }

@@ -31,7 +31,8 @@ function registeredCallback(): () => void {
   return options.onRegistered;
 }
 
-const ABANDONED_NOTICE = 'Si no terminás tu registro, te escribimos para ayudarte. Podés darte de baja cuando quieras.';
+const ABANDONED_NOTICE =
+  'Si el registro queda sin terminar, te escribimos para ayudarte. La baja se puede pedir en cualquier momento.';
 
 describe('RegisterForm abandoned-registration lead capture', () => {
   beforeEach(() => {

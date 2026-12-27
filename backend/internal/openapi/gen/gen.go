@@ -184,6 +184,63 @@ func (e BookingSeriesConflictReason) Valid() bool {
 	}
 }
 
+// Defines values for BookingSeriesFreeCourtCourtType.
+const (
+	BookingSeriesFreeCourtCourtTypeIndoor      BookingSeriesFreeCourtCourtType = "indoor"
+	BookingSeriesFreeCourtCourtTypeOutdoor     BookingSeriesFreeCourtCourtType = "outdoor"
+	BookingSeriesFreeCourtCourtTypeSemiCovered BookingSeriesFreeCourtCourtType = "semi_covered"
+)
+
+// Valid indicates whether the value is a known member of the BookingSeriesFreeCourtCourtType enum.
+func (e BookingSeriesFreeCourtCourtType) Valid() bool {
+	switch e {
+	case BookingSeriesFreeCourtCourtTypeIndoor:
+		return true
+	case BookingSeriesFreeCourtCourtTypeOutdoor:
+		return true
+	case BookingSeriesFreeCourtCourtTypeSemiCovered:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BookingSeriesFreeCourtSurface.
+const (
+	BookingSeriesFreeCourtSurfaceClay           BookingSeriesFreeCourtSurface = "clay"
+	BookingSeriesFreeCourtSurfaceConcrete       BookingSeriesFreeCourtSurface = "concrete"
+	BookingSeriesFreeCourtSurfaceNaturalGrass   BookingSeriesFreeCourtSurface = "natural_grass"
+	BookingSeriesFreeCourtSurfaceParquet        BookingSeriesFreeCourtSurface = "parquet"
+	BookingSeriesFreeCourtSurfaceRubber         BookingSeriesFreeCourtSurface = "rubber"
+	BookingSeriesFreeCourtSurfaceSand           BookingSeriesFreeCourtSurface = "sand"
+	BookingSeriesFreeCourtSurfaceSyntheticFloor BookingSeriesFreeCourtSurface = "synthetic_floor"
+	BookingSeriesFreeCourtSurfaceSyntheticGrass BookingSeriesFreeCourtSurface = "synthetic_grass"
+)
+
+// Valid indicates whether the value is a known member of the BookingSeriesFreeCourtSurface enum.
+func (e BookingSeriesFreeCourtSurface) Valid() bool {
+	switch e {
+	case BookingSeriesFreeCourtSurfaceClay:
+		return true
+	case BookingSeriesFreeCourtSurfaceConcrete:
+		return true
+	case BookingSeriesFreeCourtSurfaceNaturalGrass:
+		return true
+	case BookingSeriesFreeCourtSurfaceParquet:
+		return true
+	case BookingSeriesFreeCourtSurfaceRubber:
+		return true
+	case BookingSeriesFreeCourtSurfaceSand:
+		return true
+	case BookingSeriesFreeCourtSurfaceSyntheticFloor:
+		return true
+	case BookingSeriesFreeCourtSurfaceSyntheticGrass:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BookingSeriesUpcomingReason.
 const (
 	BookingSeriesUpcomingReasonBlocked          BookingSeriesUpcomingReason = "blocked"
@@ -484,6 +541,63 @@ func (e CashMovementTotalMethod) Valid() bool {
 	case CashMovementTotalMethodQrWallet:
 		return true
 	case CashMovementTotalMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CashSessionPaymentMethod.
+const (
+	CashSessionPaymentMethodCash        CashSessionPaymentMethod = "cash"
+	CashSessionPaymentMethodCreditCard  CashSessionPaymentMethod = "credit_card"
+	CashSessionPaymentMethodDebitCard   CashSessionPaymentMethod = "debit_card"
+	CashSessionPaymentMethodMercadopago CashSessionPaymentMethod = "mercadopago"
+	CashSessionPaymentMethodQrWallet    CashSessionPaymentMethod = "qr_wallet"
+	CashSessionPaymentMethodTransfer    CashSessionPaymentMethod = "transfer"
+)
+
+// Valid indicates whether the value is a known member of the CashSessionPaymentMethod enum.
+func (e CashSessionPaymentMethod) Valid() bool {
+	switch e {
+	case CashSessionPaymentMethodCash:
+		return true
+	case CashSessionPaymentMethodCreditCard:
+		return true
+	case CashSessionPaymentMethodDebitCard:
+		return true
+	case CashSessionPaymentMethodMercadopago:
+		return true
+	case CashSessionPaymentMethodQrWallet:
+		return true
+	case CashSessionPaymentMethodTransfer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CashSessionPaymentStatus.
+const (
+	CashSessionPaymentStatusDepositPaid   CashSessionPaymentStatus = "deposit_paid"
+	CashSessionPaymentStatusFullyPaid     CashSessionPaymentStatus = "fully_paid"
+	CashSessionPaymentStatusRefundPending CashSessionPaymentStatus = "refund_pending"
+	CashSessionPaymentStatusRefunded      CashSessionPaymentStatus = "refunded"
+	CashSessionPaymentStatusVoided        CashSessionPaymentStatus = "voided"
+)
+
+// Valid indicates whether the value is a known member of the CashSessionPaymentStatus enum.
+func (e CashSessionPaymentStatus) Valid() bool {
+	switch e {
+	case CashSessionPaymentStatusDepositPaid:
+		return true
+	case CashSessionPaymentStatusFullyPaid:
+		return true
+	case CashSessionPaymentStatusRefundPending:
+		return true
+	case CashSessionPaymentStatusRefunded:
+		return true
+	case CashSessionPaymentStatusVoided:
 		return true
 	default:
 		return false
@@ -885,6 +999,7 @@ const (
 	PaymentStatusRefundPending PaymentStatus = "refund_pending"
 	PaymentStatusRefunded      PaymentStatus = "refunded"
 	PaymentStatusUnpaid        PaymentStatus = "unpaid"
+	PaymentStatusVoided        PaymentStatus = "voided"
 )
 
 // Valid indicates whether the value is a known member of the PaymentStatus enum.
@@ -901,6 +1016,8 @@ func (e PaymentStatus) Valid() bool {
 	case PaymentStatusRefunded:
 		return true
 	case PaymentStatusUnpaid:
+		return true
+	case PaymentStatusVoided:
 		return true
 	default:
 		return false
@@ -985,6 +1102,42 @@ func (e PublicBookingStatusSport) Valid() bool {
 	}
 }
 
+// Defines values for PublicBookingStatusSurface.
+const (
+	PublicBookingStatusSurfaceClay           PublicBookingStatusSurface = "clay"
+	PublicBookingStatusSurfaceConcrete       PublicBookingStatusSurface = "concrete"
+	PublicBookingStatusSurfaceNaturalGrass   PublicBookingStatusSurface = "natural_grass"
+	PublicBookingStatusSurfaceParquet        PublicBookingStatusSurface = "parquet"
+	PublicBookingStatusSurfaceRubber         PublicBookingStatusSurface = "rubber"
+	PublicBookingStatusSurfaceSand           PublicBookingStatusSurface = "sand"
+	PublicBookingStatusSurfaceSyntheticFloor PublicBookingStatusSurface = "synthetic_floor"
+	PublicBookingStatusSurfaceSyntheticGrass PublicBookingStatusSurface = "synthetic_grass"
+)
+
+// Valid indicates whether the value is a known member of the PublicBookingStatusSurface enum.
+func (e PublicBookingStatusSurface) Valid() bool {
+	switch e {
+	case PublicBookingStatusSurfaceClay:
+		return true
+	case PublicBookingStatusSurfaceConcrete:
+		return true
+	case PublicBookingStatusSurfaceNaturalGrass:
+		return true
+	case PublicBookingStatusSurfaceParquet:
+		return true
+	case PublicBookingStatusSurfaceRubber:
+		return true
+	case PublicBookingStatusSurfaceSand:
+		return true
+	case PublicBookingStatusSurfaceSyntheticFloor:
+		return true
+	case PublicBookingStatusSurfaceSyntheticGrass:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicCancelInfoBookingCourtType.
 const (
 	PublicCancelInfoBookingCourtTypeIndoor      PublicCancelInfoBookingCourtType = "indoor"
@@ -1033,6 +1186,42 @@ func (e PublicCancelInfoBookingSport) Valid() bool {
 	case PublicCancelInfoBookingSportTennis:
 		return true
 	case PublicCancelInfoBookingSportVolleyball:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PublicCancelInfoBookingSurface.
+const (
+	PublicCancelInfoBookingSurfaceClay           PublicCancelInfoBookingSurface = "clay"
+	PublicCancelInfoBookingSurfaceConcrete       PublicCancelInfoBookingSurface = "concrete"
+	PublicCancelInfoBookingSurfaceNaturalGrass   PublicCancelInfoBookingSurface = "natural_grass"
+	PublicCancelInfoBookingSurfaceParquet        PublicCancelInfoBookingSurface = "parquet"
+	PublicCancelInfoBookingSurfaceRubber         PublicCancelInfoBookingSurface = "rubber"
+	PublicCancelInfoBookingSurfaceSand           PublicCancelInfoBookingSurface = "sand"
+	PublicCancelInfoBookingSurfaceSyntheticFloor PublicCancelInfoBookingSurface = "synthetic_floor"
+	PublicCancelInfoBookingSurfaceSyntheticGrass PublicCancelInfoBookingSurface = "synthetic_grass"
+)
+
+// Valid indicates whether the value is a known member of the PublicCancelInfoBookingSurface enum.
+func (e PublicCancelInfoBookingSurface) Valid() bool {
+	switch e {
+	case PublicCancelInfoBookingSurfaceClay:
+		return true
+	case PublicCancelInfoBookingSurfaceConcrete:
+		return true
+	case PublicCancelInfoBookingSurfaceNaturalGrass:
+		return true
+	case PublicCancelInfoBookingSurfaceParquet:
+		return true
+	case PublicCancelInfoBookingSurfaceRubber:
+		return true
+	case PublicCancelInfoBookingSurfaceSand:
+		return true
+	case PublicCancelInfoBookingSurfaceSyntheticFloor:
+		return true
+	case PublicCancelInfoBookingSurfaceSyntheticGrass:
 		return true
 	default:
 		return false
@@ -3292,11 +3481,26 @@ type BookingSeriesConflictHeldBy string
 // BookingSeriesConflictReason defines model for BookingSeriesConflict.Reason.
 type BookingSeriesConflictReason string
 
-// BookingSeriesFreeCourt A court that is free on a date of a fixed weekly booking.
+// BookingSeriesFreeCourt A court that is free on a date of a fixed weekly booking, with the facts the ranking compares so the owner can tell the options apart.
 type BookingSeriesFreeCourt struct {
 	CourtId   openapi_types.UUID `json:"court_id"`
 	CourtName string             `json:"court_name"`
+
+	// CourtType Sent by every current server.
+	CourtType *BookingSeriesFreeCourtCourtType `json:"court_type,omitempty"`
+
+	// HasLighting Sent by every current server.
+	HasLighting *bool `json:"has_lighting,omitempty"`
+
+	// Surface Playing surface; omitted when the owner has not said.
+	Surface *BookingSeriesFreeCourtSurface `json:"surface,omitempty"`
 }
+
+// BookingSeriesFreeCourtCourtType Sent by every current server.
+type BookingSeriesFreeCourtCourtType string
+
+// BookingSeriesFreeCourtSurface Playing surface; omitted when the owner has not said.
+type BookingSeriesFreeCourtSurface string
 
 // BookingSeriesUpcoming One upcoming date of a series.
 type BookingSeriesUpcoming struct {
@@ -3423,6 +3627,33 @@ type CashSession struct {
 	OpeningNote *string   `json:"opening_note,omitempty"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }
+
+// CashSessionPayment One payment taken within the session's window. Only a cash payment feeds expected_cash; every other method is informational.
+type CashSessionPayment struct {
+	// Amount Amount plus service fee: what the client paid.
+	Amount int `json:"amount"`
+
+	// ClientName Empty for a payment that is not for a booking.
+	ClientName string `json:"client_name"`
+
+	// CourtName Empty for a payment that is not for a booking.
+	CourtName string                   `json:"court_name"`
+	CreatedAt time.Time                `json:"created_at"`
+	Id        openapi_types.UUID       `json:"id"`
+	Method    CashSessionPaymentMethod `json:"method"`
+
+	// StartsAt When the booked play starts; null for a payment that is not for a booking.
+	StartsAt *time.Time `json:"starts_at"`
+
+	// Status `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
+	Status CashSessionPaymentStatus `json:"status"`
+}
+
+// CashSessionPaymentMethod defines model for CashSessionPayment.Method.
+type CashSessionPaymentMethod string
+
+// CashSessionPaymentStatus `voided` is a counter payment the owner reversed (salesVoid). It is listed so the till explains itself, and it is in no total: it never feeds expected_cash.
+type CashSessionPaymentStatus string
 
 // CashSessionSummary defines model for CashSessionSummary.
 type CashSessionSummary struct {
@@ -3599,6 +3830,9 @@ type CourtWithPricesSport string
 
 // DashboardStats Built as an ad-hoc map in the handler, not a named Go struct.
 type DashboardStats struct {
+	// HasBookings Whether the complex has any booking the owner has, on any date: not cancelled and not a visitor's unpaid checkout. Always sent; optional only so a client built before it keeps parsing the answer.
+	HasBookings *bool `json:"has_bookings,omitempty"`
+
 	// MonthlyRevenue Centavos ARS.
 	MonthlyRevenue int `json:"monthly_revenue"`
 
@@ -3647,7 +3881,7 @@ type DayMoneyTotals struct {
 	TotalIncome int `json:"total_income"`
 }
 
-// EventBlock Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas · {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight.
+// EventBlock Hours an open-play event holds on one court, as the owner's calendar draws them ("Canchas abiertas - {día} {hora}"). `end_time` may be earlier than `start_time` when the hours run past midnight.
 type EventBlock struct {
 	CourtId openapi_types.UUID `json:"court_id"`
 
@@ -3669,7 +3903,7 @@ type FieldError struct {
 	Message string `json:"message"`
 }
 
-// FixedBlock A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo · client"). `end_time` may be earlier than `start_time` when the hours run past midnight.
+// FixedBlock A date a fixed weekly booking is holding that has no booking yet, as the owner's calendar draws it ("Bloqueo por turno fijo - client"). `end_time` may be earlier than `start_time` when the hours run past midnight.
 type FixedBlock struct {
 	ClientName string             `json:"client_name"`
 	CourtId    openapi_types.UUID `json:"court_id"`
@@ -3696,7 +3930,7 @@ type HealthStatusImpaired string
 // HealthStatusStatus defines model for HealthStatus.Status.
 type HealthStatusStatus string
 
-// MatchBlock Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} · {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match.
+// MatchBlock Hours a scheduled tournament match holds on one court, as the owner's calendar draws them ("{tournament} - {category}"). `end_time` may be earlier than `start_time` when the hours run past midnight. `pair1` and `pair2` name the two pairs by surname ("Pérez / Gómez"), null while no pair fills that slot of the match.
 type MatchBlock struct {
 	CourtId openapi_types.UUID `json:"court_id"`
 
@@ -4088,6 +4322,9 @@ type PublicBookingStatus struct {
 	DurationMinutes int       `json:"duration_minutes"`
 	EndsAt          time.Time `json:"ends_at"`
 
+	// HasLighting Whether the court has lights. Sent by every current server.
+	HasLighting *bool `json:"has_lighting,omitempty"`
+
 	// Price Centavos ARS.
 	Price int `json:"price"`
 
@@ -4103,6 +4340,9 @@ type PublicBookingStatus struct {
 	StartTime  string                   `json:"start_time"`
 	StartsAt   time.Time                `json:"starts_at"`
 	Status     BookingStatus            `json:"status"`
+
+	// Surface Playing surface; omitted when the owner has not said.
+	Surface *PublicBookingStatusSurface `json:"surface,omitempty"`
 }
 
 // PublicBookingStatusCourtType defines model for PublicBookingStatus.CourtType.
@@ -4110,6 +4350,9 @@ type PublicBookingStatusCourtType string
 
 // PublicBookingStatusSport defines model for PublicBookingStatus.Sport.
 type PublicBookingStatusSport string
+
+// PublicBookingStatusSurface Playing surface; omitted when the owner has not said.
+type PublicBookingStatusSurface string
 
 // PublicCancelInfo defines model for PublicCancelInfo.
 type PublicCancelInfo struct {
@@ -4121,10 +4364,16 @@ type PublicCancelInfo struct {
 		Date            openapi_types.Date               `json:"date"`
 		DurationMinutes int                              `json:"duration_minutes"`
 		EndsAt          time.Time                        `json:"ends_at"`
-		Sport           PublicCancelInfoBookingSport     `json:"sport"`
-		StartTime       string                           `json:"start_time"`
-		StartsAt        time.Time                        `json:"starts_at"`
-		Status          BookingStatus                    `json:"status"`
+
+		// HasLighting Whether the court has lights. Sent by every current server.
+		HasLighting *bool                        `json:"has_lighting,omitempty"`
+		Sport       PublicCancelInfoBookingSport `json:"sport"`
+		StartTime   string                       `json:"start_time"`
+		StartsAt    time.Time                    `json:"starts_at"`
+		Status      BookingStatus                `json:"status"`
+
+		// Surface Playing surface; omitted when the owner has not said.
+		Surface *PublicCancelInfoBookingSurface `json:"surface,omitempty"`
 	} `json:"booking"`
 	CanCancel         bool `json:"can_cancel"`
 	CanRefund         bool `json:"can_refund"`
@@ -4143,6 +4392,9 @@ type PublicCancelInfoBookingCourtType string
 
 // PublicCancelInfoBookingSport defines model for PublicCancelInfo.Booking.Sport.
 type PublicCancelInfoBookingSport string
+
+// PublicCancelInfoBookingSurface Playing surface; omitted when the owner has not said.
+type PublicCancelInfoBookingSurface string
 
 // PublicCancelInfoRefundMethod defines model for PublicCancelInfo.RefundMethod.
 type PublicCancelInfoRefundMethod string
@@ -4291,6 +4543,9 @@ type PublicHub struct {
 type PublicHubComplex struct {
 	Address string `json:"address"`
 
+	// Amenities The complex's amenity keys. Empty when it has none.
+	Amenities []string `json:"amenities"`
+
 	// City The city's display name.
 	City string `json:"city"`
 
@@ -4305,7 +4560,10 @@ type PublicHubComplex struct {
 
 	// LogoUrl The complex's logo image, or null when it has none.
 	LogoUrl *string `json:"logo_url"`
-	Name    string  `json:"name"`
+
+	// MinHourlyPrice The lowest priced band of any switched-on court, in centavos ARS per hour (the figure the complex page shows as "desde $X la hora"), or null when no band is priced.
+	MinHourlyPrice *int   `json:"min_hourly_price"`
+	Name           string `json:"name"`
 
 	// Province The province's display name. Empty when the complex names none.
 	Province string `json:"province"`
@@ -4338,6 +4596,9 @@ type PublicHubSport struct {
 	// CourtCount How many switched-on courts of this sport.
 	CourtCount int `json:"court_count"`
 
+	// IndoorCourtCount How many of those courts are indoor (techadas).
+	IndoorCourtCount int `json:"indoor_court_count"`
+
 	// Sport The Spanish label of the sport. A sport with no label is shown as stored.
 	Sport string `json:"sport"`
 }
@@ -4345,8 +4606,14 @@ type PublicHubSport struct {
 // PublicHubSummary One city hub in the hub index.
 type PublicHubSummary struct {
 	// ComplexCount How many switched-on complexes the hub lists.
-	ComplexCount int    `json:"complex_count"`
-	Name         string `json:"name"`
+	ComplexCount int `json:"complex_count"`
+
+	// Latitude Average latitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+	Latitude *float64 `json:"latitude,omitempty"`
+
+	// Longitude Average longitude of the hub's switched-on complexes that have coordinates. Null when none has them.
+	Longitude *float64 `json:"longitude,omitempty"`
+	Name      string   `json:"name"`
 
 	// Province Empty when no complex names one.
 	Province string `json:"province"`
@@ -4500,7 +4767,7 @@ type RevenueDataPoint struct {
 
 // Sale A product sale, or a checkout that collected booking balances and no product lines. The second kind is an entry with the checkout's id, no items and a null cash_movement_id: it has no sale and writes no cash income of its own.
 type Sale struct {
-	// BookingPayments The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. A sale with booking payments cannot be voided.
+	// BookingPayments The booking balances collected in the same checkout as this sale (empty when there were none). Each amount is already counted in its own payments row, not in `total`. Voiding the entry voids these payments too (see salesVoid).
 	BookingPayments []SaleBookingPayment `json:"booking_payments"`
 
 	// CashMovementId The sale's own 'sale' category income movement. Null for a balance-only checkout.
@@ -5449,11 +5716,13 @@ type CourtsListBlockedSlotsParams struct {
 
 // BookingSeriesCreateJSONBody defines parameters for BookingSeriesCreate.
 type BookingSeriesCreateJSONBody struct {
-	ClientEmail     *string            `json:"client_email,omitempty"`
-	ClientFirstName string             `json:"client_first_name"`
-	ClientLastName  string             `json:"client_last_name"`
-	ClientPhone     string             `json:"client_phone"`
-	CourtId         openapi_types.UUID `json:"court_id"`
+	ClientEmail     *string `json:"client_email,omitempty"`
+	ClientFirstName string  `json:"client_first_name"`
+
+	// ClientLastName Optional; a blank one never erases the surname already on file.
+	ClientLastName *string            `json:"client_last_name,omitempty"`
+	ClientPhone    string             `json:"client_phone"`
+	CourtId        openapi_types.UUID `json:"court_id"`
 
 	// DateCourts With `skip_conflicts`: conflict dates to book on another court instead of skipping them. The series stays on `court_id`; each listed date is booked as a normal booking of the series on the given court (same client, same hours, priced like any occurrence) and no longer holds `court_id` that day. The court must be another active court of the same sport and still free that date (`409` otherwise, nothing written). Dates not listed become exceptions.
 	DateCourts *[]struct {
@@ -5520,12 +5789,14 @@ type BookingsListParams struct {
 
 // BookingsCreateJSONBody defines parameters for BookingsCreate.
 type BookingsCreateJSONBody struct {
-	ClientEmail     *string            `json:"client_email,omitempty"`
-	ClientFirstName string             `json:"client_first_name"`
-	ClientLastName  string             `json:"client_last_name"`
-	ClientPhone     string             `json:"client_phone"`
-	CourtId         openapi_types.UUID `json:"court_id"`
-	Date            openapi_types.Date `json:"date"`
+	ClientEmail     *string `json:"client_email,omitempty"`
+	ClientFirstName string  `json:"client_first_name"`
+
+	// ClientLastName Optional; a blank one never erases the surname already on file.
+	ClientLastName *string            `json:"client_last_name,omitempty"`
+	ClientPhone    string             `json:"client_phone"`
+	CourtId        openapi_types.UUID `json:"court_id"`
+	Date           openapi_types.Date `json:"date"`
 
 	// DepositAmount Centavos ARS. Required, above zero, with payment_option deposit; a deposit equal to the price is recorded as fully paid.
 	DepositAmount   *int                                 `json:"deposit_amount,omitempty"`
@@ -6200,6 +6471,16 @@ type ComplexesInstagramCallbackParams struct {
 	ErrorDescription *string `form:"error_description,omitempty" json:"error_description,omitempty"`
 }
 
+// ComplexesInstagramDeleteFormdataBody defines parameters for ComplexesInstagramDelete.
+type ComplexesInstagramDeleteFormdataBody struct {
+	SignedRequest string `form:"signed_request" json:"signed_request"`
+}
+
+// ComplexesInstagramUninstallFormdataBody defines parameters for ComplexesInstagramUninstall.
+type ComplexesInstagramUninstallFormdataBody struct {
+	SignedRequest string `form:"signed_request" json:"signed_request"`
+}
+
 // PlacesAutocompleteParams defines parameters for PlacesAutocomplete.
 type PlacesAutocompleteParams struct {
 	Input        string  `form:"input" json:"input"`
@@ -6653,6 +6934,12 @@ type ComplexesDeleteUploadJSONRequestBody ComplexesDeleteUploadJSONBody
 // ComplexesPresignUploadJSONRequestBody defines body for ComplexesPresignUpload for application/json ContentType.
 type ComplexesPresignUploadJSONRequestBody ComplexesPresignUploadJSONBody
 
+// ComplexesInstagramDeleteFormdataRequestBody defines body for ComplexesInstagramDelete for application/x-www-form-urlencoded ContentType.
+type ComplexesInstagramDeleteFormdataRequestBody ComplexesInstagramDeleteFormdataBody
+
+// ComplexesInstagramUninstallFormdataRequestBody defines body for ComplexesInstagramUninstall for application/x-www-form-urlencoded ContentType.
+type ComplexesInstagramUninstallFormdataRequestBody ComplexesInstagramUninstallFormdataBody
+
 // EventsPublicSignUpJSONRequestBody defines body for EventsPublicSignUp for application/json ContentType.
 type EventsPublicSignUpJSONRequestBody EventsPublicSignUpJSONBody
 
@@ -6828,6 +7115,12 @@ type ServerInterface interface {
 	// BookingsPublicHoldCreate Hold a slot while the visitor fills in their details
 	// (POST /api/v1/book/holds)
 	BookingsPublicHoldCreate(w http.ResponseWriter, r *http.Request)
+	// BookingsPublicHoldLeave Release a slot hold a minute after the visitor left
+	// (POST /api/v1/book/holds/{token}/leave)
+	BookingsPublicHoldLeave(w http.ResponseWriter, r *http.Request, token string)
+	// BookingsPublicHoldReclaim Take back a slot hold the visitor left
+	// (POST /api/v1/book/holds/{token}/reclaim)
+	BookingsPublicHoldReclaim(w http.ResponseWriter, r *http.Request, token string)
 	// BookingsPublicHoldRelease Release a slot hold
 	// (POST /api/v1/book/holds/{token}/release)
 	BookingsPublicHoldRelease(w http.ResponseWriter, r *http.Request, token string)
@@ -7034,7 +7327,7 @@ type ServerInterface interface {
 	// SalesGet Get one sale
 	// (GET /api/v1/complexes/{id}/sales/{saleID})
 	SalesGet(w http.ResponseWriter, r *http.Request, id PathID, saleID SaleID)
-	// SalesVoid Void a sale
+	// SalesVoid Void a sale or a checkout that collected booking balances
 	// (POST /api/v1/complexes/{id}/sales/{saleID}/void)
 	SalesVoid(w http.ResponseWriter, r *http.Request, id PathID, saleID SaleID, params SalesVoidParams)
 	// ComplexesUpdateSchedules Replace a complex's weekly opening hours
@@ -7109,6 +7402,12 @@ type ServerInterface interface {
 	// ComplexesInstagramCallback Finish connecting a complex's Instagram account
 	// (GET /api/v1/instagram/callback)
 	ComplexesInstagramCallback(w http.ResponseWriter, r *http.Request, params ComplexesInstagramCallbackParams)
+	// ComplexesInstagramDelete Meta's data-deletion callback for the Instagram app
+	// (POST /api/v1/instagram/delete)
+	ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request)
+	// ComplexesInstagramUninstall Meta's deauthorize callback for the Instagram app
+	// (POST /api/v1/instagram/uninstall)
+	ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request)
 	// LivenessCheck Liveness probe
 	// (GET /api/v1/livez)
 	LivenessCheck(w http.ResponseWriter, r *http.Request)
@@ -7581,6 +7880,58 @@ func (siw *ServerInterfaceWrapper) BookingsPublicHoldCreate(w http.ResponseWrite
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.BookingsPublicHoldCreate(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BookingsPublicHoldLeave operation middleware
+func (siw *ServerInterfaceWrapper) BookingsPublicHoldLeave(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BookingsPublicHoldLeave(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BookingsPublicHoldReclaim operation middleware
+func (siw *ServerInterfaceWrapper) BookingsPublicHoldReclaim(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BookingsPublicHoldReclaim(w, r, token)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11420,6 +11771,34 @@ func (siw *ServerInterfaceWrapper) ComplexesInstagramCallback(w http.ResponseWri
 	handler.ServeHTTP(w, r)
 }
 
+// ComplexesInstagramDelete operation middleware
+func (siw *ServerInterfaceWrapper) ComplexesInstagramDelete(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ComplexesInstagramDelete(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ComplexesInstagramUninstall operation middleware
+func (siw *ServerInterfaceWrapper) ComplexesInstagramUninstall(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ComplexesInstagramUninstall(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // LivenessCheck operation middleware
 func (siw *ServerInterfaceWrapper) LivenessCheck(w http.ResponseWriter, r *http.Request) {
 
@@ -12567,6 +12946,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book", wrapper.BookingsPublicCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/holds", wrapper.BookingsPublicHoldCreate)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/holds/{token}/release", wrapper.BookingsPublicHoldRelease)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/holds/{token}/leave", wrapper.BookingsPublicHoldLeave)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/holds/{token}/reclaim", wrapper.BookingsPublicHoldReclaim)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/checkout/retry", wrapper.BookingsPublicCheckoutRetry)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/book/checkout/release", wrapper.BookingsPublicCheckoutRelease)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/book/status", wrapper.BookingsPublicStatus)
@@ -12619,6 +13000,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/complexes/{id}/instagram/stories", wrapper.ComplexesInstagramStories)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/complexes/{id}/instagram/stories", wrapper.ComplexesUpdateInstagramStories)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/instagram/callback", wrapper.ComplexesInstagramCallback)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/instagram/uninstall", wrapper.ComplexesInstagramUninstall)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/instagram/delete", wrapper.ComplexesInstagramDelete)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/waitlist", wrapper.WaitlistJoin)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/waitlist/places", wrapper.WaitlistJoinPlace)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/complexes/{id}/tournaments", wrapper.TournamentsList)

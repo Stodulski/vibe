@@ -91,7 +91,7 @@ test('every link in a city hub is absolute and points at the storefront', () => 
 test('a complex line states the address and the court counts per sport', () => {
   const md = hubMarkdown(toHubView(parseHubData(hubRaw)));
   assert.match(md, /La Zona F5\]\(https:\/\/vibe\.com\.ar\/c\/la-zona-f5\)[^\n]*Av\. Pellegrini 1234/);
-  assert.match(md, /3 canchas de pádel · 2 de tenis/);
+  assert.match(md, /3 canchas de pádel - 2 de tenis/);
 });
 
 test('names with markdown syntax are escaped so the link text stays a link', () => {
@@ -191,9 +191,14 @@ const labels: ComplexLabels = {
   sport: (key) => ({ padel: 'Pádel', tennis: 'Tenis' })[key] ?? key,
   weekday: (key) => ({ monday: 'lunes', tuesday: 'martes', sunday: 'domingo' })[key] ?? key,
   amenity: (key) => ({ parking: 'Estacionamiento', bar: 'Bar' })[key] ?? key,
-  courtType: (key) => ({ indoor: 'Techada', outdoor: 'Descubierta' })[key] ?? key,
-  surface: (key) => ({ synthetic_grass: 'Césped sintético' })[key] ?? key,
-  lighting: 'Con iluminación',
+  // A stand-in for the booking package's courtFactParts (which node:test cannot import):
+  // the twin's job is to list what it returns, joined, and to drop a court that has none.
+  courtFacts: (court) =>
+    [
+      court.court_type && ({ indoor: 'Techada', outdoor: 'Descubierta' } as Record<string, string>)[court.court_type],
+      court.surface && ({ synthetic_grass: 'Césped sintético' } as Record<string, string>)[court.surface],
+      court.has_lighting && 'Con iluminación',
+    ].filter((part): part is string => Boolean(part)),
   price: (cents) => `$ ${cents / 100}`,
 };
 
@@ -219,7 +224,7 @@ test('a complex page lists active courts by sport and leaves out inactive ones',
 
 test('a complex page states each court roof type always, its surface when set, and its lighting when true', () => {
   const md = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(md.includes('- Cancha 1 (Pádel): Techada · Césped sintético · Con iluminación'));
+  assert.ok(md.includes('- Cancha 1 (Pádel): Techada - Césped sintético - Con iluminación'));
   assert.ok(md.includes('- Cancha 2 (Pádel): Descubierta\n'));
 });
 
@@ -236,19 +241,21 @@ test('a complex page groups equal price bands across days and formats the amount
   assert.equal(md.split('08:00 a 12:00').length - 1, 1);
 });
 
-test('a complex page gives its WhatsApp link from the phone digits, as the booking page does', () => {
+test('a complex page gives no way to contact the club, as the booking page does not', () => {
   const md = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(md.includes('https://wa.me/5491124638281'));
+  assert.equal(md.includes('wa.me'), false);
+  assert.equal(md.includes('2463-8281'), false);
+  assert.equal(md.includes('Teléfono'), false);
 });
 
-test('a complex that takes payments online says so, and one that does not never says "Reservá por WhatsApp"', () => {
+test('a complex that takes payments online says so, and one that does not never says "Reservar por WhatsApp"', () => {
   const online = complexMarkdown(complexFactsOf('la-zona-f5', complexPayload, labels));
-  assert.ok(online.includes('Reservá online'));
+  assert.ok(online.includes('Reservar online'));
   const offline = complexMarkdown(
     complexFactsOf('la-zona-f5', { ...complexPayload, complex: { ...complexPayload.complex, payments_enabled: false } }, labels),
   );
-  assert.equal(offline.includes('Reservá por WhatsApp'), false);
-  assert.equal(offline.includes('Reservá online'), false);
+  assert.equal(offline.includes('Reservar por WhatsApp'), false);
+  assert.equal(offline.includes('Reservar online'), false);
 });
 
 test('a complex page answers with the amenity labels and a data-only FAQ', () => {
@@ -333,7 +340,7 @@ test('the Markdown twin of a deleted complex names it as gone and lists the othe
   const md = goneMarkdown(goneView(deleted, parseHubData(hubRaw)), deletedUrl);
   assert.ok(md.includes('title: "Club Viejo ya no toma reservas por Vibe"'));
   assert.ok(md.includes('\n# Club Viejo ya no toma reservas por Vibe\n'));
-  assert.ok(md.includes('Pero hay otras canchas en Rosario donde podés reservar online.'));
+  assert.ok(md.includes('Pero hay otras canchas en Rosario donde se puede reservar online.'));
   assert.ok(md.includes('\n## Otras canchas en Rosario\n'));
   assert.ok(md.includes(`[La Zona F5](${SITE}/c/la-zona-f5)`));
   assert.ok(md.includes(`[Ver canchas en Rosario](${SITE}/canchas/rosario)`));
@@ -342,7 +349,7 @@ test('the Markdown twin of a deleted complex names it as gone and lists the othe
 
 test('the Markdown twin of a deleted complex whose city has no courts says so, and keeps the city index', () => {
   const md = goneMarkdown(goneView(deleted, null), deletedUrl);
-  assert.ok(md.includes('Mirá las canchas de otras ciudades.'));
+  assert.ok(md.includes('Se pueden ver las canchas de otras ciudades.'));
   assert.equal(md.includes('## Otras canchas'), false);
   assert.equal(md.includes('/canchas/rosario'), false);
   assert.ok(md.includes(`[Ver todas las ciudades](${SITE}/canchas)`));

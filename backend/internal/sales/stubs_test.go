@@ -47,9 +47,10 @@ type stubStore struct {
 	listErr   error
 	listArgs  *listCall
 
-	voidSale  *salestore.Sale
-	voidErr   error
-	voidCalls int
+	voidSale      *salestore.Sale
+	voidReversals []*salestore.BookingReversal
+	voidErr       error
+	voidCalls     int
 
 	// Checkout: checkoutRes overrides the result; otherwise it is built from the
 	// create* fields. The checkout* fields record what the service passed.
@@ -154,12 +155,12 @@ func (s *stubStore) ListByComplex(_ context.Context, complexID uuid.UUID, sessio
 	return s.listSales, s.listMD, nil
 }
 
-func (s *stubStore) Void(_ context.Context, _, _, _ uuid.UUID, _ *string) (*salestore.Sale, error) {
+func (s *stubStore) Void(_ context.Context, _, _, _ uuid.UUID, _ *string) (*salestore.VoidResult, error) {
 	s.voidCalls++
 	if s.voidErr != nil {
 		return nil, s.voidErr
 	}
-	return s.voidSale, nil
+	return &salestore.VoidResult{Sale: s.voidSale, Reversals: s.voidReversals}, nil
 }
 
 // stubRecorder is a double for Recorder.

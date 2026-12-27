@@ -227,6 +227,9 @@ type stubVerifications struct {
 	cooldowns int
 	deleted   []uuid.UUID
 	insertErr error
+	// consumedElsewhere makes the delete find nothing, as when a concurrent
+	// request with the same link deleted the token first.
+	consumedElsewhere bool
 }
 
 func newStubVerifications() *stubVerifications {
@@ -254,15 +257,20 @@ func (s *stubVerifications) GetByHash(_ context.Context, hash []byte) (*authstor
 	return nil, data.ErrRecordNotFound
 }
 
-func (s *stubVerifications) DeleteByUser(_ context.Context, userID uuid.UUID) error {
+func (s *stubVerifications) DeleteByUser(_ context.Context, userID uuid.UUID) (int64, error) {
 	s.deleted = append(s.deleted, userID)
 	// Like the store, a consumed link is gone: presenting it again finds nothing.
+	var n int64
 	for hash, t := range s.tokens {
 		if t.UserID == userID {
 			delete(s.tokens, hash)
+			n++
 		}
 	}
-	return nil
+	if s.consumedElsewhere {
+		return 0, nil
+	}
+	return n, nil
 }
 
 type stubResets struct {

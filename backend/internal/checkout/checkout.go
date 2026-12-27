@@ -10,15 +10,14 @@ package checkout
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 
-	"github.com/getsentry/sentry-go"
 	"github.com/google/uuid"
 
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/mp"
 	"github.com/stodulski/vibe-server/internal/mpcred"
+	"github.com/stodulski/vibe-server/internal/platform/sentryx"
 )
 
 // ErrNotConnected reports a venue that cannot take money: it has no usable
@@ -42,8 +41,10 @@ type Refresher interface {
 // Seller is the party a storefront checkout is created as. The checkout is
 // created as this seller and nobody else: mp.AsSeller has no arm that reaches
 // MercadoPago as the platform, which is where the money would otherwise land.
-// It answers ErrNotConnected for a venue with no usable credential.
-func Seller(complex *complexstore.Complex) (mp.Caller, error) {
+// It answers ErrNotConnected for a venue with no usable credential; an
+// unreadable credential is also alerted, logged on logger (the caller's
+// application logger).
+func Seller(ctx context.Context, logger *slog.Logger, complex *complexstore.Complex) (mp.Caller, error) {
 	var seller mp.Caller
 	sellerToken, sellerErr := complex.SellerAccessToken()
 	if sellerErr == nil {
@@ -51,7 +52,8 @@ func Seller(complex *complexstore.Complex) (mp.Caller, error) {
 	}
 	if sellerErr != nil {
 		if errors.Is(sellerErr, mpcred.ErrMPCredentialUnreadable) {
-			sentry.CaptureMessage(fmt.Sprintf("SELLER TOKEN UNREADABLE (refusing checkout): complex_id=%s error=%v", complex.ID, sellerErr))
+			sentryx.Alert(ctx, logger, "checkout: seller token unreadable, refusing checkout",
+				"SELLER TOKEN UNREADABLE (refusing checkout)", "complex_id", complex.ID, "error", sellerErr)
 		}
 		return seller, ErrNotConnected
 	}

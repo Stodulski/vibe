@@ -175,7 +175,7 @@ describe('normalizeProblem — RFC 9457 problem+json', () => {
   it('translates a known server code inside `errors[]`', () => {
     expect(
       normalizeProblem({ title: 'Validation failed', errors: [{ field: 'slug', detail: 'slug_taken' }] }, 422).errors,
-    ).toEqual([{ field: 'slug', message: 'Ya existe un complejo con esa URL, elegí otra' }]);
+    ).toEqual([{ field: 'slug', message: 'Ya existe un complejo con esa URL. Elegir otra.' }]);
   });
 
   it('skips entries that name no field or carry no message', () => {
@@ -193,7 +193,7 @@ describe('normalizeProblem — RFC 9457 problem+json', () => {
 describe('normalizeProblem — translates a known server code carried as `detail`', () => {
   it('translates it', () => {
     expect(normalizeProblem({ title: 'Conflict', detail: 'slug_taken' }, 409).detail).toBe(
-      'Ya existe un complejo con esa URL, elegí otra',
+      'Ya existe un complejo con esa URL. Elegir otra.',
     );
   });
 
@@ -235,7 +235,7 @@ describe('ApiError', () => {
     expect(
       new ApiError(httpError(422, { title: 'Validation failed', errors: [{ field: 'slug', detail: 'slug_taken' }] }))
         .problem.errors,
-    ).toEqual([{ field: 'slug', message: 'Ya existe un complejo con esa URL, elegí otra' }]);
+    ).toEqual([{ field: 'slug', message: 'Ya existe un complejo con esa URL. Elegir otra.' }]);
   });
 });
 

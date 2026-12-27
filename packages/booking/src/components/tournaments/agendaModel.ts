@@ -100,8 +100,8 @@ export function rowWhenTag(row: Pick<AgendaRow, 'time' | 'endDate'>): string | u
   return row.time === null ? undefined : `${row.time} ${t.hoursSuffix}`;
 }
 
-/** "Sábado 05/12 · 18:00 hs": the day and, when it has one, the time. */
+/** "Sábado 05/12 - 18:00 hs": the day and, when it has one, the time. */
 export function categoryWhen(row: Pick<AgendaRow, 'date' | 'time'>): string {
   const day = longDayLabel(row.date);
-  return row.time === null ? day : `${day} · ${row.time} ${t.hoursSuffix}`;
+  return row.time === null ? day : `${day} - ${row.time} ${t.hoursSuffix}`;
 }

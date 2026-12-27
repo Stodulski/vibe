@@ -83,6 +83,7 @@ const dashboardStatsSchema = z
     occupancy_rate: z.number(),
     pending_bookings: z.number(),
     total_clients: z.number(),
+    has_bookings: z.boolean().exactOptional(),
     upcoming_bookings: z.array(bookingSchema),
     payment_summary: paymentSummarySchema,
     today_money: dayMoneyTotalsSchema,

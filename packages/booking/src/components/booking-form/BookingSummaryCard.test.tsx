@@ -27,13 +27,13 @@ describe('BookingSummaryCard cancellation policy', () => {
   it('states the cancellation window before the customer pays', () => {
     renderCard({ ...baseSlotInfo, cancellationHours: 24 });
 
-    expect(screen.getByText('Podés cancelar hasta 24h antes del turno')).toBeInTheDocument();
+    expect(screen.getByText('Se puede cancelar hasta 24h antes del turno')).toBeInTheDocument();
   });
 
   it('hides the cancellation line when the club has no window', () => {
     renderCard({ ...baseSlotInfo, cancellationHours: 0 });
 
-    expect(screen.queryByText(/Podés cancelar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Se puede cancelar/)).not.toBeInTheDocument();
   });
 });
 

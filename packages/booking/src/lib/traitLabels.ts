@@ -121,7 +121,7 @@ export function openPlayLabel(sport: string): string {
 /**
  * An open-play event's title, which replaces its stored name everywhere:
  * "Cancha abierta de pádel", then its modality and level range when it has them,
- * e.g. "Cancha abierta de pádel · Caballeros · 6ta a 8va". A sport without
+ * e.g. "Cancha abierta de pádel - Caballeros - 6ta a 8va". A sport without
  * levels is titled by its modality alone, e.g. "Femenino".
  */
 export function openPlayTitle(
@@ -133,12 +133,12 @@ export function openPlayTitle(
   if (modality) parts.push(modalityLabel(modality, event.sport));
   const { level_min: min, level_max: max } = event;
   if (typeof min === 'number' && typeof max === 'number') parts.push(levelRangeLabel(min, max));
-  return parts.join(' · ');
+  return parts.join(' - ');
 }
 
 /**
- * Who an open-play event is for, the title of its agenda row: "Damas · 6ta a 8va",
- * "Caballeros · solo 4ta", "Femenino" for a sport without levels, or "Abierta a
+ * Who an open-play event is for, the title of its agenda row: "Damas - 6ta a 8va",
+ * "Caballeros - solo 4ta", "Femenino" for a sport without levels, or "Abierta a
  * todos" when it names neither a modality nor a level.
  */
 export function openPlayAudience(
@@ -150,5 +150,5 @@ export function openPlayAudience(
   if (modality) parts.push(modalityLabel(modality, event.sport));
   const { level_min: min, level_max: max } = event;
   if (typeof min === 'number' && typeof max === 'number') parts.push(levelRangeLabel(min, max));
-  return parts.length > 0 ? parts.join(' · ') : BOOKING_MESSAGES.events.openToAll;
+  return parts.length > 0 ? parts.join(' - ') : BOOKING_MESSAGES.events.openToAll;
 }

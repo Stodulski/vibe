@@ -18,7 +18,7 @@ import { addDays, futureWeekday, openOwnerPage, provisionWorld, type EventsWorld
 test.describe.configure({ mode: 'serial' });
 
 const CLIENT = { first: 'Serie', last: 'Fijo', phone: '9115550001' };
-const BLOCK = /Turno fijo · Serie Fijo/;
+const BLOCK = /Turno fijo - Serie Fijo/;
 
 // Monday, ~4 months out: far from the 06:00 "already due" window of a new series.
 const FIRST = futureWeekday(1, 120);
@@ -61,7 +61,7 @@ test('the owner creates a weekly fixed booking from the new booking dialog', asy
   await expect(dialog).toBeVisible();
 
   // Step 1: court and 19:00, repeating every week with no end.
-  await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+  await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
   await page.getByRole('option', { name: world.courts[0]?.name ?? '' }).click();
   const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });
   await expect(timeSelect).toBeEnabled({ timeout: 10_000 });
@@ -88,10 +88,10 @@ test('the owner creates a weekly fixed booking from the new booking dialog', asy
   await expect(dialog).toBeHidden();
 });
 
-test('every future matching date shows "Turno fijo · {cliente}" on the grid', async () => {
+test('every future matching date shows "Turno fijo - {cliente}" on the grid', async () => {
   await gotoDay(THIRD);
   await expect(fixedBlock()).toBeVisible({ timeout: 10_000 });
-  await expect(fixedBlock()).toHaveAccessibleName(/19:00 a 20:30, Turno fijo · Serie Fijo/);
+  await expect(fixedBlock()).toHaveAccessibleName(/19:00 a 20:30, Turno fijo - Serie Fijo/);
 
   // The block opens a sheet that says which weekly booking it is and offers the two actions.
   await fixedBlock().click();
@@ -134,7 +134,7 @@ test('a booking over a blocked occurrence is refused, and the freed date takes i
   await gotoDay(FOURTH);
   await page.getByRole('button', { name: 'Nueva reserva' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+  await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
   await page.getByRole('option', { name: court.name }).click();
   const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });
   await expect(timeSelect).toBeEnabled({ timeout: 10_000 });
@@ -147,7 +147,7 @@ test('a booking over a blocked occurrence is refused, and the freed date takes i
   await dialog.getByRole('button', { name: 'Siguiente' }).click();
   await dialog.getByRole('button', { name: 'Nueva reserva' }).click();
   await expect(
-    page.getByText('Ese horario es de un turno fijo. Cancelá esa fecha del turno fijo para usarlo.'),
+    page.getByText('Ese horario es de un turno fijo. Para usarlo, cancelar esa fecha del turno fijo.'),
   ).toBeVisible({ timeout: 10_000 });
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

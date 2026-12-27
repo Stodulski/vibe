@@ -9,8 +9,8 @@ export function BookingsPageHeaderSkeleton() {
       titleWidth="w-28"
       actions={
         <div className={BOOKINGS_ACTIONS_CLASS}>
-          <Skeleton className="h-11 flex-1 rounded-xl sm:w-28 sm:flex-none" />
-          <Skeleton className="h-11 flex-1 rounded-xl sm:w-28 sm:flex-none" />
+          <Skeleton className="h-9 flex-1 rounded-xl sm:w-28 sm:flex-none pointer-coarse:h-11" />
+          <Skeleton className="h-9 flex-1 rounded-xl sm:w-28 sm:flex-none pointer-coarse:h-11" />
         </div>
       }
     />

@@ -34,7 +34,7 @@ func TestVerifyingAnOwnersEmailQueuesTheWelcomeOnce(t *testing.T) {
 	f := newFixture(t)
 	u, link := seedVerificationLink(t, f, "owner", false)
 
-	if err := f.service.VerifyEmail(t.Context(), link); err != nil {
+	if _, err := f.service.VerifyEmail(t.Context(), Actor{}, link); err != nil {
 		t.Fatalf("VerifyEmail: %v", err)
 	}
 	if len(f.notify.welcomes) != 1 {
@@ -49,7 +49,7 @@ func TestVerifyingAnOwnersEmailQueuesTheWelcomeOnce(t *testing.T) {
 	}
 
 	// The same link is spent: presenting it again is refused and queues nothing.
-	if err := f.service.VerifyEmail(t.Context(), link); !errors.Is(err, ErrInvalidToken) {
+	if _, err := f.service.VerifyEmail(t.Context(), Actor{}, link); !errors.Is(err, ErrInvalidToken) {
 		t.Errorf("second VerifyEmail err = %v, want ErrInvalidToken", err)
 	}
 	if len(f.notify.welcomes) != 1 {
@@ -64,7 +64,7 @@ func TestVerifyingAnAlreadyVerifiedOwnerQueuesNoWelcome(t *testing.T) {
 	f := newFixture(t)
 	_, link := seedVerificationLink(t, f, "owner", true)
 
-	if err := f.service.VerifyEmail(t.Context(), link); err != nil {
+	if _, err := f.service.VerifyEmail(t.Context(), Actor{}, link); err != nil {
 		t.Fatalf("VerifyEmail: %v", err)
 	}
 	if n := len(f.notify.welcomes); n != 0 {
@@ -77,7 +77,7 @@ func TestVerifyingASuperadminQueuesNoWelcome(t *testing.T) {
 	f := newFixture(t)
 	_, link := seedVerificationLink(t, f, "superadmin", false)
 
-	if err := f.service.VerifyEmail(t.Context(), link); err != nil {
+	if _, err := f.service.VerifyEmail(t.Context(), Actor{}, link); err != nil {
 		t.Fatalf("VerifyEmail: %v", err)
 	}
 	if n := len(f.notify.welcomes); n != 0 {

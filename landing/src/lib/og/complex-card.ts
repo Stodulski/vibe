@@ -20,6 +20,6 @@ export function complexCardText(facts: ShareFacts): ComplexCardText {
     sports: facts.sports
       .map(normalizeText)
       .filter((sport) => sport !== '')
-      .join(' · '),
+      .join(' - '),
   };
 }

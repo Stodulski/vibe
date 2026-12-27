@@ -15,6 +15,8 @@ const createBooking = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 vi.mock('../api/public-booking.api', () => {
   const publicBookingApi = {
     createBooking: (...args: unknown[]) => createBooking(...args),
+    // The page takes its hold back when it loads (useSlotHold); it is still the visitor's.
+    reclaimHold: () => Promise.resolve(),
   };
   // The page reads this through BookingRoot's createPublicBookingApi.
   return { publicBookingApi, createPublicBookingApi: () => publicBookingApi };
@@ -38,7 +40,7 @@ const mockSlotInfo: BookingSlotInfo = {
 
 /** The draft the complex page leaves after taking a hold on the slot. */
 function heldDraft(slot: Partial<BookingSlotInfo> = mockSlotInfo) {
-  return { ...slot, holdToken: 'hold-1', holdExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString() };
+  return { ...slot, holdToken: 'hold-1', holdExpiresAt: new Date(Date.now() + 9 * 60_000).toISOString() };
 }
 
 let replaceSpy: MockInstance<Location['replace']> | undefined;

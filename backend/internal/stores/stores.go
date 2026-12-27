@@ -89,7 +89,7 @@ type EmailVerificationStore interface {
 	Insert(ctx context.Context, userID uuid.UUID, tokenHash []byte) error
 	InsertWithCooldown(ctx context.Context, userID uuid.UUID, tokenHash []byte) error
 	GetByHash(ctx context.Context, tokenHash []byte) (*authstore.EmailVerificationToken, error)
-	DeleteByUser(ctx context.Context, userID uuid.UUID) error
+	DeleteByUser(ctx context.Context, userID uuid.UUID) (int64, error)
 	DeleteExpired(ctx context.Context) error
 }
 
@@ -188,7 +188,7 @@ type ComplexCRUD interface {
 	SlugsWithPrefix(ctx context.Context, base string) ([]string, error)
 	GetAllSlugs(ctx context.Context) ([]complexstore.ComplexSlug, error)
 	// ListActiveComplexesForHubs feeds the public city hubs and the sitemap's hub
-	// entries; it reads active complexes only.
+	// entries; it reads active complexes connected to MercadoPago only.
 	ListActiveComplexesForHubs(ctx context.Context) ([]complexstore.HubComplex, error)
 	// ListComplexCitiesForHubs feeds the city hub page of a city whose complexes
 	// are all switched off or deleted; it reads every complex's city and province.
@@ -228,13 +228,15 @@ type RegistrationLeadStore interface {
 }
 
 // LifecycleStore is the state the owner lifecycle emails read and write: the
-// suppression list, the nudge claims for owners and leads, and the owner
-// activity stamp. Each part is the small interface its consumer declares.
+// suppression list, the nudge claims for owners and leads, the owner
+// activity stamp and the weekly summary candidates. Each part is the small
+// interface its consumer declares.
 type LifecycleStore interface {
 	lifecycle.OwnerNudgeStore
 	lifecycle.LeadNudgeStore
 	lifecycle.SuppressionStore
 	lifecycle.ActivityStore
+	lifecycle.WeeklySummaryStore
 }
 
 // WaitlistStore holds the days players asked to hear about when a slot frees
@@ -272,10 +274,11 @@ type InstagramConnectionStore interface {
 	GetInstagramConnection(ctx context.Context, complexID uuid.UUID) (*complexstore.InstagramConnection, error)
 	DeleteInstagramConnection(ctx context.Context, complexID uuid.UUID) (bool, error)
 	ListInstagramTokensDueForRefresh(ctx context.Context, now, refreshBefore, refreshedBefore time.Time, limit int) ([]complexstore.DueInstagramToken, []uuid.UUID, error)
-	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token string, expiresAt, refreshedAt time.Time) (bool, error)
+	UpdateInstagramToken(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time, token, appScopedUserID string, expiresAt, refreshedAt time.Time) (bool, error)
 	MarkExpiredInstagramConnections(ctx context.Context, now time.Time) (int64, error)
 	MarkInstagramNeedsReconnect(ctx context.Context, complexID uuid.UUID, oldExpiresAt time.Time) (bool, error)
 	InstagramComplexOwner(ctx context.Context, complexID uuid.UUID) (uuid.UUID, error)
+	DeleteInstagramConnectionsOfUser(ctx context.Context, metaUserID string, connectedBefore time.Time) ([]uuid.UUID, error)
 }
 
 // InstagramStorySettingsStore keeps what each owner chose for the stories
@@ -497,12 +500,16 @@ type BookingRefundIntentManager interface {
 // BookingHoldManager is the storefront's slot hold (POST /book/holds): the
 // pending visitor booking taken when a court is picked, before anybody is
 // named, and the three ways it ends — converted by POST /book, released by the
-// visitor, or deleted once its payment window has passed.
+// visitor (at once, or a grace after they left the page unless they come back),
+// or deleted once its payment window has passed.
 type BookingHoldManager interface {
 	InsertHold(ctx context.Context, booking *bookingstore.Booking, tokenHash []byte, ip string, maxPerIP int) error
 	GetHold(ctx context.Context, tokenHash []byte) (*bookingstore.Booking, error)
 	ConvertHold(ctx context.Context, booking *bookingstore.Booking, tokenHash []byte) error
 	ReleaseHold(ctx context.Context, tokenHash []byte) (freed bookingstore.ReleasedHold, released bool, err error)
+	RequestHoldRelease(ctx context.Context, tokenHash []byte) error
+	ReclaimHold(ctx context.Context, tokenHash []byte) (createdAt time.Time, err error)
+	ReleaseLeftHolds(ctx context.Context, grace time.Duration) ([]bookingstore.ReleasedHold, error)
 	DeleteExpiredHolds(ctx context.Context, expiry time.Duration) ([]bookingstore.ReleasedHold, error)
 	DeleteComplexHolds(ctx context.Context, complexID uuid.UUID) error
 }
@@ -910,7 +917,7 @@ type CashSessionStore interface {
 	GetOpenByComplex(ctx context.Context, complexID uuid.UUID) (*cashboxstore.CashSession, error)
 	GetByID(ctx context.Context, complexID, sessionID uuid.UUID) (*cashboxstore.CashSession, error)
 	ListByComplex(ctx context.Context, complexID uuid.UUID, filters data.Filters) ([]*cashboxstore.CashSession, data.Metadata, error)
-	Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash, cashBookingPaymentsInWindow, cashManualRefundsInWindow int64, closedAt time.Time, note *string) (*cashboxstore.CashSession, error)
+	Close(ctx context.Context, complexID, sessionID, closedBy uuid.UUID, countedCash int64, note *string, totals cashboxstore.CloseTotalsFunc) (*cashboxstore.CashSession, error)
 }
 
 // CashMovementStore manages the append-only ledger against a session.
@@ -969,7 +976,7 @@ type SalesStore interface {
 	ListItemsBySale(ctx context.Context, complexID, saleID uuid.UUID) ([]*salestore.SaleItem, error)
 	ListItemsBySaleIDs(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) ([]*salestore.SaleItem, error)
 	ListByComplex(ctx context.Context, complexID uuid.UUID, sessionID *uuid.UUID, filters data.Filters) ([]*salestore.Sale, data.Metadata, error)
-	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.Sale, error)
+	Void(ctx context.Context, complexID, saleID, actorID uuid.UUID, note *string) (*salestore.VoidResult, error)
 }
 
 // Stores aggregates every store interface used by the application.
@@ -1005,10 +1012,7 @@ type Stores struct {
 	Lifecycle         LifecycleStore
 	// Campaign is the one-off benefits email's recipients and claims. Remove with the campaign.
 	Campaign campaign.Store
-	// KitCampaign is the one-off social kit email's recipients and claims (2026-11).
-	// Remove with the campaign.
-	KitCampaign campaign.Store
-	Locks       data.LockStore
+	Locks    data.LockStore
 	// Jobs is the durable work queue (internal/jobs). It is the one member
 	// cmd/api's validateDeps does not require, because a nil one is a valid
 	// configuration there: the unit suite builds a Stores by hand with no
@@ -1056,7 +1060,6 @@ func newStores(pooled *data.DB, cfg Config) Stores {
 		Leads:             &leadsstore.Store{Q: q},
 		Lifecycle:         &lifecyclestore.Store{Q: q},
 		Campaign:          &campaignstore.Store{Q: q},
-		KitCampaign:       &campaignstore.KitStore{Q: q},
 		Tokens:            &authstore.Tokens{DB: pooled, Q: q},
 		Clients:           &clientstore.Store{DB: pooled, Q: q},
 		Payments:          payments,

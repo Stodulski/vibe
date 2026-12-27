@@ -29,7 +29,8 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { join, relative } from 'node:path';
-import { dateDriftProblems, junkWordIn, placeholderProblemsInHtml } from './seo-checks.mjs';
+import { serpWidth, SERP } from '../src/lib/serp-width.ts';
+import { dateDriftProblems, fichaProblems, junkWordIn, pageKind, placeholderProblemsInHtml } from './seo-checks.mjs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const SITE = 'https://vibe.com.ar';
@@ -44,8 +45,9 @@ const MINIMO_DE_PALABRAS = 150;
 const MAXIMO_DE_SOLAPAMIENTO = 0.6;
 
 /* Google corta el title alrededor de los 600px y la description alrededor de
-   los 920px. En caracteres es una aproximacion, pero sirve para agarrar los
-   casos groseros: un title de 30 y uno de 120 son los dos un problema. */
+   los 920px. El largo en caracteres agarra los casos groseros (un title de 30 y
+   uno de 120 son los dos un problema); el ancho en pixeles, que mide
+   src/lib/serp-width.ts, agarra el que entra en caracteres pero Google igual corta. */
 const TITLE = { min: 20, max: 60 };
 const DESCRIPTION = { min: 70, max: 165 };
 
@@ -54,6 +56,17 @@ const DESCRIPTION = { min: 70, max: 165 };
 const problemas = [];
 const notas = [];
 const fallar = (ruta, msg) => problemas.push({ ruta, msg });
+
+/** El texto como lo lee Google, con las entidades del HTML resueltas. */
+const sinEntidades = (texto) => texto
+  .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&amp;/g, '&');
+
+/** Falla si el texto no entra en el ancho que Google muestra en el resultado. */
+function revisarAncho(ruta, que, texto, { px, max }) {
+  const ancho = serpWidth(sinEntidades(texto), px);
+  if (ancho > max) fallar(ruta, `${que} mide ${ancho}px en el resultado de Google (se corta pasados los ${max}px)`);
+}
 
 const atributo = (html, re) => (html.match(re)?.[1] ?? '').trim();
 
@@ -167,8 +180,19 @@ async function leerDist() {
   return { paginas, sitemap, mds };
 }
 
+/* Todos los sitemaps que declara robots.txt, no solo sitemap.xml: los complejos y
+   las ciudades viven en sitemap-storefront.xml, y leyendo uno solo cada una de esas
+   paginas salia como "indexable y no esta en el sitemap". */
+async function leerSitemaps(base) {
+  const robots = await (await fetch(`${base}/robots.txt`)).text();
+  const urls = [...robots.matchAll(/^Sitemap:\s*(\S+)/gim)].map(m => m[1]);
+  if (urls.length === 0) urls.push(`${base}/sitemap.xml`);
+  const xmls = await Promise.all(urls.map(async url => (await fetch(url)).text()));
+  return xmls.join('\n');
+}
+
 async function leerProduccion(base) {
-  const sitemap = await (await fetch(`${base}/sitemap.xml`)).text();
+  const sitemap = await leerSitemaps(base);
   const enSitemap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map(m => m[1].replace(base, '').replace(/\/+$/, '') || '/');
 
@@ -182,6 +206,10 @@ async function leerProduccion(base) {
     const ruta = pendientes.shift();
     if (paginas.has(ruta)) continue;
     const res = await fetch(`${base}${ruta === '/' ? '/' : ruta}`, { redirect: 'manual' });
+    /* Un enlace a una captura o a un JSON no es una pagina: no tiene title ni H1 que
+       revisar, y tratarlo como una llenaba el reporte de cientos de falsos rechazos. */
+    const tipo = res.headers.get('content-type') ?? '';
+    if (res.status < 300 && !tipo.includes('text/html')) continue;
     const html = res.status < 300 ? await res.text() : '';
     paginas.set(ruta, {
       html,
@@ -237,6 +265,7 @@ function revisar({ paginas, sitemap, mds }, modo) {
       if (title.length < TITLE.min || title.length > TITLE.max) {
         fallar(ruta, `el title mide ${title.length} caracteres (se espera entre ${TITLE.min} y ${TITLE.max})`);
       }
+      revisarAncho(ruta, 'el title', title, SERP.title);
     }
 
     /* --- meta description --- */
@@ -248,6 +277,7 @@ function revisar({ paginas, sitemap, mds }, modo) {
       if (desc.length < DESCRIPTION.min || desc.length > DESCRIPTION.max) {
         fallar(ruta, `la description mide ${desc.length} caracteres (se espera entre ${DESCRIPTION.min} y ${DESCRIPTION.max})`);
       }
+      revisarAncho(ruta, 'la description', desc, SERP.description);
     }
 
     /* --- H1 --- */
@@ -320,9 +350,12 @@ function revisar({ paginas, sitemap, mds }, modo) {
     const texto = sinTags(propio(html));
     textos.set(ruta, texto);
     const palabras = texto.split(/\s+/).filter(Boolean).length;
-    if (indexable && palabras < MINIMO_DE_PALABRAS) {
+    /* Una ficha (complejo o ciudad) se juzga por sus datos, no por su largo: ver pageKind. */
+    const tipo = pageKind(ruta);
+    if (indexable && tipo === 'contenido' && palabras < MINIMO_DE_PALABRAS) {
       fallar(ruta, `tiene ${palabras} palabras, menos del minimo de ${MINIMO_DE_PALABRAS}`);
     }
+    if (indexable) for (const msg of fichaProblems(tipo, bloquesJsonLd(html))) fallar(ruta, msg);
 
     /* --- huerfanas --- */
     if (indexable && ruta !== '/' && !(enlazadaDesde.get(ruta) || []).length) {
@@ -357,6 +390,10 @@ function revisar({ paginas, sitemap, mds }, modo) {
     .map(([r]) => r);
   for (let i = 0; i < indexables.length; i++) {
     for (let j = i + 1; j < indexables.length; j++) {
+      /* Dos fichas del mismo tipo comparten la plantilla, no la intencion: cada una es
+         otro complejo u otra ciudad. Contra una guia, en cambio, si se comparan. */
+      const tipo = pageKind(indexables[i]);
+      if (tipo !== 'contenido' && tipo === pageKind(indexables[j])) continue;
       const s = solapamiento(textos.get(indexables[i]), textos.get(indexables[j]));
       if (s > MAXIMO_DE_SOLAPAMIENTO) {
         fallar(indexables[i], `comparte ${(s * 100).toFixed(0)}% de su vocabulario con ${indexables[j]}: compiten por la misma intencion`);

@@ -202,6 +202,7 @@ const (
 	PaymentStatusRefunded      PaymentStatus = "refunded"
 	PaymentStatusRefundPending PaymentStatus = "refund_pending"
 	PaymentStatusPartialRefund PaymentStatus = "partial_refund"
+	PaymentStatusVoided        PaymentStatus = "voided"
 )
 
 func (e *PaymentStatus) Scan(src interface{}) error {
@@ -406,35 +407,36 @@ type BlockedSlot struct {
 }
 
 type Booking struct {
-	ID                pgtype.UUID                      `json:"id"`
-	ComplexID         pgtype.UUID                      `json:"complex_id"`
-	CourtID           pgtype.UUID                      `json:"court_id"`
-	ClientID          pgtype.UUID                      `json:"client_id"`
-	Date              pgtype.Date                      `json:"date"`
-	StartTime         pgtype.Time                      `json:"start_time"`
-	DurationMinutes   int32                            `json:"duration_minutes"`
-	Price             int32                            `json:"price"`
-	DepositAmount     int32                            `json:"deposit_amount"`
-	Status            BookingStatus                    `json:"status"`
-	ReminderSent2h    bool                             `json:"reminder_sent_2h"`
-	Notes             pgtype.Text                      `json:"notes"`
-	CreatedBy         pgtype.UUID                      `json:"created_by"`
-	CreatedAt         pgtype.Timestamptz               `json:"created_at"`
-	UpdatedAt         pgtype.Timestamptz               `json:"updated_at"`
-	RefundIntentAt    pgtype.Timestamptz               `json:"refund_intent_at"`
-	Span              pgtype.Range[pgtype.Timestamptz] `json:"span"`
-	CollectionStatus  string                           `json:"collection_status"`
-	RefundStatus      string                           `json:"refund_status"`
-	ClientFirstName   pgtype.Text                      `json:"client_first_name"`
-	ClientLastName    pgtype.Text                      `json:"client_last_name"`
-	ClientPhone       pgtype.Text                      `json:"client_phone"`
-	ClientEmail       pgtype.Text                      `json:"client_email"`
-	HoldTokenHash     []byte                           `json:"hold_token_hash"`
-	HoldIp            pgtype.Text                      `json:"hold_ip"`
-	SeriesID          pgtype.UUID                      `json:"series_id"`
-	AttendedAt        pgtype.Timestamptz               `json:"attended_at"`
-	HoldStartedAt     pgtype.Timestamptz               `json:"hold_started_at"`
-	RefundIntentCause pgtype.Text                      `json:"refund_intent_cause"`
+	ID                     pgtype.UUID                      `json:"id"`
+	ComplexID              pgtype.UUID                      `json:"complex_id"`
+	CourtID                pgtype.UUID                      `json:"court_id"`
+	ClientID               pgtype.UUID                      `json:"client_id"`
+	Date                   pgtype.Date                      `json:"date"`
+	StartTime              pgtype.Time                      `json:"start_time"`
+	DurationMinutes        int32                            `json:"duration_minutes"`
+	Price                  int32                            `json:"price"`
+	DepositAmount          int32                            `json:"deposit_amount"`
+	Status                 BookingStatus                    `json:"status"`
+	ReminderSent2h         bool                             `json:"reminder_sent_2h"`
+	Notes                  pgtype.Text                      `json:"notes"`
+	CreatedBy              pgtype.UUID                      `json:"created_by"`
+	CreatedAt              pgtype.Timestamptz               `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz               `json:"updated_at"`
+	RefundIntentAt         pgtype.Timestamptz               `json:"refund_intent_at"`
+	Span                   pgtype.Range[pgtype.Timestamptz] `json:"span"`
+	CollectionStatus       string                           `json:"collection_status"`
+	RefundStatus           string                           `json:"refund_status"`
+	ClientFirstName        pgtype.Text                      `json:"client_first_name"`
+	ClientLastName         pgtype.Text                      `json:"client_last_name"`
+	ClientPhone            pgtype.Text                      `json:"client_phone"`
+	ClientEmail            pgtype.Text                      `json:"client_email"`
+	HoldTokenHash          []byte                           `json:"hold_token_hash"`
+	HoldIp                 pgtype.Text                      `json:"hold_ip"`
+	SeriesID               pgtype.UUID                      `json:"series_id"`
+	AttendedAt             pgtype.Timestamptz               `json:"attended_at"`
+	HoldStartedAt          pgtype.Timestamptz               `json:"hold_started_at"`
+	RefundIntentCause      pgtype.Text                      `json:"refund_intent_cause"`
+	HoldReleaseRequestedAt pgtype.Timestamptz               `json:"hold_release_requested_at"`
 }
 
 type BookingHoldExpiry struct {
@@ -528,6 +530,8 @@ type Checkout struct {
 	SaleID    pgtype.UUID        `json:"sale_id"`
 	CreatedBy pgtype.UUID        `json:"created_by"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	VoidedAt  pgtype.Timestamptz `json:"voided_at"`
+	VoidedBy  pgtype.UUID        `json:"voided_by"`
 }
 
 type Client struct {
@@ -672,6 +676,7 @@ type InstagramConnection struct {
 	NeedsReconnect  bool               `json:"needs_reconnect"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	AppScopedUserID pgtype.Text        `json:"app_scoped_user_id"`
 }
 
 type InstagramStory struct {
@@ -892,13 +897,14 @@ type Sale struct {
 }
 
 type SaleBookingPayment struct {
-	ID         pgtype.UUID        `json:"id"`
-	ComplexID  pgtype.UUID        `json:"complex_id"`
-	BookingID  pgtype.UUID        `json:"booking_id"`
-	PaymentID  pgtype.UUID        `json:"payment_id"`
-	Amount     int32              `json:"amount"`
-	CreatedAt  pgtype.Timestamptz `json:"created_at"`
-	CheckoutID pgtype.UUID        `json:"checkout_id"`
+	ID               pgtype.UUID        `json:"id"`
+	ComplexID        pgtype.UUID        `json:"complex_id"`
+	BookingID        pgtype.UUID        `json:"booking_id"`
+	PaymentID        pgtype.UUID        `json:"payment_id"`
+	Amount           int32              `json:"amount"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CheckoutID       pgtype.UUID        `json:"checkout_id"`
+	CollectionBefore pgtype.Text        `json:"collection_before"`
 }
 
 type SaleItem struct {

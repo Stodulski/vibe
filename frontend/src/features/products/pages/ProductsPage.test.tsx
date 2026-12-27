@@ -49,7 +49,7 @@ describe('ProductsPage', () => {
     mockProductsList([makeProduct({ id: 'p1', name: 'Agua mineral' })]);
     renderPage();
 
-    expect(screen.getByRole('link', { name: 'Turno' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Resumen' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Productos' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('Agua mineral')).toBeInTheDocument();
   });
@@ -58,7 +58,7 @@ describe('ProductsPage', () => {
     mockProductsList([]);
     renderPage();
 
-    expect(screen.getByText('Todavía no cargaste productos')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay productos')).toBeInTheDocument();
     // Two buttons share the label: the header's own primary action and the
     // empty state's (rendered with `actionVariant="outline"` precisely
     // because it duplicates that primary action — `EmptyState`'s own doc

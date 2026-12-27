@@ -67,7 +67,7 @@ func openSession(t *testing.T, f *datatest.Fixture, openingCash int64) *cashboxs
 func closeSession(t *testing.T, f *datatest.Fixture, ctx context.Context, sessionID uuid.UUID, countedCash, cashBookingPayments, cashManualRefunds int64, note *string) *cashboxstore.CashSession {
 	t.Helper()
 
-	closed, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, sessionID, f.UserID, countedCash, cashBookingPayments, cashManualRefunds, time.Now(), note)
+	closed, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, sessionID, f.UserID, countedCash, note, cashboxstore.FixedTotals(cashBookingPayments, cashManualRefunds, time.Now()))
 	if err != nil {
 		t.Fatalf("closing session: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestIntegration_ClosedSessionCannotBeUpdated(t *testing.T) {
 	session := openSession(t, f, 10000)
 	closeSession(t, f, ctx, session.ID, 10000, 0, 0, nil)
 
-	_, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 9999, 0, 0, time.Now(), nil)
+	_, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 9999, nil, cashboxstore.FixedTotals(0, 0, time.Now()))
 	if !errors.Is(err, cashboxstore.ErrSessionNotOpen) {
 		t.Fatalf("want ErrSessionNotOpen for closing an already-closed session; got %v", err)
 	}
@@ -379,7 +379,7 @@ func TestIntegration_CloseSubtractsCashManualRefundsInWindow(t *testing.T) {
 	const cashBookingPayments = 12000
 	const cashManualRefunds = 5000
 	closed, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID,
-		7000, cashBookingPayments, cashManualRefunds, time.Now(), nil)
+		7000, nil, cashboxstore.FixedTotals(cashBookingPayments, cashManualRefunds, time.Now()))
 	if err != nil {
 		t.Fatalf("Close: %v", err)
 	}
@@ -467,7 +467,7 @@ func TestIntegration_CloseWritesTheExactClosedAtItWasGiven(t *testing.T) {
 	// actually used it, never by coincidence with a live NOW().
 	closedAt := time.Date(2030, time.January, 2, 3, 4, 5, 123456000, time.UTC)
 
-	closed, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 10000, 0, 0, closedAt, nil)
+	closed, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 10000, nil, cashboxstore.FixedTotals(0, 0, closedAt))
 	if err != nil {
 		t.Fatalf("Close: %v", err)
 	}

@@ -2,10 +2,11 @@ export const cash = {
   title: 'Caja',
   // ─── Empty / closed state ───
   closedTitle: 'La caja está cerrada',
-  closedDescription: 'Abrí la caja para empezar a registrar ingresos, egresos y cobros en efectivo.',
+  closedDescription: 'Abrir la caja para empezar a registrar ingresos, egresos y cobros en efectivo.',
   openAction: 'Abrir caja',
   // ─── Open-session dialog ───
   openingCash: 'Monto inicial',
+  openingCashHint: 'El efectivo que hay en la caja al abrirla.',
   openingNote: 'Nota',
   openSuccess: 'Caja abierta',
   openError: 'Error al abrir la caja',
@@ -27,6 +28,9 @@ export const cash = {
   // ─── Actions ───
   incomeAction: 'Ingreso',
   expenseAction: 'Egreso',
+  // The dialog's confirm button: the bare noun read like a heading, not an action.
+  incomeSubmit: 'Registrar ingreso',
+  expenseSubmit: 'Registrar egreso',
   closeAction: 'Cerrar caja',
   // ─── Movement form dialog ───
   movementCategory: 'Categoría',
@@ -39,6 +43,10 @@ export const cash = {
   // ─── Movement list ───
   movementsTitle: 'Movimientos',
   noMovements: 'Todavía no hay movimientos en esta caja',
+  // A payment taken during the session, listed with the movements.
+  bookingPaymentRowTitle: 'Cobro de reserva',
+  otherPaymentRowTitle: 'Cobro',
+  paymentRefundedBadge: 'Devuelto',
   voidAction: 'Anular',
   voidConfirmTitle: 'Anular movimiento',
   voidConfirmDescription:
@@ -101,25 +109,24 @@ export const cash = {
   backToCash: 'Volver a Caja',
   countedCashLabel: 'Contado',
   closedAt: 'Cerrada',
-  loadError: 'No pudimos cargar la caja',
+  loadError: 'No se pudo cargar la caja',
   // ─── Section tabs (pos-cashbox T5a) ───
-  // "Turno" names the existing `/cash` screen from here on — the page's own
-  // `PageHeader` keeps the "Caja" title, this is only the tab label, next to
-  // "Vender" (T5b, a placeholder until then) and "Productos".
+  // The `/cash` screen's tab. It was "Turno", which an owner reads as a
+  // booking: the same screen listed "Turnos de hoy" to charge.
   tabs: {
-    turno: 'Turno',
+    turno: 'Resumen',
     vender: 'Vender',
     productos: 'Productos',
   },
   // ─── Vender (pos-cashbox T5b) ───
   sellTitle: 'Vender',
-  sellNeedsOpenTill: 'Abrí la caja para vender',
-  sellGoToShift: 'Ir a Turno',
-  sellLoadError: 'No pudimos cargar el catálogo',
+  sellNeedsOpenTill: 'Abrir la caja para vender',
+  sellGoToShift: 'Ir a la caja',
+  sellLoadError: 'No se pudo cargar el catálogo',
   sellSearchPlaceholder: 'Buscar por nombre...',
   sellAllCategories: 'Todas',
   sellNoResults: 'Ningún producto coincide con la búsqueda',
-  sellEmptyCatalog: 'Todavía no cargaste productos activos',
+  sellEmptyCatalog: 'Todavía no hay productos activos',
   sellProductsTitle: 'Productos',
   sellAddProducts: 'Cargar productos',
   sellOutOfStock: 'Sin stock',
@@ -131,11 +138,11 @@ export const cash = {
   // After a cart line's unit price: "$1.500 c/u".
   cartUnitSuffix: 'c/u',
   balanceLineTitle: 'Saldo del turno',
-  cartEmpty: 'El carrito está vacío. Tocá un producto para agregarlo.',
+  cartEmpty: 'El carrito está vacío. Tocar un producto para agregarlo.',
   cartRemove: 'Quitar',
   cartDecreaseAction: 'Restar',
   cartIncreaseAction: 'Sumar',
-  cartMaxLinesReached: 'Llegaste al máximo de 50 productos distintos en un carrito.',
+  cartMaxLinesReached: 'Se llegó al máximo de 50 productos distintos en un carrito.',
   cartLineStockWarning: 'Sin stock suficiente',
   cartTotal: 'Total',
   cartMethod: 'Método',
@@ -146,20 +153,24 @@ export const cash = {
   cartChargeError: 'Error al registrar la venta',
   cartDroppedStaleLines: 'Sacamos del carrito productos que ya no están activos.',
   // ─── Turnos de hoy (booking balances at the counter) ───
-  bookingsTitle: 'Turnos de hoy',
+  bookingsTitle: 'Turnos por cobrar hoy',
   bookingsEmpty: 'No hay turnos con saldo pendiente hoy.',
   bookingsSearchPlaceholder: 'Buscar turno por cliente o cancha...',
   bookingsNoResults: 'Ningún turno coincide con la búsqueda.',
-  bookingsLoadError: 'No pudimos cargar los turnos de hoy',
+  bookingsLoadError: 'No se pudieron cargar los turnos de hoy',
   bookingRemaining: 'Resta',
   bookingInCart: 'En el carrito',
   balanceLinePrefix: 'Saldo turno',
   balanceChangedNotice: 'Este turno ya cambió. Actualizamos la lista.',
   cartDroppedBalances: 'Sacamos del carrito turnos que ya no tienen saldo pendiente.',
-  checkoutNothingToCharge: 'Agregá al menos un producto o un saldo de turno.',
+  checkoutNothingToCharge: 'Falta al menos un producto o un saldo de turno.',
   bookingNotInComplex: 'El turno no pertenece a este complejo.',
   bookingDuplicateInCheckout: 'Este turno ya está en el cobro.',
-  saleVoidBookingBlocked: 'Esta venta incluye el saldo de un turno y no se puede anular.',
+  saleVoidSessionClosed:
+    'Esta venta cobró saldos de turnos en una caja que ya no está abierta, por eso no se puede anular.',
+  saleVoidTooOld: 'Esta venta es anterior a la función de anular cobros de turnos, por eso no se puede anular.',
+  saleVoidBookingChanged:
+    'Un turno de esta venta cambió después del cobro (se canceló, se devolvió plata o se modificó), por eso no se puede anular.',
   saleBookingsTitle: 'Turnos cobrados',
   saleConfirmationTitle: 'Venta registrada',
   saleConfirmationTotal: 'Total cobrado',
@@ -169,12 +180,15 @@ export const cash = {
   saleItemNotSellable: 'Este producto ya no está disponible para vender.',
   saleAlreadyVoided: 'Esta venta ya fue anulada.',
   // ─── Session sales list ───
-  salesTitle: 'Ventas de este turno',
-  noSales: 'Todavía no se registraron ventas en este turno',
+  salesTitle: 'Ventas de esta caja',
+  noSales: 'Todavía no se registraron ventas en esta caja',
   saleVoidAction: 'Anular',
   saleVoidedBadge: 'Anulada',
   saleVoidConfirmTitle: 'Anular venta',
   saleVoidConfirmDescription: 'Se va a restaurar el stock vendido y anular el ingreso de esta venta.',
+  // The sale collected the balance of a booking: voiding gives it back.
+  saleVoidBookingsConfirmDescription:
+    'Se anula el cobro de cada turno de esta venta y el turno vuelve a deber ese saldo. Si había productos, se restaura el stock y se anula su ingreso. Solo se puede mientras esta caja siga abierta.',
   saleVoidNotePlaceholder: 'Motivo de la anulación (opcional)...',
   saleVoidSuccess: 'Venta anulada',
   saleVoidError: 'Error al anular la venta',

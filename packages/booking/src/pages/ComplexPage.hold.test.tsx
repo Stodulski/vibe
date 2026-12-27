@@ -64,7 +64,8 @@ const BASE_CONFIG: BookingConfig = {
 };
 const TURNSTILE_CONFIG: BookingConfig = { ...BASE_CONFIG, turnstileSiteKey: 'test-site-key' };
 
-const EXPIRES_AT = '2030-01-01T12:15:00.000Z';
+// Inside the hold window from now, so the draft keeps the server's instant as is.
+const EXPIRES_AT = new Date(Date.now() + 9 * 60_000).toISOString();
 
 function complexData(): PublicComplexResponse {
   return {
@@ -152,7 +153,7 @@ function solveChallenge(token = 'solved-token') {
 async function pickCourt() {
   fireEvent.click(screen.getByRole('button', { name: /^10:00\b/ }));
   fireEvent.click(screen.getByRole('button', { name: /^Ver canchas a las/ }));
-  const courts = await screen.findByRole('group', { name: 'Elegí la cancha' });
+  const courts = await screen.findByRole('group', { name: 'Elegir la cancha' });
   const [courtCard] = within(courts).getAllByRole('button');
   if (!courtCard) throw new Error('expected a court card');
   fireEvent.click(courtCard);
@@ -168,12 +169,13 @@ describe('ComplexPage slot hold', () => {
 
   it('takes a hold on court pick with the Turnstile token and the previous hold, then moves to confirm', async () => {
     const bodies = captureHolds();
-    // A hold left behind by an earlier pick in this tab.
+    await renderPage(TURNSTILE_CONFIG);
+    // A hold in the draft while this page is open (one found when it loaded
+    // was given back then, useReleaseLeftHold): the new hold replaces it.
     window.sessionStorage.setItem(
       confirmDraftKey('test-club'),
       JSON.stringify({ ...oldDraft(), holdToken: 'hold-old', holdExpiresAt: EXPIRES_AT }),
     );
-    await renderPage(TURNSTILE_CONFIG);
     solveChallenge('tok-1');
 
     await pickCourt();
@@ -329,7 +331,7 @@ function oldDraft() {
 
 describe('ComplexPage slot hold cooldown', () => {
   it('shows the cooldown refusal in the words the server wrote, with when the hours free up', async () => {
-    const detail = 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Vas a poder elegirlo de nuevo desde las 19:40.';
+    const detail = 'Este horario se reservó hace poco desde esta conexión sin completar el pago. Se puede volver a elegir desde las 19:40, o elegir otro horario.';
     captureHolds(() =>
       HttpResponse.json(
         { type: 'https://vibe.com.ar/problems/hold-cooldown', title: '', status: 409, detail },

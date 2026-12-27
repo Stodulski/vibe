@@ -4,6 +4,7 @@ import { formatVenueDayTime } from '@/shared/lib/formatVenueDayTime';
 import { CashDifference } from './CashDifference';
 import { ExpectedCashCardShell } from './ExpectedCashCardShell';
 import { cashMovementTotals } from '../lib/movementLedger';
+import { EXPECTED_CASH_TONE_CLASS } from './cashLayout';
 import type { CashMovement, CashSession, CashSessionSummary } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -66,7 +67,8 @@ export function ExpectedCashCard({ session, summary, movements = [] }: ExpectedC
     // to the near-black ink inside it.
     <ExpectedCashCardShell
       className={cn(
-        'border-primary-500 bg-primary-500 text-text-inverse',
+        EXPECTED_CASH_TONE_CLASS,
+        'text-text-inverse',
         '[--color-text-primary:var(--color-text-inverse)]',
         '[--color-text-secondary:var(--color-text-inverse)]',
         '[--color-text-tertiary:var(--color-text-inverse)]',
@@ -76,7 +78,7 @@ export function ExpectedCashCard({ session, summary, movements = [] }: ExpectedC
     >
       <p className="text-sm">
         {t.cash.openedAt} {formatVenueDayTime(session.opened_at)}
-        {closed && ` · ${t.cash.closedAt} ${formatVenueDayTime(session.closed_at)}`}
+        {closed && ` - ${t.cash.closedAt} ${formatVenueDayTime(session.closed_at)}`}
       </p>
 
       <div>

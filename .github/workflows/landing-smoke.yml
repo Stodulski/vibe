@@ -1,0 +1,78 @@
+# Runs the landing smoke test (landing/tests/smoke.mjs) against production once a day.
+#
+# The smoke reads the live site: what Google sees, the markdown and llms.txt that agents
+# read, the FAQ against its schema, the Mercado Pago table against its JSON. Nothing ran
+# it, so its checks drifted from the site unnoticed (18 stale failures fixed in #469).
+# A failure opens an issue, or comments on the open one, so someone looks at it.
+name: Landing smoke
+
+on:
+  schedule:
+    # 10:00 in Buenos Aires (UTC-3), after the Mercado Pago check.
+    - cron: '0 13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --filter vibe-landing...
+
+      - name: Install Chromium
+        working-directory: landing
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Smoke against https://vibe.com.ar
+        id: smoke
+        working-directory: landing
+        run: |
+          set +e
+          node tests/smoke.mjs > smoke.log 2>&1
+          code=$?
+          set -e
+          tail -n 40 smoke.log
+          {
+            echo 'failed<<EOF'
+            grep -E '^ +✗' smoke.log | sed 's/^ *//' | sort -u | head -n 60
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+          exit $code
+
+      - name: Open or update the issue
+        if: failure() && steps.smoke.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.smoke.outputs.failed }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create landing-smoke --color D93F0B \
+            --description "The daily landing smoke test failed against production" --force
+          open=$(gh issue list --state open --label landing-smoke --json number --jq '.[0].number // empty')
+          # The backticks below are a literal Markdown fence, not a command.
+          # shellcheck disable=SC2016
+          body=$(printf 'The landing smoke test failed against https://vibe.com.ar.\n\n```\n%s\n```\n\nRun: %s\n' \
+            "${FAILED:-no failed checks captured, see the run log}" "$RUN")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "The landing smoke test fails against production" \
+              --label landing-smoke --body "$body"
+          fi

@@ -85,6 +85,7 @@ FROM instagram_stories
 WHERE complex_id = $1::uuid
   AND kind = $2::text
   AND queued_day = $3::date
+  AND status IN ('pending', 'published')
 `
 
 type CountInstagramStoriesQueuedOnDayParams struct {
@@ -93,6 +94,8 @@ type CountInstagramStoriesQueuedOnDayParams struct {
 	QueuedDay pgtype.Date `json:"queued_day"`
 }
 
+// Only the stories that went out or still may: one that was skipped or failed
+// does not use up the owner's daily cap.
 func (q *Queries) CountInstagramStoriesQueuedOnDay(ctx context.Context, arg CountInstagramStoriesQueuedOnDayParams) (int32, error) {
 	row := q.db.QueryRow(ctx, countInstagramStoriesQueuedOnDay, arg.ComplexID, arg.Kind, arg.QueuedDay)
 	var queued int32
@@ -150,6 +153,30 @@ func (q *Queries) GetInstagramStorySettings(ctx context.Context, complexID pgtyp
 		&i.FreedDailyCap,
 	)
 	return i, err
+}
+
+const hasPendingFreedStoryForSlot = `-- name: HasPendingFreedStoryForSlot :one
+SELECT EXISTS (
+    SELECT 1 FROM instagram_stories
+    WHERE complex_id = $1::uuid
+      AND kind = 'freed'
+      AND status = 'pending'
+      AND starts_with(dedup_key, $2::text)
+) AS pending
+`
+
+type HasPendingFreedStoryForSlotParams struct {
+	ComplexID pgtype.UUID `json:"complex_id"`
+	SlotKey   string      `json:"slot_key"`
+}
+
+// A slot cancelled, booked and cancelled again before its first story went out
+// gets one story, not two.
+func (q *Queries) HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPendingFreedStoryForSlot, arg.ComplexID, arg.SlotKey)
+	var pending bool
+	err := row.Scan(&pending)
+	return pending, err
 }
 
 const insertInstagramStory = `-- name: InsertInstagramStory :execrows

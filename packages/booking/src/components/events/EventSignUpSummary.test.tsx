@@ -10,7 +10,7 @@ describe('EventSignUpSummary title', () => {
   it('titles the event by its characteristics', () => {
     renderBooking(<EventSignUpSummary event={MEN_6_TO_8} />);
 
-    expect(screen.getByRole('heading', { name: 'Cancha abierta de pádel · Caballeros · 6ta a 8va' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cancha abierta de pádel - Caballeros - 6ta a 8va' })).toBeInTheDocument();
   });
 
   it('titles a fútbol event by its gender, in the words of the sport', () => {

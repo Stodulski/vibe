@@ -23,10 +23,21 @@ type HubComplex struct {
 	CoverURL *string
 	LogoURL  *string
 	IsActive bool
+	// Latitude and Longitude are where the owner placed the complex; nil when it has
+	// no coordinates.
+	Latitude  *float64
+	Longitude *float64
 	// CourtSports has one entry per switched-on court, sorted by sport, so a
 	// sport's court count is how many times it appears.
 	CourtSports []string
-	UpdatedAt   time.Time
+	// IndoorCourtSports is CourtSports for the indoor (techada) courts only.
+	IndoorCourtSports []string
+	// MinHourlyPrice is the lowest priced band of a switched-on court, in centavos
+	// per hour; nil when no band is priced.
+	MinHourlyPrice *int
+	// Amenities are the complex's amenity keys, never nil.
+	Amenities []string
+	UpdatedAt time.Time
 }
 
 // accentFold maps the accented letters a city name can carry onto their base
@@ -64,8 +75,8 @@ func CitySlug(city string) string {
 	return b.String()
 }
 
-// ListActiveComplexesForHubs returns every live, switched-on complex, ordered by
-// city then name. Callers group the rows by city; see db/queries/hubs.sql for
+// ListActiveComplexesForHubs returns every live, switched-on complex connected to
+// MercadoPago, ordered by city then name. Callers group the rows by city; see db/queries/hubs.sql for
 // why the city match is not done in SQL.
 func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, error) {
 	ctx, cancel := data.QueryContext(ctx)
@@ -79,20 +90,42 @@ func (m *Store) ListActiveComplexesForHubs(ctx context.Context) ([]HubComplex, e
 	complexes := make([]HubComplex, 0, len(rows))
 	for _, row := range rows {
 		complexes = append(complexes, HubComplex{
-			ID:          data.PgToUUID(row.ID),
-			Name:        row.Name,
-			Slug:        row.Slug,
-			Address:     row.Address,
-			City:        row.City,
-			Province:    row.Province,
-			CoverURL:    data.PgToTextPtr(row.CoverUrl),
-			LogoURL:     data.PgToTextPtr(row.LogoUrl),
-			IsActive:    row.IsActive,
-			CourtSports: row.CourtSports,
-			UpdatedAt:   data.PgToTime(row.UpdatedAt),
+			ID:                data.PgToUUID(row.ID),
+			Name:              row.Name,
+			Slug:              row.Slug,
+			Address:           row.Address,
+			City:              row.City,
+			Province:          row.Province,
+			CoverURL:          data.PgToTextPtr(row.CoverUrl),
+			LogoURL:           data.PgToTextPtr(row.LogoUrl),
+			IsActive:          row.IsActive,
+			Latitude:          data.PgToFloat8Ptr(row.Latitude),
+			Longitude:         data.PgToFloat8Ptr(row.Longitude),
+			CourtSports:       row.CourtSports,
+			IndoorCourtSports: row.IndoorCourtSports,
+			MinHourlyPrice:    minHourlyPriceOf(row.MinHourlyPrice),
+			Amenities:         amenitiesOf(row.Amenities),
+			UpdatedAt:         data.PgToTime(row.UpdatedAt),
 		})
 	}
 	return complexes, nil
+}
+
+// minHourlyPriceOf reads the query's 0, which stands for no priced band, as nil.
+func minHourlyPriceOf(price int32) *int {
+	if price <= 0 {
+		return nil
+	}
+	p := int(price)
+	return &p
+}
+
+// amenitiesOf returns the amenity keys as a non-nil list.
+func amenitiesOf(amenities []string) []string {
+	if amenities == nil {
+		return []string{}
+	}
+	return amenities
 }
 
 // HubCity is a city a complex was ever recorded in, with the province it names. It

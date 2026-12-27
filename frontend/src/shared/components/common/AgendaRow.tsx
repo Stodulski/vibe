@@ -68,7 +68,7 @@ export function AgendaRow({ date, kicker, title, badge, meta }: AgendaRowProps) 
             <Fragment key={token.key}>
               {index > 0 && (
                 <span aria-hidden="true" className="mx-1.5 hidden sm:inline">
-                  ·
+                  -
                 </span>
               )}
               <span className={cn('whitespace-nowrap', token.capitalized && 'inline-block first-letter:uppercase')}>

@@ -202,13 +202,20 @@ func (h *Handler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.svc.VerifyEmail(r.Context(), body.Token)
+	session, err := h.svc.VerifyEmail(r.Context(), h.actor(r), body.Token)
 	if err != nil {
 		h.respond.DomainError(w, r, err)
 		return
 	}
 
-	h.respond.JSON(w, r, http.StatusOK, httpx.Envelope{"message": "email verified successfully"})
+	envelope := httpx.Envelope{"message": "email verified successfully"}
+	if session != nil {
+		// The same cookies and body a sign-in sets, plus the message the
+		// client already reads: the link signed the new owner in.
+		envelope["user"] = toGenUser(session.User)
+		envelope["csrf_token"] = h.svc.tokenService.SetTokenCookies(w, session.AccessToken, session.RefreshToken)
+	}
+	h.respond.JSON(w, r, http.StatusOK, envelope)
 }
 
 // ResendVerification handles POST /api/v1/auth/resend-verification. It is

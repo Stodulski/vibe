@@ -14,7 +14,7 @@ export const clients = {
   block: 'Bloquear',
   unblock: 'Desbloquear',
   blockConfirm: 'Bloquear a',
-  blockDescription: 'No podrá hacer reservas online en tu complejo.',
+  blockDescription: 'No podrá hacer reservas online en el complejo.',
   unblockConfirm: 'Desbloquear a',
   unblockDescription: 'Podrá volver a hacer reservas online.',
   blockSuccess: 'Cliente bloqueado',

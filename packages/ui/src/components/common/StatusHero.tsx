@@ -1,6 +1,13 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import {
+  STATUS_HERO_ANIMATED_PADDING,
+  STATUS_HERO_CHILDREN,
+  STATUS_HERO_COLUMN,
+  STATUS_HERO_LARGE_BADGE,
+  STATUS_HERO_LARGE_SPACING,
+} from './statusHeroLayout';
 
 type StatusHeroTone = 'success' | 'warning' | 'error' | 'info' | 'neutral';
 type StatusHeroSize = 'default' | 'large';
@@ -15,7 +22,7 @@ const STATUS_HERO_TONES: Record<StatusHeroTone, string> = {
 
 const BADGE_SIZE: Record<StatusHeroSize, string> = {
   default: 'size-16 sm:size-20',
-  large: 'size-20 sm:size-24',
+  large: STATUS_HERO_LARGE_BADGE,
 };
 
 const ICON_SIZE: Record<StatusHeroSize, string> = {
@@ -29,7 +36,7 @@ const ICON_SIZE: Record<StatusHeroSize, string> = {
 // screens do.
 const STACK_GAP: Record<StatusHeroSize, string> = {
   default: 'gap-4 sm:gap-5',
-  large: 'gap-5 sm:gap-6',
+  large: STATUS_HERO_LARGE_SPACING,
 };
 
 interface StatusHeroProps {
@@ -97,9 +104,9 @@ export function StatusHero({
   return (
     <div
       className={cn(
-        'mx-auto flex w-full max-w-md flex-col',
+        STATUS_HERO_COLUMN,
         align === 'center' ? 'items-center text-center' : 'items-start text-left',
-        animated ? cn(STACK_GAP[size], 'animate-fade-in px-2 py-10 sm:px-0 sm:py-16') : 'gap-4 px-4 py-16',
+        animated ? cn(STACK_GAP[size], 'animate-fade-in', STATUS_HERO_ANIMATED_PADDING) : 'gap-4 px-4 py-16',
       )}
     >
       {animated ? <div className="animate-spring-scale">{badge}</div> : badge}
@@ -108,7 +115,7 @@ export function StatusHero({
       </h2>
       {description && <p className={cn('text-text-secondary text-sm', descriptionClassName)}>{description}</p>}
       {children && (
-        <div className={cn('mt-4 flex w-full flex-col', align === 'center' ? 'items-center' : 'items-start')}>
+        <div className={cn(STATUS_HERO_CHILDREN, align === 'center' ? 'items-center' : 'items-start')}>
           {children}
         </div>
       )}

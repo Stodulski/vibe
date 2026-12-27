@@ -84,21 +84,21 @@ describe('openPlayTitle', () => {
     );
   });
 
-  it('adds the modality and the level range: "· 6ta a 8va"', () => {
+  it('adds the modality and the level range: "- 6ta a 8va"', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'men', level_min: 6, level_max: 8 })).toBe(
-      'Cancha abierta de pádel · Caballeros · 6ta a 8va',
+      'Cancha abierta de pádel - Caballeros - 6ta a 8va',
     );
   });
 
   it('says a single level as "solo 4ta"', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'women', level_min: 4, level_max: 4 })).toBe(
-      'Cancha abierta de pádel · Damas · solo 4ta',
+      'Cancha abierta de pádel - Damas - solo 4ta',
     );
   });
 
   it('adds only the modality when there is no range', () => {
     expect(openPlayTitle({ sport: 'padel', modality: 'mixed', level_min: null, level_max: null })).toBe(
-      'Cancha abierta de pádel · Mixto',
+      'Cancha abierta de pádel - Mixto',
     );
   });
 
@@ -115,8 +115,8 @@ describe('tournamentTitle', () => {
 });
 
 describe('categoryStartLabel', () => {
-  it('reads the day and the time: "Sáb 21 nov · 18:00" (21 Nov 2026 is a Saturday)', () => {
-    expect(categoryStartLabel('2026-11-21', '18:00')).toBe('Sáb 21 nov · 18:00');
+  it('reads the day and the time: "Sáb 21 nov - 18:00" (21 Nov 2026 is a Saturday)', () => {
+    expect(categoryStartLabel('2026-11-21', '18:00')).toBe('Sáb 21 nov - 18:00');
   });
 
   it('reads the day alone when there is no time yet', () => {
@@ -130,8 +130,8 @@ describe('categoryStartLabel', () => {
 });
 
 describe('playerTraitsLabel', () => {
-  it('reads the declared gender and category: "Caballero · 7ma"', () => {
-    expect(playerTraitsLabel({ gender: 'men', level: 7 })).toBe('Caballero · 7ma');
+  it('reads the declared gender and category: "Caballero - 7ma"', () => {
+    expect(playerTraitsLabel({ gender: 'men', level: 7 })).toBe('Caballero - 7ma');
   });
 
   it('reads the gender of a masculine sport as masculino or femenino', () => {

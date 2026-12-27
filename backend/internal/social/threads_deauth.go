@@ -61,7 +61,7 @@ func (d *ThreadsDeauth) Delete(w http.ResponseWriter, r *http.Request) {
 	if !d.disconnect(w, r, reasonDeletionRequested) {
 		return
 	}
-	code, err := newConfirmationCode()
+	code, err := NewConfirmationCode()
 	if err != nil {
 		d.respond.ServerError(w, r, err)
 		return
@@ -109,7 +109,9 @@ func (d *ThreadsDeauth) disconnect(w http.ResponseWriter, r *http.Request, reaso
 	return true
 }
 
-func newConfirmationCode() (string, error) {
+// NewConfirmationCode returns the random code a data-deletion answer carries,
+// which Meta shows the person who asked.
+func NewConfirmationCode() (string, error) {
 	raw := make([]byte, 16)
 	if _, err := rand.Read(raw); err != nil {
 		return "", fmt.Errorf("social: confirmation code: %w", err)

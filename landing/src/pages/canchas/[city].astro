@@ -13,7 +13,7 @@ import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import ComplexCard from '../../components/ComplexCard.astro';
 import { ApiError, API_TIMEOUT_MS, createPublicApi } from '../../lib/api.ts';
-import { toHubView } from '../../lib/hub.ts';
+import { pageCanonical, toHubView } from '../../lib/hub.ts';
 import { robotsDirective } from '../../lib/storefront.ts';
 
 export const prerender = false;
@@ -30,7 +30,7 @@ const errorCopy = {
   unavailable: {
     title: 'Canchas no disponibles - Vibe',
     h1: 'No podemos mostrar las canchas ahora',
-    lead: 'Tuvimos un problema para cargar esta ciudad. Probá de nuevo en un minuto.',
+    lead: 'No se pudo cargar esta ciudad. Intentar de nuevo en un minuto.',
   },
 };
 
@@ -64,7 +64,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
 <BookingLayout
   title={view ? view.title : copy!.title}
   description={view ? view.description : copy!.lead}
-  canonical={view?.canonical}
+  canonical={view ? pageCanonical(view) : undefined}
   robots={robots}
   ogImage={view?.ogImage ?? undefined}
   jsonLd={view ? view.jsonLd : []}
@@ -123,7 +123,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
             <ul class="mt-4 flex flex-col gap-3">
               {view.complexes.map((complex) => (
                 <li>
-                  <ComplexCard complex={complex} />
+                  <ComplexCard complex={complex} variant="row" />
                 </li>
               ))}
             </ul>
@@ -132,14 +132,14 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         {view.faq.length > 0 && (
           <section class="mt-12" aria-labelledby="preguntas-frecuentes">
             <h2 id="preguntas-frecuentes" class="text-2xl font-bold tracking-tight">Preguntas frecuentes</h2>
-            <dl class="mt-4 flex flex-col gap-5">
-              {view.faq.map((item) => (
-                <div>
-                  <dt class="font-semibold">{item.question}</dt>
-                  <dd class="mt-1 text-vibe-muted">{item.answer}</dd>
-                </div>
+            <div class="mt-4 flex flex-col gap-3">
+              {view.faq.map((item, i) => (
+                <details class="faq-item" open={i === 0}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
               ))}
-            </dl>
+            </div>
           </section>
         )}
         {!view.empty && view.otherHubs.length > 0 && (
@@ -171,10 +171,13 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
           href="/"
           class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
         >
-          Volvé al inicio
+          Volver al inicio
         </a>
       </>
     )}
   </main>
   <Footer linkPrefix="/" logoHref="/" />
+  <script>
+    import '../../scripts/faq.js';
+  </script>
 </BookingLayout>

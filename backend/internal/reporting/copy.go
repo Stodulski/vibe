@@ -104,6 +104,8 @@ func paymentStatusLabel(status string) string {
 		return "Reembolso parcial"
 	case "refunded":
 		return "Reembolsado"
+	case "voided":
+		return "Anulado"
 	default:
 		return status
 	}

@@ -45,7 +45,7 @@ const SERVER_ERROR_TEXT: Record<string, string> = {
   // Also returned, verbatim, by `sales` (POS) when the till is closed
   // (`backend/internal/sales/sales.go`) — this map is global, so it must stay
   // neutral rather than restock-flavored, or a closed-till sale would toast
-  // "Para reponer necesitás...". `RestockDialog` shows its own
+  // "Para reponer hace falta...". `RestockDialog` shows its own
   // restock-specific wording independently, from the till state it already
   // reads, not from this mapping.
   'no cash session is open': ES_AR.validation.server.cashClosed,
@@ -61,7 +61,12 @@ const SERVER_ERROR_TEXT: Record<string, string> = {
   // All three mean the same thing to the cashier: the day's list moved. The
   // sell page refetches it and drops the stale balance line.
   ...BOOKING_BALANCE_CONFLICT_TEXT,
-  'this sale collected booking payments, which cannot be voided from the sell page': ES_AR.cash.saleVoidBookingBlocked,
+  'this sale collected booking payments in a cash session that is no longer open, so it cannot be voided':
+    ES_AR.cash.saleVoidSessionClosed,
+  'this sale was recorded before sales with booking payments could be voided, so it cannot be voided':
+    ES_AR.cash.saleVoidTooOld,
+  'a booking collected in this sale was refunded, cancelled or changed since, so its payment cannot be voided':
+    ES_AR.cash.saleVoidBookingChanged,
   'add at least one product or booking payment': ES_AR.cash.checkoutNothingToCharge,
   'booking not found in this complex': ES_AR.cash.bookingNotInComplex,
   'duplicate booking in the same checkout': ES_AR.cash.bookingDuplicateInCheckout,

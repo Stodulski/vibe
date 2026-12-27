@@ -1,0 +1,33 @@
+---
+import { guias } from '../data/guias.ts';
+const slugs = [
+  'que-es-una-cancha-abierta-en-padel',
+  'como-organizar-un-torneo-de-padel',
+  'como-cobrar-la-sena-online-y-evitar-ausencias',
+  'cuanto-cuesta-un-sistema-de-reservas-para-canchas',
+];
+const items = slugs.map(slug => {
+  const g = guias.find(x => x.slug === slug);
+  if (!g) throw new Error(`GuidesTeaser: no existe la guía ${slug}`);
+  return g;
+});
+---
+<section class="guides-teaser" id="guias">
+ <div class="container">
+  <div class="guides-teaser-header">
+   <div class="section-label anim">Guías</div>
+   <h2 class="section-title anim anim-d1">Guías para tu complejo</h2>
+  </div>
+  <ul class="guides-teaser-list anim anim-d2">
+   {items.map(g => (
+    <li>
+     <a href={`/guias/${g.slug}`}>
+      <span class="guide-title">{g.title}</span>
+      <span class="guide-excerpt">{g.excerpt}</span>
+     </a>
+    </li>
+   ))}
+  </ul>
+  <a class="guides-teaser-all anim anim-d3" href="/guias">Ver todas las guías</a>
+ </div>
+</section>

@@ -45,7 +45,7 @@ describe('ScheduleConfig unsaved changes', () => {
     renderWithExit();
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Lunes: Apertura' }), '09:00');
     await user.click(screen.getByRole('link', { name: 'Salir' }));
-    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+    expect(await screen.findByText('Hay cambios sin guardar')).toBeInTheDocument();
   });
 
   it('asks before leaving when a day was marked closed', async () => {
@@ -53,7 +53,7 @@ describe('ScheduleConfig unsaved changes', () => {
     renderWithExit();
     await user.click(await screen.findByRole('checkbox', { name: 'Lunes: Cerrado' }));
     await user.click(screen.getByRole('link', { name: 'Salir' }));
-    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+    expect(await screen.findByText('Hay cambios sin guardar')).toBeInTheDocument();
   });
 
   it('leaves without asking when nothing changed', async () => {
@@ -61,7 +61,7 @@ describe('ScheduleConfig unsaved changes', () => {
     renderWithExit();
     await screen.findByRole('combobox', { name: 'Lunes: Apertura' });
     await user.click(screen.getByRole('link', { name: 'Salir' }));
-    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hay cambios sin guardar')).not.toBeInTheDocument();
   });
 
   it('leaves without asking once the changes were saved', async () => {
@@ -76,6 +76,6 @@ describe('ScheduleConfig unsaved changes', () => {
       expect(mockMutate).toHaveBeenCalledTimes(1);
     });
     await user.click(screen.getByRole('link', { name: 'Salir' }));
-    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hay cambios sin guardar')).not.toBeInTheDocument();
   });
 });

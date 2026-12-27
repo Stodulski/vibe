@@ -10,6 +10,7 @@ export { GoogleCompleteForm } from './components/GoogleCompleteForm';
 
 export { useLogout } from './hooks/useLogout';
 export { useCrossTabLogout } from './hooks/useCrossTabLogout';
+export { useAuth } from './hooks/useAuth';
 
 export { authApi } from './api/auth.api';
 

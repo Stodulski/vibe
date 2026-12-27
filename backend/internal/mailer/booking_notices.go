@@ -25,7 +25,7 @@ func bookButton(bookURL string) string {
 // and how to reach the complex if it was a mistake, and nothing about
 // consequences.
 func (m *Mailer) SendBookingNoShow(ctx context.Context, to, complexName, courtName, date, startTime, bookURL string, contact Contact) error {
-	subject := "Tu reserva quedó como no asistida · " + complexName
+	subject := "Tu reserva quedó como no asistida - " + complexName
 
 	complexEsc, dateEsc := html.EscapeString(complexName), html.EscapeString(date)
 	content := title("Tu reserva quedó como no asistida.") +
@@ -43,7 +43,7 @@ func (m *Mailer) SendBookingNoShow(ctx context.Context, to, complexName, courtNa
 // at the counter. method is how it was paid, already a phrase ("en
 // efectivo"); balanceAmount is what is still owed, empty when nothing is.
 func (m *Mailer) SendPaymentReceived(ctx context.Context, to, complexName, courtName, date, startTime, amount, method, balanceAmount, bookURL string, contact Contact) error {
-	subject := "Recibimos tu pago · " + complexName
+	subject := "Recibimos tu pago - " + complexName
 
 	amountEsc, complexEsc := html.EscapeString(amount), html.EscapeString(complexName)
 	paid := "<strong>" + amountEsc + "</strong>"
@@ -68,7 +68,7 @@ func (m *Mailer) SendPaymentReceived(ctx context.Context, to, complexName, court
 // and returns it directly, because that money was not paid through
 // MercadoPago and nothing automatic can send it.
 func (m *Mailer) SendRefundOwedByVenue(ctx context.Context, to, complexName, courtName, date, startTime, amount, bookURL string, contact Contact) error {
-	subject := "Tu devolución · " + complexName
+	subject := "Tu devolución - " + complexName
 
 	amountEsc, complexEsc := html.EscapeString(amount), html.EscapeString(complexName)
 	content := title("El complejo te va a devolver tu dinero.") +
@@ -87,14 +87,14 @@ func (m *Mailer) SendRefundOwedByVenue(ctx context.Context, to, complexName, cou
 // automatic path could not finish. The button opens the bookings page, where
 // the owner marks it returned.
 func (m *Mailer) SendOwnerRefundOwed(ctx context.Context, to, complexName, courtName, clientName, date, startTime, amount string) error {
-	subject := fmt.Sprintf("Tenés una devolución pendiente: %s %s %s", courtName, date, startTime)
+	subject := fmt.Sprintf("Hay una devolución pendiente: %s %s %s", courtName, date, startTime)
 
 	clientEsc, amountEsc := html.EscapeString(clientName), html.EscapeString(amount)
-	content := title("Tenés una devolución pendiente.") +
+	content := title("Hay una devolución pendiente.") +
 		p(fmt.Sprintf("<strong>%s</strong> tiene que recibir <strong>%s</strong> de su reserva de <strong>%s</strong> en <strong>%s</strong>, el %s de %s.",
 			clientEsc, amountEsc, html.EscapeString(courtName), html.EscapeString(complexName),
 			html.EscapeString(date), html.EscapeString(startTime)), 16, 16) +
-		p("Ese dinero se cobró fuera de MercadoPago, así que la devolución la hacés vos. Cuando se lo devuelvas, marcala en el panel.", 16, 16) +
+		p("Ese dinero se cobró fuera de MercadoPago, así que la devolución queda a cargo del complejo. Al devolver el dinero, hay que marcarla en el panel.", 16, 16) +
 		button(m.appURL+"/bookings", "Ver en el panel")
 
 	preheader := fmt.Sprintf("%s tiene que recibir %s.", clientEsc, amountEsc)
@@ -112,7 +112,7 @@ func (m *Mailer) SendOwnerDuplicatePaymentRefunded(ctx context.Context, to, comp
 		p(fmt.Sprintf("<strong>%s</strong> pagó dos veces su reserva de <strong>%s</strong> en <strong>%s</strong>, el %s de %s.",
 			clientEsc, html.EscapeString(courtName), html.EscapeString(complexName),
 			html.EscapeString(date), html.EscapeString(startTime)), 16, 16) +
-		p(fmt.Sprintf("Le devolvimos el segundo pago (<strong>%s</strong>) por MercadoPago. La reserva sigue en pie y no tenés que hacer nada.", amountEsc), 16, 16) +
+		p(fmt.Sprintf("Le devolvimos el segundo pago (<strong>%s</strong>) por MercadoPago. La reserva sigue en pie y no hace falta hacer nada.", amountEsc), 16, 16) +
 		button(m.appURL+"/bookings", "Ver en el panel")
 
 	preheader := fmt.Sprintf("Le devolvimos %s a %s.", amountEsc, clientEsc)

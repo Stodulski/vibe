@@ -1,48 +1,30 @@
-import { QueryCache, QueryClient, MutationCache } from '@tanstack/react-query';
+import { QueryCache, QueryClient, MutationCache, CancelledError } from '@tanstack/react-query';
+import { HTTPError } from 'ky';
 import { captureException } from './observability';
-import { HTTPError, NetworkError, TimeoutError } from 'ky';
-import { ApiError } from '@/shared/lib/ApiError';
-
-/**
- * Statuses a query/mutation fails with often enough in normal use that
- * reporting every one to Sentry would be noise, not signal: an anonymous
- * visit (401), a role boundary (403), a stale link (404), or a form the
- * backend rejected (422). Anything else — 5xx, or the request never getting
- * a response at all — is reported below.
- */
-const EXPECTED_STATUSES = new Set([401, 403, 404, 422]);
+import { ApiResponseError } from './apiParse';
+import { EXPECTED_STATUSES, httpErrorTags, isAbortError } from './errorReporting';
 
 /**
  * Shared `onError` for both caches (see `queryClient` below).
  *
- * Every failure that came through `src/shared/lib/ky.ts` is an `ApiError`,
- * which read `X-Request-ID` off the response once — so the tag that lets a
- * Sentry event be matched to the backend's own log line for the same request
- * is taken from there rather than re-read here. A bare `HTTPError` (the boot
- * calls that bypass the shared client) still reports, reading the header
- * directly.
+ * Everything is reported except what is known not to be a fault: an
+ * expected-status `HTTPError` (see `EXPECTED_STATUSES`), an `ApiResponseError`
+ * (`parseWith` already reported it, with its context, when it threw) and a
+ * cancelled or aborted request. A bug in a queryFn, a `select` or a mutation,
+ * or a raw `fetch` that failed, has no status and never came through ky, and
+ * is exactly what Sentry is for. An `HTTPError` carries the status, path and
+ * `X-Request-ID` tags that match the event to the backend's log line.
  */
 function reportQueryError(error: unknown): void {
+  if (error instanceof ApiResponseError || error instanceof CancelledError || isAbortError(error)) return;
+
   if (error instanceof HTTPError) {
     if (EXPECTED_STATUSES.has(error.response.status)) return;
-
-    const requestId = error instanceof ApiError ? error.requestId : error.response.headers.get('X-Request-ID');
-    captureException(error, {
-      tags: {
-        status: error.response.status,
-        pathname: new URL(error.request.url).pathname,
-        ...(requestId ? { request_id: requestId } : {}),
-      },
-    });
+    captureException(error, { tags: httpErrorTags(error) });
     return;
   }
 
-  // A timeout or a dropped connection never reached `HTTPError` above — no
-  // status, no response — but it is exactly the kind of failure a person
-  // never sees a toast explain, so it still needs reporting.
-  if (error instanceof TimeoutError || error instanceof NetworkError) {
-    captureException(error);
-  }
+  captureException(error);
 }
 
 /**

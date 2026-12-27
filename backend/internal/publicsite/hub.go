@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"sort"
 	"strings"
@@ -149,11 +150,55 @@ func hubIndexLess(a, b cityHub) bool {
 	return a.Slug < b.Slug
 }
 
+// validCoordinates reports whether a complex carries a usable position: both
+// values set, finite and on the globe.
+func validCoordinates(lat, lon *float64) bool {
+	if lat == nil || lon == nil {
+		return false
+	}
+	return !math.IsNaN(*lat) && !math.IsNaN(*lon) && math.Abs(*lat) <= 90 && math.Abs(*lon) <= 180
+}
+
+// centroidPrecision rounds a centroid to four decimals, about eleven metres, so the
+// document carries no false precision.
+const centroidPrecision = 1e4
+
+// centroid is the average position of the hub's complexes that carry both
+// coordinates, or nil, nil when none does. A complex without a usable position is
+// ignored, never counted as zero.
+func (h cityHub) centroid() (lat, lon *float64) {
+	var sumLat, sumLon float64
+	n := 0
+	for _, c := range h.Complexes {
+		if !validCoordinates(c.Latitude, c.Longitude) {
+			continue
+		}
+		sumLat += *c.Latitude
+		sumLon += *c.Longitude
+		n++
+	}
+	if n == 0 {
+		return nil, nil
+	}
+	avgLat := math.Round(sumLat/float64(n)*centroidPrecision) / centroidPrecision
+	avgLon := math.Round(sumLon/float64(n)*centroidPrecision) / centroidPrecision
+	return &avgLat, &avgLon
+}
+
 // courtSports is one sport per switched-on court across the hub's complexes.
 func (h cityHub) courtSports() []string {
 	var all []string
 	for _, c := range h.Complexes {
 		all = append(all, c.CourtSports...)
+	}
+	return all
+}
+
+// indoorCourtSports is courtSports for the indoor courts only.
+func (h cityHub) indoorCourtSports() []string {
+	var all []string
+	for _, c := range h.Complexes {
+		all = append(all, c.IndoorCourtSports...)
 	}
 	return all
 }
@@ -178,6 +223,20 @@ func hubSportLabelList(courtSports []string) []string {
 type hubSportCount struct {
 	Sport      string
 	CourtCount int
+	// IndoorCourtCount is how many of those courts are indoor (techadas).
+	IndoorCourtCount int
+}
+
+// withIndoorCounts fills IndoorCourtCount from the sport of each indoor court.
+func withIndoorCounts(counts []hubSportCount, indoorSports []string) []hubSportCount {
+	indoor := make(map[string]int)
+	for _, sport := range indoorSports {
+		indoor[sports.Label(sport)]++
+	}
+	for i := range counts {
+		counts[i].IndoorCourtCount = indoor[counts[i].Sport]
+	}
+	return counts
 }
 
 // courtCountsBySport counts the courts of each sport, most-courted first and then by

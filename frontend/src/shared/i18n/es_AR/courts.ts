@@ -1,13 +1,15 @@
+import { BOOKING_MESSAGES } from '@vibe/booking/messages';
+
 export const courts = {
   title: 'Canchas',
-  pageDescription: 'Administrá las canchas de tu complejo',
+  pageDescription: 'Administrar las canchas del complejo',
   // 'Agregar' rather than 'Nueva': the owner is adding a court to a list they
   // can see, not navigating to a blank one. Same wording as the onboarding
   // step's own button, so the action is named once across the app.
   create: 'Agregar cancha',
   edit: 'Editar cancha',
   delete: 'Eliminar cancha',
-  deleteConfirm: '¿Estás seguro que querés eliminar esta cancha? Esta acción no se puede deshacer.',
+  deleteConfirm: '¿Eliminar esta cancha? Esta acción no se puede deshacer.',
   name: 'Nombre',
   sport: 'Deporte',
   courtType: 'Tipo de cancha',
@@ -19,13 +21,14 @@ export const courts = {
   inactive: 'Inactiva',
   prices: 'Precios',
   noPrices: 'Sin precios configurados',
+  setPrices: 'Cargar precios',
   // Where a price column has no figure to show.
   noPrice: 'Sin precio',
   duration: 'Duración',
   dayType: 'Tipo de día',
   price: 'Precio',
   noCourts: 'Todavía no hay canchas',
-  noCourtsDescription: 'Creá tu primera cancha para comenzar a recibir reservas.',
+  noCourtsDescription: 'Crear la primera cancha para comenzar a recibir reservas.',
   block: 'Bloquear horario',
   blockDescription: 'Bloquea un horario para que no se pueda reservar',
   blockReason: 'Motivo (opcional)',
@@ -44,29 +47,21 @@ export const courts = {
     hockey: 'Hockey',
     pickleball: 'Pickleball',
   },
-  courtTypes: {
-    indoor: 'Techada',
-    outdoor: 'Descubierta',
-    semi_covered: 'Semi cubierta',
-  },
+  // The roof, surface and lighting labels are the booking package's, so the panel
+  // names a court's facts exactly as the storefront and the landing do.
+  courtTypes: BOOKING_MESSAGES.courts.courtTypes,
   surface: 'Superficie',
   surfaceUnspecified: 'Sin especificar',
-  surfaces: {
-    synthetic_grass: 'Césped sintético',
-    natural_grass: 'Césped natural',
-    clay: 'Polvo de ladrillo',
-    concrete: 'Cemento',
-    parquet: 'Parquet',
-    synthetic_floor: 'Piso sintético',
-    sand: 'Arena',
-    rubber: 'Goma',
-  },
-  lighting: 'Iluminación',
+  surfaces: BOOKING_MESSAGES.courts.surfaces,
+  lighting: BOOKING_MESSAGES.courts.lighting,
   hasLighting: 'Tiene iluminación',
-  withLighting: 'Con iluminación',
+  withLighting: BOOKING_MESSAGES.courts.withLighting,
   dayTypes: {},
   applyToAll: 'Aplicar a todos',
   pricesAppliedToAll: 'Precios aplicados a todos los días',
+  unpricedDaysWarning: (days: string) => `${days} quedan sin precio y no se van a poder reservar.`,
+  fillUnpricedDays: (price: string) => `Usar ${price} en esos días`,
+  saveWithUnpricedDays: 'Guardar así',
   // Down from two paragraphs (the proportional-charging explanation and a
   // sentence about differentiated prices) to this one line: the owner does
   // not want a wall of text above a table that is otherwise self-explanatory,
@@ -103,9 +98,9 @@ export const courts = {
   createError: 'Error al crear la cancha',
   deletedSuccess: 'Cancha eliminada',
   deleteError: 'Error al eliminar la cancha',
-  deleteHasFixedBookings: 'Esta cancha tiene turnos fijos activos. Cancelalos antes de eliminarla.',
-  deleteHasActiveBookings: 'Esta cancha tiene reservas activas. Cancelalas antes de eliminarla.',
-  deleteHasOpenPlay: 'Esta cancha tiene una cancha abierta publicada. Cancelala antes de eliminarla.',
+  deleteHasFixedBookings: 'Esta cancha tiene turnos fijos activos. Cancelarlos antes de eliminarla.',
+  deleteHasActiveBookings: 'Esta cancha tiene reservas activas. Cancelarlas antes de eliminarla.',
+  deleteHasOpenPlay: 'Esta cancha tiene una cancha abierta publicada. Cancelarla antes de eliminarla.',
   pricesUpdated: 'Precios actualizados',
   pricesUpdateError: 'Error al actualizar precios',
   blockError: 'Error al bloquear el horario',

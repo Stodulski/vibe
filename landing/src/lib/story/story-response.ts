@@ -14,6 +14,7 @@ import {
   needsPreviousNight,
   parseStoryRequest,
   previousDate,
+  storyParts,
   storyText,
   type StoryAvailability,
   type StoryText,
@@ -21,10 +22,19 @@ import {
 
 export const STORY_CACHE_CONTROL = 'no-store';
 
+/** On a libres picture, how many stories the day needs: the publisher queues ?parte=2 and on from it. */
+export const STORY_PARTS_HEADER = 'X-Story-Parts';
+
+/**
+ * The shortest booking sold, in minutes. libres reads the grid for it: a longer one hides the last
+ * hours before closing, which can still be booked.
+ */
+const SHORTEST_BOOKING_MINUTES = 60;
+
 export interface StoryImageDeps {
   readFacts(slug: string): Promise<ShareFacts>;
   readAvailability(slug: string, date: string, duration?: number): Promise<StoryAvailability>;
-  render(text: StoryText, facts: ShareFacts): Promise<ArrayBuffer>;
+  render(text: StoryText): Promise<ArrayBuffer>;
   /** Today's venue date, YYYY-MM-DD. */
   today: string;
   /** Spanish sport labels by API value. */
@@ -51,13 +61,14 @@ export async function storyImageResponse(
   const request = parseStoryRequest(piece, query, deps.today);
   if (!request) return failure(404, 'Imagen no encontrada');
 
+  const duration = request.duration ?? (request.piece === 'libres' ? SHORTEST_BOOKING_MINUTES : undefined);
   let facts: ShareFacts;
   let grid: StoryAvailability;
   let previous: StoryAvailability | undefined;
   try {
     [facts, grid] = await Promise.all([
       deps.readFacts(slug),
-      deps.readAvailability(slug, request.date, request.duration),
+      deps.readAvailability(slug, request.date, duration),
     ]);
     // An overnight venue files a freed 00:30 under the previous operating day.
     if (needsPreviousNight(grid, request, deps.today)) {
@@ -74,11 +85,10 @@ export async function storyImageResponse(
   if (!text) return failure(404, 'No hay turnos para mostrar');
 
   try {
-    const jpeg = await deps.render(text, facts);
-    return new Response(jpeg, {
-      status: 200,
-      headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': STORY_CACHE_CONTROL },
-    });
+    const jpeg = await deps.render(text);
+    const headers = new Headers({ 'Content-Type': 'image/jpeg', 'Cache-Control': STORY_CACHE_CONTROL });
+    if (request.piece === 'libres') headers.set(STORY_PARTS_HEADER, String(storyParts(grid, deps.labels)));
+    return new Response(jpeg, { status: 200, headers });
   } catch (error) {
     console.error('story image: render failed', error);
     return failure(500, 'Error al generar la imagen');

@@ -71,7 +71,7 @@ describe('BracketView', () => {
       m.stage === 'bracket' && m.round === 1 ? { ...m, schedule } : m,
     );
     render(<BracketView matches={matches} pairs={PAIRS} groupNames={groupNames} />);
-    expect(screen.getAllByText('Cancha 1 \u00b7 sábado 5 de diciembre \u00b7 10:00').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cancha 1 - sábado 5 de diciembre - 10:00').length).toBeGreaterThan(0);
   });
 });
 

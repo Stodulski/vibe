@@ -46,7 +46,7 @@ const label = (text: string): string => text.replace(/\[/g, '(').replace(/\]/g, 
 
 function entry({ title, url, md, note }: LlmsEntry): string {
   const tail = note ? `: ${note}` : '';
-  const twin = md ? ` · Markdown: ${md}` : '';
+  const twin = md ? ` - Markdown: ${md}` : '';
   return `- [${label(title)}](${url})${tail}${twin}`;
 }
 
@@ -54,6 +54,9 @@ function section(heading: string, entries: LlmsEntry[]): string | null {
   if (!entries.length) return null;
   return `## ${heading}\n\n${entries.map(entry).join('\n')}`;
 }
+
+/** Where an owner signs up. The home's call to action, for agents reading the index. */
+const OWNER_SIGNUP_URL = 'https://app.vibe.com.ar/register';
 
 /** Writes the index. Pure: the caller gathers the entries. */
 export function renderLlmsTxt({ title, description, summary, updated, pages, cities, complexes }: LlmsTxtData): string {
@@ -64,7 +67,9 @@ export function renderLlmsTxt({ title, description, summary, updated, pages, cit
     '',
     summary,
     '',
-    'Toda página de este sitio responde en Markdown si la pedís con la cabecera ' +
+    `Crear una cuenta para un complejo, gratis: ${OWNER_SIGNUP_URL}`,
+    '',
+    'Toda página de este sitio responde en Markdown cuando se pide con la cabecera ' +
       '`Accept: text/markdown`, y en HTML si no. Los archivos `.md` listados abajo son ' +
       'ese mismo contenido, accesible directamente.',
     '',
@@ -107,7 +112,7 @@ export async function dynamicLlmsEntries(
   const complexes: LlmsEntry[] = [];
 
   index.hubs.forEach((hub, i) => {
-    const province = hub.province ? `${hub.province} · ` : '';
+    const province = hub.province ? `${hub.province} - ` : '';
     cities.push({
       title: `Canchas en ${hub.name}`,
       url: `${STOREFRONT_ORIGIN}${cityPath(hub.slug)}`,

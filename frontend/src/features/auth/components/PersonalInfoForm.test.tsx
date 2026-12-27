@@ -43,7 +43,7 @@ describe('PersonalInfoForm', () => {
   it('renders phone input with default value', () => {
     renderWithProviders(<PersonalInfoForm />);
     const input = screen.getByLabelText(/tel.fono/i);
-    expect(input).toHaveValue('1155550000');
+    expect(input).toHaveValue('11 5555 0000');
   });
 
   it('shows validation error when first name is cleared', async () => {

@@ -16,11 +16,11 @@ export class LoginPage {
   }
 
   get registerLink() {
-    return this.page.getByRole('link', { name: 'Registrate acá' });
+    return this.page.getByRole('link', { name: 'Registrarse' });
   }
 
   get forgotPasswordLink() {
-    return this.page.getByRole('link', { name: /Olvidaste tu contraseña/ });
+    return this.page.getByRole('link', { name: /Olvidaste la contraseña/ });
   }
 
   async goto() {

@@ -47,7 +47,7 @@ const hold = {
 
 // The court name is kept on one line with a no-break space.
 const freeSlot = (time: string) =>
-  screen.queryByRole('button', { name: new RegExp(`^Crear reserva · Cancha.1 · ${time}$`) });
+  screen.queryByRole('button', { name: new RegExp(`^Crear reserva - Cancha.1 - ${time}$`) });
 
 describe('BookingCalendar, hours a visitor is booking online', () => {
   it('draws them as being booked online, with when they free up, and offers nothing under them', () => {

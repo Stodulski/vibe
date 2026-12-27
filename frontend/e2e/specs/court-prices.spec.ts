@@ -28,7 +28,7 @@ test.describe('Court prices', () => {
     await rowMenu.click();
     await page.getByRole('menuitem', { name: 'Precios' }).click();
 
-    const dialog = page.getByRole('dialog').filter({ hasText: `Precios · ${courtName}` });
+    const dialog = page.getByRole('dialog').filter({ hasText: `Precios - ${courtName}` });
     await expect(dialog).toBeVisible({ timeout: 5_000 });
     await dialog.getByLabel('Precio Lunes', { exact: true }).fill(String(HOURLY_PESOS));
     await dialog.getByRole('button', { name: 'Aplicar a todos' }).first().click();

@@ -1,5 +1,4 @@
 import { useContext, useState } from 'react';
-import { SkeletonCancelInfo } from '@vibe/ui';
 import { HTTPError } from 'ky';
 import { useTournament } from '../hooks/useTournament';
 import { useTournamentRegistration } from '../hooks/useTournamentRegistration';
@@ -10,6 +9,8 @@ import {
   clearTournamentRegistrationToken,
   readTournamentRegistrationToken,
 } from '../lib/tournamentRegistrationStorage';
+import { SkeletonRegistration } from '../components/skeletons/SkeletonRegistration';
+import { SkeletonTournament } from '../components/skeletons/SkeletonTournament';
 import { CategorySection } from '../components/tournaments/CategorySection';
 import { sportLabel, tournamentDates } from '../components/tournaments/tournamentModel';
 import { tournamentLabel } from '../lib/traitLabels';
@@ -21,8 +22,8 @@ import {
 } from './tournament-page/TournamentPageStates';
 import { TournamentRegistrationView } from './tournament-page/TournamentRegistrationView';
 
-const PAGE = 'animate-fade-in mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:py-12';
-const NARROW_PAGE = 'animate-fade-in mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 sm:py-12';
+const PAGE = 'mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:py-12';
+const NARROW_PAGE = 'mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 sm:py-12';
 
 /** The registration a returning pair holds: read through the token in the URL. */
 function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournamentId: string; token: string }) {
@@ -32,7 +33,7 @@ function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournam
   const tournamentPath = publicTournamentPath(slug, tournamentId);
 
   if (linkNotFound) return <RegistrationNotFoundState slug={slug} eventPath={tournamentPath} />;
-  if (isLoading) return <SkeletonCancelInfo />;
+  if (isLoading) return <SkeletonRegistration />;
   if (isError || !data) {
     return (
       <TournamentLoadErrorState
@@ -93,7 +94,7 @@ function TournamentDetailPage({
     setParams(new URLSearchParams());
   });
 
-  if (isLoading) return <SkeletonCancelInfo />;
+  if (isLoading) return <SkeletonTournament />;
   if (error instanceof HTTPError && error.response.status === 404) return <TournamentNotFoundState slug={slug} />;
   if (error || !detail) {
     return (
@@ -108,7 +109,8 @@ function TournamentDetailPage({
 
   const { tournament } = detail;
   return (
-    <>
+    // The fade sits on the content, not on the page column, so no skeleton fades.
+    <div className="animate-fade-in flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-text-primary text-2xl font-bold">{tournamentLabel(tournament.sport)}</h1>
         <p className="text-text-secondary text-sm first-letter:uppercase">{tournamentDates(tournament)}</p>
@@ -119,7 +121,7 @@ function TournamentDetailPage({
         <CategorySection key={category.id} slug={slug} detail={detail} category={category} />
       ))}
       <BackToComplexButton slug={slug} />
-    </>
+    </div>
   );
 }
 

@@ -17,7 +17,7 @@ function mainHtml(container: HTMLElement) {
 }
 
 describe('AppShellLoader', () => {
-  it.each(['/cash', '/dashboard', '/courts', '/clients', '/reports', '/events', '/kit'] as const)(
+  it.each(['/cash', '/dashboard', '/courts', '/clients', '/reports', '/events'] as const)(
     'draws the %s route fallback inside <main>',
     (pathname) => {
       const { container } = renderAt(pathname);

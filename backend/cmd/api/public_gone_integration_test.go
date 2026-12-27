@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"testing"
+	"time"
 )
 
 // The public page of a deleted complex answers 410 with only its name, city and
@@ -49,7 +50,9 @@ func TestIntegration_PublicPageOfADeletedComplexAnswersGone(t *testing.T) {
 		t.Errorf("a slug that never existed: expected 404, got %d", status)
 	}
 
-	status, _, _ = integrationGet(t, ts, "/api/v1/public/complexes/club-viejo/availability?date=2026-12-01", nil, "")
+	// A future date: a past one is refused with 422 before the complex is looked up.
+	day := time.Now().AddDate(0, 0, 2).Format("2006-01-02")
+	status, _, _ = integrationGet(t, ts, "/api/v1/public/complexes/club-viejo/availability?date="+day, nil, "")
 	if status != http.StatusNotFound {
 		t.Errorf("availability of a deleted complex keeps its 404: got %d", status)
 	}

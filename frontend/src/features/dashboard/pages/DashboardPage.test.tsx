@@ -14,6 +14,9 @@ vi.mock('@/shared/components/common/EmptyState', () => ({
     </div>
   ),
 }));
+vi.mock('../components/profile-checklist/useProfileChecklistLoading', () => ({
+  useProfileChecklistLoading: () => false,
+}));
 vi.mock('./dashboard/PublicLinkBar', () => ({
   PublicLinkBar: ({ publicUrl }: { publicUrl: string }) => <div data-testid="public-link-bar">{publicUrl}</div>,
 }));
@@ -56,7 +59,7 @@ describe('DashboardPage', () => {
     } as unknown as ReturnType<typeof useDashboardStats>);
     const DashboardPage = (await import('./DashboardPage')).default;
     render(<DashboardPage />);
-    expect(screen.getByTestId('empty-state')).toHaveTextContent('No pudimos cargar los datos.');
+    expect(screen.getByTestId('empty-state')).toHaveTextContent('No se pudieron cargar los datos.');
     expect(screen.queryByTestId('skeleton-dashboard')).not.toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-content')).not.toBeInTheDocument();
   });

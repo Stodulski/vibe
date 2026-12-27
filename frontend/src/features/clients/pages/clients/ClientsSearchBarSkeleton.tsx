@@ -10,7 +10,7 @@ export function ClientCountSkeleton() {
 export function ClientsSearchBarSkeleton() {
   return (
     <div className={CLIENTS_SEARCH_BAR_CLASS}>
-      <Skeleton className="h-10 flex-1 rounded-xl" />
+      <Skeleton className="h-10 flex-1 rounded-xl pointer-coarse:h-11" />
       <ClientCountSkeleton />
     </div>
   );

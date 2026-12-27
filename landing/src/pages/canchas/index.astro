@@ -10,6 +10,7 @@ import BookingLayout from '../../layouts/BookingLayout.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
 import { API_TIMEOUT_MS, createPublicApi } from '../../lib/api.ts';
+import CityMap from '../../components/CityMap.astro';
 import { toHubIndexView } from '../../lib/hub-index.ts';
 import { robotsDirective } from '../../lib/storefront.ts';
 
@@ -18,7 +19,7 @@ export const prerender = false;
 const unavailable = {
   title: 'Canchas no disponibles - Vibe',
   h1: 'No podemos mostrar las canchas ahora',
-  lead: 'Tuvimos un problema para cargar las ciudades. Probá de nuevo en un minuto.',
+  lead: 'No se pudieron cargar las ciudades. Intentar de nuevo en un minuto.',
 };
 
 let view: ReturnType<typeof toHubIndexView> | null = null;
@@ -29,6 +30,7 @@ try {
   console.error('city index unavailable', error);
 }
 
+const cities = view ? view.groups.flatMap((group) => group.hubs) : [];
 const status = view ? 200 : 503;
 const robots = robotsDirective(status);
 
@@ -48,7 +50,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
   jsonLd={view ? view.jsonLd : []}
 >
   <Nav startScrolled={true} linkPrefix="/" logoHref="/" />
-  <main id="contenido" class="mx-auto flex w-full max-w-3xl flex-col px-4 pb-16 pt-28 sm:pt-32">
+  <main id="contenido" class="mx-auto flex w-full max-w-5xl flex-col px-4 pb-16 pt-28 sm:pt-32">
     {view ? (
       <>
         <nav aria-label="Migas de pan" class="text-sm text-vibe-muted">
@@ -58,33 +60,46 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
             <li aria-current="page">Canchas</li>
           </ol>
         </nav>
-        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">{view.h1}</h1>
-        <p class="mt-3 text-base text-vibe-muted">{view.intro}</p>
-        {view.groups.map((group) => (
-          <section class="mt-10" aria-labelledby={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}>
-            <h2
-              id={`provincia-${group.heading.toLowerCase().replace(/\s+/g, '-')}`}
-              class="text-2xl font-bold tracking-tight"
-            >
-              {group.heading}
-            </h2>
-            <ul class="mt-4 flex flex-col gap-3">
-              {group.hubs.map((hub) => (
-                <li>
-                  <a
-                    href={hub.href}
-                    class="flex min-h-11 flex-col gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
-                  >
-                    <span class="text-lg font-semibold">{hub.label}</span>
-                    <span class="text-sm text-vibe-muted">
-                      {hub.sportsLine ? `${hub.sportsLine} · ${hub.complexLine}` : hub.complexLine}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
+        <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{view.h1}</h1>
+        <p class="mt-3 max-w-2xl text-base text-vibe-muted sm:text-lg">{view.intro}</p>
+        <div class="mt-8" data-city-search hidden>
+          <label for="city-search" class="block text-sm text-vibe-muted">Buscar ciudad o provincia</label>
+          <input
+            id="city-search"
+            type="search"
+            data-city-search-input
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="search"
+            placeholder="Buscar ciudad..."
+            class="city-search mt-2"
+          />
+        </div>
+        {view.pins.length > 0 && <div class="mt-6"><CityMap pins={view.pins} /></div>}
+        <ul class="city-list mt-6" data-city-list>
+          {cities.map((hub) => (
+            <li data-slug={hub.slug} data-search={hub.searchKey}>
+              <a href={hub.href} class="city-row">
+                <span class="min-w-0 flex-1">
+                  <span class="block">
+                    <span class="font-bold">{hub.name}</span>
+                    {hub.province && hub.province !== hub.name && <span class="text-vibe-muted">, {hub.province}</span>}
+                  </span>
+                  {hub.sportsLine && <span class="mt-0.5 block text-sm text-vibe-muted">{hub.sportsLine}</span>}
+                </span>
+                <span class="shrink-0 text-sm text-vibe-muted">{hub.complexLine}</span>
+                <span aria-hidden="true" class="shrink-0 text-xl text-vibe-green">›</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="mt-6 text-vibe-muted" role="status" data-search-empty hidden>No encontramos esa ciudad. Probar con otro nombre o con la provincia.</p>
+        <section class="owner-band mt-16" aria-labelledby="sumar-complejo">
+          <h2 id="sumar-complejo" class="text-2xl font-bold tracking-tight">¿Tenés un complejo?</h2>
+          <p class="mt-2 max-w-xl text-vibe-muted">Al sumarlo gratis a Vibe aparece en esta lista. Los clientes ven las canchas y los horarios libres, y reservan con seña.</p>
+          <a href="https://app.vibe.com.ar/register" rel="noopener" class="mt-5 inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green">Sumar mi complejo gratis</a>
+        </section>
       </>
     ) : (
       <>
@@ -94,10 +109,41 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
           href="/"
           class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
         >
-          Volvé al inicio
+          Volver al inicio
         </a>
       </>
     )}
   </main>
   <Footer linkPrefix="/" logoHref="/" />
 </BookingLayout>
+
+<style>
+  .city-search {
+    display: block; width: 100%; min-height: 44px; padding: 0 1rem; border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.14); background: rgb(255 255 255 / 0.04);
+    color: inherit; font: inherit;
+  }
+  .city-search::placeholder { color: #8a8a8a; }
+  .city-search:focus-visible { outline: 2px solid #1db954; outline-offset: 2px; }
+  .city-list { border-top: 1px solid rgb(255 255 255 / 0.08); }
+  .city-list > li { border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+  .city-list > li[hidden] { display: none; }
+  .city-row {
+    display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.75rem 0.25rem;
+    overflow-wrap: anywhere; transition: background-color 0.2s;
+  }
+  .city-row:hover { background: rgb(255 255 255 / 0.04); }
+  .city-row:focus-visible { outline: 2px solid #1db954; outline-offset: -2px; }
+  .owner-band {
+    padding: 2rem; border-radius: 1.5rem;
+    border: 1px solid rgb(29 185 84 / 0.25);
+    background: radial-gradient(ellipse at top left, rgb(29 185 84 / 0.14), transparent 60%), rgb(255 255 255 / 0.02);
+  }
+  @media (max-width: 640px) {
+    .owner-band { padding: 1.5rem; }
+  }
+</style>
+
+<script>
+  import '../../scripts/canchas-index.ts';
+</script>

@@ -1,10 +1,11 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/common/AppDialog';
-import { LoadingSpinner } from '@/shared/components/common/LoadingSpinner';
 import { SectionFooter } from '@/shared/components/common/SectionFooter';
 import { useComplex, useSchedules } from '@/features/complex';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { submitHandler } from '@/shared/lib/form';
 import { DayRow } from './price-config/DayRow';
+import { PriceFormSkeleton } from './price-config/PriceFormSkeleton';
+import { UnpricedDaysNotice } from './price-config/UnpricedDaysNotice';
 import { usePriceConfigForm } from './price-config/usePriceConfigForm';
 import { ALL_DAYS } from './price-config/days';
 import type { CourtWithPrices, Schedule } from '@/shared/types/api.types';
@@ -32,7 +33,7 @@ interface PriceConfigProps {
  *
  * Only a query still IN FLIGHT holds the form back. A complex with no slug
  * leaves `useSchedules` disabled forever and a failed fetch never resolves, so
- * gating on "has data" would leave a spinner the owner can do nothing with.
+ * gating on "has data" would leave a skeleton the owner can do nothing with.
  * Both of those fall through to the all-day default instead, which is what this
  * dialog wrote for every day before it read schedules at all.
  */
@@ -51,12 +52,12 @@ export function PriceConfig({ open, onClose, complexId, court }: PriceConfigProp
       <DialogContent className="sm:max-h-[90dvh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {t.courts.prices} · {keepTogether(court.name)}
+            {t.courts.prices} - {keepTogether(court.name)}
           </DialogTitle>
         </DialogHeader>
 
         {isLoading ? (
-          <LoadingSpinner className="py-12" />
+          <PriceFormSkeleton />
         ) : (
           <PriceForm complexId={complexId} court={court} schedules={schedules ?? []} onClose={onClose} />
         )}
@@ -76,7 +77,12 @@ function PriceForm({
   schedules: Schedule[];
   onClose: () => void;
 }) {
-  const { form, onSubmit, nextBand, isPending } = usePriceConfigForm(complexId, court, schedules, onClose);
+  const { form, onSubmit, nextBand, isPending, unpriced, fillUnpricedAndSave, saveWithUnpriced } = usePriceConfigForm(
+    complexId,
+    court,
+    schedules,
+    onClose,
+  );
   const {
     handleSubmit,
     setValue,
@@ -123,7 +129,16 @@ function PriceForm({
         ))}
       </section>
 
-      <SectionFooter onCancel={onClose} submitLabel={t.common.save} pending={isPending} />
+      {unpriced ? (
+        <UnpricedDaysNotice
+          unpriced={unpriced}
+          pending={isPending}
+          onFill={() => void fillUnpricedAndSave()}
+          onSaveAnyway={() => void saveWithUnpriced()}
+        />
+      ) : (
+        <SectionFooter onCancel={onClose} submitLabel={t.common.save} pending={isPending} />
+      )}
     </form>
   );
 }

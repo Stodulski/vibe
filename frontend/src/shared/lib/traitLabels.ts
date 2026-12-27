@@ -83,7 +83,7 @@ export interface OpenPlayTraits {
 }
 
 /**
- * "Cancha abierta de pádel · Caballeros · 6ta a 8va", or "· solo 4ta" for a
+ * "Cancha abierta de pádel - Caballeros - 6ta a 8va", or "· solo 4ta" for a
  * single level. Another sport's open play has its modality and no range. An event
  * created before the traits has only the sport.
  */
@@ -92,7 +92,7 @@ export function openPlayKind(event: Pick<OpenPlayTraits, 'sport'>): string {
   return e.openPlayTitle(sportTitleLabel(event.sport));
 }
 
-/** Who an open play is for: "Damas · 6ta a 8va", "Masculino", or "Abierta a todos". */
+/** Who an open play is for: "Damas - 6ta a 8va", "Masculino", or "Abierta a todos". */
 export function openPlayAudience(event: OpenPlayTraits): string {
   const parts: string[] = [];
   if (event.modality) parts.push(modalityLabel(event.modality, event.sport));
@@ -101,12 +101,12 @@ export function openPlayAudience(event: OpenPlayTraits): string {
     const to = levelLabel(event.level_max);
     parts.push(event.level_min === event.level_max ? e.levelSolo(from) : e.levelRange(from, to));
   }
-  return parts.length > 0 ? parts.join(' · ') : e.openToEveryone;
+  return parts.length > 0 ? parts.join(' - ') : e.openToEveryone;
 }
 
 export function openPlayTitle(event: OpenPlayTraits): string {
   const audience = openPlayAudience(event);
-  return audience === e.openToEveryone ? openPlayKind(event) : `${openPlayKind(event)} · ${audience}`;
+  return audience === e.openToEveryone ? openPlayKind(event) : `${openPlayKind(event)} - ${audience}`;
 }
 
 /** "Torneo de pádel". The dates sit beside the title, not inside it. */
@@ -115,14 +115,14 @@ export function tournamentTitle(sport: string): string {
 }
 
 /**
- * "Sáb 21 nov · 18:00": when a category starts, its time when it has one. Null
+ * "Sáb 21 nov - 18:00": when a category starts, its time when it has one. Null
  * for a legacy category without a day.
  */
 export function categoryStartLabel(startsOn: string | null | undefined, startsAt?: string | null): string | null {
   if (!startsOn) return null;
   const day = parseISO(startsOn);
   const date = `${ES_AR.common.weekdaysShort[day.getDay()] ?? ''} ${String(day.getDate())} ${ES_AR.common.monthsShort[day.getMonth()] ?? ''}`;
-  return startsAt ? `${date} · ${startsAt}` : date;
+  return startsAt ? `${date} - ${startsAt}` : date;
 }
 
 export interface PlayerTraits {
@@ -132,10 +132,10 @@ export interface PlayerTraits {
   level?: number | null | undefined;
 }
 
-/** "Caballero · 7ma": what a player declared at sign-up, showing only what was declared. */
+/** "Caballero - 7ma": what a player declared at sign-up, showing only what was declared. */
 export function playerTraitsLabel(player: PlayerTraits): string | null {
   const parts: string[] = [];
   if (player.gender) parts.push(playerGenderLabel(player.gender, player.sport ?? PADEL));
   if (player.level != null) parts.push(levelLabel(player.level));
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(' - ') : null;
 }

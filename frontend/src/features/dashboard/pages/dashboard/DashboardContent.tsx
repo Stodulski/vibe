@@ -30,6 +30,8 @@ interface DashboardContentProps {
   clientsLoading: boolean;
   clientsError: boolean;
   onRetryClients: () => void;
+  linkShared: boolean;
+  onShare: () => void;
 }
 
 export function DashboardContent({
@@ -40,6 +42,8 @@ export function DashboardContent({
   clientsLoading,
   clientsError,
   onRetryClients,
+  linkShared,
+  onShare,
 }: DashboardContentProps) {
   return (
     <div className={DASHBOARD_STACK_CLASS}>
@@ -50,8 +54,45 @@ export function DashboardContent({
 
       {/* 1c. Public-profile checklist: what the storefront still lacks. Sits
           below the critical alert and disappears once the profile is complete. */}
-      {complex && <ProfileChecklist complex={complex} />}
+      {complex && (
+        <ProfileChecklist
+          complex={complex}
+          hasBookings={stats.has_bookings}
+          linkShared={linkShared}
+          onShare={onShare}
+        />
+      )}
 
+      {/* Shown even before the first booking, at zero: hiding them left a
+          near-empty screen that read as broken (owner, 2026-12-24). */}
+      <OperationsAndTrends
+        stats={stats}
+        selectedComplexId={selectedComplexId}
+        clientInsights={clientInsights}
+        clientsLoading={clientsLoading}
+        clientsError={clientsError}
+        onRetryClients={onRetryClients}
+      />
+    </div>
+  );
+}
+
+type OperationsAndTrendsProps = Pick<
+  DashboardContentProps,
+  'stats' | 'selectedComplexId' | 'clientInsights' | 'clientsLoading' | 'clientsError' | 'onRetryClients'
+>;
+
+/** Today's panels and the trends below them: shown whether or not the complex has bookings yet. */
+function OperationsAndTrends({
+  stats,
+  selectedComplexId,
+  clientInsights,
+  clientsLoading,
+  clientsError,
+  onRetryClients,
+}: OperationsAndTrendsProps) {
+  return (
+    <>
       {/* 1b. Upcoming bookings + Payment overview (folds in today's key metrics) — "Operaciones del día" */}
       <div className={OPERATIONS_GRID_CLASS}>
         <PaymentOverview stats={stats} />
@@ -90,6 +131,6 @@ export function DashboardContent({
           </Suspense>
         </div>
       </div>
-    </div>
+    </>
   );
 }

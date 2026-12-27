@@ -8,8 +8,8 @@
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
 import { publicComplexResponseSchema } from '@vibe/booking/complex-response';
-import regularFont from '@fontsource/dm-sans/files/dm-sans-latin-400-normal.woff?inline';
-import boldFont from '@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff?inline';
+import regularFont from '../../../assets/fonts/geist-400.woff?inline';
+import boldFont from '../../../assets/fonts/geist-700.woff?inline';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm?inline';
 import { API_TIMEOUT_MS, ApiError, createPublicApi } from '../../../lib/api.ts';
 import { complexShareFacts } from '../../../lib/complex-share.ts';

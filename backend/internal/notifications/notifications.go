@@ -79,11 +79,12 @@ type Mailer interface {
 	SendWaitlistSlotFreed(ctx context.Context, to, complexName, date, bookURL string) error
 	SendWaitlistPlaceFreed(ctx context.Context, to, complexName, placeLabel, bookURL string) error
 	SendLifecycleNudge(ctx context.Context, to, kind, firstName, complexName, ctaURL, unsubscribeURL, optOutURL string) error
+	// The two owner engagement emails. See lifecycle.go.
+	SendShareLinkNudge(ctx context.Context, to, firstName, complexName, publicURL, ctaURL, unsubscribeURL, optOutURL string) error
+	SendWeeklySummary(ctx context.Context, to string, s mailer.WeeklySummary, ctaURL, unsubscribeURL, optOutURL string) error
 	SendWelcome(ctx context.Context, to, firstName string) error
 	// SendBenefitsCampaign is the one-off benefits email. See campaign.go.
 	SendBenefitsCampaign(ctx context.Context, to, firstName, segment, segmentURL, panelURL, unsubscribeURL, optOutURL string) error
-	// SendSocialKitCampaign is the one-off social kit email. See campaign.go.
-	SendSocialKitCampaign(ctx context.Context, to, firstName, imageURL, kitURL, unsubscribeURL, optOutURL string) error
 	// The booking notices of booking_notices.go.
 	SendBookingNoShow(ctx context.Context, to, complexName, courtName, date, startTime, bookURL string, contact mailer.Contact) error
 	SendPaymentReceived(ctx context.Context, to, complexName, courtName, date, startTime, amount, method, balanceAmount, bookURL string, contact mailer.Contact) error

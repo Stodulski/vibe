@@ -35,8 +35,8 @@ test.describe('Public cancellation link', () => {
     await page.goto(cancelUrl);
     await waitForStorefrontHydration(page);
     const main = page.getByRole('main');
-    await expect(main.getByRole('heading', { name: '¿Cancelás la reserva?' })).toBeVisible({ timeout: 10_000 });
-    await expect(main.getByText('El complejo te devuelve lo que pagaste. Coordinalo con ellos.')).toBeVisible();
+    await expect(main.getByRole('heading', { name: '¿Cancelar la reserva?' })).toBeVisible({ timeout: 10_000 });
+    await expect(main.getByText('La devolución de lo que pagaste se coordina con el complejo.')).toBeVisible();
 
     await main.getByRole('button', { name: 'Confirmar cancelación' }).click();
     const confirm = page.getByRole('alertdialog').or(page.getByRole('dialog'));

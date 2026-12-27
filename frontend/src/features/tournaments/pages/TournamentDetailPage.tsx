@@ -82,7 +82,7 @@ function categoryItems(categories: TournamentOwnerCategory[], sport: string) {
     value: c.id,
     label:
       c.status === 'cancelled'
-        ? `${categoryTitle({ ...c, sport })} · ${t.tournaments.categoryStatus.cancelled}`
+        ? `${categoryTitle({ ...c, sport })} - ${t.tournaments.categoryStatus.cancelled}`
         : categoryTitle({ ...c, sport }),
   }));
 }

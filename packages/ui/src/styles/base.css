@@ -153,6 +153,36 @@ html body[data-scroll-locked] {
   }
 }
 
+/* A horizontal slider whose hidden side fades out (`useEdgeFade` sets data-fade).
+   The mask stops 16px above the bottom so the scroll bar under the row stays solid. */
+.edge-fade {
+  --edge-fade: 40px;
+  --edge-fade-start: 0px;
+  --edge-fade-end: 0px;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      #000 var(--edge-fade-start),
+      #000 calc(100% - var(--edge-fade-end)),
+      transparent
+    ),
+    linear-gradient(#000, #000);
+  mask-size:
+    100% calc(100% - 16px),
+    100% 16px;
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+}
+.edge-fade[data-fade='start'],
+.edge-fade[data-fade='both'] {
+  --edge-fade-start: var(--edge-fade);
+}
+.edge-fade[data-fade='end'],
+.edge-fade[data-fade='both'] {
+  --edge-fade-end: var(--edge-fade);
+}
+
 /* Scrolls, but shows no bar — for surfaces that already advertise the movement
    some other way (arrows, a partly-cut item at the edge). */
 .scrollbar-none {

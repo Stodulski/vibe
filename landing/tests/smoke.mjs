@@ -29,7 +29,7 @@ import {
   COSTOS, PLAZOS, porcentaje, IVA, RECARGO_TARJETA_EXTRANJERA,
   BRECHA_INMEDIATA, VIGENTE_DESDE, FUENTE,
 } from '../src/data/mercadopago-costos.ts';
-import { ejemplo, pesos, CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR } from '../src/data/precio.ts';
+import { ejemplo, pesos, CARGO_SERVICIO } from '../src/data/precio.ts';
 import { faq } from '../src/data/faq.ts';
 import { placeholderProblemsInHtml } from '../scripts/seo-checks.mjs';
 
@@ -120,8 +120,12 @@ async function testLinks() {
      (MercadoPago contesta 403, Facebook 400). Antes de darlo por muerto se
      reintenta navegando de verdad, que es lo que hace la persona que hace
      click. Cualquier otro codigo >= 400 sigue fallando, y una navegacion que
-     tampoco llega tambien. */
+     tampoco llega tambien.
+     Un 429 es otra cosa: el host contesta pero limita los pedidos de esa IP
+     (Instagram lo hace con las de GitHub Actions). El enlace esta vivo, y
+     reintentar desde la misma IP solo daria otro 429. */
   const RECHAZO_A_BOTS = [400, 403];
+  const LIMITE_DE_PEDIDOS = 429;
   const external = hrefs.filter(h => /^https?:/.test(h));
   for (const href of external) {
     const host = new URL(href).host;
@@ -132,6 +136,10 @@ async function testLinks() {
 
     if (status !== null && status < 400) {
       check(`enlace externo ${host}`, true, `${status}`);
+      continue;
+    }
+    if (status === LIMITE_DE_PEDIDOS) {
+      check(`enlace externo ${host}`, true, `${status}, el host limita los pedidos pero contesta`);
       continue;
     }
     if (status !== null && !RECHAZO_A_BOTS.includes(status)) {
@@ -305,60 +313,6 @@ async function testMobileMenu() {
   await p.context().close();
 }
 
-async function testComparisonTabs() {
-  console.log('\nTABS DE COMPARACIÓN (mobile)');
-  const p = await newPage('Pixel 7');
-  await p.goto(BASE + '/', { waitUntil: 'load' });
-  await p.locator('#comparacion').scrollIntoViewIfNeeded();
-  await p.waitForTimeout(700);
-  const tabs = p.locator('.comparison-tab');
-  check('los tabs se ven en mobile', await tabs.first().isVisible());
-  await tabs.nth(2).click();
-  await p.waitForTimeout(500);
-  check('al tocar un tab se marca activo', await tabs.nth(2).getAttribute('aria-selected') === 'true');
-  const vista = await p.evaluate(() => {
-    const celdas = [...document.querySelectorAll('.comparison-table td')].filter(c => c.offsetParent !== null);
-    return { celdas: celdas.length, columnas: new Set(celdas.map(c => c.dataset.col)).size };
-  });
-  check('se muestra una sola columna por vez', vista.columnas === 1, `${vista.columnas} columnas`);
-  check('la columna elegida muestra sus cinco criterios', vista.celdas === 5, `${vista.celdas} celdas`);
-
-  /* The column separator belongs to the desktop layout. It survived on mobile for
-     the second and third columns because the rule that draws it uses
-     :not(:first-child) and a media query adds no specificity, so a plainer
-     selector could not override it. Every tab has to be checked: the default one
-     is the first column, which never had the border. */
-  for (const [i, nombre] of [[0, 'Vibe'], [1, 'WhatsApp'], [2, 'ATC Sports']]) {
-    await tabs.nth(i).click();
-    await p.waitForTimeout(350);
-    const bordes = await p.evaluate(() => [...new Set(
-      [...document.querySelectorAll('.comparison-table th, .comparison-table td')]
-        .filter(c => c.offsetParent !== null)
-        .map(c => getComputedStyle(c).borderLeftWidth))]);
-    check(`sin línea vertical en la columna ${nombre}`, bordes.every(b => b === '0px'), bordes.join(','));
-  }
-
-  /* The role checks belong on desktop: on a phone the tabs hide two of the three
-     columns, so only one column header is exposed and that is correct. */
-  const d = await newPage();
-  await d.goto(BASE + '/', { waitUntil: 'load' });
-  await d.locator('#comparacion').scrollIntoViewIfNeeded();
-  await d.waitForTimeout(600);
-  check('la comparación es una tabla accesible', await d.getByRole('table').count() === 1);
-  check('expone 6 filas (cabecera + 5 criterios)', await d.getByRole('row').count() === 6,
-        `${await d.getByRole('row').count()}`);
-  /* Criterio, Vibe, WhatsApp y ATC Sports: the first column holds each row's label. */
-  check('expone 4 encabezados de columna', await d.getByRole('columnheader').count() === 4,
-        `${await d.getByRole('columnheader').count()}`);
-  check('cada criterio es el encabezado de su fila', await d.getByRole('rowheader').count() === 5,
-        `${await d.getByRole('rowheader').count()}`);
-  check('expone las 15 celdas', await d.getByRole('cell').count() === 15,
-        `${await d.getByRole('cell').count()}`);
-  await d.context().close();
-  await p.context().close();
-}
-
-/* ------------------------------------------------------------------ agentes */
 async function testAgents() {
   console.log('\nCONTENIDO PARA AGENTES');
   const p = await newPage();
@@ -839,8 +793,9 @@ async function testDatosMercadoPagoJson() {
      La home ya no repite esta tabla, asi que la comparacion se hace contra la
      guia, que es donde vive el detalle por plazo y provincia. */
   await p.goto(BASE + '/guias/cuanto-cobra-mercadopago-por-una-sena', { waitUntil: 'load' });
+  /* La primera celda de cada fila es un <th> con la provincia; la tasa es el primer <td>. */
   const primeraTasaGuia = await p.evaluate(() =>
-    document.querySelector('.guia-tabla tbody tr:first-child td:first-child')?.textContent.trim());
+    document.querySelector('.guia-tabla tbody tr:first-child td')?.textContent.trim());
   const primeraTasaJson = porcentaje(datos.grupos[0].tasas[0]);
   check('la primera tasa del JSON es la "Acreditación inmediata" que muestra la guia',
     primeraTasaGuia === primeraTasaJson, `${primeraTasaGuia} vs ${primeraTasaJson}`);
@@ -929,8 +884,6 @@ async function testNingunNumeroSuelto() {
     `${visibles.length} vs ${faq.length}`);
   check('el FAQPage tiene las mismas que la FAQ visible', schema.length === visibles.length,
     `${schema.length} vs ${visibles.length}`);
-  check('la FAQ avisa que el cargo de servicio puede cambiar',
-    visibles[0]?.a.includes(CARGO_PUEDE_CAMBIAR) && schema[0]?.a.includes(CARGO_PUEDE_CAMBIAR));
   const desalineadas = visibles.filter((v, i) => v.q !== schema[i]?.q || v.a !== schema[i]?.a);
   check('cada respuesta del schema es textual la que se ve', desalineadas.length === 0,
     desalineadas.map(d => d.q).join(' | '));
@@ -1038,7 +991,6 @@ try {
   await testImages();
   await testResponsive();
   await testMobileMenu();
-  await testComparisonTabs();
   await testAgents();
   await testContacto();
   await testRegistro();

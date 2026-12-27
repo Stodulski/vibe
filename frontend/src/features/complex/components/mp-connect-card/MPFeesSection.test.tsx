@@ -43,7 +43,7 @@ describe('MPFeesSection', () => {
     renderWithProviders(<MPFeesSection province="Marte" />);
 
     await waitFor(() => {
-      expect(screen.getByText(/no encontramos esta provincia/i)).toBeInTheDocument();
+      expect(screen.getByText(/esta provincia no está en la tabla/i)).toBeInTheDocument();
     });
     expect(screen.getByText(/Marte/)).toBeInTheDocument();
   });
@@ -54,7 +54,7 @@ describe('MPFeesSection', () => {
     renderWithProviders(<MPFeesSection province="Buenos Aires" />);
 
     await waitFor(() => {
-      expect(screen.getByText(/no pudimos cargar los costos de mercado pago/i)).toBeInTheDocument();
+      expect(screen.getByText(/no se pudieron cargar los costos de mercado pago/i)).toBeInTheDocument();
     });
   });
 });

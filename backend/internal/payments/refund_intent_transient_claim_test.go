@@ -265,11 +265,11 @@ func TestTheSweepKeepsTheMarkerWhenThePaymentRowsCannotBeRead(t *testing.T) {
 	}
 }
 
-// The same unread rows on a cancellation itself: the marker has to stand for
-// the sweep, and when it cannot be stood up the client is not left with
-// nothing behind it silently (the alert says so; see alertPaymentRowsUnread).
+// The same unread rows on a cancellation itself. The cancellation wrote the
+// marker before the refund ran, so it is standing here: refreshing it is only
+// a new lease, and a refresh that fails must not get the marker cleared.
 func TestACancellationKeepsItsMarkerWhenThePaymentRowsCannotBeRead(t *testing.T) {
-	for name, markErr := range map[string]error{"the marker stands": nil, "the marker cannot be written": errors.New("connection reset")} {
+	for name, markErr := range map[string]error{"the marker is refreshed": nil, "the refresh fails": errors.New("connection reset")} {
 		t.Run(name, func(t *testing.T) {
 			f := newFixture(t)
 			complexID := uuid.New()
@@ -282,12 +282,11 @@ func TestACancellationKeepsItsMarkerWhenThePaymentRowsCannotBeRead(t *testing.T)
 
 			f.service.AutoRefundIfPaid(t.Context(), booking)
 
-			kept := len(f.refundIntents.marked) == 1 && len(f.refundIntents.cleared) == 0
-			if markErr == nil && !kept {
-				t.Errorf("the marker must stand for the sweep; marked %v, cleared %v", f.refundIntents.marked, f.refundIntents.cleared)
+			if len(f.refundIntents.cleared) != 0 {
+				t.Errorf("the marker must not be cleared while the rows behind it are unread; cleared %v", f.refundIntents.cleared)
 			}
-			if markErr != nil && len(f.refundIntents.cleared) != 1 {
-				t.Errorf("a marker that could not be stood up is cleared as before; cleared %v", f.refundIntents.cleared)
+			if markErr == nil && len(f.refundIntents.marked) != 1 {
+				t.Errorf("the marker must stand for the sweep; marked %v", f.refundIntents.marked)
 			}
 		})
 	}

@@ -154,7 +154,7 @@ describe('EventSignUpForm declarations', () => {
   it('states the requirement of the event', () => {
     renderBooking(<EventSignUpForm slug="test-club" event={MEN_6_TO_8} />, { config: BASE_CONFIG });
 
-    expect(screen.getByText('Caballeros · de 6ta a 8va')).toBeInTheDocument();
+    expect(screen.getByText('Caballeros - de 6ta a 8va')).toBeInTheDocument();
   });
 
   it('asks the gender and the category only for an event with a modality', () => {

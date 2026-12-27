@@ -2,6 +2,7 @@ import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useComplexForm } from './useComplexForm';
 import type { Complex } from '@/shared/types/api.types';
+import { makeComplex } from '@/test/factories';
 
 const mockCreateMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
@@ -122,5 +123,20 @@ describe('useComplexForm, Instagram', () => {
     });
     const payload = mockUpdateMutate.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(payload.instagram).toBe('');
+  });
+
+  // The owner typed their phone one screen earlier, at sign-up; most clubs
+  // answer on that same number.
+  it("starts a new complex's phone from the owner's phone", () => {
+    const { result } = renderHook(() => useComplexForm({ defaultPhone: '+541155550199' }));
+
+    expect(result.current.form.getValues('phone')).toBe('+541155550199');
+  });
+
+  it("keeps an existing complex's own phone", () => {
+    const complex = makeComplex({ phone: '+541144440000' });
+    const { result } = renderHook(() => useComplexForm({ complex, defaultPhone: '+541155550199' }));
+
+    expect(result.current.form.getValues('phone')).toBe('+541144440000');
   });
 });

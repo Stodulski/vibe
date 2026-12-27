@@ -131,7 +131,6 @@ describe('Sidebar — labels and icons per width', () => {
       'Canchas',
       'Clientes',
       'Reportes',
-      'Kit para redes',
       'Configuración',
     ]) {
       expect(within(nav).getByRole('link', { name: label })).toHaveTextContent(label);

@@ -151,3 +151,39 @@ test('API failures map to 404, 410 and a retryable 503', async () => {
   assert.equal(down.status, 503);
   assert.equal(down.headers.get('Retry-After'), '60');
 });
+
+test('a free-hours story says how many stories the day needs', async () => {
+  const day = grid(true);
+  const courts = ['padel', 'soccer', 'tennis'].map((sport) => ({ ...day.courts[0], court_id: sport, sport }));
+  const response = await storyImageResponse('la-zona-f5', 'libres', new URLSearchParams(), {
+    ...deps(),
+    readAvailability: async () => ({ ...day, courts }),
+  });
+  assert.equal(response.headers.get('X-Story-Parts'), '2');
+});
+
+test('a free-hours story reads the shortest booking, so the last hour before closing is listed past midnight too', async () => {
+  // A venue open from 20:00 to 02:00: the start times that fit before closing depend on the length asked for.
+  const drawn: string[][] = [];
+  const overnight = deps({
+    readAvailability: async (_slug, _date, duration = 90) => {
+      const slots = [];
+      for (let min = 20 * 60; min + duration <= 26 * 60; min += 30) {
+        const hour = String(Math.floor(min / 60) % 24).padStart(2, '0');
+        slots.push({ start_time: `${hour}:${String(min % 60).padStart(2, '0')}`, start_min: min, available: true });
+      }
+      const day = grid(true);
+      return { ...day, courts: [{ ...day.courts[0], slots }] };
+    },
+    render: async (text) => {
+      drawn.push(text.sections.flatMap((section) => section.rows.flatMap((row) => row.hours)));
+      return new ArrayBuffer(1);
+    },
+  });
+  await storyImageResponse('club-padel', 'libres', new URLSearchParams(), overnight);
+  await storyImageResponse('club-padel', 'libres', new URLSearchParams('duracion=120'), overnight);
+  assert.deepEqual(drawn, [
+    ['20:00', '21:00', '22:00', '23:00', '00:00', '01:00'],
+    ['20:00', '21:00', '22:00', '23:00', '00:00'],
+  ]);
+});

@@ -431,3 +431,44 @@ func TestTheKeepPayingHoldsSweepIsScheduledAtItsCadence(t *testing.T) {
 	}
 	t.Fatal("want keep_paying_holds registered")
 }
+
+// The grace a visitor who left the confirm page has to come back (owner
+// decision 2026-11-24) only holds if the sweep that ends it runs at its cadence.
+func TestTheReleaseLeftHoldsSweepIsScheduledAtItsCadence(t *testing.T) {
+	f := newCronFixture(t)
+	for _, j := range f.app.cronJobs() {
+		if j.Name == "release_left_holds" {
+			if j.Every != bookings.ReleaseLeftHoldsEvery {
+				t.Errorf("want release_left_holds every %v; got %v", bookings.ReleaseLeftHoldsEvery, j.Every)
+			}
+			return
+		}
+	}
+	t.Fatal("want release_left_holds registered")
+}
+
+// The weekly summary only works if the sweep is registered at an hourly cadence:
+// it answers inside a three-hour Monday window, so a daily or missing job would
+// never reach it (or reach it once, on a restart).
+func TestTheWeeklySummarySweepIsScheduledHourlyAndLogsItsOutcome(t *testing.T) {
+	f := newCronFixture(t)
+	var found bool
+	for _, j := range f.app.cronJobs() {
+		if j.Name == "send_weekly_summaries" {
+			found = true
+			if j.Every != time.Hour {
+				t.Errorf("want send_weekly_summaries every hour; got %v", j.Every)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("want send_weekly_summaries registered")
+	}
+
+	f.app.cronWeeklySummaries(t.Context())
+
+	line := f.onlyLine(t, "cron_weekly_summaries: completed")
+	if field(t, line, "outcome") == nil || field(t, line, "queued") != float64(0) {
+		t.Errorf("want the outcome and a queued count of 0 on the line; got %v", line)
+	}
+}

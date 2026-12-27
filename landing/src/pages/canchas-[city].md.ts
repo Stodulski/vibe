@@ -24,7 +24,7 @@ const COPY = {
   },
   unavailable: {
     title: 'Canchas no disponibles - Vibe',
-    lead: 'Tuvimos un problema para cargar esta ciudad. Probá de nuevo en un minuto.',
+    lead: 'No se pudo cargar esta ciudad. Intentar de nuevo en un minuto.',
   },
 };
 

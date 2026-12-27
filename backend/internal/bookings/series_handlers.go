@@ -66,7 +66,9 @@ func (h *Handler) CreateSeries(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	v.Check(input.ClientFirstName != "", "client_first_name", "must be provided")
-	v.Check(input.ClientLastName != "", "client_last_name", "must be provided")
+	// A surname is optional on the owner's paths: they often book a regular
+	// they know by first name only. The public path still requires it.
+	v.Check(len(input.ClientLastName) <= 100, "client_last_name", "must not be more than 100 characters")
 	if input.ClientEmail != "" {
 		v.Check(validator.Matches(input.ClientEmail, validator.EmailRX), "client_email", "must be a valid email address")
 	}
@@ -284,7 +286,10 @@ func (h *Handler) refuseSeriesConflicts(w http.ResponseWriter, r *http.Request, 
 	for i, c := range conflicts.Conflicts {
 		free := make([]httpx.FreeCourt, len(c.FreeCourts))
 		for j, f := range c.FreeCourts {
-			free[j] = httpx.FreeCourt{CourtID: f.CourtID.String(), CourtName: f.CourtName}
+			free[j] = httpx.FreeCourt{
+				CourtID: f.CourtID.String(), CourtName: f.CourtName,
+				CourtType: f.CourtType, Surface: f.Surface, HasLighting: f.HasLighting,
+			}
 		}
 		out[i] = httpx.DateConflict{Date: c.Date.Format(time.DateOnly), Reason: c.Reason, HeldBy: c.HeldBy, FreeCourts: free}
 	}

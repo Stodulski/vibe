@@ -62,6 +62,7 @@ func toGenDashboardStats(dash *DashboardStats) gen.DashboardStats {
 		TodayRevenue:      dash.Stats.TodayRevenue,
 		TodayMoney:        toGenDayMoneyTotals(dash.DayMoney),
 		TotalClients:      dash.TotalClients,
+		HasBookings:       &dash.Stats.HasBookings,
 		UpcomingBookings:  upcoming,
 		WeeklyRevenue:     dash.Stats.WeeklyRevenue,
 		YesterdayBookings: dash.Stats.YesterdayBookings,
