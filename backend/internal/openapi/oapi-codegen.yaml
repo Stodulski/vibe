@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.0/configuration-schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/oapi-codegen/oapi-codegen/v2.8.2/configuration-schema.json
 #
 # The generator's whole configuration. `make generate/api` runs oapi-codegen —
 # the version pinned by the `tool` directive in go.mod, never one from $PATH —

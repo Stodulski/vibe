@@ -28,6 +28,12 @@ updates:
     directory: "/backend"
     schedule:
       interval: "weekly"
+    ignore:
+      # 2.9 writes every optional nullable field as null instead of leaving it
+      # out, which changes 63 fields of the API's answers. Take it together
+      # with that decision (x-omitempty in openapi.yaml), not in a weekly bump.
+      - dependency-name: "github.com/oapi-codegen/oapi-codegen/v2"
+        versions: [">=2.9.0"]
     groups:
       go-minor-patch:
         update-types:

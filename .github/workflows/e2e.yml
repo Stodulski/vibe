@@ -152,8 +152,8 @@ jobs:
       # goose from source cost a minute and a half per run.
       - name: Install goose
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/goose" https://github.com/pressly/goose/releases/download/v3.28.0/goose_linux_x86_64
-          echo "ab073515b78ef345f64f018c0d79aa7db50106806efc686dda7181253765ae13  $RUNNER_TEMP/goose" | sha256sum --check --strict
+          curl -fsSL -o "$RUNNER_TEMP/goose" https://github.com/pressly/goose/releases/download/v3.30.2/goose_linux_x86_64
+          echo "82d5818c1f33a28396822ce6bbaa18d05ee1c4591ed4b2257a2395743f2d12b5  $RUNNER_TEMP/goose" | sha256sum --check --strict
           sudo install -m 0755 "$RUNNER_TEMP/goose" /usr/local/bin/goose
           goose --version
 
