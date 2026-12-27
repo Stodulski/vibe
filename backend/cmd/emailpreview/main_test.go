@@ -21,7 +21,7 @@ func TestPreviewWritesBothEmailsFromFlagsOverTheFixture(t *testing.T) {
 	dir := t.TempDir()
 	var stdout bytes.Buffer
 	err := run([]string{"-out", dir, "-complex", "Los Álamos", "-slug", "los-alamos", "-first-name", "Luis",
-		"-bookings", "7", "-collected", "12345.5", "-free", "Cancha 1=18:00,19:30;Cancha 2=20:00"}, &stdout)
+		"-bookings", "7", "-collected", "12345.5", "-free", "Cancha 1=18:00,19:00;Cancha 2=20:00"}, &stdout)
 	if err != nil {
 		t.Fatalf("run: %v", err)
 	}
@@ -33,7 +33,7 @@ func TestPreviewWritesBothEmailsFromFlagsOverTheFixture(t *testing.T) {
 		}
 	}
 	weekly := read(t, dir, "weekly-summary.html")
-	for _, want := range []string{">7</p>", "$12.345,50", "<strong>Cancha 1</strong>: de 18:00 a 21:00", "<strong>Cancha 2</strong>: de 20:00 a 21:30", "Semana del 23 al 29 de noviembre"} {
+	for _, want := range []string{">7</p>", "$12.345,50", "<strong>Cancha 1</strong>: de 18:00 a 20:00", "<strong>Cancha 2</strong>: de 20:00 a 21:00", "Semana del 23 al 29 de noviembre"} {
 		if !strings.Contains(weekly, want) {
 			t.Errorf("weekly-summary.html lacks %q", want)
 		}
@@ -58,7 +58,7 @@ func TestPreviewReadsAJSONFileAndFlagsWinOverIt(t *testing.T) {
 		t.Fatalf("run: %v", err)
 	}
 	weekly := read(t, out, "weekly-summary.html")
-	if !strings.Contains(weekly, ">9</p>") || !strings.Contains(weekly, "$5.000") || !strings.Contains(weekly, "<strong>A</strong>: de 10:00 a 11:30") {
+	if !strings.Contains(weekly, ">9</p>") || !strings.Contains(weekly, "$5.000") || !strings.Contains(weekly, "<strong>A</strong>: de 10:00 a 11:00") {
 		t.Error("the JSON values and the flag override did not both reach the email")
 	}
 }
