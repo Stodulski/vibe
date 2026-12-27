@@ -2,12 +2,12 @@ import { useCallback, useMemo, type RefObject } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Panel } from '@/shared/components/common/Panel';
 import { EmptyState } from '@/shared/components/common/EmptyState';
-import { SkeletonTable } from '@/shared/components/common/Skeletons';
 import { Button } from '@/shared/components/ui/button';
 import { useIntersectionObserver } from '@/shared/hooks/useIntersectionObserver';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { useCashSessions } from '../hooks/useCashSessions';
 import { CashSessionHistoryRow } from './CashSessionHistoryRow';
+import { CashSessionHistorySkeleton } from './CashSessionHistorySkeleton';
 
 const t = ES_AR;
 
@@ -64,7 +64,7 @@ export function CashSessionHistoryList({ complexId }: { complexId: string }) {
     <div data-testid="cash-history-list">
       <h2 className="text-text-tertiary mb-2 text-sm font-semibold tracking-wider uppercase">{t.cash.historyTitle}</h2>
       {isLoading ? (
-        <SkeletonTable rows={3} mobile="flat" />
+        <CashSessionHistorySkeleton />
       ) : isError && !data ? (
         <EmptyState
           icon={AlertTriangle}

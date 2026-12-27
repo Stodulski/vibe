@@ -15,7 +15,7 @@ interface CashSummarySkeletonProps {
 export function CashSummarySkeleton({ showActions = true }: CashSummarySkeletonProps) {
   return (
     <div role="status" aria-label={t.common.loading} className={CASH_STACK_CLASS}>
-      <ExpectedCashCardSkeleton />
+      <ExpectedCashCardSkeleton closed={!showActions} />
       {showActions && <CashActionButtonsSkeleton />}
       <MovementListSkeleton rows={4} />
     </div>

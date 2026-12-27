@@ -10,3 +10,5 @@ export const TREND_CARD_CLASS = 'border-border-subtle bg-bg-subtle rounded-2xl b
 /** A trend card that fills its grid cell. */
 export const TREND_CARD_FILL_CLASS = `${TREND_CARD_CLASS} flex h-full flex-col`;
 export const PUBLIC_LINK_BAR_CLASS = 'mb-3 flex items-center gap-2 sm:mb-4';
+/** Today's payment card is solid brand green, loaded or loading. */
+export const PAYMENT_OVERVIEW_TONE_CLASS = 'border-primary-500 bg-primary-500';

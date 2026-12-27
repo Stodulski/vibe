@@ -1,4 +1,3 @@
-import { SkeletonCancelInfo } from '@vibe/ui';
 import { navigateTo, useQueryParams } from '../lib/navigation';
 import { publicComplexPath } from '../lib/publicPaths';
 import { LinkExpiredState } from '@vibe/ui';
@@ -8,6 +7,7 @@ import { CancelledResultState } from './book-cancel-page/CancelledResultState';
 import { AlreadyProcessedState } from './book-cancel-page/AlreadyProcessedState';
 import { CancelForm } from './book-cancel-page/CancelForm';
 import { useCancelBookingFlow } from '../hooks/useCancelBookingFlow';
+import { SkeletonCancel } from '../components/skeletons/SkeletonCancel';
 
 type CancelBookingFlow = ReturnType<typeof useCancelBookingFlow>;
 
@@ -46,7 +46,7 @@ function BookCancelPageContent({ token, flow, goBack }: BookCancelPageContentPro
   }
 
   if (infoLoading) {
-    return <SkeletonCancelInfo />;
+    return <SkeletonCancel />;
   }
 
   // Any other resolveLink failure (500, network) is recoverable — unlike a

@@ -1,6 +1,7 @@
 import { HTTPError } from 'ky';
 import { useComplexBySlug } from '../hooks/useComplexBySlug';
 import { useAvailability } from '../hooks/useAvailability';
+import { useShownDateStr } from './complex-page/useShownDateStr';
 import { useComplexPageState } from './complex-page/useComplexPageState';
 import { useSlotInvalidation, isStartTimeStillOffered } from './complex-page/useSlotInvalidation';
 import { useAvailableSports } from './complex-page/useAvailableSports';
@@ -12,7 +13,7 @@ import { useReleaseLeftHold } from './complex-page/useReleaseLeftHold';
 import { TurnstileField } from '../components/booking-form/TurnstileField';
 import { NotFoundState } from './complex-page/NotFoundState';
 import { ComplexErrorState } from './complex-page/ComplexErrorState';
-import { ComplexPageLoadingSkeleton } from './complex-page/ComplexPageLoadingSkeleton';
+import { SkeletonSlotGrid } from '../components/SkeletonSlotGrid';
 import { ComplexPageContent } from './complex-page/ComplexPageContent';
 import { waitlistNoticeApplies } from './complex-page/waitlistNotice';
 
@@ -29,18 +30,19 @@ function ComplexLoadError({ slug, error, onRetry }: { slug: string; error: unkno
 
 /** Availability, the slots derived from it, and the "which court?" question it answers away when its hour stops being offered. */
 function useComplexAvailability(slug: string | undefined, state: ReturnType<typeof useComplexPageState>) {
+  const shownDateStr = useShownDateStr(slug ?? '', state.dateStr, state.debouncedDateStr, state.duration);
   const {
     data: availability,
     isLoading: availLoading,
     isPlaceholderData: availPlaceholder,
     isError: availError,
     refetch: refetchAvailability,
-  } = useAvailability(slug, state.debouncedDateStr, state.duration);
+  } = useAvailability(slug, shownDateStr, state.duration);
 
-  // Stale from the tap, not from the request: the date waits 300 ms
+  // Stale from the tap, not from the request: an uncached date waits 300 ms
   // (`useDebouncedDateStr`) before the query key changes, and in that window
   // the previous day's hours would still be on screen as if nothing happened.
-  const availStale = availPlaceholder || state.dateStr !== state.debouncedDateStr;
+  const availStale = availPlaceholder || state.dateStr !== shownDateStr;
 
   const activeSlot = useSlotInvalidation(state.selectedSlot, availability);
   const filteredCourts = useFilteredCourts(availability, state.sportFilter);
@@ -61,7 +63,7 @@ function useComplexAvailability(slug: string | undefined, state: ReturnType<type
   // Why an empty grid is empty: a filter, or a day with nothing left to book.
   const emptyDay = useEmptyDay({
     slug: slug ?? '',
-    dateStr: state.debouncedDateStr,
+    dateStr: shownDateStr,
     duration: state.duration,
     availability,
     shownCourts: filteredCourts,
@@ -96,8 +98,9 @@ function ComplexPageLoadGuard({
   complexData: unknown;
   onRetryComplex: () => void;
 }) {
+  // The storefront always seeds the complex, so this is for a host that does not.
   if (isLoading) {
-    return <ComplexPageLoadingSkeleton />;
+    return <SkeletonSlotGrid />;
   }
   if (error) {
     return <ComplexLoadError slug={slug} error={error} onRetry={onRetryComplex} />;

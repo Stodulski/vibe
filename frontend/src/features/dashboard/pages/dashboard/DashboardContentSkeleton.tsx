@@ -4,7 +4,6 @@ import { OccupancyHeatmapSkeleton } from '../../components/OccupancyHeatmapSkele
 import { PaymentOverviewSkeleton } from '../../components/PaymentOverviewSkeleton';
 import { TodayBookingsSkeleton } from '../../components/TodayBookingsSkeleton';
 import { TrendsRowSkeleton } from '../../components/TrendsRowSkeleton';
-import { ProfileChecklistSkeleton } from '../../components/profile-checklist/ProfileChecklistSkeleton';
 import { DASHBOARD_STACK_CLASS, OPERATIONS_GRID_CLASS, TRENDS_SECTION_CLASS } from '../../components/dashboardLayout';
 
 const t = ES_AR;
@@ -21,15 +20,14 @@ function TrendsSkeleton() {
 }
 
 /**
- * Matches `DashboardContent` in the order of what loads: the unboxed profile
- * checklist (low-stock renders nothing while loading, so it has no
- * placeholder), the payment card next to the today-bookings panel, then the
- * `hidden md:flex` trends block.
+ * Matches `DashboardContent` in the order of what loads: the payment card next
+ * to the today-bookings panel, then the `hidden md:flex` trends block. The
+ * profile checklist and the low-stock notice have no placeholder: most owners
+ * have neither, and a block that never arrives pulls the page up.
  */
 export function DashboardContentSkeleton() {
   return (
     <div role="status" aria-label={t.common.loading} className={DASHBOARD_STACK_CLASS}>
-      <ProfileChecklistSkeleton />
       <div className={OPERATIONS_GRID_CLASS}>
         <PaymentOverviewSkeleton />
         <TodayBookingsSkeleton />

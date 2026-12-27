@@ -78,9 +78,15 @@ describe('BookSuccessPage token resolution', () => {
     expect(screen.getByText('token:t2')).toBeInTheDocument();
   });
 
-  it('resolves to null when neither the result nor the search param is present', async () => {
+  it('shows the invalid-link screen, not an endless load, when there is no token at all', async () => {
     await renderPage('/c/club-norte/book/success');
     expect(screen.getByText('token:null')).toBeInTheDocument();
+    expect(screen.getByText('view:link_not_found')).toBeInTheDocument();
+  });
+
+  it('keeps loading, not invalid, for a token read from the saved result', async () => {
+    await renderPage('/c/club-norte/book/success', { token: 't1' });
+    expect(screen.getByText('view:loading')).toBeInTheDocument();
   });
 });
 
@@ -209,6 +215,12 @@ describe('BookSuccessPage tab title', () => {
     document.title = 'Reserva confirmada - Vibe';
     await renderPage('/c/club-norte/book/success?token=t2&status=pending');
     expect(document.title).toBe('Pago en revisión - Vibe');
+  });
+
+  it('leaves the server title alone while the status has not arrived', async () => {
+    document.title = 'Reserva confirmada - Vibe';
+    await renderPage('/c/club-norte/book/success?token=t2');
+    expect(document.title).toBe('Reserva confirmada - Vibe');
   });
 
   it('names the confirmed booking once the status says so', async () => {

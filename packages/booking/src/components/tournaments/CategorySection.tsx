@@ -10,6 +10,7 @@ import { GroupSection } from './GroupSection';
 import { ScheduleList } from './ScheduleList';
 import { categoryWhen } from './agendaModel';
 import { formatLabel, isOpenForSignUp, matchFormatLabel, spotsLeftLabel } from './tournamentModel';
+import { CATEGORY_CARD_CLASS } from './categoryLayout';
 
 const t = BOOKING_MESSAGES.tournaments;
 
@@ -124,7 +125,7 @@ export function CategorySection({ slug, detail, category }: CategorySectionProps
   return (
     <section
       aria-labelledby={headingId}
-      className="border-border-subtle bg-bg-subtle flex min-w-0 flex-col gap-5 rounded-2xl border p-4 sm:p-5"
+      className={CATEGORY_CARD_CLASS}
     >
       <CategoryHeader headingId={headingId} category={category} sport={tournament.sport} showOffer={open} />
 

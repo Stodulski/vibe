@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { routeSkeleton, skeletonForPath } from './routeSkeletons';
 
 function html(node: ReactNode) {
-  return render(<>{node}</>).container.innerHTML;
+  return render(<MemoryRouter>{node}</MemoryRouter>).container.innerHTML;
 }
 
 const CASES = [

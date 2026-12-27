@@ -1,5 +1,4 @@
 import { useContext, useState, type ReactNode } from 'react';
-import { SkeletonCancelInfo } from '@vibe/ui';
 import { HTTPError } from 'ky';
 import { useEvent } from '../hooks/useEvent';
 import { useEventRegistration } from '../hooks/useEventRegistration';
@@ -11,6 +10,8 @@ import {
   readEventRegistrationToken,
 } from '../lib/eventRegistrationStorage';
 import { CheckoutLayout } from '../components/CheckoutLayout';
+import { SkeletonCheckout } from '../components/skeletons/SkeletonCheckout';
+import { SkeletonRegistration } from '../components/skeletons/SkeletonRegistration';
 import { EventCard } from '../components/events/EventCard';
 import { EventSignUpForm } from '../components/events/EventSignUpForm';
 import { EventSignUpSummary } from '../components/events/EventSignUpSummary';
@@ -30,7 +31,7 @@ import { RegistrationView } from './event-page/RegistrationView';
 
 const t = BOOKING_MESSAGES;
 
-const PAGE = 'animate-fade-in mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 sm:py-12';
+const PAGE = 'mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 sm:py-12';
 
 /** The open-play checkout: the court was chosen on the complex page, so the progress starts at the data. */
 const OPEN_PLAY_STEPS = [t.events.stepCourt, t.publicBooking.stepData, t.publicBooking.stepPay] as const;
@@ -48,7 +49,7 @@ function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: str
   const eventPath = publicEventPath(slug, eventId);
 
   if (linkNotFound) return <RegistrationNotFoundState slug={slug} eventPath={eventPath} />;
-  if (isLoading) return <SkeletonCancelInfo />;
+  if (isLoading) return <SkeletonRegistration />;
   if (isError || !data) {
     return (
       <EventLoadErrorState
@@ -101,7 +102,7 @@ function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; event
     setParams(new URLSearchParams());
   });
 
-  if (isLoading) return framed(<SkeletonCancelInfo />);
+  if (isLoading) return <SkeletonCheckout variant="signup" />;
   if (error instanceof HTTPError && error.response.status === 404) return framed(<EventNotFoundState slug={slug} />);
   if (error || !event) {
     return framed(
@@ -132,13 +133,14 @@ function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; event
     );
   }
   return framed(
-    <>
+    // The fade sits on the content, not on the page column, so no skeleton fades.
+    <div className="animate-fade-in flex flex-col gap-6">
       <EventCard event={event} headingLevel="h1" />
       {cancelled && <CancelledEventNotice />}
       {!cancelled && started && <SignUpClosedNotice />}
       {!cancelled && !started && <FullEventNotice />}
       <BackToComplexButton slug={slug} />
-    </>,
+    </div>,
   );
 }
 

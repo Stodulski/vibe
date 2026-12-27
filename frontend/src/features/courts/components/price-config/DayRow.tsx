@@ -14,6 +14,7 @@ import { cn } from '@/shared/lib/utils';
 import { ApplyToAllButton } from './ApplyToAllButton';
 import { BandRow } from './BandRow';
 import { PriceRow, PriceField } from './PriceRow';
+import { PRICE_DAY_CLASS } from './priceRowLayout';
 import { dayPriceField } from './bands';
 import { ALL_DAYS, type PriceFormValues } from './days';
 import type { PriceBandValues } from '../../schemas/courts.schema';
@@ -92,7 +93,7 @@ export function DayRow(props: DayRowProps) {
   const isExpanded = expanded || hasBandErrors;
 
   return (
-    <div className="border-border-subtle border-b py-1.5 last:border-0">
+    <div className={PRICE_DAY_CLASS}>
       <BaseRow {...props} bandCount={fields.length} expanded={isExpanded} onToggle={toggle} panelId={panelId} />
       {isExpanded && (
         <div id={panelId} className="space-y-0.5 pb-1 sm:px-2">

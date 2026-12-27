@@ -5,7 +5,7 @@
  * its query. Never indexable, never cached by a shared cache.
  */
 import { StorefrontPaymentFailed } from '../../../../components/booking/StorefrontIslands.tsx';
-import { Skeleton } from '@vibe/ui';
+import { SkeletonPaymentFailed } from '@vibe/booking/skeletons';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
 import StorefrontLayout from '../../../../layouts/StorefrontLayout.astro';
@@ -35,9 +35,8 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
   <StorefrontPaymentFailed client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
-    <div slot="fallback" class="flex w-full flex-col gap-4 py-10" aria-busy="true">
-      <Skeleton className="h-8 w-2/3 rounded-lg" />
-      <Skeleton className="h-32 w-full rounded-2xl" />
+    <div slot="fallback" class="w-full" aria-busy="true">
+      <SkeletonPaymentFailed hasToken={Astro.url.searchParams.has('token')} />
     </div>
   </StorefrontPaymentFailed>
 </StorefrontLayout>

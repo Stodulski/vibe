@@ -1,7 +1,7 @@
 import type { BookingStatus, BookingStatusDetails, CollectionStatus } from '../api/types';
 import { LinkExpiredState } from '@vibe/ui';
 import { TimeoutState } from './booking-confirmed/TimeoutState';
-import { LoadingState } from './booking-confirmed/LoadingState';
+import { SkeletonBookSuccess } from './skeletons/SkeletonBookSuccess';
 import { PendingState } from './booking-confirmed/PendingState';
 import { PaymentUnderReviewState } from './booking-confirmed/PaymentUnderReviewState';
 import { BookingStatusErrorState } from './booking-confirmed/BookingStatusErrorState';
@@ -68,7 +68,7 @@ export function BookingConfirmed({
         </div>
       );
     case 'loading':
-      return <LoadingState />;
+      return <SkeletonBookSuccess />;
     case 'pending':
       return (
         <div role="status" aria-live="polite">

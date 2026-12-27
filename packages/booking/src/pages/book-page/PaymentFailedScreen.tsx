@@ -7,6 +7,7 @@ import { readStoredBookingInfo } from '../../lib/storedBookingInfo';
 import { keepTogether } from '../../lib/keepTogether';
 import { useFailedCheckout } from './useFailedCheckout';
 import { failedSlotPath } from './failedSlotPath';
+import { PAYMENT_FAILED_CARD_CLASS, PAYMENT_FAILED_CLASS } from './paymentFailedLayout';
 
 const t = BOOKING_MESSAGES;
 
@@ -36,7 +37,7 @@ export function PaymentFailedScreen({ slug, token }: { slug: string; token?: str
   const booking = readStoredBookingInfo();
 
   return (
-    <div className="animate-fade-in mx-auto flex w-full max-w-md flex-col items-center gap-5 px-2 py-10 text-center sm:gap-6 sm:px-0 sm:py-16">
+    <div className={`animate-fade-in ${PAYMENT_FAILED_CLASS}`}>
       <XCircle className="text-error-text size-12" aria-hidden="true" />
 
       <div className="mb-4 space-y-2">
@@ -47,7 +48,7 @@ export function PaymentFailedScreen({ slug, token }: { slug: string; token?: str
       </div>
 
       {booking && (
-        <div className="border-border-subtle bg-bg-subtle w-full rounded-2xl border p-4 text-left">
+        <div className={PAYMENT_FAILED_CARD_CLASS}>
           <p className="text-text-tertiary text-xs font-semibold tracking-wide uppercase">
             {t.publicBooking.paymentFailedSlotLabel}
           </p>

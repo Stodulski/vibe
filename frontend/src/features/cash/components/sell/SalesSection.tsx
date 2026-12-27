@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Panel } from '@/shared/components/common/Panel';
 import { EmptyState } from '@/shared/components/common/EmptyState';
-import { SkeletonTable } from '@/shared/components/common/Skeletons';
 import { Button } from '@/shared/components/ui/button';
 import { useIntersectionObserver } from '@/shared/hooks/useIntersectionObserver';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { useSales } from '../../hooks/useSales';
 import { SaleRow } from './SaleRow';
+import { SalesListSkeleton } from './SalesListSkeleton';
 import { VoidSaleDialog } from './VoidSaleDialog';
 import type { Sale } from '@/shared/types/api.types';
 
@@ -65,7 +65,7 @@ function SalesListBody({
   sentinelRef,
   onRetryNextPage,
 }: SalesListBodyProps) {
-  if (isLoading) return <SkeletonTable rows={3} mobile="flat" />;
+  if (isLoading) return <SalesListSkeleton />;
   if (isError && !hasData) {
     return (
       <EmptyState

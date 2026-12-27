@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { ES_AR } from '@/shared/i18n/es_AR';
+import { cn } from '@/shared/lib/utils';
 import { useOccupancyData } from '../hooks/useOccupancyData';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { Button } from '@/shared/components/ui/button';
@@ -11,6 +12,7 @@ import { DesktopHeatmap } from './occupancy-heatmap/DesktopHeatmap';
 import { MobileHeatmap } from './occupancy-heatmap/MobileHeatmap';
 import { HeatmapLegend } from './occupancy-heatmap/HeatmapLegend';
 import { OccupancyHeatmapPanel } from './OccupancyHeatmapPanel';
+import { OCCUPANCY_HEATMAP_LOADING_CLASS } from './occupancyHeatmapLayout';
 
 const t = ES_AR;
 
@@ -45,7 +47,10 @@ function OccupancyHeatmap({ complexId }: OccupancyHeatmapProps) {
   }
 
   return (
-    <OccupancyHeatmapPanel aria-label={t.dashboard.occupancy}>
+    <OccupancyHeatmapPanel
+      className={isLoading && expanded ? OCCUPANCY_HEATMAP_LOADING_CLASS : undefined}
+      aria-label={t.dashboard.occupancy}
+    >
       <HeatmapSummary
         isLoading={isLoading}
         avgOccupancy={avgOccupancy}
@@ -59,9 +64,9 @@ function OccupancyHeatmap({ complexId }: OccupancyHeatmapProps) {
 
       {/* Full heatmap — expandable */}
       {expanded && (
-        <div id="occupancy-heatmap-panel" className="animate-fade-in mt-5">
+        <div id="occupancy-heatmap-panel" className={cn('animate-fade-in mt-5', isLoading && 'flex flex-1 flex-col')}>
           {isLoading ? (
-            <Skeleton className="h-[300px] w-full rounded-xl" />
+            <Skeleton className="min-h-[300px] w-full flex-1 rounded-xl" />
           ) : (
             <TooltipProvider delayDuration={100}>
               <DesktopHeatmap dataMap={dataMap} />

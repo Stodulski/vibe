@@ -4,6 +4,7 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import { formatPrice, cn } from '@/shared/lib/utils';
 import { cashDifferenceLabel } from '../lib/cashDifferenceLabel';
 import { formatSessionRange } from '../lib/formatSessionRange';
+import { CASH_HISTORY_ROW_CLASS } from './cashLayout';
 import type { CashSession } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -21,7 +22,7 @@ export function CashSessionHistoryRow({ session }: { session: CashSession }) {
   return (
     <Link
       to={`/cash/sessions/${session.id}`}
-      className="border-border-subtle hover:bg-bg-highlight hover:border-border-default flex items-center gap-2 border-b px-1 py-3 last:border-b-0"
+      className={cn(CASH_HISTORY_ROW_CLASS, 'hover:bg-bg-highlight hover:border-border-default')}
     >
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">

@@ -148,8 +148,11 @@ export function ChoiceWheel<T extends string>({
         aria-label={question}
         // The centered choice grows 1.15 from the top (`top-3`), so the track is
         // its height at that scale plus the offset above it and a little below.
+        // The classes are what the server sends, before anything is measured: a
+        // regular card (68px drawing on a phone, 92px from `sm:`, one label line)
+        // comes to 164px and 191px.
         style={focusedHeight ? { height: Math.ceil(focusedHeight * 1.15) + 16 } : undefined}
-        className={cn(TRACK, 'transition-[height] duration-200', size === 'large' ? 'h-80' : 'h-48')}>
+        className={cn(TRACK, 'transition-[height] duration-200', size === 'large' ? 'h-80' : 'h-[164px] sm:h-[191px]')}>
         {choices.map((choice, index) => (
           <WheelCard
             key={choice.value}

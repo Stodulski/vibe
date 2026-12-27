@@ -9,7 +9,6 @@
  * Never cached by a shared cache.
  */
 import { StorefrontTournamentPage } from '../../../../components/booking/StorefrontIslands.tsx';
-import { SkeletonCancelInfo } from '@vibe/ui';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
 import StorefrontLayout from '../../../../layouts/StorefrontLayout.astro';
@@ -28,9 +27,5 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
   robots={storefrontRobots(Astro.url.pathname)}
   homeHref={`/c/${encodeURIComponent(slug)}`}
 >
-  <StorefrontTournamentPage client:load slug={slug} tournamentId={tournamentId} config={config} initialSearch={Astro.url.search}>
-    <div slot="fallback" class="w-full" aria-busy="true">
-      <SkeletonCancelInfo />
-    </div>
-  </StorefrontTournamentPage>
+  <StorefrontTournamentPage client:load slug={slug} tournamentId={tournamentId} config={config} initialSearch={Astro.url.search} />
 </StorefrontLayout>

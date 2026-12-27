@@ -2,4 +2,4 @@ export { SkeletonTable, SkeletonStat } from './skeletons/SkeletonPrimitives';
 
 export { SkeletonPage } from './skeletons/PageSkeletons';
 
-export { SkeletonCancelInfo, SkeletonBookConfirm, SkeletonBookSuccess } from './skeletons/BookingFlowSkeletons';
+export { StatusHeroSkeleton } from './skeletons/StatusHeroSkeleton';

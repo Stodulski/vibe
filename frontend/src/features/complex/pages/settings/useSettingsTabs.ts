@@ -4,34 +4,8 @@ import { noop, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { complexApi } from '@/features/complex';
 import { useInstagramStatus } from '../../hooks/useInstagram';
-import { INSTAGRAM_TAB, TABS, type TabValue } from './tabs';
+import { INSTAGRAM_TAB, TABS, resolveTab, type TabValue } from './tabs';
 import type { Complex } from '@/shared/types/api.types';
-
-/**
- * Where the five old sections went.
- *
- * A `?tab=` link the owner bookmarked or a teammate shared still names a
- * section that no longer exists. Without this it silently lands on General,
- * which is the wrong screen for three of the five and gives no clue why.
- */
-const MERGED_INTO: Record<string, TabValue> = {
-  images: 'general',
-  deposit: 'billing',
-  mercadopago: 'billing',
-};
-
-/**
- * `instagramEnabled` is undefined while the status loads: `?tab=instagram` (the
- * OAuth callback's landing) then stays put and the tab shows its skeleton,
- * instead of flashing General first. Only an answer of `enabled: false` sends
- * it to General.
- */
-function resolveTab(param: string | null, instagramEnabled: boolean | undefined): TabValue {
-  if (!param) return 'general';
-  if (param === INSTAGRAM_TAB.value) return instagramEnabled === false ? 'general' : INSTAGRAM_TAB.value;
-  if (TABS.some((tab) => tab.value === param)) return param as TabValue;
-  return MERGED_INTO[param] ?? 'general';
-}
 
 // The active tab is derived from `?tab=` on every render rather than copied
 // into its own `useState` — a `useState(initialTab)` only reads the URL

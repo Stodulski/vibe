@@ -11,7 +11,7 @@ function SwitchFieldSkeleton() {
   return (
     <div className={TOURNAMENT_SWITCH_FIELD_CLASS}>
       <Skeleton className="h-4 w-16 rounded-md" />
-      <Skeleton className="h-10 w-full rounded-lg" />
+      <Skeleton className="h-10 w-full rounded-lg pointer-coarse:h-11" />
     </div>
   );
 }

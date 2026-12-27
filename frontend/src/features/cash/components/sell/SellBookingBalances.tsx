@@ -8,6 +8,8 @@ import { cn } from '@/shared/lib/utils';
 import { EmptyState } from '@/shared/components/common/EmptyState';
 import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { ES_AR } from '@/shared/i18n/es_AR';
+import { SellBookingCardSkeleton, SellBookingSearchSkeleton } from './SellBookingBalancesSkeleton';
+import { SELL_BOOKINGS_ITEM_CLASS, SELL_BOOKINGS_LIST_CLASS } from './sellLayout';
 import { formatPrice } from '@/shared/lib/utils';
 import type { BalanceDue } from '@/shared/types/api.types';
 
@@ -104,7 +106,7 @@ function BookingsRow({
       {/* Tailwind's preflight sets list-style: none, which makes Safari drop the
           list semantics, so the role stays explicit. */}
       {/* eslint-disable-next-line jsx-a11y/no-redundant-roles */}
-      <ul role="list" aria-labelledby={labelledBy} aria-busy={busy} className="flex gap-3">
+      <ul role="list" aria-labelledby={labelledBy} aria-busy={busy} className={SELL_BOOKINGS_LIST_CLASS}>
         {children}
       </ul>
     </div>
@@ -113,7 +115,7 @@ function BookingsRow({
 
 /** One card's slot in the row. */
 function BookingsRowItem({ children }: { children: ReactNode }) {
-  return <li className="w-60 shrink-0 snap-start lg:w-64">{children}</li>;
+  return <li className={SELL_BOOKINGS_ITEM_CLASS}>{children}</li>;
 }
 
 /** Client or court containing the typed text, ignoring case and accents. */
@@ -199,16 +201,16 @@ export function SellBookingBalances({
       </h2>
 
       {isLoading ? (
-        <BookingsRow labelledBy={headingId} busy>
-          {[0, 1].map((slot) => (
-            <BookingsRowItem key={slot}>
-              <div
-                aria-hidden="true"
-                className="border-border-subtle bg-bg-subtle h-28 animate-pulse rounded-2xl border"
-              />
-            </BookingsRowItem>
-          ))}
-        </BookingsRow>
+        <div className="space-y-3">
+          <SellBookingSearchSkeleton />
+          <BookingsRow labelledBy={headingId} busy>
+            {[0, 1].map((slot) => (
+              <BookingsRowItem key={slot}>
+                <SellBookingCardSkeleton />
+              </BookingsRowItem>
+            ))}
+          </BookingsRow>
+        </div>
       ) : isError && bookings.length === 0 ? (
         <EmptyState
           icon={AlertTriangle}
