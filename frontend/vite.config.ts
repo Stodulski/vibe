@@ -14,15 +14,10 @@ import path from 'path';
 // must build (and stay silent) without them, so the array below only appends
 // it when a token is actually present.
 //
-// `errorHandler` rethrows on purpose. `@sentry/bundler-plugins` deletes the
-// local .map files matched by `filesToDeleteAfterUpload` in a `finally` block
-// that runs even when the upload itself failed (confirmed against a real,
-// deliberately invalid token: a 401 is only logged, not thrown, and the
-// build still exits 0) — so a bad token in Vercel would otherwise ship a
-// build with sourcemaps gone from both `dist/` and Sentry, silently, forever.
-// Rethrowing turns that into a failed Vercel build instead: worse locally,
-// but the alternative is losing every stack trace for that release with no
-// signal at all.
+// `errorHandler` rethrows on purpose: `sourcemaps.delete` removes every map of
+// the build, also when the upload failed, and a failed upload is only logged.
+// Without the rethrow, a bad token in Vercel would ship a build whose maps
+// exist neither in `dist/` nor in Sentry, with no signal at all.
 const hasSentryToken = Boolean(process.env.SENTRY_AUTH_TOKEN);
 const sentryPlugin = hasSentryToken
   ? [
@@ -31,7 +26,7 @@ const sentryPlugin = hasSentryToken
         project: process.env.SENTRY_PROJECT,
         authToken: process.env.SENTRY_AUTH_TOKEN,
         release: { name: process.env.VERCEL_GIT_COMMIT_SHA },
-        sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+        sourcemaps: { delete: true },
         silent: true,
         errorHandler: (err) => {
           throw err;
@@ -141,6 +136,9 @@ const config: UserConfig = {
       // injects nothing itself.
       injectRegister: null,
       workbox: {
+        // The worker is written after the Sentry plugin has deleted the maps, so
+        // its own map would ship.
+        sourcemap: false,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,webp}'],
         // Declared instead of left to the plugin default, and paired with a
         // denylist: without it every navigation — including one to the API,

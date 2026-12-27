@@ -20,7 +20,7 @@
     "@astrojs/react": "^7.1.11",
     "@astrojs/vercel": "^11.0.22",
     "@resvg/resvg-wasm": "^2.6.2",
-    "@sentry/browser": "^10.78.2",
+    "@sentry/browser": "^11.29.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vercel/functions": "^3.13.0",
     "@vibe/booking": "workspace:*",

@@ -75,7 +75,10 @@ test('an error loads the SDK once, inits it tagged as the landing behind the tun
   assert.equal(options.tunnel, '/_r/e');
   assert.equal(options.environment, 'production');
   assert.equal(options.release, 'abc123');
-  assert.equal(options.sendDefaultPii, false);
+  const collected = options.dataCollection as Record<string, unknown>;
+  assert.equal(collected.userInfo, false);
+  assert.equal(collected.cookies, false);
+  assert.deepEqual(collected.httpBodies, []);
   assert.deepEqual((options.initialScope as { tags: unknown }).tags, { app: 'landing', side: 'client' });
   assert.deepEqual(
     fake.captured.map((c) => c.error),

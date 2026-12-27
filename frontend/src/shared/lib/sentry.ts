@@ -1,5 +1,4 @@
 import * as Sentry from '@sentry/react';
-import { useEffect } from 'react';
 import { createRoutesFromChildren, matchRoutes, useLocation, useNavigationType } from 'react-router-dom';
 import { env } from './env';
 
@@ -68,7 +67,7 @@ function scrubUrl(url: string): string {
  * `beforeSend`: strips emails, phone numbers and session/verification
  * secrets from an event before it leaves the browser.
  *
- * `sendDefaultPii: false` (below) only stops the SDK from attaching things
+ * `DATA_COLLECTION` (below) only stops the SDK from attaching things
  * like cookies or the client IP on its own — it says nothing about values
  * the app itself puts into a URL, an error message or a breadcrumb: a
  * `?token=...` reset link, an email echoed back in a validation error, a
@@ -98,6 +97,31 @@ export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrum
   return breadcrumb;
 }
 
+// Key names never collected: the parts of a header, cookie or query name that
+// carry a client IP or a user name.
+const IDENTIFYING_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
+
+/**
+ * What the SDK may attach on its own: no user, no client IP, no cookies, no
+ * request or response bodies. A category left out is collected by default, so
+ * `ExhaustiveDataCollection` makes the build fail when an SDK update adds one.
+ */
+const DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: { deny: IDENTIFYING_KEYS }, response: { deny: IDENTIFYING_KEYS } },
+  httpBodies: [],
+  // `beforeSend` scrubs errors only; this also covers the URLs of traces.
+  urlQueryParams: { deny: [...IDENTIFYING_KEYS, ...SENSITIVE_PARAMS, 'x-amz-', 'email', 'phone'] },
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 7,
+} satisfies Sentry.ExhaustiveDataCollection;
+
 export function initSentry() {
   const dsn = env.VITE_SENTRY_DSN;
   if (!dsn) return;
@@ -116,12 +140,7 @@ export function initSentry() {
     // The exact commit this bundle was built from (see vite.config.ts's
     // `define`), so an event in Sentry can be traced back to a deploy.
     release: APP_RELEASE,
-    // Nothing beyond what the app explicitly attaches (see scrubEvent/
-    // scrubBreadcrumb above) — no automatic cookies, no client IP.
-    // `dataCollection` replaces this in v11, but there every category left out
-    // is collected, so moving to it is a privacy decision for that upgrade.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated
-    sendDefaultPii: false,
+    dataCollection: DATA_COLLECTION,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
     integrations: [
@@ -132,7 +151,6 @@ export function initSentry() {
       // deprecated in favor of this version-agnostic one — same options,
       // "works with React Router v6+" per its own docs.
       Sentry.reactRouterBrowserTracingIntegration({
-        useEffect,
         useLocation,
         useNavigationType,
         createRoutesFromChildren,
