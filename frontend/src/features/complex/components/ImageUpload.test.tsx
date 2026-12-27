@@ -53,7 +53,7 @@ describe('ImageUpload', () => {
   it('gives each image its own labelled target', () => {
     render(<ImageUpload complex={mockComplex} />);
     expect(screen.getByRole('button', { name: 'Logo' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Portada' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Portada: Sin portada' })).toBeInTheDocument();
   });
 
   it('names each delete control after its image', () => {

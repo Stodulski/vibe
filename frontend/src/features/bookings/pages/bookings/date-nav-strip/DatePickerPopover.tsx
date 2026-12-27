@@ -27,10 +27,9 @@ export function DatePickerPopover({
   return (
     <Popover open={calendarOpen} onOpenChange={onCalendarOpenChange}>
       <PopoverTrigger asChild>
-        <button
-          className="hover:bg-bg-elevated/50 flex min-h-0 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors"
-          aria-label={`Fecha: ${dateLabel}`}
-        >
+        <button className="hover:bg-bg-elevated/50 flex min-h-0 min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors">
+          {/* Named by its own text, so the name always says what is on screen. */}
+          <span className="sr-only">Fecha: </span>
           <CalendarIcon className="text-primary-400 hidden size-4 shrink-0 sm:block" />
           {/* "Lun 7 dic" below sm so it never truncates at 320px; the long form from sm. */}
           <span className="text-text-primary text-sm font-semibold whitespace-nowrap first-letter:uppercase sm:hidden">
