@@ -7,7 +7,7 @@ import type { CourtWithPrices, Schedule } from '@/shared/types/api.types';
  * The price preview for the booking being filled in, and the deposit that
  * follows from it.
  *
- * The initial duration default (from `prefill`, or a generic 90) is seeded
+ * The initial duration default (from `prefill`, or a generic 60) is seeded
  * once by `useBookingReset`. This hook does not touch it: it re-runs on every
  * `courtId` change including the initial prefill-driven one, where overwriting
  * a prefill-provided duration would be wrong (see the precedence rule in

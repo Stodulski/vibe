@@ -12,8 +12,10 @@ import (
 // minutesPerDay is the wrap-around point for slot arithmetic.
 const minutesPerDay = 1440
 
-// DefaultDuration is the slot length a court gets when none is chosen.
-const DefaultDuration = 90
+// DefaultDuration is the slot length used when none is chosen. It is the
+// shortest one sold: a longer default hides the last start times before
+// closing, which can still be booked.
+const DefaultDuration = 60
 
 // PermittedDurations returns the slot lengths a court may be sold in.
 //

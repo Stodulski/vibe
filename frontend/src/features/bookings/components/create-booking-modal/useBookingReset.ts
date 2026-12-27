@@ -36,12 +36,12 @@ export function useBookingReset({
   useEffect(() => {
     if (open) {
       // Precedence: prefill.duration_minutes (already validated by the
-      // calendar) > a generic 90. There used to be a middle step here that
+      // calendar) > a generic 60. There used to be a middle step here that
       // fell back to the prefilled court's own default duration, but every
       // court sells the same three durations (60/90/120) — there is nothing
       // court-specific left to prefer, so the court is never consulted for
       // this.
-      const defaultDuration: DurationMinutes = prefill?.duration_minutes ?? 90;
+      const defaultDuration: DurationMinutes = prefill?.duration_minutes ?? 60;
 
       reset({
         court_id: prefill?.court_id ?? '',
