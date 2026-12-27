@@ -1,11 +1,13 @@
-import { XIcon } from 'lucide-react';
+import { AlertTriangle, XIcon } from 'lucide-react';
 import { Sheet, SheetContent } from '@/shared/components/ui/sheet';
+import { EmptyState } from '@/shared/components/common/EmptyState';
 import { DetailSheetHeader } from '@/shared/components/common/DetailSheetHeader';
 import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { Button } from '@/shared/components/ui/button';
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { SellProductGrid } from '../../components/sell/SellProductGrid';
+import { SellProductGridSkeleton } from '../../components/sell/SellProductGridSkeleton';
 import { SellBookingBalances } from '../../components/sell/SellBookingBalances';
 import { SellCart } from '../../components/sell/SellCart';
 import { SellMobileCartBar } from '../../components/sell/SellMobileCartBar';
@@ -94,6 +96,56 @@ function SellOpenViewNotices({
   );
 }
 
+/**
+ * The catalog grid, once there is a catalog to show: products still loading or
+ * failed to load are not an empty catalog.
+ */
+function SellCatalogProducts({
+  state,
+  cartQuantities,
+}: {
+  state: ReturnType<typeof useSellPage>;
+  cartQuantities: ReadonlyMap<string, number>;
+}) {
+  const { isPending, isError, data, refetch } = state.productsQuery;
+
+  if (isPending) {
+    return (
+      <div role="status" aria-label={t.common.loading}>
+        <SellProductGridSkeleton />
+      </div>
+    );
+  }
+
+  if (isError && !data) {
+    return (
+      <EmptyState
+        icon={AlertTriangle}
+        title={t.products.loadError}
+        description={t.common.loadErrorDescription}
+        actionLabel={t.layout.retry}
+        onAction={() => {
+          void refetch();
+        }}
+      />
+    );
+  }
+
+  return (
+    <SellProductGrid
+      products={state.visibleProducts}
+      hasAnyProducts={state.hasAnyProducts}
+      search={state.search}
+      onSearchChange={state.setSearch}
+      categories={state.categories}
+      category={state.category}
+      onCategoryChange={state.setCategory}
+      onSelect={state.addProduct}
+      cartQuantities={cartQuantities}
+    />
+  );
+}
+
 /** Today's booking balances above the catalog grid: the left column on desktop, the full width on mobile. */
 function SellCatalogColumn({ state }: { state: ReturnType<typeof useSellPage> }) {
   const inCartIds = new Set(state.balanceLines.map((line) => line.bookingId));
@@ -110,17 +162,7 @@ function SellCatalogColumn({ state }: { state: ReturnType<typeof useSellPage> })
         onRemove={state.removeBalance}
         onRetry={state.balanceDue.refetch}
       />
-      <SellProductGrid
-        products={state.visibleProducts}
-        hasAnyProducts={state.hasAnyProducts}
-        search={state.search}
-        onSearchChange={state.setSearch}
-        categories={state.categories}
-        category={state.category}
-        onCategoryChange={state.setCategory}
-        onSelect={state.addProduct}
-        cartQuantities={cartQuantities}
-      />
+      <SellCatalogProducts state={state} cartQuantities={cartQuantities} />
     </div>
   );
 }
@@ -167,7 +209,7 @@ export function SellOpenView({ complexId, sessionId, state }: SellOpenViewProps)
   return (
     <div className="space-y-8 pb-24 lg:pb-0">
       <SellOpenViewNotices
-        isError={state.productsQuery.isError}
+        isError={state.productsQuery.isError && !!state.productsQuery.data}
         onRetry={() => {
           void state.productsQuery.refetch();
         }}

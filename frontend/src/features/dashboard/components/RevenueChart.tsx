@@ -15,7 +15,7 @@ interface RevenueChartProps {
 
 function RevenueChart({ complexId }: RevenueChartProps) {
   const [period, setPeriod] = useState<RevenuePeriod>('week');
-  const { data: revenue, isLoading, isError, refetch } = useRevenueChart(complexId, period);
+  const { data: revenue, isLoading, isError, isPlaceholderData, refetch } = useRevenueChart(complexId, period);
 
   const chartData = useMemo(
     () =>
@@ -45,7 +45,12 @@ function RevenueChart({ complexId }: RevenueChartProps) {
         <div className="min-w-0">
           <h3 className="text-text-primary text-sm font-semibold whitespace-nowrap">{t.dashboard.revenue}</h3>
           {state.status !== 'loading' && (
-            <p className="score-text text-text-primary mt-0.5 text-lg font-bold whitespace-nowrap sm:text-xl">
+            <p
+              className={cn(
+                'score-text text-text-primary mt-0.5 text-lg font-bold whitespace-nowrap sm:text-xl',
+                isPlaceholderData && 'opacity-50',
+              )}
+            >
               {formatPrice(total)}
             </p>
           )}
@@ -53,7 +58,8 @@ function RevenueChart({ complexId }: RevenueChartProps) {
         <PeriodToggle period={period} onChange={setPeriod} />
       </div>
 
-      <div className="min-h-0 flex-1">
+      {/* Dimmed while it still shows the period that was left. */}
+      <div className={cn('min-h-0 flex-1', isPlaceholderData && 'opacity-50')} aria-busy={isPlaceholderData}>
         <ChartBody state={state} period={period} />
       </div>
     </section>

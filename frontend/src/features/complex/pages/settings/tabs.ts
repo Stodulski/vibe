@@ -51,3 +51,29 @@ export const INSTAGRAM_TAB = {
 } as const;
 
 export type TabValue = (typeof TABS)[number]['value'] | typeof INSTAGRAM_TAB.value;
+
+/**
+ * Where the five old sections went.
+ *
+ * A `?tab=` link the owner bookmarked or a teammate shared still names a
+ * section that no longer exists. Without this it silently lands on General,
+ * which is the wrong screen for three of the five and gives no clue why.
+ */
+const MERGED_INTO: Record<string, TabValue> = {
+  images: 'general',
+  deposit: 'billing',
+  mercadopago: 'billing',
+};
+
+/**
+ * `instagramEnabled` is undefined while the status loads: `?tab=instagram` (the
+ * OAuth callback's landing) then stays put and the tab shows its skeleton,
+ * instead of flashing General first. Only an answer of `enabled: false` sends
+ * it to General.
+ */
+export function resolveTab(param: string | null, instagramEnabled: boolean | undefined): TabValue {
+  if (!param) return 'general';
+  if (param === INSTAGRAM_TAB.value) return instagramEnabled === false ? 'general' : INSTAGRAM_TAB.value;
+  if (TABS.some((tab) => tab.value === param)) return param as TabValue;
+  return MERGED_INTO[param] ?? 'general';
+}

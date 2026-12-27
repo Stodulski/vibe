@@ -12,5 +12,7 @@ export function useRevenueChart(complexId: string | null, period: 'week' | 'mont
     select: (data) => data.revenue,
     enabled: !!complexId,
     staleTime: 10 * 60 * 1000,
+    // The other period's figures stay on screen while this one loads, never another complex's.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === id ? previous : undefined),
   });
 }

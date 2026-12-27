@@ -4,6 +4,7 @@ import { TodayMetrics } from './payment-overview/TodayMetrics';
 import { PaymentStatusBreakdown } from './payment-overview/PaymentStatusBreakdown';
 import { PaymentMethodBreakdown } from './payment-overview/PaymentMethodBreakdown';
 import { PaymentOverviewShell } from './PaymentOverviewShell';
+import { PAYMENT_OVERVIEW_TONE_CLASS } from './dashboardLayout';
 import { cn } from '@/shared/lib/utils';
 
 interface PaymentOverviewProps {
@@ -36,7 +37,8 @@ export function PaymentOverview({ stats }: PaymentOverviewProps) {
     // breakdowns below follow without their own variants.
     <PaymentOverviewShell
       className={cn(
-        'border-primary-500 bg-primary-500 text-text-inverse',
+        PAYMENT_OVERVIEW_TONE_CLASS,
+        'text-text-inverse',
         '[--color-text-primary:var(--color-text-inverse)]',
         '[--color-text-secondary:var(--color-text-inverse)]',
         '[--color-text-tertiary:var(--color-text-inverse)]',

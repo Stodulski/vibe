@@ -1,5 +1,7 @@
 import { CashSectionTabsSkeleton } from '@/shared/components/common/CashSectionTabsSkeleton';
 import { PageHeaderSkeleton } from '@/shared/components/common/PageHeaderSkeleton';
+import { PAGE_HEADER_ACTION_SKELETON_CLASS } from '@/shared/components/common/pageHeaderLayout';
+import { cn } from '@/shared/lib/utils';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 import { ProductGridSkeleton } from '../components/ProductGridSkeleton';
 import { ProductsSearchBarSkeleton } from './products/ProductsSearchBarSkeleton';
@@ -11,7 +13,7 @@ export function ProductsPageSkeleton() {
     <div>
       <PageHeaderSkeleton
         titleWidth="w-32"
-        actions={<Skeleton className="h-10 w-full rounded-xl sm:w-40 md:ml-auto" />}
+        actions={<Skeleton className={cn(PAGE_HEADER_ACTION_SKELETON_CLASS, 'sm:w-40')} />}
       />
       <CashSectionTabsSkeleton />
       <div className={PRODUCTS_BODY_CLASS}>

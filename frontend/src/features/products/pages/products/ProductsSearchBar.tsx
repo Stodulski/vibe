@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import { IconInput } from '@/shared/components/common/IconInput';
 import { Button } from '@/shared/components/ui/button';
 import { ES_AR } from '@/shared/i18n/es_AR';
-import { PRODUCTS_SEARCH_BAR_CLASS } from './productsPageLayout';
+import { PRODUCTS_FILTERS_CLASS, PRODUCTS_SEARCH_BAR_CLASS } from './productsPageLayout';
 import type { ProductStatusFilter } from './useProductsPage';
 
 const t = ES_AR;
@@ -26,7 +26,7 @@ export function ProductsSearchBar({ search, onSearchChange, filter, onFilterChan
         placeholder={t.products.searchPlaceholder}
         aria-label={t.products.searchPlaceholder}
       />
-      <div className="flex shrink-0 gap-1.5" role="group" aria-label={t.common.filters}>
+      <div className={PRODUCTS_FILTERS_CLASS} role="group" aria-label={t.common.filters}>
         <Button
           type="button"
           size="sm"

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { MoneyInput } from '@/shared/components/common/MoneyInput';
 import { cn } from '@/shared/lib/utils';
+import { PRICE_ROW_CLASS } from './priceRowLayout';
 
 /**
  * One line of the rate table: a label on the left, a price field on the right.
@@ -24,7 +25,7 @@ export function PriceRow({
   children: ReactNode;
 }) {
   return (
-    <div className="hover:bg-bg-highlight/40 flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 transition-colors">
+    <div className={cn(PRICE_ROW_CLASS, 'hover:bg-bg-highlight/40 transition-colors')}>
       <div className="min-w-0">
         <span className="text-text-secondary text-xs font-medium">
           {shortLabel === undefined ? (

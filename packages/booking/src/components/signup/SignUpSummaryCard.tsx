@@ -3,6 +3,7 @@ import type { BookingPricing } from '../booking-form/pricing';
 import { cancellationWindowText } from '../booking-confirmed/cancellationCopy';
 import { TicketCourt, TicketPriceRow, TicketStub } from '../ticket/TicketParts';
 import { TicketCourtList, type TicketCourtRow } from './TicketCourtList';
+import { TICKET_SURFACE_CLASS } from '../ticket/ticketLayout';
 
 interface SignUpSummaryCardProps {
   ariaLabel: string;
@@ -36,8 +37,6 @@ interface SignUpSummaryCardProps {
   /** Inside the checkout's green band, which already is the card: no surface, rounding or padding of its own. */
   bare?: boolean;
 }
-
-const CARD_SURFACE = 'bg-primary-500 text-text-inverse rounded-3xl p-6 sm:p-8';
 
 /**
  * The ticket a booking shows before paying, for an event or a tournament
@@ -75,7 +74,7 @@ export function SignUpSummaryCard({
   const cancellationWindow = cancellationHours === undefined ? null : cancellationWindowText(cancellationHours);
 
   return (
-    <section aria-label={ariaLabel} className={bare ? 'text-text-inverse' : CARD_SURFACE}>
+    <section aria-label={ariaLabel} className={bare ? 'text-text-inverse' : TICKET_SURFACE_CLASS}>
       <div className="space-y-6">
         {venue && <p className="text-text-inverse text-sm font-semibold">{venue}</p>}
         <div>

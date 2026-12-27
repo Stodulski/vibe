@@ -68,9 +68,13 @@ export function AvailabilitySection({
   // A change of date or duration refetches. The previous hours stay in the
   // query as placeholder data, but showing them (even dimmed) read as a page
   // that did not react: the skeleton says the new hours are on their way.
-  if (isLoading || isStale) {
+  // Checking the other durations of an empty day is still loading: the same
+  // element stays, so the skeleton does not fade in a second time.
+  const checking = !isError && isOpen && emptyDay === 'checking';
+  if (isLoading || isStale || checking) {
     return (
       <div key="skeleton" className="animate-fade-in">
+        {checking && waitlistTakenFirst && <WaitlistTakenNotice />}
         <SkeletonSlotGrid />
       </div>
     );
@@ -85,7 +89,8 @@ export function AvailabilitySection({
   }
 
 
-  if (isOpen && emptyDay) {
+  // With an error and data still cached, `checking` already fell to the error state.
+  if (isOpen && emptyDay && emptyDay !== 'checking') {
     return withTakenNotice(waitlistTakenFirst, <EmptyDayState emptyDay={emptyDay} dateStr={dateStr} {...fullDay} />);
   }
 

@@ -3,6 +3,7 @@ import { formatDateFull, formatHourRange } from '@vibe/ui';
 import { courtFactParts } from '../../lib/courtFacts';
 import type { CancelInfoResponse } from '../../api/types';
 import { keepTogether } from '../../lib/keepTogether';
+import { CANCEL_CARD_CLASS } from './cancelLayout';
 
 const t = BOOKING_MESSAGES;
 const SPORT_LABELS: Record<string, string> = t.courts.sportTypes;
@@ -50,7 +51,7 @@ export function BookingInfoCard({ cancelInfo, money }: BookingInfoCardProps) {
   return (
     <section
       aria-label="Detalle de la reserva"
-      className="divide-border-subtle border-border-subtle sm:border-border-subtle sm:bg-bg-subtle w-full divide-y border-b text-left sm:rounded-2xl sm:border sm:p-5"
+      className={CANCEL_CARD_CLASS}
     >
       <p className="text-text-primary pb-3 text-sm font-semibold">{booking.complex_name}</p>
       <div className="py-3">

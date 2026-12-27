@@ -6,6 +6,7 @@ import { formatPrice } from '@vibe/ui';
 import type { CancelInfoResponse } from '../../api/types';
 import { BookingInfoCard, type CancelMoneyBand } from './BookingInfoCard';
 import { RefundExpiredNotice } from './RefundExpiredNotice';
+import { CANCEL_PAGE_CLASS } from './cancelLayout';
 
 const t = BOOKING_MESSAGES;
 
@@ -74,7 +75,7 @@ export function CancelForm({
   const confirmDescription = getConfirmDescription(cancelInfo, canRefund);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-8 px-4 py-10">
+    <div className={CANCEL_PAGE_CLASS}>
       <div className="flex flex-col items-center gap-3 text-center">
         <div className="bg-warning-bg ring-warning-border/20 flex size-16 items-center justify-center rounded-full ring-4">
           <AlertTriangle className="text-warning-text size-8" />

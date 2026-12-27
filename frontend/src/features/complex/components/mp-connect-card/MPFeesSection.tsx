@@ -2,6 +2,8 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import { formatDateLong } from '@/shared/lib/utils';
 import { useMPFees } from '../../hooks/useMPFees';
 import { matchMPFeesGroup } from '../../utils/matchMPFeesGroup';
+import { MPFeesSectionSkeleton } from './MPFeesSectionSkeleton';
+import { MP_FEES_CLASS } from './mpFeesLayout';
 
 const t = ES_AR;
 
@@ -25,7 +27,7 @@ export function MPFeesSection({ province }: { province: string }) {
   // No spinner: this sits under a card that already finished loading, and a
   // second spinner appearing below it reads as the page still not being ready.
   if (isLoading) {
-    return <div className="bg-bg-elevated mt-4 h-32 animate-pulse rounded-lg" aria-hidden="true" />;
+    return <MPFeesSectionSkeleton />;
   }
 
   const grupo = data ? matchMPFeesGroup(province, data.grupos) : undefined;
@@ -43,7 +45,7 @@ export function MPFeesSection({ province }: { province: string }) {
   }
 
   return (
-    <div className="border-border-subtle mt-4 space-y-3 border-t pt-4">
+    <div className={MP_FEES_CLASS}>
       <p className="text-text-tertiary text-xs font-semibold tracking-wider uppercase">
         {t.mp.feesTitleIn} {province}
       </p>

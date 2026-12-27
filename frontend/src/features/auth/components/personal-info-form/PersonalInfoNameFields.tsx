@@ -3,6 +3,7 @@ import { Input } from '@/shared/components/ui/input';
 import { FormField } from '@/shared/components/common/FormField';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import type { PersonalInfoFormData } from './personalInfo.schema';
+import { PERSONAL_INFO_NAMES_CLASS } from './personalInfoLayout';
 
 const t = ES_AR;
 
@@ -13,7 +14,7 @@ interface PersonalInfoNameFieldsProps {
 
 export function PersonalInfoNameFields({ register, errors }: PersonalInfoNameFieldsProps) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className={PERSONAL_INFO_NAMES_CLASS}>
       <FormField label={t.auth.firstName} htmlFor="first_name" error={errors.first_name?.message}>
         <Input id="first_name" placeholder={t.placeholders.firstName} {...register('first_name')} />
       </FormField>

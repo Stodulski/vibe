@@ -130,14 +130,16 @@ function showsBareRow(payments: Payment[], amount: number): boolean {
   return only?.amount !== amount;
 }
 
-// A couple of label/value skeleton rows in the ledger's own shape, so the
-// section doesn't collapse to nothing while the detail request is in flight.
+// One `InfoRow` in outline (label line, then value line), so the section
+// doesn't collapse while the detail request is in flight.
 function PaymentLedgerSkeleton() {
   return (
-    <div className="space-y-2" role="status" aria-label={t.common.loading}>
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-4 w-16 rounded" />
-        <Skeleton className="h-4 w-24 rounded" />
+    <div role="status" aria-label={t.common.loading}>
+      <div className="flex h-4 items-center">
+        <Skeleton className="h-3 w-16 rounded" />
+      </div>
+      <div className="mt-0.5 flex h-5 items-center">
+        <Skeleton className="h-4 w-32 rounded" />
       </div>
     </div>
   );

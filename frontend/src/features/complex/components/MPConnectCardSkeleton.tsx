@@ -8,9 +8,9 @@ const t = ES_AR;
 // `space-y-5` rhythm, a 32px icon row, InfoSection's three lines (16/16/14px,
 // 12px apart) and a 36px button after 8px of padding. Not connected is the
 // layout used because the loaded state is not known yet (about 186px).
-export function MPConnectCardSkeleton() {
+export function MPConnectCardSkeleton({ live = true }: { live?: boolean }) {
   return (
-    <div role="status" aria-label={t.common.loading} className="space-y-5">
+    <div role={live ? 'status' : undefined} aria-label={live ? t.common.loading : undefined} className="space-y-5">
       <div className="flex items-center gap-2.5">
         <Skeleton className="size-8 shrink-0 rounded-full" />
         <div className="flex h-5 items-center">
@@ -30,7 +30,7 @@ export function MPConnectCardSkeleton() {
         </div>
       </div>
       <div className="pt-2">
-        <Skeleton className="h-9 w-full rounded-full sm:w-28" />
+        <Skeleton className="h-9 w-full rounded-full sm:w-28 pointer-coarse:h-11" />
       </div>
     </div>
   );

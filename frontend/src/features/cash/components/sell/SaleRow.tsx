@@ -5,6 +5,7 @@ import { formatVenueDayTime } from '@/shared/lib/formatVenueDayTime';
 import { cn, formatPrice } from '@/shared/lib/utils';
 import type { Sale } from '@/shared/types/api.types';
 import { bookingBalanceLabel } from '../../lib/balanceCart';
+import { SALE_ROW_CLASS } from './sellLayout';
 
 const t = ES_AR;
 
@@ -17,10 +18,7 @@ export function SaleRow({ sale, onVoid }: SaleRowProps) {
   const isVoided = !!sale.voided_at;
 
   return (
-    <div
-      data-testid="sale-row"
-      className="border-border-subtle flex items-start justify-between gap-3 border-b py-3 last:border-b-0"
-    >
+    <div data-testid="sale-row" className={SALE_ROW_CLASS}>
       <div className="min-w-0 space-y-0.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-text-tertiary text-xs">{formatVenueDayTime(sale.created_at)}</span>

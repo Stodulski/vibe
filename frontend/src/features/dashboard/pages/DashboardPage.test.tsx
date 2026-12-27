@@ -14,6 +14,9 @@ vi.mock('@/shared/components/common/EmptyState', () => ({
     </div>
   ),
 }));
+vi.mock('../components/profile-checklist/useProfileChecklistLoading', () => ({
+  useProfileChecklistLoading: () => false,
+}));
 vi.mock('./dashboard/PublicLinkBar', () => ({
   PublicLinkBar: ({ publicUrl }: { publicUrl: string }) => <div data-testid="public-link-bar">{publicUrl}</div>,
 }));

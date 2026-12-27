@@ -6,7 +6,7 @@ import { IconInput } from '@/shared/components/common/IconInput';
 import { EmptyState } from '@/shared/components/common/EmptyState';
 import { SellCategoryChips } from './SellCategoryChips';
 import { SellProductTile } from './SellProductTile';
-import { SELL_TILE_GRID_CLASS } from './sellLayout';
+import { SELL_CATALOG_CLASS, SELL_FILTER_BAR_CLASS, SELL_TILE_GRID_CLASS } from './sellLayout';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import type { Product } from '@/shared/types/api.types';
 
@@ -77,7 +77,8 @@ function SellProductFilters({
       <div ref={sentinelRef} aria-hidden="true" />
       <div
         className={cn(
-          'sticky top-16 z-10 space-y-3 border-b py-3 transition-colors',
+          'sticky top-16 z-10 transition-colors',
+          SELL_FILTER_BAR_CLASS,
           stuck ? 'border-border-subtle bg-bg-base' : 'border-transparent',
         )}
       >
@@ -133,7 +134,7 @@ export function SellProductGrid({
   return (
     // No gap of its own: the filter bar's padding spaces it from the grid, and
     // a constant height keeps the grid still when the bar pins.
-    <section className="-mt-3">
+    <section className={SELL_CATALOG_CLASS}>
       <h2 className="sr-only">{t.cash.sellProductsTitle}</h2>
       <SellProductFilters
         search={search}

@@ -6,6 +6,7 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import { publicComplexUrl } from '@/shared/lib/publicPaths';
 import { useSelectedComplex } from '@/features/complex';
 import { useDashboardStats, useClientInsights } from '@/features/dashboard';
+import { useProfileChecklistLoading } from '../components/profile-checklist/useProfileChecklistLoading';
 import { PublicLinkBar } from './dashboard/PublicLinkBar';
 import { usePublicLink } from './dashboard/usePublicLink';
 import { DashboardContent } from './dashboard/DashboardContent';
@@ -23,6 +24,7 @@ export default function DashboardPage() {
     isError: clientsError,
     refetch: refetchClients,
   } = useClientInsights(selectedComplexId);
+  const checklistLoading = useProfileChecklistLoading(complex);
   const publicUrl = complex?.slug ? publicComplexUrl(complex.slug) : null;
   const link = usePublicLink(selectedComplexId ?? '', complex?.name ?? '', publicUrl ?? '');
   if (!selectedComplexId) return null;
@@ -50,7 +52,7 @@ export default function DashboardPage() {
             void refetch();
           }}
         />
-      ) : isLoading || !stats ? (
+      ) : isLoading || !stats || checklistLoading ? (
         <DashboardContentSkeleton />
       ) : (
         <DashboardContent

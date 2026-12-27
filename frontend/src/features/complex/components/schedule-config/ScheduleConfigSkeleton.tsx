@@ -16,9 +16,9 @@ function ScheduleRowSkeleton() {
         <Skeleton className="h-4 w-20 rounded-lg" />
       </div>
       <div className="order-3 flex w-full items-center gap-2 sm:order-2 sm:flex-1">
-        <Skeleton className="h-10 min-w-0 flex-1 rounded-xl sm:w-[6.75rem] sm:flex-none" />
+        <Skeleton className="h-10 min-w-0 flex-1 rounded-xl sm:w-[6.75rem] sm:flex-none pointer-coarse:h-11" />
         <Skeleton className="h-2.5 w-2 shrink-0 rounded-full" />
-        <Skeleton className="h-10 min-w-0 flex-1 rounded-xl sm:w-[6.75rem] sm:flex-none" />
+        <Skeleton className="h-10 min-w-0 flex-1 rounded-xl sm:w-[6.75rem] sm:flex-none pointer-coarse:h-11" />
       </div>
       <div className="order-2 flex shrink-0 items-center gap-2 sm:order-3">
         <Skeleton className="h-2.5 w-10 rounded-lg" />
@@ -34,16 +34,16 @@ function ScheduleRowSkeleton() {
  * all at the form's `space-y-5`. `useSchedules` loading swaps this in, so the
  * panel keeps the form's height instead of collapsing to a spinner (UI-06).
  */
-export function ScheduleConfigSkeleton() {
+export function ScheduleConfigSkeleton({ live = true }: { live?: boolean }) {
   return (
-    <div role="status" aria-label={t.common.loading} className="space-y-5">
+    <div role={live ? 'status' : undefined} aria-label={live ? t.common.loading : undefined} className="space-y-5">
       <div>
         {Array.from({ length: 7 }, (_, i) => (
           <ScheduleRowSkeleton key={i} />
         ))}
       </div>
       <div className="border-border-subtle border-t pt-4">
-        <Skeleton className="h-9 w-full rounded-full sm:w-24" />
+        <Skeleton className="h-9 w-full rounded-full sm:w-24 pointer-coarse:h-11" />
       </div>
     </div>
   );

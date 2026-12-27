@@ -1,10 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/common/AppDialog';
-import { LoadingSpinner } from '@/shared/components/common/LoadingSpinner';
 import { SectionFooter } from '@/shared/components/common/SectionFooter';
 import { useComplex, useSchedules } from '@/features/complex';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { submitHandler } from '@/shared/lib/form';
 import { DayRow } from './price-config/DayRow';
+import { PriceFormSkeleton } from './price-config/PriceFormSkeleton';
 import { UnpricedDaysNotice } from './price-config/UnpricedDaysNotice';
 import { usePriceConfigForm } from './price-config/usePriceConfigForm';
 import { ALL_DAYS } from './price-config/days';
@@ -33,7 +33,7 @@ interface PriceConfigProps {
  *
  * Only a query still IN FLIGHT holds the form back. A complex with no slug
  * leaves `useSchedules` disabled forever and a failed fetch never resolves, so
- * gating on "has data" would leave a spinner the owner can do nothing with.
+ * gating on "has data" would leave a skeleton the owner can do nothing with.
  * Both of those fall through to the all-day default instead, which is what this
  * dialog wrote for every day before it read schedules at all.
  */
@@ -57,7 +57,7 @@ export function PriceConfig({ open, onClose, complexId, court }: PriceConfigProp
         </DialogHeader>
 
         {isLoading ? (
-          <LoadingSpinner className="py-12" />
+          <PriceFormSkeleton />
         ) : (
           <PriceForm complexId={complexId} court={court} schedules={schedules ?? []} onClose={onClose} />
         )}

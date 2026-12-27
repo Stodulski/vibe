@@ -4,6 +4,7 @@ import { courtFactParts } from '../../lib/courtFacts';
 import type { BookingInfo } from './types';
 import { TicketCourt, TicketStub } from '../ticket/TicketParts';
 import { keepTogether } from '../../lib/keepTogether';
+import { TICKET_SURFACE_CLASS } from '../ticket/ticketLayout';
 
 const t = BOOKING_MESSAGES;
 const SPORT_LABELS: Record<string, string> = t.courts.sportTypes;
@@ -70,7 +71,7 @@ export function BookingSummary({ bookingInfo }: BookingSummaryProps) {
   return (
     <section
       aria-label="Detalle de la reserva"
-      className="bg-primary-500 text-text-inverse w-full rounded-3xl p-6 sm:p-8 text-left"
+      className={`${TICKET_SURFACE_CLASS} w-full text-left`}
     >
       <TicketHeader bookingInfo={bookingInfo} />
       <TicketStub />

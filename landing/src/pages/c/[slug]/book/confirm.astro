@@ -5,7 +5,7 @@
  * until then. Never indexable, never cached by a shared cache.
  */
 import { StorefrontBookConfirm } from '../../../../components/booking/StorefrontIslands.tsx';
-import { SkeletonBookConfirm } from '@vibe/ui';
+import { SkeletonCheckout } from '@vibe/booking/skeletons';
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { BOOKING_MESSAGES } from '@vibe/booking/messages';
 import StorefrontLayout from '../../../../layouts/StorefrontLayout.astro';
@@ -25,7 +25,7 @@ const config = storefrontBookingConfig(PUBLIC_API_URL);
 >
   <StorefrontBookConfirm client:only="react" slug={slug} config={config} initialSearch={Astro.url.search}>
     <div slot="fallback" class="w-full" aria-busy="true">
-      <SkeletonBookConfirm />
+      <SkeletonCheckout />
     </div>
   </StorefrontBookConfirm>
 </StorefrontLayout>

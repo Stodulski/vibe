@@ -29,9 +29,6 @@ vi.mock('../components/CourtSelector', () => ({
 vi.mock('../components/StepIndicator', () => ({
   StepIndicator: () => <div data-testid="step-indicator">Steps</div>,
 }));
-vi.mock('../components/SkeletonComplexHeader', () => ({
-  SkeletonComplexHeader: () => <div data-testid="skeleton-header">Loading</div>,
-}));
 vi.mock('../components/SkeletonSlotGrid', () => ({
   SkeletonSlotGrid: () => <div data-testid="skeleton-grid">Loading</div>,
 }));

@@ -14,7 +14,7 @@ function PickerSkeleton({ fieldClass, triggerClass }: { fieldClass: string; trig
   return (
     <div className={fieldClass}>
       <Skeleton className="h-3.5 w-12 rounded-lg" />
-      <Skeleton className={cn('h-10 rounded-md', triggerClass)} />
+      <Skeleton className={cn('h-10 rounded-md pointer-coarse:h-11', triggerClass)} />
     </div>
   );
 }
@@ -25,7 +25,7 @@ export function MonthYearExportBarSkeleton() {
     <div className={REPORTS_BAR_CLASS}>
       <PickerSkeleton fieldClass={MONTH_FIELD_CLASS} triggerClass={MONTH_TRIGGER_CLASS} />
       <PickerSkeleton fieldClass={YEAR_FIELD_CLASS} triggerClass={YEAR_TRIGGER_CLASS} />
-      <Skeleton className={cn('h-10 rounded-full sm:w-44', EXPORT_BUTTON_CLASS)} />
+      <Skeleton className={cn('h-10 rounded-full sm:w-44 pointer-coarse:h-11', EXPORT_BUTTON_CLASS)} />
     </div>
   );
 }

@@ -21,7 +21,11 @@ const noop = () => {
 };
 
 function renderSection(overrides: Partial<Parameters<typeof AvailabilitySection>[0]> = {}) {
-  return render(
+  return render(section(overrides));
+}
+
+function section(overrides: Partial<Parameters<typeof AvailabilitySection>[0]>) {
+  return (
     <AvailabilitySection
       isLoading={false}
       isError={false}
@@ -38,7 +42,7 @@ function renderSection(overrides: Partial<Parameters<typeof AvailabilitySection>
       emptyDay={null}
       fullDay={{ slug: 'club-norte', duration: 90, onSelectDate: noop }}
       {...overrides}
-    />,
+    />
   );
 }
 
@@ -98,6 +102,13 @@ describe('AvailabilitySection', () => {
     renderSection({ emptyDay: 'checking' });
     expect(screen.getByTestId('skeleton-grid')).toBeInTheDocument();
     expect(screen.queryByTestId('full-day-panel')).not.toBeInTheDocument();
+  });
+
+  it('does not restart the loading grid when the fetch settles into checking the other durations', () => {
+    const view = renderSection({ isLoading: true, isOpen: false });
+    const grid = screen.getByTestId('skeleton-grid');
+    view.rerender(section({ emptyDay: 'checking' }));
+    expect(screen.getByTestId('skeleton-grid')).toBe(grid);
   });
 });
 
