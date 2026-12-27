@@ -5,7 +5,7 @@ import { PUBLIC_LINK_BAR_CLASS } from '../../components/dashboardLayout';
 const t = ES_AR;
 
 const BUTTON_CLASS =
-  'border-border-subtle bg-bg-base hover:bg-bg-overlay inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-sm font-medium transition-colors';
+  'hover:text-primary-300 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors';
 
 interface PublicLinkBarProps {
   publicUrl: string;
@@ -28,7 +28,7 @@ export function PublicLinkBar({ publicUrl, copied, onCopy, onShare }: PublicLink
       {/* Sized to the line of text it sits next to; touch devices still get
           the 44px target from the global pointer:coarse rule. */}
       <button type="button" onClick={onCopy} className={`${BUTTON_CLASS} text-primary-400`}>
-        {copied ? <Check className="text-success-text size-3.5" /> : <Copy className="text-primary-400 size-3.5" />}
+        {copied ? <Check className="text-success-text size-3.5" /> : <Copy className="size-3.5" />}
         <span className="hidden sm:inline">{t.dashboard.copyLink}</span>
         <span className="sr-only sm:hidden">{t.dashboard.copyLink}</span>
       </button>
