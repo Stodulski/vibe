@@ -125,10 +125,7 @@ function freedBlock(slot: NonNullable<StoryText['slot']>): ReactElement {
     { ...COLUMN, gap: 12 },
     box({ fontSize: 60, fontWeight: 700, textShadow: SHADOW }, slot.day.charAt(0).toUpperCase() + slot.day.slice(1)),
     box({ fontSize: 320, fontWeight: 900, lineHeight: 0.95, letterSpacing: -16 }, slot.time),
-    box(
-      { ...clamp(2), fontSize: 60, fontWeight: 700, lineHeight: 1.15 },
-      slot.sport ? `${slot.court} - ${slot.sport}` : slot.court,
-    ),
+    box({ fontSize: 60, fontWeight: 700, lineHeight: 1.15 }, slot.sport),
   );
 }
 

@@ -167,7 +167,7 @@ test('the headline says tomorrow, and every other day shows its date', () => {
   assert.equal(later?.dateLine, 'Lunes 23');
 });
 
-test('a freed-slot story names the court, the sport and the hour while that slot is still free', () => {
+test('a freed-slot story names the sport and the hour, not the court, while that slot is still free', () => {
   const text = storyText(
     facts,
     availability(),
@@ -179,22 +179,7 @@ test('a freed-slot story names the court, the sport and the hour while that slot
   assert.ok(text);
   assert.equal(`${text.headline} ${text.accent}`, 'Se liberó un turno');
   assert.deepEqual(text.sports, ['Pádel'], 'the photo follows the freed court');
-  assert.deepEqual(text.slot, { time: '19:30', day: 'Hoy, jueves 19', court: 'Cancha 2', sport: 'Pádel' });
-});
-
-test('a freed-slot story does not repeat the sport when the court is named after it', () => {
-  const grid = availability();
-  grid.courts[1].court_name = 'Pádel 2';
-  const text = storyText(
-    facts,
-    grid,
-    'la-zona-f5',
-    { piece: 'liberado', date: TODAY, time: '19:30', courtId: 'c2' },
-    TODAY,
-    LABELS,
-  );
-  assert.equal(text?.slot?.court, 'Pádel 2');
-  assert.equal(text?.slot?.sport, '');
+  assert.deepEqual(text.slot, { time: '19:30', day: 'Hoy, jueves 19', sport: 'Pádel' });
 });
 
 test('a freed-slot story for a slot taken again, unknown, or of another court is not drawn', () => {

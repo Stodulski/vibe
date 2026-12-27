@@ -68,8 +68,8 @@ export interface StoryText {
   sections: SportHours[];
   /** The preview of a day with nothing free: what the card says instead of hours. */
   empty?: string;
-  /** liberado: the freed slot. sport is empty when the court name already says it. */
-  slot?: { time: string; day: string; court: string; sport: string };
+  /** liberado: the freed slot. The court's name is left out on purpose. */
+  slot?: { time: string; day: string; sport: string };
 }
 
 /** Sports in one story. A complex with more gets more stories, never a sport left out. */
@@ -309,7 +309,6 @@ export function storyText(
 
   const court = freedSlotOn(grid, request, 0) ?? freedSlotOn(previous, request, 1440);
   if (!court || !request.time) return null;
-  const courtName = court.court_name.trim();
   const sport = labels[court.sport] ?? court.sport;
   return {
     ...base,
@@ -321,9 +320,7 @@ export function storyText(
     slot: {
       time: request.time,
       day: dayLabel(request.date, today),
-      court: courtName,
-      // "Pádel 2 - Pádel" says the sport twice: a court named after its sport shows the name alone.
-      sport: courtName.toLowerCase().includes(sport.toLowerCase()) ? '' : sport,
+      sport,
     },
   };
 }
