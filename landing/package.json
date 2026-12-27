@@ -22,7 +22,7 @@
     "@resvg/resvg-wasm": "^2.6.2",
     "@sentry/browser": "^10.78.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@vercel/functions": "^3.13.0",
+    "@vercel/functions": "^4.0.8",
     "@vibe/booking": "workspace:*",
     "@vibe/ui": "workspace:*",
     "astro": "^7.5.3",
