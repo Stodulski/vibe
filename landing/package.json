@@ -30,7 +30,7 @@
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "satori": "^0.47.1",
+    "satori": "^0.67.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0"
   },
