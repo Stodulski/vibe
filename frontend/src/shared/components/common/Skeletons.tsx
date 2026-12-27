@@ -1,1 +1,1 @@
-export { SkeletonTable, SkeletonPage } from '@vibe/ui/components/common/Skeletons.tsx';
+export { SkeletonPage } from '@vibe/ui/components/common/Skeletons.tsx';
