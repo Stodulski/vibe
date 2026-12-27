@@ -110,7 +110,7 @@ export function BookingSteps({
         options={DURATION_OPTIONS}
         // `selectedDuration`, not `duration`: `duration` is defaulted for the
         // availability fetch (see `useComplexPageState`) and would otherwise
-        // paint 90 min as chosen before the visitor has answered anything.
+        // paint the default as chosen before the visitor has answered anything.
         selected={selectedDuration}
         onChoose={(value) => {
           onDurationChange(value);

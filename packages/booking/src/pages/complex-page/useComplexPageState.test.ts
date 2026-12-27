@@ -54,8 +54,8 @@ describe('useComplexPageState — reading a malformed URL', () => {
     expect(result.current.pendingStartTime).toBeNull();
 
     // duration=45 is not one of the offered durations, so it falls back to
-    // the endpoint's own default (90) rather than an invented value.
-    expect(result.current.duration).toBe(90);
+    // the endpoint's own default (60) rather than an invented value.
+    expect(result.current.duration).toBe(60);
     // But nothing was actually answered — the default is for the request,
     // not for what the picker should show as chosen (U-01).
     expect(result.current.selectedDuration).toBeNull();
@@ -73,20 +73,20 @@ describe('useComplexPageState — U-01: a fresh visit does not preselect a durat
       wrapper: wrapperFor(['/los-alamos']),
     });
 
-    // The request default (90) keeps the initial availability fetch and the
+    // The request default (60) keeps the initial availability fetch and the
     // picker's eventual options in agreement — that part stays.
-    expect(result.current.duration).toBe(90);
+    expect(result.current.duration).toBe(60);
     // But the visitor has not chosen anything yet, so nothing should render
-    // as selected. Before this fix, `duration` (already defaulted to 90) was
+    // as selected. Before this fix, `duration` (already defaulted) was
     // the only value available, and got painted as the answer.
     expect(result.current.selectedDuration).toBeNull();
 
     act(() => {
-      result.current.handleDurationChange(90);
+      result.current.handleDurationChange(60);
     });
-    // Explicitly choosing 90 — even the same number the default already
+    // Explicitly choosing 60 — even the same number the default already
     // requested — is what makes it the selected value from here on.
-    expect(result.current.selectedDuration).toBe(90);
+    expect(result.current.selectedDuration).toBe(60);
   });
 });
 

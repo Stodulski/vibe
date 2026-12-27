@@ -90,8 +90,8 @@ func TestWeeklySummaryShowsCountMoneyWeekAndCappedFreeHours(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Semana del 23 al 29 de noviembre", ">12</p>", "reservas jugadas", ">$450.000</p>", "cobrado en Vibe",
-		"<strong>Cancha 1</strong>: de 08:00 a 10:30 y de 13:00 a 14:30 y de 16:00 a 17:30<",
-		"<strong>Cancha 2 &amp; 3</strong>: de 10:00 a 11:30<", "<strong>Cancha 5</strong>",
+		"<strong>Cancha 1</strong>: de 08:00 a 10:00 y de 13:00 a 14:00 y de 16:00 a 17:00<",
+		"<strong>Cancha 2 &amp; 3</strong>: de 10:00 a 11:00<", "<strong>Cancha 5</strong>",
 		"Y 2 canchas más", ">vibe.test/c/padel-norte<",
 	} {
 		if !strings.Contains(r.HTML, want) {
@@ -131,8 +131,8 @@ func TestCourtBarPaintsOnlyTheFreeHalfHours(t *testing.T) {
 
 	cells := strings.Count(html, `height:10px`)
 	free := strings.Count(html, `bgcolor="`+emailAccent+`" style="background-color:`+emailAccent+`;height:10px`)
-	if cells != 8 || free != 3 {
-		t.Errorf("got %d cells with %d free, want 8 half hours from 17:00 to 21:00 with 18:00-19:30 free", cells, free)
+	if cells != 8 || free != 2 {
+		t.Errorf("got %d cells with %d free, want 8 half hours from 17:00 to 21:00 with 18:00-19:00 free", cells, free)
 	}
 	if !strings.Contains(html, ">17:00<") || !strings.Contains(html, ">21:00<") {
 		t.Error("the bar is not labelled with the court's hours")
@@ -140,7 +140,7 @@ func TestCourtBarPaintsOnlyTheFreeHalfHours(t *testing.T) {
 }
 
 func TestCourtBarCrossesMidnight(t *testing.T) {
-	html := freeTodayBlock([]CourtFreeSlots{{Court: "A", Starts: []string{"23:00", "23:30", "00:00", "00:30"}, Open: "22:00", Close: "02:00"}}, "")
+	html := freeTodayBlock([]CourtFreeSlots{{Court: "A", Starts: []string{"23:00", "23:30", "00:00", "00:30", "01:00"}, Open: "22:00", Close: "02:00"}}, "")
 
 	if cells, free := strings.Count(html, `height:10px`), strings.Count(html, `background-color:`+emailAccent+`;height:10px`); cells != 8 || free != 6 {
 		t.Errorf("got %d cells with %d free, want 8 from 22:00 to 02:00 with 23:00-02:00 free", cells, free)
