@@ -32,11 +32,9 @@ export function PublicLinkBar({ publicUrl, copied, onCopy, onShare }: PublicLink
         <span className="hidden sm:inline">{t.dashboard.copyLink}</span>
         <span className="sr-only sm:hidden">{t.dashboard.copyLink}</span>
       </button>
-      {/* Labelled on every width: sharing is the step the checklist asks
-          for, so it should not hide behind an icon on a phone. */}
       <button type="button" onClick={onShare} className={`${BUTTON_CLASS} text-primary-400`}>
         <Share2 className="size-3.5" />
-        {t.dashboard.shareLink}
+        <span className="sr-only sm:not-sr-only">{t.dashboard.shareLink}</span>
       </button>
     </div>
   );
