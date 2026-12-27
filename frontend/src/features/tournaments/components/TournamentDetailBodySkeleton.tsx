@@ -24,7 +24,8 @@ function SwitchFieldSkeleton() {
 export function TournamentDetailBodySkeleton() {
   return (
     <div role="status" aria-label={ES_AR.common.loading} className={TOURNAMENT_DETAIL_CLASS}>
-      <div className="space-y-2" aria-hidden="true">
+      {/* From `md` the header is one line as tall as the actions button beside it. */}
+      <div className="space-y-2 md:flex md:h-8 md:items-center" aria-hidden="true">
         <Skeleton className="h-7 w-48 rounded-lg md:hidden" />
         <Skeleton className="h-4 w-56 rounded-lg" />
       </div>

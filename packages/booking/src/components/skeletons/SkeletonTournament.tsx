@@ -21,7 +21,10 @@ export function SkeletonTournament() {
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-5 w-32" />
             <Skeleton className="h-5 w-52" />
+            {/* On a phone the match format wraps and the spots left go under the price. */}
+            <Skeleton className="h-5 w-20 sm:hidden" />
             <Skeleton className="mt-1 h-6 w-36" />
+            <Skeleton className="h-5 w-28 sm:hidden" />
           </div>
           <Skeleton className={cn(BUTTON_BLOCK, 'rounded-full sm:w-36')} />
         </div>

@@ -54,6 +54,13 @@ function Ticket({ variant }: { variant: CheckoutVariant }) {
             <Skeleton className={cn('h-5.5 w-16 rounded-full', INK_BLOCK)} />
             <Skeleton className={cn('h-5.5 w-20 rounded-full', INK_BLOCK)} />
           </div>
+          {/* An open play's courts, or a category's match format. */}
+          {!booking && (
+            <>
+              <Skeleton className={cn('mt-2 h-5 w-24', INK_BLOCK)} />
+              <Skeleton className={cn('mt-1 h-5 w-48', INK_BLOCK)} />
+            </>
+          )}
         </div>
       </div>
       <TicketStub bare />
@@ -70,6 +77,7 @@ function Ticket({ variant }: { variant: CheckoutVariant }) {
         )}
       </div>
       <Skeleton className={cn('mt-6 h-5 w-2/3', INK_BLOCK)} />
+      {!booking && <Skeleton className={cn('h-5 w-1/3 sm:hidden', INK_BLOCK)} />}
     </div>
   );
 }
@@ -89,12 +97,23 @@ function Field({ help = false }: { help?: boolean }) {
 function Form({ variant }: { variant: CheckoutVariant }) {
   return (
     <div className="space-y-4">
+      {variant === 'signup' && <Skeleton className="h-5 w-36" />}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field />
         <Field />
       </div>
       <Field help />
       <Field />
+      {/* Who signs up: man or woman, two buttons side by side. */}
+      {variant === 'signup' && (
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-32" />
+          <div className="grid grid-cols-2 gap-2">
+            <Skeleton className="h-12 rounded-xl" />
+            <Skeleton className="h-12 rounded-xl" />
+          </div>
+        </div>
+      )}
       {variant === 'booking' && (
         <div className="flex min-h-11 items-center">
           <Skeleton className="h-4 w-28" />
