@@ -48,12 +48,12 @@ test.describe('Owner Booking Management', () => {
     // triggers aren't wired to their FormField label (no htmlFor/aria-label),
     // so their accessible name is their own text content (the placeholder
     // until a value is picked) rather than "Cancha"/"Horario". Before a court
-    // is chosen, TimeField's placeholder also reads "Seleccioná una cancha"
+    // is chosen, TimeField's placeholder also reads "Seleccionar una cancha"
     // (see TimeField.tsx's `timePlaceholder`, `!courtId` branch) — so this
     // filter matches both the court AND (disabled) time selects; `.first()`
     // is the court one, since it renders first in the DOM.
     await expect(page.getByText('Cuándo y dónde')).toBeVisible();
-    await page.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+    await page.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
     await page.getByRole('option').first().click();
 
     const timeSelect = page.getByRole('combobox').filter({ hasText: '--:--' });

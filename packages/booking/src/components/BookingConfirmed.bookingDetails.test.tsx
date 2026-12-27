@@ -117,7 +117,7 @@ describe('BookingConfirmed cancellation copy — GET /book/status "cancellation"
       },
     };
     render(<BookingConfirmed {...defaultProps} bookingInfo={null} bookingDetails={details} />);
-    expect(screen.getByText(/ya no podés cancelar gratis/i)).toBeInTheDocument();
+    expect(screen.getByText(/ya no se puede cancelar gratis/i)).toBeInTheDocument();
   });
 
   it('hides both the cancellation line and the cancel button when can_cancel is false', () => {

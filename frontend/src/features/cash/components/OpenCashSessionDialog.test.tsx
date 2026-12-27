@@ -23,7 +23,7 @@ describe('OpenCashSessionDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Abrir caja' }));
 
-    expect(await screen.findByText('Ingresá un monto')).toBeInTheDocument();
+    expect(await screen.findByText('Falta el monto')).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
   });
 

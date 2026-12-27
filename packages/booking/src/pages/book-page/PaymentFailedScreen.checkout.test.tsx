@@ -114,7 +114,7 @@ describe('PaymentFailedScreen releasing the slot with the booking token', () => 
   });
 
   it('asks to wait while MercadoPago is still processing the payment, instead of saying it cannot be paid', async () => {
-    const detail = 'Mercado Pago todavía está procesando tu pago. Esperá unos minutos.';
+    const detail = 'Mercado Pago todavía está procesando el pago. Esperar unos minutos.';
     onCheckout('retry', () =>
       HttpResponse.json(
         { type: 'https://vibe.com.ar/problems/payment-in-process', title: 'Payment In Process', status: 409, detail },

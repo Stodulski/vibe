@@ -29,7 +29,7 @@ const SALIDA = join(RAIZ, 'public', 'og-image.png');
  * de complejos deportivos" que todavía encuadraba el producto como reservas.
  */
 const EYEBROW = 'Sistema de gestión para complejos deportivos';
-const TITULAR = 'Gestioná tu complejo';
+const TITULAR = 'La gestión de tu complejo,';
 const RESALTADO = 'gratis.';
 
 /**

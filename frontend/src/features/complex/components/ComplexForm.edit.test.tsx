@@ -71,7 +71,7 @@ describe('ComplexForm edit mode and interactions', () => {
     await waitFor(() => {
       expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
     });
-    expect(screen.queryByText(/seleccion.*direcci.n de la lista/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/elegir una direcci.n de la lista/i)).not.toBeInTheDocument();
   });
 
   it('edits the description and sends it trimmed, with the checklist minimum shown until it is reached', async () => {
@@ -79,13 +79,13 @@ describe('ComplexForm edit mode and interactions', () => {
     renderWithProviders(<ComplexForm complex={complexWithoutCoordinates} />);
 
     const field = screen.getByLabelText('Descripción');
-    expect(screen.getByText('Con 80 caracteres o más, tu perfil la cuenta como completa.')).toBeInTheDocument();
+    expect(screen.getByText('Con 80 caracteres o más, la descripción cuenta como completa.')).toBeInTheDocument();
     expect(screen.getByText('0 de 600')).toBeInTheDocument();
 
     const text = 'Cuatro canchas de pádel techadas, vestuarios con duchas, bar y estacionamiento propio.';
     await user.type(field, `  ${text}  `);
     expect(screen.getByText(`${String(text.length)} de 600`)).toBeInTheDocument();
-    expect(screen.queryByText(/tu perfil la cuenta como completa/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/la descripción cuenta como completa/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 

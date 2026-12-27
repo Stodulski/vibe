@@ -6,7 +6,7 @@ export const events = {
   past: 'Pasados',
   listLabel: 'Eventos',
   noUpcoming: 'No hay eventos próximos',
-  noUpcomingDescription: 'Creá una cancha abierta o un torneo para que la gente se anote online.',
+  noUpcomingDescription: 'Crear una cancha abierta o un torneo para que la gente se anote online.',
   noPast: 'No hay eventos pasados',
   // The three selects above the list. They narrow the rows already loaded; no request is made.
   filters: {
@@ -21,7 +21,7 @@ export const events = {
     allDays: 'Todos',
   },
   noMatches: 'No hay eventos con esos filtros',
-  noMatchesDescription: 'Probá con otro tipo, modalidad o día.',
+  noMatchesDescription: 'Probar con otro tipo, modalidad o día.',
   // The type badge on each card of the one list (torneos use the same words).
   // Canchas abiertas are named from their characteristics, never a typed name (S10, S14).
   openPlayTitle: (sport: string) => `Cancha abierta de ${sport}`,
@@ -31,13 +31,13 @@ export const events = {
   openToEveryone: 'Abierta a todos',
   // The dialog Crear evento opens first: which kind to create.
   typePicker: {
-    title: '¿Qué querés crear?',
+    title: '¿Qué tipo de evento?',
     openPlay: 'Cancha abierta',
     openPlayHint: 'La gente se anota de a una y paga su lugar.',
     tournament: 'Torneo',
     tournamentHint: 'Parejas por categoría, con zonas y cuadro.',
   },
-  loadError: 'No pudimos cargar los eventos',
+  loadError: 'No se pudieron cargar los eventos',
   spotsTaken: (taken: number, capacity: number) => `${String(taken)} de ${String(capacity)} anotados`,
   courtsCount: (count: number) => (count === 1 ? '1 cancha' : `${String(count)} canchas`),
   cancelledBadge: 'Cancelado',
@@ -59,30 +59,30 @@ export const events = {
     allLevels: 'Todas las categorías',
     levelFrom: 'Desde',
     levelTo: 'Hasta',
-    levelPlaceholder: 'Elegí',
+    levelPlaceholder: 'Elegir',
     levelsHint: 'Desde es la categoría más fuerte. Solo se anotan jugadores dentro del rango.',
     date: 'Fecha',
     startTime: 'Desde',
     endTime: 'Hasta',
     courts: 'Canchas',
     allCourts: 'Todas las canchas',
-    courtsHint: 'Elegí en qué canchas se juega. Quedan sin reservas durante el evento.',
+    courtsHint: 'Elegir en qué canchas se juega. Quedan sin reservas durante el evento.',
     capacity: 'Cupo',
     capacityHint: 'Cuántas personas se pueden anotar.',
     price: 'Precio por persona',
     priceHint: 'Cada persona paga este monto y el costo del servicio de pago se suma aparte.',
     submit: 'Crear evento',
     createSuccess: 'Evento creado',
-    createError: 'No pudimos crear el evento',
-    selectDate: 'Elegí la fecha',
+    createError: 'No se pudo crear el evento',
+    selectDate: 'Elegir la fecha',
   },
   validation: {
-    modalityRequired: 'Elegí la modalidad: Caballeros, Damas o Mixto',
-    levelRangeIncomplete: 'Elegí desde y hasta qué categoría, o marcá todas las categorías',
+    modalityRequired: 'Falta la modalidad: Caballeros, Damas o Mixto',
+    levelRangeIncomplete: 'Falta indicar desde y hasta qué categoría, o marcar todas las categorías',
     levelRangeOrder: 'La categoría de "Desde" tiene que ser igual o más fuerte que la de "Hasta"',
-    courtsRequired: 'Elegí al menos una cancha',
+    courtsRequired: 'Falta al menos una cancha',
     capacityRange: 'El cupo va de 1 a 500 personas',
-    priceRequired: 'Ingresá el precio por persona',
+    priceRequired: 'Falta el precio por persona',
     pricePositive: 'El precio tiene que ser mayor a 0',
     duration: 'El evento dura entre 30 minutos y 12 horas',
   },
@@ -94,7 +94,7 @@ export const events = {
     fixed: (court: string) => `Un turno fijo ocupa ese horario en ${court}.`,
     event: (court: string) => `Ya hay otro evento en ese horario en ${court}.`,
     unknown: 'Alguna de las canchas elegidas ya está ocupada en ese horario.',
-    hint: 'Cambiá el horario o sacá esa cancha del evento.',
+    hint: 'Cambiar el horario o sacar esa cancha del evento.',
   },
 
   // Detail
@@ -107,7 +107,7 @@ export const events = {
     participants: 'Participantes',
     confirmedCount: (count: number) => (count === 1 ? '1 confirmado' : `${String(count)} confirmados`),
     noParticipants: 'Todavía no se anotó nadie',
-    loadError: 'No pudimos cargar el evento',
+    loadError: 'No se pudo cargar el evento',
     cancelledNote: 'Este evento está cancelado.',
     cancelledFreeCourts: 'Las canchas ya están libres.',
     cancelledAt: (date: string) => `Cancelado el ${date}`,
@@ -119,7 +119,7 @@ export const events = {
     refunded: 'Reembolsado',
     refundPending: 'Reembolso en curso',
     partialRefund: 'Reembolso parcial',
-    cancelledByOwner: 'Cancelado por vos',
+    cancelledByOwner: 'Cancelado por el complejo',
     cancelledByParticipant: 'Canceló la persona',
     paid: (amount: string) => `Pagó ${amount}`,
     refundedAmount: (amount: string) => `Devuelto ${amount}`,
@@ -138,7 +138,7 @@ export const events = {
     confirmLabel: 'Sí, dar de baja',
     back: 'Volver',
     success: (refunded: boolean) => (refunded ? 'Baja hecha - reembolso en curso' : 'Baja hecha'),
-    error: 'No pudimos dar de baja a la persona',
+    error: 'No se pudo dar de baja a la persona',
   },
 
   // Cancel
@@ -157,6 +157,6 @@ export const events = {
       refunded === 0
         ? 'Evento cancelado'
         : `Evento cancelado - ${String(refunded)} ${refunded === 1 ? 'reembolso en curso' : 'reembolsos en curso'}`,
-    error: 'No pudimos cancelar el evento',
+    error: 'No se pudo cancelar el evento',
   },
 } as const;

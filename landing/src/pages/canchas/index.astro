@@ -19,7 +19,7 @@ export const prerender = false;
 const unavailable = {
   title: 'Canchas no disponibles - Vibe',
   h1: 'No podemos mostrar las canchas ahora',
-  lead: 'Tuvimos un problema para cargar las ciudades. Probá de nuevo en un minuto.',
+  lead: 'No se pudieron cargar las ciudades. Intentar de nuevo en un minuto.',
 };
 
 let view: ReturnType<typeof toHubIndexView> | null = null;
@@ -63,7 +63,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         <h1 class="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{view.h1}</h1>
         <p class="mt-3 max-w-2xl text-base text-vibe-muted sm:text-lg">{view.intro}</p>
         <div class="mt-8" data-city-search hidden>
-          <label for="city-search" class="block text-sm text-vibe-muted">Buscá tu ciudad o provincia</label>
+          <label for="city-search" class="block text-sm text-vibe-muted">Buscar ciudad o provincia</label>
           <input
             id="city-search"
             type="search"
@@ -94,10 +94,10 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
             </li>
           ))}
         </ul>
-        <p class="mt-6 text-vibe-muted" role="status" data-search-empty hidden>No encontramos esa ciudad. Probá con otro nombre o con la provincia.</p>
+        <p class="mt-6 text-vibe-muted" role="status" data-search-empty hidden>No encontramos esa ciudad. Probar con otro nombre o con la provincia.</p>
         <section class="owner-band mt-16" aria-labelledby="sumar-complejo">
           <h2 id="sumar-complejo" class="text-2xl font-bold tracking-tight">¿Tenés un complejo?</h2>
-          <p class="mt-2 max-w-xl text-vibe-muted">Sumalo gratis a Vibe y aparecé acá. Tus clientes ven tus canchas y horarios libres, y reservan con seña.</p>
+          <p class="mt-2 max-w-xl text-vibe-muted">Al sumarlo gratis a Vibe aparece en esta lista. Los clientes ven las canchas y los horarios libres, y reservan con seña.</p>
           <a href="https://app.vibe.com.ar/register" rel="noopener" class="mt-5 inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green">Sumar mi complejo gratis</a>
         </section>
       </>
@@ -109,7 +109,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
           href="/"
           class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
         >
-          Volvé al inicio
+          Volver al inicio
         </a>
       </>
     )}

@@ -17,7 +17,7 @@ const CANONICAL = `${STOREFRONT_ORIGIN}/canchas`;
 const CACHE_CONTROL = 'public, s-maxage=300, stale-while-revalidate=60';
 const UNAVAILABLE = {
   title: 'Canchas no disponibles - Vibe',
-  lead: 'Tuvimos un problema para cargar las ciudades. Probá de nuevo en un minuto.',
+  lead: 'No se pudieron cargar las ciudades. Intentar de nuevo en un minuto.',
 };
 
 export const GET: APIRoute = async () => {

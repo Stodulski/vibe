@@ -489,7 +489,7 @@ func addressLine(address, mapsURL string) string {
 // fallback renders the "copy this link" line shown under a button, for a
 // client that stripped the button's markup but left plain anchors alone.
 func fallback(rawURL string) string {
-	return p(fmt.Sprintf("Si el botón no funciona, copiá este link en el navegador:<br>%s",
+	return p(fmt.Sprintf("Si el botón no funciona, copiar este link en el navegador:<br>%s",
 		link(rawURL, html.EscapeString(rawURL))), 13, 12)
 }
 
@@ -553,7 +553,7 @@ func (m *Mailer) SendBookingConfirmation(ctx context.Context, to, complexName, c
 			content += p(fmt.Sprintf("A pagar en el complejo: <strong>%s</strong>.", html.EscapeString(balanceAmount)), 16, 16)
 		}
 	case PaidFull:
-		content += p(fmt.Sprintf("Pagado: <strong>%s</strong>. No tenés nada pendiente de pago.", html.EscapeString(depositAmount)), 16, 16)
+		content += p(fmt.Sprintf("Pagado: <strong>%s</strong>. No queda nada pendiente de pago.", html.EscapeString(depositAmount)), 16, 16)
 		content += muted("Cancelación " + html.EscapeString(cancellationLine))
 	default:
 		content += p(fmt.Sprintf("Seña abonada: <strong>%s</strong>. Resta pagar en el complejo: <strong>%s</strong>.",
@@ -591,7 +591,7 @@ func (m *Mailer) SendReminder2h(ctx context.Context, to, complexName, courtName,
 		content += addressLine(address, mapsURL)
 	}
 	if balanceAmount == "" || balanceAmount == "$0" {
-		content += p("No tenés nada pendiente de pago.", 16, 16)
+		content += p("No queda nada pendiente de pago.", 16, 16)
 	} else {
 		content += p(fmt.Sprintf("Resta pagar en el complejo: <strong>%s</strong>.", html.EscapeString(balanceAmount)), 16, 16)
 	}
@@ -667,15 +667,15 @@ func (m *Mailer) SendOwnerBookingRefunded(ctx context.Context, to, complexName, 
 // SendEmailVerification emails the user a link to verify their account, valid
 // for 24 hours.
 func (m *Mailer) SendEmailVerification(ctx context.Context, to, firstName, verifyURL string) error {
-	const subject = "Confirmá tu email - Vibe"
+	const subject = "Confirmar el email - Vibe"
 
-	content := title("Confirmá tu email.") +
-		p(greeting(firstName)+" Para activar tu cuenta, tocá el botón:", 16, 16) +
+	content := title("Confirmar el email.") +
+		p(greeting(firstName)+" Para activar la cuenta, hay que tocar el botón:", 16, 16) +
 		button(verifyURL, "Confirmar email") +
 		muted("El link vence en 24 horas.") +
 		fallback(verifyURL)
 
-	return m.send(ctx, to, subject, m.wrap("Confirmá tu email", "Activá tu cuenta de Vibe.", content))
+	return m.send(ctx, to, subject, m.wrap("Confirmar el email", "Falta un paso para activar la cuenta de Vibe.", content))
 }
 
 // SendDepositRefunded emails the client that their money came back.
@@ -732,15 +732,15 @@ func (m *Mailer) SendDepositRefunded(ctx context.Context, to, complexName, amoun
 // SendPasswordReset emails the user a link to reset their password, valid for
 // 1 hour.
 func (m *Mailer) SendPasswordReset(ctx context.Context, to, firstName, resetURL string) error {
-	const subject = "Cambiá tu contraseña - Vibe"
+	const subject = "Cambiar la contraseña - Vibe"
 
-	content := title("Cambiá tu contraseña.") +
+	content := title("Cambiar la contraseña.") +
 		p(greeting(firstName)+" Recibimos un pedido para cambiar tu contraseña.", 16, 16) +
 		button(resetURL, "Cambiar contraseña") +
-		muted("El link vence en 1 hora. Si no lo pediste vos, ignorá este email.") +
+		muted("El link vence en 1 hora. Si no pediste este cambio, ignorá este email.") +
 		fallback(resetURL)
 
-	return m.send(ctx, to, subject, m.wrap("Cambiá tu contraseña", "Seguí el link para cambiar tu contraseña.", content))
+	return m.send(ctx, to, subject, m.wrap("Cambiar la contraseña", "Con este link se puede cambiar la contraseña.", content))
 }
 
 // SendEmailChangeRequested emails the account's CURRENT address that a
@@ -752,17 +752,17 @@ func (m *Mailer) SendPasswordReset(ctx context.Context, to, firstName, resetURL 
 // email leaves the account's address untouched; only following it and
 // completing the confirmation moves it.
 func (m *Mailer) SendEmailChangeRequested(ctx context.Context, to, firstName, newEmail, confirmURL, expiresIn string) error {
-	const subject = "Confirmá el cambio de email - Vibe"
+	const subject = "Confirmar el cambio de email - Vibe"
 
-	content := title("Confirmá el cambio de email.") +
+	content := title("Confirmar el cambio de email.") +
 		p(fmt.Sprintf("%s Alguien con acceso a tu cuenta pidió cambiar el email a <strong>%s</strong>.",
 			greeting(firstName), html.EscapeString(newEmail)), 16, 16) +
 		button(confirmURL, "Confirmar cambio de email") +
-		muted(fmt.Sprintf("El link vence en %s. Si no lo pediste vos, ignorá este email: tu email actual no cambia.",
+		muted(fmt.Sprintf("El link vence en %s. Si no pediste este cambio, ignorá este email: tu email actual no cambia.",
 			html.EscapeString(expiresIn))) +
 		fallback(confirmURL)
 
-	return m.send(ctx, to, subject, m.wrap("Confirmá el cambio de email", "Confirmá el cambio de email de tu cuenta de Vibe.", content))
+	return m.send(ctx, to, subject, m.wrap("Confirmar el cambio de email", "Falta confirmar el cambio de email de tu cuenta de Vibe.", content))
 }
 
 // SendDuplicateRegistration emails the account owner that someone tried to
@@ -775,10 +775,10 @@ func (m *Mailer) SendDuplicateRegistration(ctx context.Context, to, firstName, l
 	const subject = "Intento de registro - Vibe"
 
 	content := title("Intento de registro.") +
-		p(greeting(firstName)+" Alguien intentó crear una cuenta con tu email. Si fuiste vos, tu cuenta ya existe.", 16, 16) +
+		p(greeting(firstName)+" Alguien intentó crear una cuenta con tu email. Si fue un intento tuyo, la cuenta ya existe.", 16, 16) +
 		button(loginURL, "Iniciar sesión") +
-		muted(fmt.Sprintf("¿Olvidaste tu contraseña? %s.", link(resetURL, "Cambiala acá"))) +
-		muted("Si no fuiste vos, ignorá este email.")
+		muted(fmt.Sprintf("¿Olvidaste tu contraseña? %s.", link(resetURL, "Crear una nueva"))) +
+		muted("Si no reconocés este intento, ignorá este email.")
 
 	return m.send(ctx, to, subject, m.wrap("Intento de registro", "Alguien intentó registrarse con tu email en Vibe.", content))
 }

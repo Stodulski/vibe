@@ -94,7 +94,7 @@ describe('ConfirmEmailChangePage, success and the single-fire guard', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar cambio de email' }));
 
     await waitFor(() => {
-      expect(screen.getByText('Tu email fue actualizado')).toBeInTheDocument();
+      expect(screen.getByText('Email actualizado')).toBeInTheDocument();
     });
     expect(mockConfirmEmailChange).toHaveBeenCalledTimes(1);
     expect(mockConfirmEmailChange).toHaveBeenCalledWith('valid-token');
@@ -174,7 +174,7 @@ describe('ConfirmEmailChangePage, retryable error mapping (429, 5xx, network)', 
     mockConfirmEmailChange.mockResolvedValue({ message: 'ok' });
     await user.click(screen.getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => {
-      expect(screen.getByText('Tu email fue actualizado')).toBeInTheDocument();
+      expect(screen.getByText('Email actualizado')).toBeInTheDocument();
     });
     expect(mockConfirmEmailChange).toHaveBeenCalledTimes(2);
   });
@@ -186,7 +186,9 @@ describe('ConfirmEmailChangePage, retryable error mapping (429, 5xx, network)', 
 
     await user.click(screen.getByRole('button', { name: 'Confirmar cambio de email' }));
     await waitFor(() => {
-      expect(screen.getByText('No pudimos confirmar el cambio en este momento. Probá de nuevo.')).toBeInTheDocument();
+      expect(
+        screen.getByText('No se pudo confirmar el cambio en este momento. Intentar de nuevo.'),
+      ).toBeInTheDocument();
     });
     expect(screen.queryByText(/inválido, expiró o ya fue utilizado/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
@@ -199,7 +201,9 @@ describe('ConfirmEmailChangePage, retryable error mapping (429, 5xx, network)', 
 
     await user.click(screen.getByRole('button', { name: 'Confirmar cambio de email' }));
     await waitFor(() => {
-      expect(screen.getByText('No pudimos confirmar el cambio en este momento. Probá de nuevo.')).toBeInTheDocument();
+      expect(
+        screen.getByText('No se pudo confirmar el cambio en este momento. Intentar de nuevo.'),
+      ).toBeInTheDocument();
     });
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });

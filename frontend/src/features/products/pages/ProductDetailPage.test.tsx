@@ -67,7 +67,7 @@ describe('ProductDetailPage', () => {
 
     renderAt('p1');
 
-    expect(screen.getByText('No pudimos cargar el producto')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo cargar el producto')).toBeInTheDocument();
   });
 
   it('keeps rendering cached data with a stale notice instead of wiping the view on a background refetch failure', () => {
@@ -81,6 +81,6 @@ describe('ProductDetailPage', () => {
     renderAt('p1');
 
     expect(screen.getByText('Agua mineral')).toBeInTheDocument();
-    expect(screen.getByText('No pudimos actualizar. Mostrando los últimos datos guardados.')).toBeInTheDocument();
+    expect(screen.getByText('No se pudo actualizar. Mostrando los últimos datos guardados.')).toBeInTheDocument();
   });
 });

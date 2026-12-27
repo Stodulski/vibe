@@ -59,7 +59,7 @@ test.describe('Owner creates a booking end-to-end', () => {
 
     // Step 1: Cuándo y dónde. Picks this spec's own court by name — not
     // `.first()` — since the shared complex now has more than one.
-    await dialog.getByRole('combobox').filter({ hasText: 'Seleccioná una cancha' }).first().click();
+    await dialog.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
     await page.getByRole('option', { name: courtName }).click();
 
     const timeSelect = dialog.getByRole('combobox').filter({ hasText: '--:--' });

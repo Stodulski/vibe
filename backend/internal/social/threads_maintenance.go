@@ -111,7 +111,7 @@ func consentNeedsOwner(conn ThreadsConnection, now time.Time) bool {
 func (m *ThreadsMaintenance) remind(conn ThreadsConnection, reason string) {
 	lines := []string{
 		"La cuenta de Threads @" + conn.Username + " necesita reconectarse: " + reason + ".",
-		"Iniciá sesión como superadmin en la app y abrí este enlace: " + m.cfg.ConnectURL,
+		"Iniciar sesión como superadmin en la app y abrir este enlace: " + m.cfg.ConnectURL,
 	}
 	key := jobs.DedupKey(TaskThreadsReconnect, m.cfg.To, conn.ConnectedAt.UTC().Format(time.RFC3339))
 	m.queue.Enqueue(TaskThreadsReconnect, ReportPayload{

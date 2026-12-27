@@ -48,7 +48,7 @@ describe('CourtSetupStep', () => {
   it('offers one button and no inline form until it is pressed', () => {
     render(<CourtSetupStep {...baseProps} />);
 
-    expect(screen.getByRole('button', { name: 'Agregá tu primera cancha' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agregar la primera cancha' })).toBeInTheDocument();
     expect(screen.queryByTestId('court-form')).not.toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('CourtSetupStep', () => {
     const user = userEvent.setup();
     render(<CourtSetupStep {...baseProps} />);
 
-    await user.click(screen.getByRole('button', { name: 'Agregá tu primera cancha' }));
+    await user.click(screen.getByRole('button', { name: 'Agregar la primera cancha' }));
 
     expect(screen.getByTestId('court-form')).toBeInTheDocument();
   });
@@ -119,7 +119,7 @@ describe('CourtSetupStep navigation', () => {
 
     await user.click(screen.getByRole('button', { name: /siguiente/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cargá los precios de al menos una cancha');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cargar los precios de al menos una cancha');
     expect(baseProps.onNext).not.toHaveBeenCalled();
   });
 

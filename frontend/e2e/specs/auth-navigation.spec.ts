@@ -8,7 +8,7 @@ test.describe('Auth Navigation', () => {
   test('login page has link back to register', async ({ page }) => {
     await page.goto('/login');
 
-    const registerLink = page.getByRole('link', { name: /Registrate/ });
+    const registerLink = page.getByRole('link', { name: /Registrarse/ });
     await expect(registerLink).toBeVisible();
     await registerLink.click();
 
@@ -18,7 +18,7 @@ test.describe('Auth Navigation', () => {
   test('register page has link back to login', async ({ page }) => {
     await page.goto('/register');
 
-    const loginLink = page.getByRole('link', { name: /Inicia sesión/ });
+    const loginLink = page.getByRole('link', { name: /Iniciar sesión/ });
     await expect(loginLink).toBeVisible();
     await loginLink.click();
 

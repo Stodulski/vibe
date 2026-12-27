@@ -98,7 +98,7 @@ describe('SettingsPage error state', () => {
     } as unknown as ReturnType<typeof useComplexes>);
     const SettingsPage = (await import('./SettingsPage')).default;
     render(<SettingsPage />, { wrapper: createWrapper() });
-    expect(screen.getByText('No pudimos cargar los datos.')).toBeInTheDocument();
+    expect(screen.getByText('No se pudieron cargar los datos.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.queryByTestId('complex-form')).not.toBeInTheDocument();
   });

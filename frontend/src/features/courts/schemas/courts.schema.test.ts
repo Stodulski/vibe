@@ -273,7 +273,7 @@ describe('priceFormSchema - a day with differentiated rows', () => {
     const result = priceFormSchema.safeParse(
       form('saturday', { price: Number.NaN, bands: [{ time_from: '18:00', time_to: '23:00', price: 200 }] }),
     );
-    expect(issueAt(result, ['saturday', 'price'])).toBe('Poné un precio');
+    expect(issueAt(result, ['saturday', 'price'])).toBe('Falta un precio');
   });
 
   // A row is never allowed to be priceless: an exception with no rate is not

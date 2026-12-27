@@ -133,7 +133,7 @@ test.describe('PWA — offline and update prompt', () => {
     // useApplyUpdateOnNavigation spends the pending update on the next
     // pathname change. This link exists on the login page regardless of
     // auth state, so no login flow is needed to trigger it.
-    await page.getByRole('link', { name: 'Registrate acá' }).click();
+    await page.getByRole('link', { name: 'Registrarse' }).click();
     await expect(page).toHaveURL(/\/register/);
     await page.waitForFunction(async () => !(await (globalThis as never as BrowserGlobals).caches.has('api-cache')));
   });

@@ -82,7 +82,7 @@ describe('ProductFormDialog — edit', () => {
     await user.clear(screen.getByLabelText('Avisar con stock bajo en'));
     await user.click(screen.getByRole('button', { name: 'Guardar' }));
 
-    expect(await screen.findByText('No se puede borrar una vez definido; ingresá otro valor.')).toBeInTheDocument();
+    expect(await screen.findByText('No se puede borrar una vez definido; ingresar otro valor.')).toBeInTheDocument();
     expect(updateMutate).not.toHaveBeenCalled();
   });
 

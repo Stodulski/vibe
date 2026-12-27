@@ -58,12 +58,12 @@ describe('useUnsavedChangesBlocker', () => {
     await user.type(screen.getByLabelText('Nombre'), 'Club Norte');
     await user.click(screen.getByRole('link', { name: 'Ir al dashboard' }));
 
-    expect(await screen.findByText('Tenés cambios sin guardar')).toBeInTheDocument();
+    expect(await screen.findByText('Hay cambios sin guardar')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     await waitFor(() => {
-      expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+      expect(screen.queryByText('Hay cambios sin guardar')).not.toBeInTheDocument();
     });
     expect(screen.getByLabelText('Nombre')).toHaveValue('Club Norte');
     expect(screen.queryByText('Dashboard')).not.toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('useUnsavedChangesBlocker', () => {
     await user.type(screen.getByLabelText('Nombre'), 'Club Norte');
     await user.click(screen.getByRole('link', { name: 'Otra pestaña' }));
 
-    expect(screen.queryByText('Tenés cambios sin guardar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hay cambios sin guardar')).not.toBeInTheDocument();
   });
 });
 

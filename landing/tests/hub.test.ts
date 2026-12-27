@@ -102,21 +102,21 @@ test('the H1 names the sports and the city, never the province', () => {
 test('the description names the sports, city, province and the complex', () => {
   assert.equal(
     hubDescription('Banfield', 'Buenos Aires', ['Pádel'], ['Club Sur']),
-    'Reservá canchas de pádel en Banfield, Buenos Aires. 1 complejo: Club Sur. Mirá los turnos libres y reservá online.',
+    'Reservar canchas de pádel en Banfield, Buenos Aires. 1 complejo: Club Sur. Turnos libres y reserva online.',
   );
 });
 
 test('two complexes are joined with "y"', () => {
   assert.equal(
     hubDescription('Banfield', '', ['Pádel'], ['A', 'B']),
-    'Reservá canchas de pádel en Banfield. 2 complejos: A y B. Mirá los turnos libres y reservá online.',
+    'Reservar canchas de pádel en Banfield. 2 complejos: A y B. Turnos libres y reserva online.',
   );
 });
 
 test('more than three complexes name three and count the rest', () => {
   assert.equal(
     hubDescription('Banfield', '', [], ['A', 'B', 'C', 'D', 'E']),
-    'Reservá canchas en Banfield. 5 complejos: A, B, C y 2 más. Mirá los turnos libres y reservá online.',
+    'Reservar canchas en Banfield. 5 complejos: A, B, C y 2 más. Turnos libres y reserva online.',
   );
 });
 
@@ -124,7 +124,7 @@ test('a long description is cut at a word boundary within the limit', () => {
   assert.equal(HUB_DESCRIPTION_MAX, 155);
   const names = Array.from({ length: 3 }, (_, i) => `Complejo ${'x'.repeat(60)} ${i}`);
   const description = hubDescription('Banfield', 'Buenos Aires', ['Pádel', 'Tenis'], names);
-  const full = `Reservá canchas de pádel y tenis en Banfield, Buenos Aires. 3 complejos: ${names[0]}, ${names[1]} y ${names[2]}. Mirá los turnos libres y reservá online.`;
+  const full = `Reservar canchas de pádel y tenis en Banfield, Buenos Aires. 3 complejos: ${names[0]}, ${names[1]} y ${names[2]}. Turnos libres y reserva online.`;
 
   assert.ok(Array.from(description).length <= HUB_DESCRIPTION_MAX);
   assert.ok(description.endsWith('...'));
@@ -135,7 +135,7 @@ test('a long description is cut at a word boundary within the limit', () => {
 test('a description that fits in characters but not in the search snippet is cut to its width', () => {
   /* Wide capitals: 133 characters that Google draws past 920px. */
   const names = ['MUNDO WALL MAMBO', 'WOMBAT MEGA WORLD', 'MAMMOTH WOW'];
-  const full = `Reservá canchas en Banfield. 3 complejos: ${names[0]}, ${names[1]} y ${names[2]}. Mirá los turnos libres y reservá online.`;
+  const full = `Reservar canchas en Banfield. 3 complejos: ${names[0]}, ${names[1]} y ${names[2]}. Turnos libres y reserva online.`;
   assert.ok(Array.from(full).length <= HUB_DESCRIPTION_MAX);
   assert.ok(serpWidth(full, SERP.description.px) > SERP.description.max);
 
@@ -158,28 +158,28 @@ test('a cut never splits a multi-byte letter', () => {
 test('the intro states the complexes, the courts and the sports from the data', () => {
   assert.equal(
     hubIntro('Caleta Olivia', 2, 4, ['Fútbol', 'Pádel']),
-    'En Caleta Olivia hay 2 complejos con 4 canchas de fútbol y pádel que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Caleta Olivia hay 2 complejos con 4 canchas de fútbol y pádel. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
 });
 
 test('the intro leaves out the court count when it is unknown', () => {
   assert.equal(
     hubIntro('Caleta Olivia', 1, null, ['Pádel']),
-    'En Caleta Olivia hay 1 complejo con canchas de pádel que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Caleta Olivia hay 1 complejo con canchas de pádel. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
 });
 
 test('the intro with no sports and no courts names only the complexes', () => {
   assert.equal(
     hubIntro('Rosario', 1, null, []),
-    'En Rosario hay 1 complejo que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Rosario hay 1 complejo. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
 });
 
 test('a single court is singular', () => {
   assert.equal(
     hubIntro('Rosario', 1, 1, ['Pádel']),
-    'En Rosario hay 1 complejo con 1 cancha de pádel que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Rosario hay 1 complejo con 1 cancha de pádel. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
 });
 
@@ -194,15 +194,15 @@ test('the FAQ asks where each sport is played, from the complexes that offer it'
     [
       {
         question: '¿Dónde hay canchas de fútbol en Caleta Olivia?',
-        answer: 'En Caleta Olivia podés reservar canchas de fútbol en La Zona F5.',
+        answer: 'En Caleta Olivia se pueden reservar canchas de fútbol en La Zona F5.',
       },
       {
         question: '¿Dónde hay canchas de pádel en Caleta Olivia?',
-        answer: 'En Caleta Olivia podés reservar canchas de pádel en La Zona F5 y Club Sur.',
+        answer: 'En Caleta Olivia se pueden reservar canchas de pádel en La Zona F5 y Club Sur.',
       },
       {
         question: '¿Cómo reservo una cancha en Caleta Olivia?',
-        answer: 'Elegí un complejo de la lista, mirá los turnos libres y confirmá tu reserva online.',
+        answer: 'Elegir un complejo de la lista, ver los turnos libres y confirmar la reserva online.',
       },
       {
         question: '¿Cuántos complejos de Caleta Olivia reciben reservas en Vibe?',
@@ -267,11 +267,11 @@ test('the view carries the title, H1, intro, description and canonical from the 
   assert.equal(view.h1, 'Canchas de tenis y pádel en Banfield');
   assert.equal(
     view.description,
-    'Reservá canchas de tenis y pádel en Banfield, Buenos Aires. 1 complejo: Club Sur. Mirá los turnos libres y reservá online.',
+    'Reservar canchas de tenis y pádel en Banfield, Buenos Aires. 1 complejo: Club Sur. Turnos libres y reserva online.',
   );
   assert.equal(
     view.intro,
-    'En Banfield hay 1 complejo con 3 canchas de tenis y pádel que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Banfield hay 1 complejo con 3 canchas de tenis y pádel. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
   assert.equal(view.canonical, 'https://vibe.com.ar/canchas/banfield');
   assert.equal(view.ogImage, 'https://img.example.com/club-sur.jpg');
@@ -440,11 +440,11 @@ test('an older payload with no new fields still renders with the same rules', ()
   assert.equal(view.h1, 'Canchas de pádel en Banfield');
   assert.equal(
     view.description,
-    'Reservá canchas de pádel en Banfield. 1 complejo: Club Sur. Mirá los turnos libres y reservá online.',
+    'Reservar canchas de pádel en Banfield. 1 complejo: Club Sur. Turnos libres y reserva online.',
   );
   assert.equal(
     view.intro,
-    'En Banfield hay 1 complejo con canchas de pádel que podés reservar online en Vibe. Elegí un complejo, mirá los turnos libres y reservá tu turno.',
+    'En Banfield hay 1 complejo con canchas de pádel. La reserva es online, en Vibe: elegir un complejo, ver los turnos libres y reservar el turno.',
   );
   assert.equal(view.ogImage, null);
   assert.equal(view.complexes[0].courtsLine, null);
@@ -563,7 +563,7 @@ test('names from the payload are trimmed and their inner spaces collapsed', () =
 });
 
 test('the copy never shows a stray space before a comma or a period', () => {
-  assert.equal(hubDescription('Rosario', '', [], ['Afa ']), 'Reservá canchas en Rosario. 1 complejo: Afa. Mirá los turnos libres y reservá online.');
+  assert.equal(hubDescription('Rosario', '', [], ['Afa ']), 'Reservar canchas en Rosario. 1 complejo: Afa. Turnos libres y reserva online.');
   assert.equal(hubTitle('Rosario ', ' Santa Fe ', ['Pádel']), 'Canchas de pádel en Rosario, Santa Fe | Vibe');
   assert.equal(hubH1(' Rosario ', []), 'Canchas en Rosario');
 });
@@ -633,7 +633,7 @@ test('an empty hub describes itself truthfully and invites an owner to add a com
   const view = toHubView(emptyCosquin);
 
   assert.equal(view.intro, 'Todavía no hay canchas para reservar en Cosquín con Vibe.');
-  assert.equal(view.description, 'Todavía no hay canchas para reservar en Cosquín, Córdoba con Vibe. Si tenés un complejo, podés sumarlo gratis.');
+  assert.equal(view.description, 'Todavía no hay canchas para reservar en Cosquín, Córdoba con Vibe. Sumar un complejo es gratis.');
   assert.ok(view.description.length >= 70 && view.description.length <= 165);
 });
 
@@ -788,9 +788,9 @@ test('the FAQ says where to celebrate a birthday with a sport, only from complex
 
   const birthday = view.faq.find((item) => item.question === '¿Dónde festejar un cumpleaños con pádel en Banfield?');
   assert.ok(birthday, 'the pádel birthday question is in the FAQ');
-  assert.equal(birthday.answer, 'En Banfield podés festejar un cumpleaños con pádel en Club Norte y Club Este.');
+  assert.equal(birthday.answer, 'En Banfield se puede festejar un cumpleaños con pádel en Club Norte y Club Este.');
   const tenis = view.faq.find((item) => item.question === '¿Dónde festejar un cumpleaños con tenis en Banfield?');
-  assert.equal(tenis?.answer, 'En Banfield podés festejar un cumpleaños con tenis en Club Tenis.');
+  assert.equal(tenis?.answer, 'En Banfield se puede festejar un cumpleaños con tenis en Club Tenis.');
 
   const faqLd = jsonLdOf(view).find((block) => block['@type'] === 'FAQPage');
   assert.ok(

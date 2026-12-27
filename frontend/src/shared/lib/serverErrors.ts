@@ -45,7 +45,7 @@ const SERVER_ERROR_TEXT: Record<string, string> = {
   // Also returned, verbatim, by `sales` (POS) when the till is closed
   // (`backend/internal/sales/sales.go`) — this map is global, so it must stay
   // neutral rather than restock-flavored, or a closed-till sale would toast
-  // "Para reponer necesitás...". `RestockDialog` shows its own
+  // "Para reponer hace falta...". `RestockDialog` shows its own
   // restock-specific wording independently, from the till state it already
   // reads, not from this mapping.
   'no cash session is open': ES_AR.validation.server.cashClosed,

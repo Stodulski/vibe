@@ -195,7 +195,7 @@ describe('ComplexPage — mpConnected derived from payments_enabled', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Ver canchas a las/ }));
 
     // The court comes next, even with one free, and tapping it continues.
-    const courts = await screen.findByRole('group', { name: 'Elegí la cancha' });
+    const courts = await screen.findByRole('group', { name: 'Elegir la cancha' });
     const [courtCard] = within(courts).getAllByRole('button');
     if (!courtCard) throw new Error('expected a court card');
     fireEvent.click(courtCard);

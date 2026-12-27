@@ -151,7 +151,7 @@ func (m *Mailer) SendTournamentNotice(ctx context.Context, to string, n Tourname
 		subject, heading, label = "Tu partido cambió de horario - "+n.CategoryName, "Tu partido cambió de horario.", "Partido reprogramado"
 		lead = hello + fmt.Sprintf("tu partido de <strong>%s</strong> ahora es %s.", what, match)
 	case TournamentMatchReminder:
-		subject, heading, label = "Hoy jugás - "+n.CategoryName, "Se viene tu partido.", "Recordatorio"
+		subject, heading, label = "Hoy es tu partido - "+n.CategoryName, "Se viene tu partido.", "Recordatorio"
 		lead = hello + fmt.Sprintf("te recordamos tu partido de <strong>%s</strong>: %s.", what, match)
 	default:
 		subject, heading, label = "Tu partido ya tiene horario - "+n.CategoryName, "Tu partido ya tiene horario.", "Partido programado"

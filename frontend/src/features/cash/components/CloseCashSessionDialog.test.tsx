@@ -55,7 +55,7 @@ describe('CloseCashSessionDialog — live difference', () => {
     const user = userEvent.setup();
     render(<CloseCashSessionDialog {...props} />);
     await user.click(screen.getByRole('button', { name: 'Cerrar caja' }));
-    expect(await screen.findByText('Ingresá un monto')).toBeInTheDocument();
+    expect(await screen.findByText('Falta el monto')).toBeInTheDocument();
     expect(mutate).not.toHaveBeenCalled();
   });
 });

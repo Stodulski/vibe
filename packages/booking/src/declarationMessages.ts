@@ -7,9 +7,9 @@
  */
 export const DECLARATION_MESSAGES = {
   levelLabel: 'Categoría',
-  levelPlaceholder: 'Elegí',
-  levelRequired: 'Elegí su categoría.',
-  genderRequired: (genderOr: string) => `Elegí si es ${genderOr}.`,
+  levelPlaceholder: 'Elegir',
+  levelRequired: 'Falta su categoría.',
+  genderRequired: (genderOr: string) => `Falta indicar si es ${genderOr}.`,
   pairOnly: (who: string, players: string) =>
     `Esta categoría es de ${who}: los dos jugadores tienen que ser ${players}.`,
   pairMixed: (pair: string) => `Es mixta: tiene que ser ${pair}.`,

@@ -28,7 +28,7 @@ func (m *Mailer) SendSeriesCreated(ctx context.Context, to, complexName, courtNa
 		p(fmt.Sprintf("Tu turno fijo quedó reservado: todos los <strong>%s</strong> de <strong>%s</strong> en <strong>%s</strong> (%s), %s. Cada turno se paga en el complejo.",
 			weekdaysEsc, hoursEsc, courtEsc, complexEsc, span), 16, 16)
 	if len(moved) > 0 {
-		content += p("Estas fechas las jugás en otra cancha:", 16, 8)
+		content += p("Estas fechas se juegan en otra cancha:", 16, 8)
 		for _, line := range moved {
 			content += p(html.EscapeString(line), 8, 8)
 		}
@@ -72,7 +72,7 @@ func (m *Mailer) SendSeriesCancelled(ctx context.Context, to, complexName, court
 // decided those dates were lost, so this is the only place the owner learns
 // the client has no court on them.
 func (m *Mailer) SendOwnerSeriesDatesLost(ctx context.Context, to, complexName, courtName, clientName, weekdays, hours string, lines []string) error {
-	subject := "No pudimos reservar fechas de un turno fijo - " + complexName
+	subject := "No se pudieron reservar fechas de un turno fijo - " + complexName
 
 	clientEsc, courtEsc := html.EscapeString(clientName), html.EscapeString(courtName)
 	weekdaysEsc, hoursEsc := html.EscapeString(weekdays), html.EscapeString(hours)
@@ -83,7 +83,7 @@ func (m *Mailer) SendOwnerSeriesDatesLost(ctx context.Context, to, complexName, 
 	for _, line := range lines {
 		content += p(html.EscapeString(line), 8, 8)
 	}
-	content += p("El resto del turno fijo sigue igual. Si hace falta, avisale al cliente.", 16, 16) +
+	content += p("El resto del turno fijo sigue igual. Si hace falta, conviene avisar al cliente.", 16, 16) +
 		button(m.appURL+"/bookings", "Ver en el panel")
 
 	preheader := fmt.Sprintf("Turno fijo de %s: %d fechas sin reservar.", clientEsc, len(lines))

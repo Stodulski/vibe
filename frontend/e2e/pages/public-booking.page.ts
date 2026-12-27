@@ -31,7 +31,7 @@ export class PublicBookingPage {
       (res) => res.request().method() === 'POST' && new URL(res.url()).pathname.endsWith('/book/holds'),
       { timeout: 30_000 },
     );
-    await this.page.getByRole('group', { name: 'Elegí la cancha' }).getByRole('button').first().click();
+    await this.page.getByRole('group', { name: 'Elegir la cancha' }).getByRole('button').first().click();
     return hold;
   }
 

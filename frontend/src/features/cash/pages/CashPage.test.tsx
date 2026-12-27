@@ -198,7 +198,7 @@ describe('CashPage — empty vs open state', () => {
 // System categories the products/sales delivery writes (never through the
 // manual movement form): a session detail carrying a `sale`/`restock`
 // movement used to fail schema parsing entirely and show the full-screen
-// "No pudimos cargar la caja" error (see cash.schema.test.ts).
+// "No se pudo cargar la caja" error (see cash.schema.test.ts).
 describe('CashPage — system categories (sale, restock)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -257,8 +257,8 @@ describe('CashPage — background refetch failure with cached data', () => {
     // The view itself kept rendering off the cached data...
     expect(screen.getByText('Efectivo esperado')).toBeInTheDocument();
     // ...with a non-blocking notice instead of the full-screen error.
-    expect(screen.getByText('No pudimos actualizar. Mostrando los últimos datos guardados.')).toBeInTheDocument();
-    expect(screen.queryByText('No pudimos cargar la caja')).not.toBeInTheDocument();
+    expect(screen.getByText('No se pudo actualizar. Mostrando los últimos datos guardados.')).toBeInTheDocument();
+    expect(screen.queryByText('No se pudo cargar la caja')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ingreso/ }));
     const incomeDialog = screen.getByRole('dialog');

@@ -63,7 +63,7 @@ describe('translateServerError', () => {
 
   // Shared prose: both `products` (restock) and `sales` (POS) answer a
   // closed till with this exact text, so the global mapping stays neutral —
-  // never the restock-specific "Para reponer necesitás..." copy, which only
+  // never the restock-specific "Para reponer hace falta..." copy, which only
   // `RestockDialog` shows, driven by the till state it reads itself.
   it('turns "no cash session is open" into the neutral cash-closed copy, not the restock-specific one', () => {
     expect(translateServerError('no cash session is open')).toBe(ES_AR.validation.server.cashClosed);

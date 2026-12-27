@@ -15,9 +15,9 @@ export const messages = {
   optional: 'opcional',
   requiredMarker: 'requerido',
   errorTitle: 'Algo salió mal',
-  errorDescription: 'Ocurrió un error inesperado. Intentá de nuevo o volvé al inicio.',
+  errorDescription: 'Ocurrió un error inesperado. Intentar de nuevo o volver al inicio.',
   retry: 'Reintentar',
   backHome: 'Volver al inicio',
   linkExpired: 'Este link venció',
-  linkExpiredDescription: 'Para consultar por tu reserva, comunicate con el complejo.',
+  linkExpiredDescription: 'Para consultar por la reserva, comunicarse con el complejo.',
 } as const;

@@ -132,7 +132,7 @@ describe('BookingConfirmed cancelled state — not a rejected payment (money was
           collectionStatus={collectionStatus}
         />,
       );
-      expect(screen.getByText(/tu reserva fue cancelada/i)).toBeInTheDocument();
+      expect(screen.getByText(/la reserva fue cancelada/i)).toBeInTheDocument();
       expect(screen.queryByText(/no pudimos procesar/i)).not.toBeInTheDocument();
     },
   );
@@ -222,7 +222,7 @@ describe('BookingConfirmed error state (GET /book/status failed, no prior data)'
     render(
       <BookingConfirmed {...defaultProps} view={{ kind: 'error' }} status={undefined} collectionStatus={undefined} />,
     );
-    expect(screen.getByText(/no pudimos consultar el estado de tu pago/i)).toBeInTheDocument();
+    expect(screen.getByText(/no se pudo consultar el estado del pago/i)).toBeInTheDocument();
     expect(screen.queryByText(/procesando/i)).not.toBeInTheDocument();
   });
 

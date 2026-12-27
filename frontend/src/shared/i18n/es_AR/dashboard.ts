@@ -14,7 +14,7 @@ export const dashboard = {
   revenueChartMonthLabel: 'Gráfico de ingresos: último mes',
   revenuePeriodLabel: 'Período de ingresos',
   reportLoadError: 'Error al cargar el reporte',
-  reportLoadErrorDescription: 'No se pudieron obtener los datos. Probá de nuevo.',
+  reportLoadErrorDescription: 'No se pudieron obtener los datos. Intentar de nuevo.',
   reportNoData: 'Sin datos',
   reportNoDataDescription: 'No hay pagos registrados para este período.',
   upcomingBookings: 'Próximas reservas',
@@ -59,80 +59,80 @@ export const dashboard = {
   copyLink: 'Copiar enlace',
   linkCopied: 'Enlace copiado al portapapeles',
   shareLink: 'Compartir',
-  shareLinkText: (complexName: string) => `Reservá tu cancha en ${complexName}:`,
-  // "Tus próximos pasos" checklist: what gets a new club its first bookings,
+  shareLinkText: (complexName: string) => `Para reservar cancha en ${complexName}:`,
+  // "Próximos pasos" checklist: what gets a new club its first bookings,
   // then what the public page is missing. Each
   // `why` says what the owner gains, in one line.
   profileChecklist: {
-    title: 'Tus próximos pasos',
+    title: 'Próximos pasos',
     progress: (done: number, total: number) => `${String(done)} de ${String(total)} listos`,
     showPending: (count: number) => `Ver los ${String(count)} pendientes`,
     hidePending: 'Ocultar pendientes',
     items: {
       cover: {
         label: 'Foto de portada',
-        why: 'Las fotos hacen que más jugadores elijan tu complejo.',
-        action: 'Subí la foto de portada',
+        why: 'Las fotos hacen que más jugadores elijan el complejo.',
+        action: 'Subir la foto de portada',
       },
       logo: {
         label: 'Logo',
-        why: 'Tu logo ayuda a que te reconozcan en Google y en la página de tu complejo.',
-        action: 'Subí tu logo',
+        why: 'El logo ayuda a que reconozcan el complejo en Google y en su página.',
+        action: 'Subir el logo',
       },
       description: {
         label: 'Descripción',
-        why: 'Una descripción clara le cuenta a Google y a los jugadores cómo es tu complejo.',
-        action: 'Escribí tu descripción',
+        why: 'Una descripción clara les cuenta a Google y a los jugadores cómo es el complejo.',
+        action: 'Escribir la descripción',
       },
       amenities: {
         label: 'Servicios',
-        why: 'Mostrar los servicios ayuda a que te encuentren quienes buscan algo puntual.',
-        action: 'Elegí tus servicios',
+        why: 'Mostrar los servicios ayuda a aparecer ante quienes buscan algo puntual.',
+        action: 'Elegir los servicios',
       },
       location: {
         label: 'Ubicación en el mapa',
-        why: 'Con tu ubicación en el mapa, los jugadores llegan a tu complejo sin perderse.',
-        action: 'Marcá tu ubicación',
+        why: 'Con la ubicación en el mapa, los jugadores llegan al complejo sin perderse.',
+        action: 'Marcar la ubicación',
       },
       phone: {
         label: 'Teléfono de contacto',
         why: 'Un teléfono visible genera confianza a la hora de reservar.',
-        action: 'Cargá tu teléfono',
+        action: 'Cargar el teléfono',
       },
       pricedCourt: {
         label: 'Precios de todos los días',
         why: 'Los días sin precio no muestran horarios para reservar.',
-        action: 'Cargá los precios',
+        action: 'Cargar los precios',
       },
       firstBookings: {
-        label: 'Cargá tus turnos de esta semana',
-        why: 'Con la semana cargada ves de un vistazo qué horarios te quedan libres.',
+        label: 'Cargar los turnos de esta semana',
+        why: 'Con la semana cargada, los horarios libres se ven de un vistazo.',
         action: 'Cargar un turno',
       },
       shareLink: {
-        label: 'Compartí tu link de reservas',
-        why: 'Mandáselo a tus clientes para que reserven solos, sin escribirte.',
+        label: 'Compartir el link de reservas',
+        why: 'Con este link, los clientes reservan solos, sin escribirte.',
         action: 'Compartir el link',
       },
       mercadoPago: {
-        label: 'Conectá Mercado Pago para cobrar señas online',
+        label: 'Conectar Mercado Pago para cobrar señas online',
         why: 'Con Mercado Pago conectado, los jugadores pueden pagar la seña al reservar.',
-        action: 'Conectá tu cuenta de Mercado Pago',
+        action: 'Conectar la cuenta de Mercado Pago',
       },
     },
   },
-  exportGenericError: 'No se pudo descargar el archivo. Intentá de nuevo.',
-  exportTooLarge: 'El período elegido tiene demasiados pagos para exportar. Elegí un rango más corto.',
-  exportTimedOut: 'La exportación tardó demasiado y no se pudo completar. Intentá de nuevo en unos minutos.',
+  exportGenericError: 'No se pudo descargar el archivo. Intentar de nuevo.',
+  exportTooLarge: 'El período elegido tiene demasiados pagos para exportar. Elegir un rango más corto.',
+  exportTimedOut: 'La exportación tardó demasiado y no se pudo completar. Intentar de nuevo en unos minutos.',
   // JOB-06: the async export job's own copy. `exportGenerating` is the
   // button label while a job is pending/running (distinct from
   // `reports.downloading`, the sync fallback's label); `exportExpired`
   // covers the 410 the status route answers once the file's 24h retention
   // has passed.
   exportGenerating: 'Generando el archivo…',
-  exportExpired: 'El archivo generado ya venció. Volvé a exportarlo.',
+  exportExpired: 'El archivo generado ya venció. Volver a exportarlo.',
   realtimeAccessEnded:
-    'Se dejaron de recibir actualizaciones en vivo de este complejo. Recargá la página si creés que es un error.',
+    'Se dejaron de recibir actualizaciones en vivo de este complejo. Si parece un error, recargar la página.',
   // ─── Low-stock alert (pos-cashbox T6) ───
   lowStockTitle: 'Stock bajo',
   lowStockViewProducts: 'Ver productos',

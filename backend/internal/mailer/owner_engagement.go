@@ -75,7 +75,7 @@ type WeeklySummary struct {
 // nudgeFooter is the opt-out line every lifecycle email ends with.
 func nudgeFooter(optOutURL string) string {
 	return p("Máximo, de Vibe", 16, 24) +
-		p("Si no querés recibir más estos mails, "+link(optOutURL, "date de baja acá")+".", 13, 0)
+		p("Para no recibir más estos mails: "+link(optOutURL, "darse de baja")+".", 13, 0)
 }
 
 // RenderShareLinkNudge builds the "compartí tu link" email. publicURL is the
@@ -89,17 +89,17 @@ func (m *Mailer) RenderShareLinkNudge(firstName, complexName, publicURL, ctaURL,
 		venue = "tu complejo"
 	}
 
-	const subject = "Compartí tu link de reservas"
-	const preheader = "Tus clientes reservan solos desde tu página de Vibe."
+	const subject = "Compartir el link de reservas"
+	const preheader = "Los clientes reservan solos desde tu página de Vibe."
 
 	content := heading("Tu página de reservas ya está lista") +
-		p(hi+" "+sentenceStart(venue)+" ya carga sus turnos en Vibe. Ahora falta que tus clientes reserven solos, a cualquier hora.", 16, 20) +
+		p(hi+" "+sentenceStart(venue)+" ya carga sus turnos en Vibe. Ahora falta que los clientes reserven solos, a cualquier hora.", 16, 20) +
 		pageCard(venue, publicURL) +
 		button(publicURL, "Ver mi página") +
 		sectionTitle("Dónde compartirla") +
-		channelRow("Instagram", "Ponela en tu bio y subila en una historia con el sticker de link.") +
-		channelRow("WhatsApp", "Mandala cuando te piden turno, y dejala en tu estado y en tu perfil.") +
-		channelRow("Google Maps", "Cargala como sitio web de tu perfil de Google, así aparece al buscarte.") +
+		channelRow("Instagram", "Ponerla en la bio y subirla a una historia con el sticker de link.") +
+		channelRow("WhatsApp", "Mandarla cuando te piden turno, y dejarla en el estado y en el perfil.") +
+		channelRow("Google Maps", "Cargarla como sitio web del perfil de Google, así aparece al buscarte.") +
 		fallback(publicURL) +
 		nudgeFooter(optOutURL)
 
@@ -125,7 +125,7 @@ func pageCard(venue, publicURL string) string {
 		`<td bgcolor="%s" style="background-color:%s;border:1px solid %s;border-radius:12px;padding:20px;">`+
 		`<p style="margin:0 0 4px;font-family:%s;font-size:18px;line-height:1.3;font-weight:700;color:%s;">%s</p>`+
 		`<p style="margin:0 0 10px;font-family:%s;font-size:16px;line-height:1.4;">%s</p>`+
-		`<p style="margin:0;font-family:%s;font-size:14px;line-height:1.5;color:%s;">Tus clientes ven las canchas y los horarios libres, y reservan desde el celular.</p>`+
+		`<p style="margin:0;font-family:%s;font-size:14px;line-height:1.5;color:%s;">Los clientes ven las canchas y los horarios libres, y reservan desde el celular.</p>`+
 		`</td></tr></table>`,
 		emailCardBg, emailCardBg, emailCardLine,
 		emailFont, emailInk, sentenceStart(venue),
@@ -268,7 +268,7 @@ func freeTodayBlock(courts []CourtFreeSlots, publicURL string) string {
 		`<span style="color:%s;">&#9632;</span> Libre &nbsp; <span style="color:%s;">&#9632;</span> Ocupado</p>`,
 		emailFont, emailMuted, emailAccent, emailBusyCell)
 	if publicURL != "" {
-		out += p("Para llenarlos, compartí tu link de reservas: "+
+		out += p("Para llenarlos, conviene compartir el link de reservas: "+
 			link(publicURL, html.EscapeString(strings.TrimPrefix(strings.TrimPrefix(publicURL, "https://"), "http://"))), 15, 16)
 	}
 	return out

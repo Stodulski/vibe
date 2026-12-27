@@ -188,13 +188,13 @@ export function toHubIndexView(data: HubIndex, origin: string = STOREFRONT_ORIGI
   }
 
   const complexes = data.hubs.reduce((sum, hub) => sum + hub.complexCount, 0);
-  const intro = `Elegí tu ciudad y reservá en ${plural(complexes, 'complejo', 'complejos')} de ${plural(
+  const intro = `Reserva online en ${plural(complexes, 'complejo', 'complejos')} de ${plural(
     ordered.length,
     'ciudad',
     'ciudades',
   )}.`;
   const description = cutToSnippet(
-    `Canchas en ${namesList(ordered.map((hub) => hub.name))}. Elegí tu ciudad y reservá online en Vibe.`,
+    `Canchas en ${namesList(ordered.map((hub) => hub.name))}. Elegir ciudad y reservar online en Vibe.`,
     HUB_DESCRIPTION_MAX,
   );
 

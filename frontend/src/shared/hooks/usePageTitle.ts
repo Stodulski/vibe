@@ -42,8 +42,8 @@ function resetMetaName(name: string, fallback: string) {
 }
 
 const OG_DEFAULTS = {
-  title: 'Vibe - Reserva tu cancha',
-  description: 'Reserva canchas de padel, tenis y futbol de forma rapida y segura.',
+  title: 'Vibe - Reservas de canchas',
+  description: 'Reservas de canchas de pádel, tenis y fútbol de forma rápida y segura.',
   image: '/logo.png',
 };
 

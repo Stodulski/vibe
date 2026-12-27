@@ -59,7 +59,7 @@ describe('usePriceConfigForm — what the dialog refuses to send', () => {
     await submit(result);
 
     await waitFor(() => {
-      expect(result.current.form.formState.errors.saturday?.price?.message).toBe('Poné un precio');
+      expect(result.current.form.formState.errors.saturday?.price?.message).toBe('Falta un precio');
     });
     expect(courtsApi.updatePrices).not.toHaveBeenCalled();
   });

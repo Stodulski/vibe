@@ -102,7 +102,7 @@ func (a *ThreadsAuth) Callback(w http.ResponseWriter, r *http.Request, in Thread
 		return
 	case cookieErr != nil || cookie.Value == "" || in.State == "" ||
 		subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(in.State)) != 1:
-		a.page(w, http.StatusBadRequest, "La sesión de conexión venció o no coincide. Volvé a empezar desde el enlace de conexión.")
+		a.page(w, http.StatusBadRequest, "La sesión de conexión venció o no coincide. Volver a empezar desde el enlace de conexión.")
 		return
 	case in.Code == "":
 		a.page(w, http.StatusBadRequest, "Threads no envió el código de autorización.")
@@ -112,10 +112,10 @@ func (a *ThreadsAuth) Callback(w http.ResponseWriter, r *http.Request, in Thread
 	conn, err := a.connect(r.Context(), strings.TrimSuffix(in.Code, "#_"))
 	if err != nil {
 		a.logger.Error("social: threads connection failed", "error", err)
-		a.page(w, http.StatusBadGateway, "No se pudo completar la conexión con Threads. Volvé a intentarlo.")
+		a.page(w, http.StatusBadGateway, "No se pudo completar la conexión con Threads. Intentar de nuevo.")
 		return
 	}
-	a.page(w, http.StatusOK, "Threads conectado: @"+conn.Username+". Ya podés programar posts para Threads.")
+	a.page(w, http.StatusOK, "Threads conectado: @"+conn.Username+". Ya se pueden programar posts para Threads.")
 }
 
 // connect exchanges the code for a long-lived token and stores it. The account

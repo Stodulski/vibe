@@ -81,7 +81,7 @@ const (
 )
 
 var tooManyHoldsMessage = fmt.Sprintf(
-	"Ya tenés %d horarios reservándose desde esta conexión. Terminá o soltá uno para elegir otro.", maxActiveHoldsPerIP)
+	"Ya hay %d horarios reservándose desde esta conexión. Terminar o soltar uno para elegir otro.", maxActiveHoldsPerIP)
 
 // HoldInput is a validated request to hold a slot from the public page.
 type HoldInput struct {
@@ -424,7 +424,7 @@ const KindHoldCooldown = httpx.KindHoldCooldown
 // else.
 func holdCooldownRefusal(until time.Time) httpx.Refusal {
 	refusal := httpx.Conflict(fmt.Sprintf(
-		"Este horario se reservó hace poco desde esta conexión sin completar el pago. Vas a poder elegirlo de nuevo desde las %s, o podés elegir otro horario.",
+		"Este horario se reservó hace poco desde esta conexión sin completar el pago. Se puede volver a elegir desde las %s, o elegir otro horario.",
 		until.In(timezone.Argentina).Format("15:04")))
 	refusal.Kind = KindHoldCooldown
 	return refusal
@@ -440,15 +440,15 @@ const checkoutNotRetryableMessage = "the booking can no longer be paid, please c
 // ErrPaymentUnverifiable, which the failure page shows as they are.
 const (
 	checkoutPaidMessage        = "La reserva ya está pagada."
-	paymentInProcessMessage    = "Mercado Pago todavía está procesando tu pago. Esperá unos minutos: si se aprueba, te llega la confirmación por email."
-	paymentUnverifiableMessage = "No pudimos confirmar con Mercado Pago el estado de tu pago. Probá de nuevo en unos minutos."
+	paymentInProcessMessage    = "Mercado Pago todavía está procesando el pago. Esperar unos minutos: si se aprueba, la confirmación llega por email."
+	paymentUnverifiableMessage = "No se pudo confirmar con Mercado Pago el estado del pago. Intentar de nuevo en unos minutos."
 	// paymentConfirmingMessage is the detail of ErrPaymentConfirming: the
 	// payment was approved and handed to its processing, which has not
 	// confirmed the booking yet.
-	paymentConfirmingMessage = "Mercado Pago aprobó tu pago y estamos confirmando la reserva. En unos minutos te llega la confirmación por email."
+	paymentConfirmingMessage = "Mercado Pago aprobó el pago y estamos confirmando la reserva. En unos minutos llega la confirmación por email."
 	// checkoutStillOpenMessage is the detail of ErrCheckoutStillOpen when a
 	// release could not close the checkout link: the slot stays held.
-	checkoutStillOpenMessage = "No pudimos cerrar el enlace de pago, así que el horario sigue reservado. Probá de nuevo en unos minutos."
+	checkoutStillOpenMessage = "No se pudo cerrar el enlace de pago, así que el horario sigue reservado. Intentar de nuevo en unos minutos."
 )
 
 // checkoutNotReleasableMessage is the 409 detail for a release of a booking

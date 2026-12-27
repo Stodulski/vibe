@@ -21,7 +21,7 @@ const MODULES = [
     id: 'reservas',
     tab: 'Reservas',
     title: 'Reservas que entran solas, a cualquier hora',
-    text: 'Un sistema de turnos online en tu propia página: tus clientes eligen cancha y horario sin escribirte. Pagan la seña o el total con Mercado Pago al reservar.',
+    text: 'Un sistema de turnos online en tu propia página: los clientes eligen cancha y horario sin mandar un mensaje. Pagan la seña o el total con Mercado Pago al reservar.',
     bullets: ['Sin app ni registro para el que reserva', 'Nunca dos reservas en el mismo turno', 'Si cancela a tiempo, la seña vuelve sola'],
     shot: 'panel-reservas-canchas',
     alt: 'Panel real de reservas de Vibe: la grilla del día con las canchas en columnas, los turnos confirmados y los turnos fijos marcados',
@@ -31,8 +31,8 @@ const MODULES = [
     id: 'turnos-fijos',
     tab: 'Turnos fijos',
     title: 'El turno de todas las semanas, cargado una vez',
-    text: 'Cargás el turno fijo de un cliente y Vibe lo reserva cada semana. La cancha queda tomada en la grilla.',
-    bullets: ['Cancelás una fecha sin tocar las demás', 'Terminás el turno fijo desde la fecha que elijas', 'Cada fecha se cobra como una reserva más'],
+    text: 'El turno fijo de un cliente se carga una vez y Vibe lo reserva cada semana. La cancha queda tomada en la grilla.',
+    bullets: ['Cancelar una fecha no toca las demás', 'El turno fijo termina desde la fecha elegida', 'Cada fecha se cobra como una reserva más'],
     shot: 'turnos-fijos',
     alt: 'Detalle de un turno fijo en Vibe sobre la grilla de reservas: todos los martes a las 20:00 en la misma cancha, con el pago completo',
     focus: { x: 1150, y: 64 },
@@ -41,8 +41,8 @@ const MODULES = [
     id: 'canchas-abiertas',
     tab: 'Canchas abiertas',
     title: 'Canchas abiertas para que se armen partidos',
-    text: 'Publicás un horario con las canchas que quieras y los jugadores se anotan desde tu página. Pagan al anotarse con Mercado Pago.',
-    bullets: ['Elegís cupo, precio y canchas', 'Esas canchas quedan bloqueadas para otras reservas', 'Si cancelás, a cada uno le vuelve lo que pagó'],
+    text: 'Un horario publicado con las canchas que hagan falta, y los jugadores se anotan desde tu página. Pagan al anotarse con Mercado Pago.',
+    bullets: ['Cupo, precio y canchas a elección', 'Esas canchas quedan bloqueadas para otras reservas', 'Si se cancela, a cada uno le vuelve lo que pagó'],
     shot: 'canchas-abiertas',
     alt: 'Cancha abierta publicada en Vibe con su horario, sus canchas, el cupo de 14 de 16 anotados y los jugadores que ya pagaron',
     focus: { x: 1150, y: 0 },
@@ -51,7 +51,7 @@ const MODULES = [
     id: 'torneos',
     tab: 'Torneos',
     title: 'Torneos con inscripción, cuadro y resultados',
-    text: 'Armás las categorías, las parejas se inscriben y pagan desde tu página, y Vibe arma el cuadro.',
+    text: 'Con las categorías armadas, las parejas se inscriben y pagan desde tu página, y Vibe arma el cuadro.',
     bullets: ['Zonas y eliminación directa', 'Cada partido ocupa su cancha en la grilla', 'Los jugadores siguen el cuadro y los resultados desde tu página'],
     shot: 'torneos-cuadro',
     alt: 'Torneo en Vibe con las posiciones de las dos zonas de una categoría, los resultados y las parejas que clasifican',
@@ -64,7 +64,7 @@ const MODULES = [
     id: 'caja',
     tab: 'Caja',
     title: 'Caja por turno y arqueo al cierre',
-    text: 'Abrís el turno con el efectivo del cajón. Al cerrar, Vibe ya hizo la cuenta.',
+    text: 'El turno se abre con el efectivo del cajón. Al cerrar, Vibe ya hizo la cuenta.',
     bullets: ['Ingresos y egresos por categoría: insumos, sueldos, servicios, retiros', 'Los cobros en efectivo y las ventas entran solos', 'Al cerrar: esperado contra contado, con sobrante o faltante'],
     shot: 'caja-turno',
     alt: 'Caja abierta en Vibe con el efectivo inicial, los ingresos y egresos del turno y el efectivo esperado',
@@ -74,8 +74,8 @@ const MODULES = [
     id: 'bar',
     tab: 'Bar',
     title: 'El bar, con el stock siempre al día',
-    text: 'Cargás tu catálogo una vez. Cada venta descuenta stock y entra en la caja del turno.',
-    bullets: ['Armás el carrito y cobrás en el mostrador', 'Si un producto quedó en cero, te avisa y la venta sale igual', 'Aviso de stock bajo en el dashboard, con el mínimo que vos definís'],
+    text: 'El catálogo se carga una vez. Cada venta descuenta stock y entra en la caja del turno.',
+    bullets: ['Carrito y cobro en el mostrador', 'Si un producto quedó en cero, hay un aviso y la venta sale igual', 'Aviso de stock bajo en el dashboard, con un mínimo por producto'],
     shot: 'vender-mostrador',
     alt: 'Pantalla Vender de Vibe con el catálogo de productos y un carrito armado con su total',
     focus: { x: 1246, y: 144 },
@@ -84,7 +84,7 @@ const MODULES = [
     id: 'reportes',
     tab: 'Reportes',
     title: 'Reportes del día y del mes',
-    text: 'Ves el día en el dashboard y bajás el mes en Excel para tu contador.',
+    text: 'El día está en el dashboard y el mes se descarga en Excel para tu contador.',
     bullets: ['Ingresos, ocupación por horario y la caja abierta', 'Reporte mensual por método de pago y por cancha', 'Excel con los pagos y la caja del mes'],
     shot: 'dashboard-complejo-deportivo',
     alt: 'Dashboard real de Vibe con las reservas, los ingresos, la ocupación y los medios de pago del día',
@@ -112,7 +112,7 @@ const after: Array<{ m: Module; kind: string }> = [
   <div class="features-header">
    <div class="section-label anim">Módulos</div>
    <h2 class="section-title anim anim-d1">Sistema de reservas, turnos y caja en un solo panel,<br><em>gratis para tu complejo.</em></h2>
-   <p class="section-desc anim anim-d2">Elegí un módulo y mirá cómo se ve en el panel.</p>
+   <p class="section-desc anim anim-d2">Cada módulo, tal como se ve en el panel.</p>
   </div>
 
   <div class="ft-carousel">
@@ -177,7 +177,7 @@ const after: Array<{ m: Module; kind: string }> = [
   </div>
 
   <p class="ft-tutoriales anim anim-d4">
-   Mirá cada pantalla explicada paso a paso en los <a href="/tutoriales">tutoriales</a>.
+   Cada pantalla está explicada paso a paso en los <a href="/tutoriales">tutoriales</a>.
   </p>
  </div>
 </section>

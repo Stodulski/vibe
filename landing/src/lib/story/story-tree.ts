@@ -133,7 +133,7 @@ function freedBlock(slot: NonNullable<StoryText['slot']>): ReactElement {
 function footer(text: StoryText): ReactElement {
   return box(
     { ...COLUMN, gap: 6, flexShrink: 0 },
-    box({ fontSize: 40, fontWeight: 700, color: SOFT, textShadow: SHADOW }, 'Reservá en'),
+    box({ fontSize: 40, fontWeight: 700, color: SOFT, textShadow: SHADOW }, 'Reservas en'),
     box(
       {
         fontSize: fitSize(text.link, CONTENT_WIDTH, 26, 60),

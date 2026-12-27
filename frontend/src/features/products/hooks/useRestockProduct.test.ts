@@ -70,7 +70,7 @@ describe('useRestockProduct — invalidation', () => {
 
 describe('useRestockProduct — error handling', () => {
   // The toast now shows the neutral global copy (T5a review fix), not the
-  // restock-specific "Para reponer necesitás..." wording — that one lives
+  // restock-specific "Para reponer hace falta..." wording — that one lives
   // only in `RestockDialog`'s own `ClosedTillNotice`, driven by the till
   // state it already reads, not by this mapping (see `serverErrors.ts`).
   it('shows the neutral cash-closed copy on a 409, not the restock-specific one, and invalidates the current session', async () => {

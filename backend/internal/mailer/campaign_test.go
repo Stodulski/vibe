@@ -48,7 +48,7 @@ func TestBenefitsCampaignCarriesTheApprovedCopy(t *testing.T) {
 	for href, label := range map[string]string{
 		benefitsPanel:   "Ir a mi panel",
 		benefitsOnboard: "Cargar mi complejo",
-		benefitsOptOut:  "date de baja acá",
+		benefitsOptOut:  "darse de baja",
 	} {
 		if !strings.Contains(body, `href="`+href+`"`) {
 			t.Errorf("no %q link to %s", label, href)
@@ -60,9 +60,9 @@ func TestBenefitsCampaignSegmentDecidesTheLastLine(t *testing.T) {
 	cases := []struct {
 		segment, line, label, url string
 	}{
-		{"create_complex", "Cargá tu complejo en 5 minutos.", "Cargar mi complejo", benefitsOnboard},
-		{"connect_mp", "Conectá MercadoPago para cobrar señas.", "Conectar MercadoPago", "https://app.vibe.test/settings?tab=billing"},
-		{"share_page", "Compartí tu página de reservas.", "Ver mi página", "https://vibe.test/c/cancha-norte"},
+		{"create_complex", "El complejo se carga en 5 minutos.", "Cargar mi complejo", benefitsOnboard},
+		{"connect_mp", "Con MercadoPago se pueden cobrar señas.", "Conectar MercadoPago", "https://app.vibe.test/settings?tab=billing"},
+		{"share_page", "Tu página de reservas ya se puede compartir.", "Ver mi página", "https://vibe.test/c/cancha-norte"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.segment, func(t *testing.T) {

@@ -2,7 +2,7 @@ export const cash = {
   title: 'Caja',
   // ─── Empty / closed state ───
   closedTitle: 'La caja está cerrada',
-  closedDescription: 'Abrí la caja para empezar a registrar ingresos, egresos y cobros en efectivo.',
+  closedDescription: 'Abrir la caja para empezar a registrar ingresos, egresos y cobros en efectivo.',
   openAction: 'Abrir caja',
   // ─── Open-session dialog ───
   openingCash: 'Monto inicial',
@@ -109,7 +109,7 @@ export const cash = {
   backToCash: 'Volver a Caja',
   countedCashLabel: 'Contado',
   closedAt: 'Cerrada',
-  loadError: 'No pudimos cargar la caja',
+  loadError: 'No se pudo cargar la caja',
   // ─── Section tabs (pos-cashbox T5a) ───
   // The `/cash` screen's tab. It was "Turno", which an owner reads as a
   // booking: the same screen listed "Turnos de hoy" to charge.
@@ -120,13 +120,13 @@ export const cash = {
   },
   // ─── Vender (pos-cashbox T5b) ───
   sellTitle: 'Vender',
-  sellNeedsOpenTill: 'Abrí la caja para vender',
+  sellNeedsOpenTill: 'Abrir la caja para vender',
   sellGoToShift: 'Ir a la caja',
-  sellLoadError: 'No pudimos cargar el catálogo',
+  sellLoadError: 'No se pudo cargar el catálogo',
   sellSearchPlaceholder: 'Buscar por nombre...',
   sellAllCategories: 'Todas',
   sellNoResults: 'Ningún producto coincide con la búsqueda',
-  sellEmptyCatalog: 'Todavía no cargaste productos activos',
+  sellEmptyCatalog: 'Todavía no hay productos activos',
   sellProductsTitle: 'Productos',
   sellAddProducts: 'Cargar productos',
   sellOutOfStock: 'Sin stock',
@@ -138,11 +138,11 @@ export const cash = {
   // After a cart line's unit price: "$1.500 c/u".
   cartUnitSuffix: 'c/u',
   balanceLineTitle: 'Saldo del turno',
-  cartEmpty: 'El carrito está vacío. Tocá un producto para agregarlo.',
+  cartEmpty: 'El carrito está vacío. Tocar un producto para agregarlo.',
   cartRemove: 'Quitar',
   cartDecreaseAction: 'Restar',
   cartIncreaseAction: 'Sumar',
-  cartMaxLinesReached: 'Llegaste al máximo de 50 productos distintos en un carrito.',
+  cartMaxLinesReached: 'Se llegó al máximo de 50 productos distintos en un carrito.',
   cartLineStockWarning: 'Sin stock suficiente',
   cartTotal: 'Total',
   cartMethod: 'Método',
@@ -157,13 +157,13 @@ export const cash = {
   bookingsEmpty: 'No hay turnos con saldo pendiente hoy.',
   bookingsSearchPlaceholder: 'Buscar turno por cliente o cancha...',
   bookingsNoResults: 'Ningún turno coincide con la búsqueda.',
-  bookingsLoadError: 'No pudimos cargar los turnos de hoy',
+  bookingsLoadError: 'No se pudieron cargar los turnos de hoy',
   bookingRemaining: 'Resta',
   bookingInCart: 'En el carrito',
   balanceLinePrefix: 'Saldo turno',
   balanceChangedNotice: 'Este turno ya cambió. Actualizamos la lista.',
   cartDroppedBalances: 'Sacamos del carrito turnos que ya no tienen saldo pendiente.',
-  checkoutNothingToCharge: 'Agregá al menos un producto o un saldo de turno.',
+  checkoutNothingToCharge: 'Falta al menos un producto o un saldo de turno.',
   bookingNotInComplex: 'El turno no pertenece a este complejo.',
   bookingDuplicateInCheckout: 'Este turno ya está en el cobro.',
   saleVoidSessionClosed:

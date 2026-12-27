@@ -13,7 +13,7 @@ test.describe('Role-based authorization', () => {
     await page.goto('/admin');
 
     await expect(page).toHaveURL(/\/admin$/, { timeout: 10_000 });
-    await expect(page.getByText('No tenés permiso para ver esta página')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Sin permiso para ver esta página')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('heading', { name: 'Usuarios' })).toHaveCount(0);
   });
 });

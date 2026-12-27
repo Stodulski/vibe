@@ -132,7 +132,7 @@ describe('the session cache (DATA-11), email change and logout', () => {
 
     const { toast } = await import('sonner');
     expect(toast.success).toHaveBeenCalledWith(
-      'Te enviamos un enlace de confirmación a tu email actual. El cambio se aplicará cuando lo confirmes.',
+      'Enviamos un enlace de confirmación al email actual. El cambio se aplica al confirmarlo.',
     );
   });
 

@@ -55,7 +55,7 @@ export function complexCanonical(slug: string): string {
 /**
  * "{Complex}: canchas de {sports} en {City} | Vibe". When that is over 60 characters the
  * top sport alone is named; when that still does not fit, or there is no city or no
- * sport, the title is the generic "{Complex} en {City} - Reservá tu cancha | Vibe". Every
+ * sport, the title is the generic "{Complex} en {City} - Reservar cancha | Vibe". Every
  * step keeps the 60-character limit Google cuts at: the generic copy drops the city when
  * it does not fit, and at last the title is only "{Complex} | Vibe".
  */
@@ -72,8 +72,8 @@ function complexTitle(name: string, city: string, sports: readonly string[]): st
 
 function genericTitle(name: string, city: string): string {
   const candidates = [
-    ...(city ? [`${name} en ${city} - Reservá tu cancha | ${APP_NAME}`] : []),
-    `${name} - Reservá tu cancha | ${APP_NAME}`,
+    ...(city ? [`${name} en ${city} - Reservar cancha | ${APP_NAME}`] : []),
+    `${name} - Reservar cancha | ${APP_NAME}`,
   ];
   return candidates.find((title) => title.length <= TITLE_MAX) ?? `${name} | ${APP_NAME}`;
 }
@@ -81,7 +81,7 @@ function genericTitle(name: string, city: string): string {
 /** The alt text of the generated card: the complex, its city and the sports it has courts for. */
 function shareImageAlt(name: string, city: string, sports: readonly string[]): string {
   const where = city ? `${name} en ${city}` : name;
-  if (sports.length === 0) return `${where}. Reservá tu cancha en Vibe.`;
+  if (sports.length === 0) return `${where}. Reservar cancha en Vibe.`;
   return `${where}. Canchas de ${joinSpanish(sports.map((sport) => sport.toLowerCase()))}.`;
 }
 
@@ -149,13 +149,13 @@ export function goneTitle(name: string): string {
 /** The lead under the headline: the other courts of the city, or the other cities when there are none. */
 export function goneLead(city: string, hasAlternatives: boolean): string {
   return hasAlternatives
-    ? `Pero hay otras canchas en ${normalizeText(city)} donde podés reservar online.`
-    : 'Mirá las canchas de otras ciudades.';
+    ? `Pero hay otras canchas en ${normalizeText(city)} donde se puede reservar online.`
+    : 'Se pueden ver las canchas de otras ciudades.';
 }
 
 /** The meta description of a deleted complex's page: one sentence that points to the courts that remain. */
 export function goneDescription(city: string, hasAlternatives: boolean): string {
   return hasAlternatives
-    ? `Mirá otras canchas en ${normalizeText(city)} que podés reservar online en Vibe.`
-    : 'Mirá las canchas de otras ciudades en Vibe.';
+    ? `Otras canchas en ${normalizeText(city)} para reservar online en Vibe.`
+    : 'Canchas de otras ciudades para reservar en Vibe.';
 }
