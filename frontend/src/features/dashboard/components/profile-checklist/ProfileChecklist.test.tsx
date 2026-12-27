@@ -102,7 +102,7 @@ describe('ProfileChecklist: collapsed', () => {
 
     renderChecklist(makeCompleteComplex({ payments_enabled: false, cover_url: null }));
 
-    expect(screen.getByText('Conectar Mercado Pago para cobrar señas online')).toBeInTheDocument();
+    expect(screen.getByText('Conectar Mercado Pago')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Conectar la cuenta de Mercado Pago' })).toHaveAttribute(
       'href',
       '/settings?tab=billing',
