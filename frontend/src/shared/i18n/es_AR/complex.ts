@@ -105,7 +105,7 @@ export const complex = {
   onboardingSkipPayments: 'Hacerlo después',
   // Said next to the choice, because skipping has a visible consequence: the
   // public page stops taking online bookings and shows the club's WhatsApp.
-  onboardingPaymentsLater: 'Si queda para después, la página muestra el WhatsApp del complejo para que escriban.',
+  onboardingPaymentsLater: 'Si queda para después, la página muestra el complejo, pero sin reservas online.',
   noComplexes: 'Todavía no hay complejos',
   days: {
     monday: 'Lunes',

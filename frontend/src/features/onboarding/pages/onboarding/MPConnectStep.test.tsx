@@ -74,13 +74,13 @@ describe('MPConnectStep', () => {
 
   it('says what skipping means while payments are not connected, and nothing about defaults', () => {
     renderStep({ mpConnected: false, mpAuthUrl: 'https://auth.mercadopago.com/x' });
-    expect(screen.getByText(/la página muestra el WhatsApp/i)).toBeInTheDocument();
+    expect(screen.getByText(/pero sin reservas online/i)).toBeInTheDocument();
     expect(screen.queryByText(/Ya podés recibir reservas/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Configuración/i })).not.toBeInTheDocument();
   });
 
   it('drops the skip explanation once payments are connected', () => {
     renderStep({ mpConnected: true, mpAuthUrl: null });
-    expect(screen.queryByText(/la página muestra el WhatsApp/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/pero sin reservas online/i)).not.toBeInTheDocument();
   });
 });

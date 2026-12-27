@@ -3264,8 +3264,8 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           {
             titulo: 'Cargar la dirección y el contacto',
             texto:
-              'Escribir la dirección y elegirla entre las sugerencias. El teléfono, el email y el Instagram '
-              + 'aparecen en la página, y el teléfono es el WhatsApp al que escriben los jugadores.',
+              'Escribir la dirección y elegirla entre las sugerencias. La dirección y el Instagram aparecen '
+              + 'en la página. El teléfono y el email quedan como datos de contacto del complejo.',
             imagen: {
               src: '/tutoriales/pasos/perfil-del-complejo-y-link-publico/06-direccion-y-contacto',
               alt: 'Campos Dirección, Teléfono, Email de contacto e Instagram, marcados con el número 6.',
@@ -3396,7 +3396,7 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
       'En Configuración, pestaña Cobros, hay que tocar Conectar Mercado Pago y autorizar la conexión en la página'
       + ' de Mercado Pago. Al volver, Cobros dice Mercado Pago conectado, y desde ese momento la página toma '
       + 'reservas online: el cliente paga la seña al reservar y la plata entra directo a la cuenta. Mientras no '
-      + 'esté conectado, la página muestra el WhatsApp del complejo para recibir mensajes. En la pestaña General se'
+      + 'esté conectado, la página muestra las canchas, los horarios y los servicios, sin reservas. En la pestaña General se'
       + ' eligen el porcentaje de seña y las horas de cancelación, la ventana en la que el cliente puede cancelar '
       + 'sin cargo.',
     bloques: [
@@ -3433,17 +3433,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
             },
           },
           {
-            titulo: 'Mientras tanto, escriben por WhatsApp',
+            titulo: 'Mientras tanto, la página se puede ver',
             texto:
-              'Sin Mercado Pago conectado, la página no toma reservas online. Muestra Reservá por WhatsApp con el'
-              + ' teléfono del complejo, y debajo las canchas.',
-            imagen: {
-              src: '/tutoriales/pasos/conectar-mercado-pago/03-sin-conectar',
-              alt: 'Recuadro Reservá por WhatsApp de la página pública de un complejo sin Mercado Pago, marcado con el número 3.',
-              width: 1440,
-              height: 900,
-              recorte: { src: '/tutoriales/pasos/conectar-mercado-pago/zoom-03-sin-conectar', width: 483, height: 231 },
-            },
+              'Sin Mercado Pago conectado, la página avisa que el complejo todavía no toma reservas online. Las '
+              + 'canchas, los horarios y los servicios se ven igual.',
           },
           {
             titulo: 'Listo, quedó conectado',
