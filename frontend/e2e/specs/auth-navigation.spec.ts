@@ -8,7 +8,7 @@ test.describe('Auth Navigation', () => {
   test('login page has link back to register', async ({ page }) => {
     await page.goto('/login');
 
-    const registerLink = page.getByRole('link', { name: /Registrate/ });
+    const registerLink = page.getByRole('link', { name: /Registrarse/ });
     await expect(registerLink).toBeVisible();
     await registerLink.click();
 
