@@ -115,7 +115,7 @@ export const dashboard = {
         action: 'Compartir el link',
       },
       mercadoPago: {
-        label: 'Conectar Mercado Pago para cobrar señas online',
+        label: 'Conectar Mercado Pago',
         why: 'Con Mercado Pago conectado, los jugadores pueden pagar la seña al reservar.',
         action: 'Conectar la cuenta de Mercado Pago',
       },
