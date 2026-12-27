@@ -9,10 +9,10 @@ const t = ES_AR;
 export const createCourtSchema = z.object({
   name: z.string().trim().min(1, t.validation.nameRequired).max(100, t.validation.maxChars100),
   sport: z.enum(['padel', 'tennis', 'soccer', 'basketball', 'volleyball', 'hockey', 'pickleball'], {
-    message: t.validation.sportInvalid,
+    error: t.validation.sportInvalid,
   }),
   court_type: z.enum(['indoor', 'outdoor', 'semi_covered'], {
-    message: t.validation.courtTypeInvalid,
+    error: t.validation.courtTypeInvalid,
   }),
   has_lighting: z.boolean().optional(),
   // '' is "no surface": on edit it is sent as-is and clears the stored one, on
@@ -28,7 +28,7 @@ const priceItemSchema = z
       .min(1, t.validation.priceNonNegative)
       .refine(hasAtMostTwoDecimals, t.validation.amountMaxTwoDecimals),
     day_type: z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], {
-      message: t.validation.dayInvalid,
+      error: t.validation.dayInvalid,
     }),
     time_from: z.string().min(1, t.validation.timeRequired),
     time_to: z.string().min(1, t.validation.timeRequired),
@@ -43,7 +43,7 @@ const priceItemSchema = z
   // typing the same time twice meant an empty band, and neither reading is
   // worth guessing at (the span_min generated column).
   .refine((data) => data.time_from !== data.time_to, {
-    message: t.validation.timeRangeNotEmpty,
+    error: t.validation.timeRangeNotEmpty,
     path: ['time_to'],
   });
 

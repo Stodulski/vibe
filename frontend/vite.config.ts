@@ -61,6 +61,22 @@ const VENDOR_CHUNKS: Record<string, string> = {
   'lucide-react': 'vendor-ui',
 };
 
+/** The vendor chunk a module belongs to, or null to leave it to the default splitting. */
+function vendorChunk(id: string): string | null {
+  const marker = 'node_modules/';
+  const normalized = id.replace(/\\/g, '/');
+  const start = normalized.lastIndexOf(marker);
+  if (start === -1) return null;
+
+  const segments = normalized.slice(start + marker.length).split('/');
+  const firstSegment = segments[0];
+  if (!firstSegment) return null;
+
+  const pkg = firstSegment.startsWith('@') ? `${firstSegment}/${segments[1] ?? ''}` : firstSegment;
+
+  return VENDOR_CHUNKS[pkg] ?? null;
+}
+
 // Defaults to the dev API (:8080) so `pnpm dev` is unchanged. `make e2e` in
 // backend overrides this to its isolated API instance (:8081) so the E2E
 // suite never talks to the dev API.
@@ -208,25 +224,13 @@ const config: UserConfig = {
     // Vercel previews without the secret) no map is emitted at all, so
     // nothing can ship unminified source in `dist/`.
     sourcemap: hasSentryToken ? 'hidden' : false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Vite 8 dropped the object form of manualChunks, so the same
-        // grouping is expressed as a function. Under pnpm a module path
-        // looks like .../node_modules/.pnpm/pkg@1.2.3/node_modules/pkg/...,
-        // so it is the LAST node_modules segment that names the package.
-        manualChunks(id) {
-          const marker = 'node_modules/';
-          const normalized = id.replace(/\\/g, '/');
-          const start = normalized.lastIndexOf(marker);
-          if (start === -1) return;
-
-          const segments = normalized.slice(start + marker.length).split('/');
-          const firstSegment = segments[0];
-          if (!firstSegment) return;
-
-          const pkg = firstSegment.startsWith('@') ? `${firstSegment}/${segments[1] ?? ''}` : firstSegment;
-
-          return VENDOR_CHUNKS[pkg];
+        // Under pnpm a module path looks like
+        // .../node_modules/.pnpm/pkg@1.2.3/node_modules/pkg/..., so it is
+        // the LAST node_modules segment that names the package.
+        codeSplitting: {
+          groups: [{ name: vendorChunk }],
         },
       },
     },

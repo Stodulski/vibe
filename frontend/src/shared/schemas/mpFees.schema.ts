@@ -26,7 +26,7 @@ export const mpFeesResponseSchema = z
   // a group with a different rate count than there are plazos would silently
   // misalign every row after the first mismatch instead of failing to parse.
   .refine((data) => data.grupos.every((grupo) => grupo.tasas.length === data.plazos.length), {
-    message: 'each grupo.tasas must have exactly one rate per plazo',
+    error: 'each grupo.tasas must have exactly one rate per plazo',
     path: ['grupos'],
   });
 

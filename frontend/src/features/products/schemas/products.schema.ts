@@ -14,7 +14,7 @@ const optionalNoteSchema = z.string().trim().max(500, t.validation.maxChars500).
 // `sessionCashSchema`. Centavos, not whole pesos only (money-centavos
 // change): `hasAtMostTwoDecimals` replaces the old `.int()`.
 const priceSchema = z
-  .number({ message: t.validation.amountRequired })
+  .number({ error: t.validation.amountRequired })
   .min(0, t.validation.amountNonNegative)
   .max(MAX_PRODUCT_PRICE_PESOS, t.validation.movementAmountTooLarge)
   .refine(hasAtMostTwoDecimals, t.validation.amountMaxTwoDecimals);
@@ -54,7 +54,7 @@ export function productFormSchema(thresholdLocked: boolean) {
         .pipe(z.number().min(0, t.validation.amountNonNegative).int(t.validation.amountMustBeWhole).optional()),
     })
     .refine((data) => !thresholdLocked || data.low_stock_threshold !== undefined, {
-      message: t.products.thresholdRequiredOnceSet,
+      error: t.products.thresholdRequiredOnceSet,
       path: ['low_stock_threshold'],
     });
 }
@@ -63,16 +63,16 @@ export type ProductFormDto = z.infer<ReturnType<typeof productFormSchema>>;
 
 export const restockSchema = z.object({
   quantity: z
-    .number({ message: t.validation.quantityRequired })
+    .number({ error: t.validation.quantityRequired })
     .positive(t.validation.quantityPositive)
     .max(MAX_STOCK_QUANTITY, t.validation.quantityTooLarge)
     .int(t.validation.amountMustBeWhole),
   total_cost: z
-    .number({ message: t.validation.amountRequired })
+    .number({ error: t.validation.amountRequired })
     .positive(t.validation.amountPositive)
     .max(MAX_RESTOCK_COST_PESOS, t.validation.movementAmountTooLarge)
     .refine(hasAtMostTwoDecimals, t.validation.amountMaxTwoDecimals),
-  method: z.enum(COUNTER_PAYMENT_METHODS, { message: t.validation.selectPaymentMethod }),
+  method: z.enum(COUNTER_PAYMENT_METHODS, { error: t.validation.selectPaymentMethod }),
   note: optionalNoteSchema,
 });
 
@@ -93,14 +93,14 @@ export function adjustSchema(currentStock: number) {
   return z
     .object({
       counted: z
-        .number({ message: t.validation.quantityRequired })
+        .number({ error: t.validation.quantityRequired })
         .min(0, t.validation.quantityNonNegative)
         .int(t.validation.countedMustBeWhole),
-      reason: z.enum(ADJUSTMENT_REASONS, { message: t.validation.selectReason }),
+      reason: z.enum(ADJUSTMENT_REASONS, { error: t.validation.selectReason }),
       note: optionalNoteSchema,
     })
     .refine((data) => Math.abs(data.counted - currentStock) <= MAX_STOCK_QUANTITY, {
-      message: t.validation.quantityTooLarge,
+      error: t.validation.quantityTooLarge,
       path: ['counted'],
     });
 }

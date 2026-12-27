@@ -8,6 +8,9 @@
   "vite": false,
   "entry": [
     "index.html",
+    // The script index.html loads; knip only reads it from there through the
+    // vite plugin turned off above.
+    "src/main.tsx",
     "e2e/**/*.spec.ts",
     // shadcn/radix primitives. Every name in one of these files is part of
     // the primitive's public surface — `Table` without `TableCaption`, or
@@ -28,6 +31,8 @@
   "ignoreBinaries": [
     // A system Postgres client e2e/setup/global.setup.ts shells out to, not
     // an npm-installed binary.
-    "psql"
+    "psql",
+    // Run from landing/, which has it installed, by the e2e web server.
+    "astro"
   ]
 }

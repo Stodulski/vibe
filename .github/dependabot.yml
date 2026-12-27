@@ -1,10 +1,18 @@
 version: 2
 updates:
+  # The pnpm workspace (frontend, landing, packages/*). It has to point at the
+  # root, where pnpm-lock.yaml lives: from /frontend the lockfile was never
+  # updated and every pull request failed at the frozen install.
   - package-ecosystem: "npm"
-    directory: "/frontend"
+    directory: "/"
     schedule:
       interval: "weekly"
     groups:
+      # react-dom requires the exact same version of react.
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
       minor-patch:
         patterns:
           - "*"

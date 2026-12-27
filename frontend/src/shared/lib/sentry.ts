@@ -118,6 +118,9 @@ export function initSentry() {
     release: APP_RELEASE,
     // Nothing beyond what the app explicitly attaches (see scrubEvent/
     // scrubBreadcrumb above) — no automatic cookies, no client IP.
+    // `dataCollection` replaces this in v11, but there every category left out
+    // is collected, so moving to it is a privacy decision for that upgrade.
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     sendDefaultPii: false,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,

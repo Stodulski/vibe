@@ -109,7 +109,7 @@ test.describe('Public booking flow, keyboard only', () => {
     const enabledSlot = page.locator('[data-slot-time]:not([disabled])').first();
 
     for (let day = 0; day < 6; day++) {
-      if (await enabledSlot.isVisible({ timeout: 2_000 }).catch(() => false)) break;
+      if (await enabledSlot.isVisible().catch(() => false)) break;
       await tabTo(page, selectedDate);
       await page.keyboard.press('ArrowRight');
       await expect(page.locator('[role="radio"]:focus')).toHaveAttribute('aria-checked', 'true');

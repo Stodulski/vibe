@@ -20,7 +20,7 @@ const t = ES_AR;
 // digits, so the schema-level rule is `hasAtMostTwoDecimals` instead — the
 // same shared check every other money amount uses.
 const sessionCashSchema = z
-  .number({ message: t.validation.amountRequired })
+  .number({ error: t.validation.amountRequired })
   .min(0, t.validation.amountNonNegative)
   .max(MAX_SESSION_CASH_PESOS, t.validation.cashSessionTooLarge)
   .refine(hasAtMostTwoDecimals, t.validation.amountMaxTwoDecimals);
@@ -40,10 +40,10 @@ export const closeCashSessionSchema = z.object({
 export const cashMovementSchema = z
   .object({
     kind: z.enum(['income', 'expense']),
-    category: z.enum(MOVEMENT_CATEGORIES, { message: t.validation.selectCategory }),
-    method: z.enum(COUNTER_PAYMENT_METHODS, { message: t.validation.selectPaymentMethod }),
+    category: z.enum(MOVEMENT_CATEGORIES, { error: t.validation.selectCategory }),
+    method: z.enum(COUNTER_PAYMENT_METHODS, { error: t.validation.selectPaymentMethod }),
     amount: z
-      .number({ message: t.validation.amountRequired })
+      .number({ error: t.validation.amountRequired })
       .positive(t.validation.amountPositive)
       .max(MAX_MOVEMENT_AMOUNT_PESOS, t.validation.movementAmountTooLarge)
       .refine(hasAtMostTwoDecimals, t.validation.amountMaxTwoDecimals),
@@ -58,7 +58,7 @@ export const cashMovementSchema = z
       kind === 'income'
         ? (INCOME_CATEGORIES as readonly string[]).includes(category)
         : (EXPENSE_CATEGORIES as readonly string[]).includes(category),
-    { message: t.validation.selectCategory, path: ['category'] },
+    { error: t.validation.selectCategory, path: ['category'] },
   );
 
 export const voidCashMovementSchema = z.object({

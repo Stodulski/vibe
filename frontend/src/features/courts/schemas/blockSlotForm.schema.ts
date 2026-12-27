@@ -21,7 +21,7 @@ export const blockSlotFormSchema = z
     reason: z.string().trim().max(500, t.validation.maxChars500).optional(),
   })
   .refine((data) => data.start_time < data.end_time, {
-    message: t.validation.timeRangeNotEmpty,
+    error: t.validation.timeRangeNotEmpty,
     path: ['end_time'],
   });
 

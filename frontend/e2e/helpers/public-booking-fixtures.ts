@@ -144,7 +144,7 @@ export async function findAndClickAvailableSlot(dateBtns: Locator): Promise<bool
     // the day's first bookable hour. Its ticks only move the wheel, and the ones
     // at the edges sit under the page, so the test never clicks a tick.
     const seeCourts = dateBtns.page().getByRole('button', { name: /^Ver canchas a las/ });
-    if (await seeCourts.isVisible({ timeout: 2_000 }).catch(() => false)) {
+    if (await seeCourts.isVisible().catch(() => false)) {
       await seeCourts.click();
       return true;
     }

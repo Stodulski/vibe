@@ -20,7 +20,7 @@ export const createBookingSchema = z
     client_last_name: optionalLastNameField,
     client_email: optionalEmailField,
     duration_minutes: z.union([z.literal(60), z.literal(90), z.literal(120)], {
-      message: t.validation.durationInvalid,
+      error: t.validation.durationInvalid,
     }),
     payment_option: z.enum(['unpaid', 'deposit', 'full']).optional(),
     deposit_amount: z
@@ -48,7 +48,7 @@ export const createBookingSchema = z
       }
       return true;
     },
-    { message: t.validation.selectPaymentMethod, path: ['payment_method'] },
+    { error: t.validation.selectPaymentMethod, path: ['payment_method'] },
   )
   .refine(
     ({ date }) => {
@@ -57,7 +57,7 @@ export const createBookingSchema = z
       const todayStr = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       return date >= todayStr;
     },
-    { message: t.validation.pastDate, path: ['date'] },
+    { error: t.validation.pastDate, path: ['date'] },
   )
   .refine(
     ({ date, start_time }) => {
@@ -76,12 +76,12 @@ export const createBookingSchema = z
       const slotInArgentina = new Date(ymd.year, ymd.month - 1, ymd.day, hhMm.hours, hhMm.minutes);
       return slotInArgentina > now;
     },
-    { message: t.validation.timeInPast, path: ['start_time'] },
+    { error: t.validation.timeInPast, path: ['start_time'] },
   );
 
 export const confirmPaymentSchema = z.object({
   method: z.enum(COUNTER_PAYMENT_METHODS, {
-    message: t.validation.selectPaymentMethod,
+    error: t.validation.selectPaymentMethod,
   }),
   amount: z
     .number()
