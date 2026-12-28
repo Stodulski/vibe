@@ -163,13 +163,13 @@ jobs:
   # the run (see vitest.config.ts), so spreading the files over runners is what
   # shortens it. The required check is the `test` job below, not these.
   test-shard:
-    name: Unit tests shard ${{ matrix.shard }}/2
+    name: Unit tests shard ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
     strategy:
       # Let the other shards finish: one run then reports every failure.
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     needs: changes
     if: github.event_name == 'pull_request' && needs.changes.outputs.frontend == 'true'
     steps:
@@ -192,7 +192,7 @@ jobs:
       # No coverage here: it has no threshold, so it blocks nothing, and
       # collecting it slows the run down. The push to main collects it.
       - name: Test
-        run: pnpm test --shard=${{ matrix.shard }}/2
+        run: pnpm test --shard=${{ matrix.shard }}/3
 
   # The required status check on main, under the name branch protection knows.
   # It passes only when every shard passed, or when `changes` decided this PR
