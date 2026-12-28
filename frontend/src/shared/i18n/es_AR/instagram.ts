@@ -9,7 +9,8 @@ export const instagram = {
   description: 'Conectar la cuenta para que Vibe publique historias con los turnos libres en Instagram.',
   needsReconnectDescription:
     'Vibe ya no tiene permiso para publicar en la cuenta. Hay que volver a conectarla para seguir publicando las historias.',
-  professionalNote: 'Tiene que ser una cuenta profesional de Instagram, de empresa o de creador.',
+  professionalNote:
+    'Tiene que ser una cuenta profesional de Instagram, de empresa o de creador. Si es personal, se cambia gratis desde la configuración de Instagram.',
   disconnectConfirm: '¿Desconectar Instagram? Vibe deja de publicar historias en la cuenta.',
   disconnectSuccess: 'Instagram desconectado',
   disconnectError: 'No se pudo desconectar Instagram. Intentar de nuevo.',
@@ -34,6 +35,9 @@ export const instagram = {
     saveError: 'No se pudieron guardar los cambios. Intentar de nuevo.',
     timeOutOfRange: 'El horario tiene que estar entre las 08:00 y las 22:00.',
     capOutOfRange: 'Tienen que ser entre 1 y 10 historias por día.',
+    paymentsNotice:
+      'Las historias salen solo si el complejo toma reservas online. Para eso hay que conectar Mercado Pago.',
+    paymentsNoticeAction: 'Conectar Mercado Pago',
     preview: 'Ver cómo queda la de hoy',
     recentTitle: 'Últimas historias',
     recentEmpty: 'Todavía no publicamos ninguna historia.',
@@ -52,6 +56,7 @@ export const instagram = {
       account_unusable: 'Instagram desconectado',
       day_passed: 'ya pasó el día',
       too_close: 'faltaba menos de una hora',
+      bookings_offline: 'el complejo no tiene Mercado Pago conectado',
     },
     failedReason: 'no se pudo publicar',
   },
@@ -60,7 +65,8 @@ export const instagram = {
     denied: 'Se canceló la conexión con Instagram. Se puede volver a intentar en cualquier momento.',
     permission:
       'Falta el permiso para publicar. Hay que volver a conectar Instagram y dejar activada la opción de publicar contenido.',
-    failed: 'Instagram no aceptó la conexión. Revisar que la cuenta sea profesional y volver a intentar.',
+    failed:
+      'Instagram no aceptó la conexión. Revisar que la cuenta sea profesional (se cambia gratis desde la configuración de Instagram) y volver a intentar.',
     unavailable: 'No se pudo comunicar con Instagram. Intentar de nuevo en unos minutos.',
   },
 } as const;

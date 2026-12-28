@@ -5,9 +5,11 @@ import { toast } from 'sonner';
 import { FormField } from '@/shared/components/common/FormField';
 import { SectionFooter } from '@/shared/components/common/SectionFooter';
 import { TimeSelect } from '@/shared/components/common/TimeSelect';
+import { UnsavedChangesDialog } from '@/shared/components/common/UnsavedChangesDialog';
 import { Label } from '@/shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { Switch } from '@/shared/components/ui/switch';
+import { useUnsavedChangesBlocker } from '@/shared/hooks/useUnsavedChangesBlocker';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getProblem } from '@/shared/lib/ApiError';
 import { submitHandler, useAppForm } from '@/shared/lib/form';
@@ -126,6 +128,7 @@ export function InstagramStoriesForm({
     defaultValues: settings,
   });
   const { control, formState, reset } = form;
+  const blocker = useUnsavedChangesBlocker(formState.isDirty);
 
   const onSubmit = (values: InstagramStorySettings) => {
     update.mutate(values, {
@@ -161,6 +164,7 @@ export function InstagramStoriesForm({
         pending={update.isPending}
         submitDisabled={!formState.isDirty || update.isPending}
       />
+      <UnsavedChangesDialog blocker={blocker} />
     </form>
   );
 }
