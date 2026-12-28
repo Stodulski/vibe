@@ -8,6 +8,7 @@
 import type { ShareFacts } from '../complex-share.ts';
 import { complexPath } from '../hub.ts';
 import { STOREFRONT_ORIGIN } from '../storefront.ts';
+import { drawableName } from './story-name.ts';
 
 export const STORY_PIECES = ['libres', 'liberado'] as const;
 export type StoryPiece = (typeof STORY_PIECES)[number];
@@ -185,8 +186,11 @@ function freedSlotOn(
 ): StoryAvailability['courts'][number] | null {
   if (!grid?.is_open || !request.time) return null;
   const minutes = minutesOf(request.time) + offset;
-  const court = grid.courts.find((c) => c.court_id === request.courtId);
-  return court?.slots.some((s) => s.start_min === minutes && s.available) ? court : null;
+  const sport = grid.courts.find((c) => c.court_id === request.courtId)?.sport;
+  // One story stands for every court of the sport freed at that hour, and names none.
+  return (
+    grid.courts.find((c) => c.sport === sport && c.slots.some((s) => s.start_min === minutes && s.available)) ?? null
+  );
 }
 
 /**
@@ -280,7 +284,7 @@ function freeSections(grid: StoryAvailability, labels: Readonly<Record<string, s
 }
 
 function baseText(facts: ShareFacts, slug: string): Pick<StoryText, 'name' | 'link'> {
-  return { name: facts.name.trim(), link: `${STOREFRONT_ORIGIN}${complexPath(slug)}`.replace(/^https:\/\//, '') };
+  return { name: drawableName(facts.name, slug), link: `${STOREFRONT_ORIGIN}${complexPath(slug)}`.replace(/^https:\/\//, '') };
 }
 
 /**

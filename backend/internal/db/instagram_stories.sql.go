@@ -104,9 +104,10 @@ func (q *Queries) CountInstagramStoriesQueuedOnDay(ctx context.Context, arg Coun
 }
 
 const getInstagramStoryAccount = `-- name: GetInstagramStoryAccount :one
-SELECT instagram_user_id, access_token, expires_at, needs_reconnect
-FROM instagram_connections
-WHERE complex_id = $1::uuid
+SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token
+FROM instagram_connections ic
+JOIN complexes c ON c.id = ic.complex_id
+WHERE ic.complex_id = $1::uuid
 `
 
 type GetInstagramStoryAccountRow struct {
@@ -114,9 +115,11 @@ type GetInstagramStoryAccountRow struct {
 	AccessToken     string             `json:"access_token"`
 	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
 	NeedsReconnect  bool               `json:"needs_reconnect"`
+	MpAccessToken   pgtype.Text        `json:"mp_access_token"`
 }
 
-// The connection the publisher publishes with, token included (sealed).
+// The connection the publisher publishes with, token included (sealed), and
+// the complex's sealed MercadoPago token: without one there is nothing to book.
 func (q *Queries) GetInstagramStoryAccount(ctx context.Context, complexID pgtype.UUID) (GetInstagramStoryAccountRow, error) {
 	row := q.db.QueryRow(ctx, getInstagramStoryAccount, complexID)
 	var i GetInstagramStoryAccountRow
@@ -125,6 +128,7 @@ func (q *Queries) GetInstagramStoryAccount(ctx context.Context, complexID pgtype
 		&i.AccessToken,
 		&i.ExpiresAt,
 		&i.NeedsReconnect,
+		&i.MpAccessToken,
 	)
 	return i, err
 }
@@ -155,28 +159,30 @@ func (q *Queries) GetInstagramStorySettings(ctx context.Context, complexID pgtyp
 	return i, err
 }
 
-const hasPendingFreedStoryForSlot = `-- name: HasPendingFreedStoryForSlot :one
+const hasCurrentFreedStoryForSlot = `-- name: HasCurrentFreedStoryForSlot :one
 SELECT EXISTS (
     SELECT 1 FROM instagram_stories
     WHERE complex_id = $1::uuid
       AND kind = 'freed'
-      AND status = 'pending'
-      AND starts_with(dedup_key, $2::text)
-) AS pending
+      AND (status = 'pending'
+           OR (status = 'published' AND published_at > $2::timestamptz))
+      AND starts_with(dedup_key, $3::text)
+) AS covered
 `
 
-type HasPendingFreedStoryForSlotParams struct {
-	ComplexID pgtype.UUID `json:"complex_id"`
-	SlotKey   string      `json:"slot_key"`
+type HasCurrentFreedStoryForSlotParams struct {
+	ComplexID      pgtype.UUID        `json:"complex_id"`
+	PublishedSince pgtype.Timestamptz `json:"published_since"`
+	SlotKey        string             `json:"slot_key"`
 }
 
-// A slot cancelled, booked and cancelled again before its first story went out
-// gets one story, not two.
-func (q *Queries) HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error) {
-	row := q.db.QueryRow(ctx, hasPendingFreedStoryForSlot, arg.ComplexID, arg.SlotKey)
-	var pending bool
-	err := row.Scan(&pending)
-	return pending, err
+// Slots alike (the slot key) get one story: none while one is pending, nor
+// after one published since published_since.
+func (q *Queries) HasCurrentFreedStoryForSlot(ctx context.Context, arg HasCurrentFreedStoryForSlotParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasCurrentFreedStoryForSlot, arg.ComplexID, arg.PublishedSince, arg.SlotKey)
+	var covered bool
+	err := row.Scan(&covered)
+	return covered, err
 }
 
 const insertInstagramStory = `-- name: InsertInstagramStory :execrows

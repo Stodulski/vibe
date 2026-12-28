@@ -220,6 +220,7 @@ describe('InstagramStoriesSection skip and failure explanations', () => {
     ['account_unusable', 'Instagram desconectado'],
     ['day_passed', 'ya pasó el día'],
     ['too_close', 'faltaba menos de una hora'],
+    ['bookings_offline', 'el complejo no tiene Mercado Pago conectado'],
   ])('explains a story skipped for %s', async (reason, explanation) => {
     recent([{ status: 'skipped', reason }]);
     renderCard();

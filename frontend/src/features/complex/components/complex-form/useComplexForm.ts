@@ -89,6 +89,19 @@ function cleanComplexPayload(data: CreateComplexDto, isEdit: boolean) {
 }
 
 /**
+ * Fills the form from the copy the server saved, so it no longer counts as
+ * unsaved. The fields stay editable during the save: what changed since
+ * `submitted` is put back on top, still unsaved.
+ */
+function showSavedCopy(form: UseFormReturn<CreateComplexDto>, saved: Complex, submitted: CreateComplexDto) {
+  const current = { ...form.getValues() };
+  form.reset(buildDefaultValues(saved));
+  for (const key of Object.keys(current) as (keyof CreateComplexDto)[]) {
+    if (current[key] !== submitted[key]) form.setValue(key, current[key], { shouldDirty: true });
+  }
+}
+
+/**
  * Tracks which copy of the complex the form's fields were filled from.
  *
  * `baseVersion` is sent back with every save so the server refuses it if the
@@ -103,11 +116,14 @@ function cleanComplexPayload(data: CreateComplexDto, isEdit: boolean) {
 function useCopyVersion(complex: Complex | undefined, form: UseFormReturn<CreateComplexDto>) {
   const { isDirty } = form.formState;
   const baseVersion = useRef(complex?.version);
+  const saved = useRef<Complex>(undefined);
   const reloadOnNextCopy = useRef(false);
 
   useEffect(() => {
     if (!complex || complex.version === baseVersion.current) return;
     if (isDirty && !reloadOnNextCopy.current) return;
+    // The list still holds the copy from before the save until its refetch lands.
+    if (complex.id === saved.current?.id && complex.version < saved.current.version) return;
     reloadOnNextCopy.current = false;
     baseVersion.current = complex.version;
     form.reset(buildDefaultValues(complex));
@@ -123,8 +139,10 @@ function useCopyVersion(complex: Complex | undefined, form: UseFormReturn<Create
       return version !== undefined && version >= 1 ? { version } : {};
     },
     /** The save went through: the server's copy is now the one on screen. */
-    saved: (version: number) => {
-      baseVersion.current = version;
+    onSaved: (copy: Complex, submitted: CreateComplexDto) => {
+      saved.current = copy;
+      baseVersion.current = copy.version;
+      showSavedCopy(form, copy, submitted);
     },
     onError: (error: unknown) => {
       if (isVersionConflict(error)) reloadOnNextCopy.current = true;
@@ -181,6 +199,11 @@ export function useComplexForm({ complex, onSuccess, revealField, defaultPhone }
 
   const onSubmit = (data: CreateComplexDto) => {
     const { slug, cleaned } = cleanComplexPayload(data, isEdit);
+    const submitted = { ...form.getValues() };
+    const onSaved = (result: { complex: Complex }) => {
+      copyVersion.onSaved(result.complex, submitted);
+      onSuccess?.(result.complex);
+    };
 
     // Branched instead of calling through a `mutation = isEdit ? update : create`
     // union: create and update hit different endpoints with differently-typed
@@ -191,25 +214,10 @@ export function useComplexForm({ complex, onSuccess, revealField, defaultPhone }
     if (isEdit) {
       updateMutation.mutate(
         { ...copyVersion.precondition(), slug, ...cleaned },
-        {
-          onSuccess: (result) => {
-            copyVersion.saved(result.complex.version);
-            onSuccess?.(result.complex);
-          },
-          onError: onMutationError,
-        },
+        { onSuccess: onSaved, onError: onMutationError },
       );
     } else {
-      createMutation.mutate(
-        { slug, ...cleaned },
-        {
-          onSuccess: (result) => {
-            copyVersion.saved(result.complex.version);
-            onSuccess?.(result.complex);
-          },
-          onError: onMutationError,
-        },
-      );
+      createMutation.mutate({ slug, ...cleaned }, { onSuccess: onSaved, onError: onMutationError });
     }
   };
 

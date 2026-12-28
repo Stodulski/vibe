@@ -158,3 +158,67 @@ describe('useComplexForm — a newer copy mid-edit', () => {
     expect(bodies[0]).toMatchObject({ version: 3, name: 'Club Local' });
   });
 });
+
+describe('useComplexForm — after a save', () => {
+  function renderWithSlowSave() {
+    let answer: () => void = vi.fn();
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.put('*/complexes/:complexId', async () => {
+        await answered;
+        return HttpResponse.json({ complex: makeComplex({ version: 4, name: 'Club Nuevo' }) });
+      }),
+      http.get('*/complexes', () =>
+        HttpResponse.json({ complexes: [makeComplex({ version: 4, name: 'Club Nuevo' })] }),
+      ),
+    );
+    const { result } = renderSettingsForm(makeComplex({ version: 3 }));
+    // Read on every render, as ComplexForm does: formState only tracks what is read.
+    expect(result.current.form.formState.isDirty).toBe(false);
+    act(() => {
+      result.current.form.setValue('name', 'Club Nuevo', { shouldDirty: true });
+    });
+    submit(result);
+    return { result, answer };
+  }
+
+  // A form left dirty asks to discard changes that are already saved.
+  it('has no unsaved changes', async () => {
+    const { result, answer } = renderWithSlowSave();
+    expect(result.current.form.formState.isDirty).toBe(true);
+    answer();
+
+    await waitFor(() => {
+      expect(result.current.form.formState.isDirty).toBe(false);
+    });
+    expect(result.current.form.getValues('name')).toBe('Club Nuevo');
+  });
+
+  // The list still holds the copy from before the save until its refetch lands.
+  it('does not go back to the older copy while the list catches up', async () => {
+    const { result, answer } = renderWithSlowSave();
+    server.use(http.get('*/complexes', () => new HttpResponse(null, { status: 500 })));
+    answer();
+
+    await waitFor(() => {
+      expect(result.current.form.formState.isDirty).toBe(false);
+    });
+    expect(result.current.form.getValues('name')).toBe('Club Nuevo');
+    expect(result.current.form.formState.defaultValues?.name).toBe('Club Nuevo');
+  });
+
+  it('keeps, as unsaved, what was typed while it was saving', async () => {
+    const { result, answer } = renderWithSlowSave();
+    act(() => {
+      result.current.form.setValue('phone', '1199998888', { shouldDirty: true });
+    });
+    answer();
+
+    await waitFor(() => {
+      expect(result.current.form.formState.dirtyFields).toEqual({ phone: true });
+    });
+    expect(result.current.form.getValues('phone')).toBe('1199998888');
+  });
+});

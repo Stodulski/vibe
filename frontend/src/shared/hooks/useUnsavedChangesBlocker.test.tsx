@@ -23,6 +23,7 @@ function DirtyForm() {
       />
       <Link to="/dashboard">Ir al dashboard</Link>
       <Link to="/form?tab=horarios">Otra pestaña</Link>
+      <Link to="/form?mes=5#precios">Otro mes</Link>
       <UnsavedChangesDialog blocker={blocker} />
     </div>
   );
@@ -80,14 +81,25 @@ describe('useUnsavedChangesBlocker', () => {
     expect(await screen.findByText('Dashboard')).toBeInTheDocument();
   });
 
-  // A `?tab=` on the same page is not leaving the form, and a confirmation
-  // there would be a dialog about nothing.
-  it('does not block a query-string change on the same route', async () => {
+  // The page shows one tab at a time, so changing it unmounts the form.
+  it('asks before another tab of the same page', async () => {
     const user = userEvent.setup();
     renderAt();
 
     await user.type(screen.getByLabelText('Nombre'), 'Club Norte');
     await user.click(screen.getByRole('link', { name: 'Otra pestaña' }));
+
+    expect(await screen.findByText('Hay cambios sin guardar')).toBeInTheDocument();
+  });
+
+  // Any other change on the same page is not leaving the form, and a
+  // confirmation there would be a dialog about nothing.
+  it('does not block another query-string or hash change on the same route', async () => {
+    const user = userEvent.setup();
+    renderAt();
+
+    await user.type(screen.getByLabelText('Nombre'), 'Club Norte');
+    await user.click(screen.getByRole('link', { name: 'Otro mes' }));
 
     expect(screen.queryByText('Hay cambios sin guardar')).not.toBeInTheDocument();
   });

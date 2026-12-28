@@ -1,8 +1,10 @@
-import { ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/shared/components/ui/button';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { instagramDailyStoryUrl } from '@/shared/lib/publicPaths';
 import { useInstagramStories } from '../../hooks/useInstagramStories';
+import { useSelectedComplex } from '../../hooks/useSelectedComplex';
 import { InstagramRecentStories } from './InstagramRecentStories';
 import { InstagramStoriesForm } from './InstagramStoriesForm';
 import { InstagramStoriesSectionSkeleton } from './InstagramStoriesSectionSkeleton';
@@ -18,6 +20,28 @@ function PreviewLink({ slug }: { slug: string }) {
         {t.instagram.stories.preview}
       </a>
     </Button>
+  );
+}
+
+/** The server skips every story of a complex that takes no online bookings. */
+function PaymentsNotice() {
+  // Only a loaded complex can say it is not connected: nothing while loading or failed.
+  const { complex } = useSelectedComplex();
+  if (complex?.payments_enabled !== false) return null;
+
+  return (
+    <div
+      role="note"
+      className="border-warning-border bg-warning-bg text-warning-text flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-sm"
+    >
+      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0 space-y-2">
+        <p>{t.instagram.stories.paymentsNotice}</p>
+        <Link to="/settings?tab=billing" className="inline-block font-medium underline underline-offset-2">
+          {t.instagram.stories.paymentsNoticeAction}
+        </Link>
+      </div>
+    </div>
   );
 }
 
@@ -50,6 +74,7 @@ export function InstagramStoriesSection({ complexId, slug }: { complexId: string
 
   return (
     <InstagramStoriesShell>
+      <PaymentsNotice />
       <InstagramStoriesForm complexId={complexId} settings={data.settings} preview={<PreviewLink slug={slug} />} />
       <InstagramRecentStories stories={data.recent} />
     </InstagramStoriesShell>

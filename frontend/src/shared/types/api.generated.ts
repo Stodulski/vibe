@@ -7935,7 +7935,7 @@ export interface operations {
               scheduled_for: string;
               /** Format: date-time */
               published_at: string | null;
-              /** @description Why a story was skipped or failed, or what a pending one waits for. A skipped story carries one of these stable codes: `nothing_to_show` (nothing is free any more, or the freed slot was taken again), `disabled` (the owner turned this story type off), `account_unusable` (Instagram is not connected or needs a reconnect), `day_passed` (the story's venue day is over, or its container was created on an earlier venue day), `too_close` (the freed slot starts in less than an hour). A failed story carries a technical cause, free text with no token. A pending story's text is informational. */
+              /** @description Why a story was skipped or failed, or what a pending one waits for. A skipped story carries one of these stable codes: `nothing_to_show` (nothing is free any more, or the freed slot was taken again), `disabled` (the owner turned this story type off), `account_unusable` (Instagram is not connected or needs a reconnect), `day_passed` (the story's venue day is over, or its container was created on an earlier venue day), `too_close` (the freed slot starts in less than an hour), `bookings_offline` (the complex has no MercadoPago connected, so nothing can be booked online). A failed story carries a technical cause, free text with no token. A pending story's text is informational. */
               reason: string | null;
             }[];
           };

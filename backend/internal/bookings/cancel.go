@@ -504,7 +504,12 @@ func (s *Service) notifyCancelledAndRelease(ctx context.Context, booking *bookin
 			ComplexID: complex.ID, ComplexName: complex.Name, ComplexSlug: complex.Slug, Day: booking.Date,
 		})
 		if source == notifications.SourceClientCancel {
-			s.announceFreedSlot(ctx, complex, booking, previousStatus)
+			// An unread court has no sport; the listener copes without it.
+			sport := ""
+			if courterr == nil {
+				sport = court.Sport
+			}
+			s.announceFreedSlot(ctx, complex, booking, sport, previousStatus)
 		}
 	}
 }

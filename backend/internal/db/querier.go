@@ -386,7 +386,8 @@ type Querier interface {
 	GetInstagramComplexOwner(ctx context.Context, complexID pgtype.UUID) (pgtype.UUID, error)
 	// The status read: everything but the token.
 	GetInstagramConnection(ctx context.Context, complexID pgtype.UUID) (GetInstagramConnectionRow, error)
-	// The connection the publisher publishes with, token included (sealed).
+	// The connection the publisher publishes with, token included (sealed), and
+	// the complex's sealed MercadoPago token: without one there is nothing to book.
 	GetInstagramStoryAccount(ctx context.Context, complexID pgtype.UUID) (GetInstagramStoryAccountRow, error)
 	// No row means the defaults (everything off), which the store answers itself.
 	GetInstagramStorySettings(ctx context.Context, complexID pgtype.UUID) (GetInstagramStorySettingsRow, error)
@@ -467,9 +468,9 @@ type Querier interface {
 	// holds that ran out less than fifteen minutes ago while their payment check is
 	// open (open_play.sql says why).
 	GetWaitlistableOpenPlayEvent(ctx context.Context, arg GetWaitlistableOpenPlayEventParams) (GetWaitlistableOpenPlayEventRow, error)
-	// A slot cancelled, booked and cancelled again before its first story went out
-	// gets one story, not two.
-	HasPendingFreedStoryForSlot(ctx context.Context, arg HasPendingFreedStoryForSlotParams) (bool, error)
+	// Slots alike (the slot key) get one story: none while one is pending, nor
+	// after one published since published_since.
+	HasCurrentFreedStoryForSlot(ctx context.Context, arg HasCurrentFreedStoryForSlotParams) (bool, error)
 	IncrementNoShowCount(ctx context.Context, id pgtype.UUID) error
 	InsertAuditLog(ctx context.Context, arg InsertAuditLogParams) (AuditLog, error)
 	InsertBooking(ctx context.Context, arg InsertBookingParams) (Booking, error)
@@ -992,7 +993,10 @@ type Querier interface {
 	UpdateProductStock(ctx context.Context, arg UpdateProductStockParams) (Product, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error)
 	// Connecting again (another account, or the same one after a reconnect)
-	// replaces the row and clears needs_reconnect.
+	// replaces the row and clears needs_reconnect. Another account than the stored
+	// one also turns both story switches off, in the same statement: the owner
+	// turned them on for the account that was there. The CTE reads the row as it
+	// was before the upsert.
 	UpsertInstagramConnection(ctx context.Context, arg UpsertInstagramConnectionParams) error
 	// daily_starts_on is set only by the save that turns the daily story on (no
 	// row yet, or the switch was off): a later save while it stays on keeps it, so

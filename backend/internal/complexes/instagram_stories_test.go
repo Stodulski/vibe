@@ -103,8 +103,10 @@ func (s *memStoryStore) QueueStory(_ context.Context, story complexstore.NewStor
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, st := range s.stories {
-		samePending := story.SlotKey != "" && st.SlotKey == story.SlotKey && st.State.Status == complexstore.StoryPending
-		if st.ComplexID == story.ComplexID && (st.DedupKey == story.DedupKey || samePending) {
+		recent := st.State.Status == complexstore.StoryPublished && st.State.PublishedAt != nil && st.State.PublishedAt.After(story.PublishedSince)
+		sameSlot := story.SlotKey != "" && strings.HasPrefix(st.DedupKey, story.SlotKey) &&
+			(st.State.Status == complexstore.StoryPending || recent)
+		if st.ComplexID == story.ComplexID && (st.DedupKey == story.DedupKey || sameSlot) {
 			return false, nil
 		}
 	}
@@ -364,7 +366,7 @@ func newStoryHarness(t *testing.T) *storyHarness {
 	meta := newFakeStoryMeta(t)
 	logs := &bytes.Buffer{}
 	h := &storyHarness{store: newMemStoryStore(), meta: meta, logs: logs, now: venueTime(12, 0), complex: uuid.New()}
-	h.store.accounts[h.complex] = &complexstore.StoryAccount{InstagramUserID: "1784", AccessToken: storyToken, ExpiresAt: h.now.Add(30 * 24 * time.Hour)}
+	h.store.accounts[h.complex] = &complexstore.StoryAccount{InstagramUserID: "1784", AccessToken: storyToken, ExpiresAt: h.now.Add(30 * 24 * time.Hour), MPConnected: true}
 	h.store.settings[h.complex] = complexstore.StorySettings{DailyEnabled: true, DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 5}
 	h.stories = NewInstagramStories(InstagramStoriesDeps{
 		API:    instagram.New(instagram.Config{GraphBase: meta.srv.URL}),
@@ -374,10 +376,15 @@ func newStoryHarness(t *testing.T) *storyHarness {
 	return h
 }
 
-// cancel frees a 90-minute slot on court that starts at startsAt.
+// cancel frees a 90-minute padel slot on court that starts at startsAt.
 func (h *storyHarness) cancel(t *testing.T, court uuid.UUID, startsAt time.Time) {
 	t.Helper()
-	h.stories.SlotCancelled(t.Context(), uuid.New(), h.complex, court, "club-padel", startsAt, startsAt.Add(90*time.Minute))
+	h.cancelSlot(t, court, "padel", startsAt, 90*time.Minute)
+}
+
+func (h *storyHarness) cancelSlot(t *testing.T, court uuid.UUID, sport string, startsAt time.Time, length time.Duration) {
+	t.Helper()
+	h.stories.SlotCancelled(t.Context(), uuid.New(), h.complex, court, sport, "club-padel", startsAt, startsAt.Add(length))
 }
 
 // queueFreed queues a freed story directly, as SlotCancelled does.
@@ -538,8 +545,10 @@ func TestAFreedSlotQueuesOneStoryWithItsImage(t *testing.T) {
 		t.Fatalf("scheduled for %s, want now (%s)", st.ScheduledFor, h.now)
 	}
 
-	// Once the first went out, the slot booked and cancelled again is news.
-	st.State.Status = complexstore.StoryPublished
+	// Three hours after the first went out, the slot booked and cancelled again
+	// is news.
+	published := h.now.Add(-3*time.Hour - time.Minute)
+	st.State.Status, st.State.PublishedAt = complexstore.StoryPublished, &published
 	h.cancel(t, court, starts)
 	if n := len(h.store.stories); n != 2 {
 		t.Fatalf("%d stories after the slot was freed again, want 2", n)
@@ -611,7 +620,7 @@ func TestAFreedSlotInQuietHoursWaitsForEightOClock(t *testing.T) {
 func TestAFreedStoryIsSkippedWhenItsSlotIsUnderAnHourAway(t *testing.T) {
 	h := newStoryHarness(t)
 	st := h.queueFreed(t, h.now.Add(2*time.Hour))
-	h.now = h.now.Add(61 * time.Minute)
+	h.now = h.now.Add(66 * time.Minute) // under the hour and its grace
 	h.stories.PublishDue(t.Context())
 	if st.State.Status != complexstore.StorySkipped {
 		t.Fatalf("status = %s, want skipped", st.State.Status)
@@ -1034,7 +1043,7 @@ func TestSkippedStoriesCarryStableCodes(t *testing.T) {
 			s.FreedEnabled = false
 			h.store.settings[h.complex] = s
 		}, "disabled"},
-		{"slot under an hour away", func(h *storyHarness, _ *memStory) { h.now = h.now.Add(2*time.Hour + time.Minute) }, "too_close"},
+		{"slot under an hour away", func(h *storyHarness, _ *memStory) { h.now = h.now.Add(2*time.Hour + 6*time.Minute) }, "too_close"},
 		{"not connected", func(h *storyHarness, _ *memStory) { delete(h.store.accounts, h.complex) }, "account_unusable"},
 		{"needs reconnect", func(h *storyHarness, _ *memStory) { h.store.accounts[h.complex].NeedsReconnect = true }, "account_unusable"},
 		{"nothing to show", func(h *storyHarness, _ *memStory) { h.meta.imageStatus = http.StatusNotFound }, "nothing_to_show"},
@@ -1136,6 +1145,183 @@ func TestTurningTheDailyStoryOnAfterItsTimeStartsItTomorrow(t *testing.T) {
 		if !store.dailyStartsOn.Equal(tc.want) {
 			t.Errorf("turned on at %s with daily_time %s: starts on %s, want %s",
 				tc.now.Format("15:04"), tc.dailyTime, store.dailyStartsOn.Format("2006-01-02"), tc.want.Format("2006-01-02"))
+		}
+	}
+}
+
+// Courts of one sport freed for the same day, hour and length announce one
+// story: none while it waits, nor for three hours after it went out.
+func TestFreedSlotsAlikeAreOneStory(t *testing.T) {
+	starts := venueTime(18, 30)
+	cases := []struct {
+		name    string
+		sport   string
+		starts  time.Time
+		length  time.Duration
+		settled func(h *storyHarness, st *memStory)
+		want    int
+	}{
+		{"another court, first pending", "padel", starts, 90 * time.Minute, nil, 1},
+		{"another sport", "tenis", starts, 90 * time.Minute, nil, 2},
+		{"another day", "padel", starts.AddDate(0, 0, 1), 90 * time.Minute, nil, 2},
+		{"another hour", "padel", starts.Add(time.Hour), 90 * time.Minute, nil, 2},
+		{"another duration", "padel", starts, 60 * time.Minute, nil, 2},
+		{"published under 3 hours ago", "padel", starts, 90 * time.Minute, publishedAgo(3*time.Hour - time.Minute), 1},
+		{"published over 3 hours ago", "padel", starts, 90 * time.Minute, publishedAgo(3*time.Hour + time.Minute), 2},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newStoryHarness(t)
+			h.cancel(t, uuid.New(), starts)
+			if tc.settled != nil {
+				tc.settled(h, h.store.only(t))
+			}
+			h.cancelSlot(t, uuid.New(), tc.sport, tc.starts, tc.length)
+			if got := len(h.store.stories); got != tc.want {
+				t.Fatalf("stories = %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
+
+func publishedAgo(d time.Duration) func(*storyHarness, *memStory) {
+	return func(h *storyHarness, st *memStory) {
+		published := h.now.Add(-d)
+		st.State.Status, st.State.PublishedAt = complexstore.StoryPublished, &published
+	}
+}
+
+// A duration that another one starts with (60 and 600 minutes) is a different
+// slot.
+func TestAFreedSlotIsNotMatchedByTheStartOfItsDuration(t *testing.T) {
+	h := newStoryHarness(t)
+	starts := venueTime(18, 0)
+	h.cancelSlot(t, uuid.New(), "futbol", starts, 600*time.Minute)
+	h.cancelSlot(t, uuid.New(), "futbol", starts, 60*time.Minute)
+	if got := len(h.store.stories); got != 2 {
+		t.Fatalf("stories = %d, want 2", got)
+	}
+}
+
+// Without the court's sport (it could not be read) the court stands for it, so
+// courts of different sports are never merged.
+func TestAFreedSlotWithoutItsSportIsKeyedByCourt(t *testing.T) {
+	h := newStoryHarness(t)
+	court := uuid.New()
+	starts := venueTime(18, 30)
+	h.cancelSlot(t, court, "", starts, 90*time.Minute)
+	h.cancelSlot(t, court, "", starts, 90*time.Minute)
+	h.cancelSlot(t, uuid.New(), "", starts, 90*time.Minute)
+	if got := len(h.store.stories); got != 2 {
+		t.Fatalf("stories = %d, want 2", got)
+	}
+}
+
+// Without MercadoPago the public page books nothing, so neither kind of story
+// goes out; a story the owner turned off still says so.
+func TestStoriesAreSkippedWhileTheComplexCannotTakeBookings(t *testing.T) {
+	for _, kind := range []string{complexstore.StoryKindDaily, complexstore.StoryKindFreed} {
+		for _, tc := range []struct {
+			enabled bool
+			want    string
+		}{{true, "bookings_offline"}, {false, "disabled"}} {
+			h := newStoryHarness(t)
+			h.store.accounts[h.complex].MPConnected = false
+			h.store.settings[h.complex] = complexstore.StorySettings{DailyEnabled: true, DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 5}
+			starts := h.now.Add(3 * time.Hour)
+			if _, err := h.store.QueueStory(t.Context(), complexstore.NewStory{
+				ComplexID: h.complex, Kind: kind, DedupKey: "k", ImageURL: h.meta.srv.URL + "/historias/c/x/libres.jpg",
+				QueuedDay: timezone.Day(venueTime(0, 0)), SlotStartsAt: &starts, ScheduledFor: h.now,
+			}); err != nil {
+				t.Fatal(err)
+			}
+			h.store.settings[h.complex] = complexstore.StorySettings{DailyEnabled: tc.enabled, FreedEnabled: tc.enabled, DailyTime: "10:00"}
+			h.stories.PublishDue(t.Context())
+			st := h.store.only(t)
+			if st.State.Status != complexstore.StorySkipped || st.State.Reason != tc.want {
+				t.Errorf("%s enabled=%v: %s %q, want skipped %q", kind, tc.enabled, st.State.Status, st.State.Reason, tc.want)
+			}
+			if h.meta.instagramCalls() != 0 {
+				t.Errorf("%s: Instagram was called", kind)
+			}
+		}
+	}
+}
+
+// A run with failed stories logs one error, with how many failed and one
+// reason without the token; a run with none logs no error.
+func TestARunWithFailedStoriesLogsOneError(t *testing.T) {
+	h := newStoryHarness(t)
+	h.cancel(t, uuid.New(), h.now.Add(3*time.Hour))
+	h.cancel(t, uuid.New(), h.now.Add(4*time.Hour))
+	h.stories.PublishDue(t.Context())
+	if strings.Contains(h.logs.String(), "level=ERROR") {
+		t.Fatalf("a run with no failures logged an error:\n%s", h.logs.String())
+	}
+
+	h.meta.createFail = &graphFailure{status: http.StatusBadRequest, code: 100}
+	h.meta.containerStatus = instagram.ContainerFinished
+	h.cancel(t, uuid.New(), h.now.Add(5*time.Hour))
+	h.cancel(t, uuid.New(), h.now.Add(6*time.Hour))
+	h.logs.Reset()
+	if out := h.stories.PublishDue(t.Context()); out.Failed != 2 {
+		t.Fatalf("outcome = %+v, want 2 failed", out)
+	}
+	var lines []string
+	for line := range strings.SplitSeq(h.logs.String(), "\n") {
+		if strings.Contains(line, "level=ERROR") {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) != 1 {
+		t.Fatalf("%d error lines, want 1:\n%s", len(lines), h.logs.String())
+	}
+	for _, want := range []string{`msg="instagram stories: a run had failed stories"`, "failed=2", "refused for [redacted]"} {
+		if !strings.Contains(lines[0], want) {
+			t.Errorf("error line lacks %q: %s", want, lines[0])
+		}
+	}
+	h.assertNoToken(t)
+}
+
+// A slot freed at night counts against the cap of the venue day its story goes
+// out.
+func TestAFreedStoryCountsOnTheDayItIsPublished(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		want int
+	}{
+		{"by day", venueTime(12, 0), 20},
+		{"before midnight", venueTime(23, 30), 21},
+		{"early morning", venueTime(3, 0), 20},
+	} {
+		h := newStoryHarness(t)
+		h.now = tc.now
+		h.cancel(t, uuid.New(), tc.now.Add(12*time.Hour))
+		if got := h.store.only(t).QueuedDay.Day(); got != tc.want {
+			t.Errorf("%s: queued on day %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A 9:00 slot freed in the night goes out at 08:00 or a few minutes later; past
+// five minutes it is too close. Queueing still asks for the full hour.
+func TestAFreedStoryHasFiveMinutesOfGrace(t *testing.T) {
+	for _, tc := range []struct {
+		publish time.Time
+		want    string
+	}{
+		{venueTime(8, 5), complexstore.StoryPublished},
+		{venueTime(8, 6), complexstore.StorySkipped},
+	} {
+		h := newStoryHarness(t)
+		h.now = venueTime(3, 0)
+		st := h.queueFreed(t, venueTime(9, 0))
+		h.now = tc.publish
+		h.stories.PublishDue(t.Context())
+		if st.State.Status != tc.want {
+			t.Errorf("published at %s: %s %q, want %s", tc.publish.Format("15:04"), st.State.Status, st.State.Reason, tc.want)
 		}
 	}
 }

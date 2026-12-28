@@ -51,9 +51,9 @@ type InstagramStore struct {
 	Keys *crypto.Keyring
 }
 
-// instagramTokenAAD binds a sealed token to its complex and column: a sealed
+// InstagramTokenAAD binds a sealed token to its complex and column: a sealed
 // value copied to another complex's row fails to open.
-func instagramTokenAAD(complexID uuid.UUID) []byte {
+func InstagramTokenAAD(complexID uuid.UUID) []byte {
 	const unitSeparator = "\x1f"
 	return []byte("igcred" + unitSeparator + "v1" + unitSeparator + complexID.String() + unitSeparator + instagramTokenColumn)
 }
@@ -64,7 +64,7 @@ func (s *InstagramStore) SaveInstagramConnection(ctx context.Context, c *Instagr
 	if c.AccessToken == "" {
 		return errors.New("complexes: instagram token must not be empty")
 	}
-	sealed, err := s.Keys.Seal(instagramTokenAAD(c.ComplexID), c.AccessToken)
+	sealed, err := s.Keys.Seal(InstagramTokenAAD(c.ComplexID), c.AccessToken)
 	if err != nil {
 		return fmt.Errorf("complexes: seal instagram token: %w", err)
 	}
@@ -160,7 +160,7 @@ func (s *InstagramStore) ListInstagramTokensDueForRefresh(ctx context.Context, n
 	}
 	for _, row := range rows {
 		complexID := data.PgToUUID(row.ComplexID)
-		token, openErr := s.Keys.Open(instagramTokenAAD(complexID), row.AccessToken)
+		token, openErr := s.Keys.Open(InstagramTokenAAD(complexID), row.AccessToken)
 		if openErr != nil {
 			skipped = append(skipped, complexID)
 			continue
@@ -177,7 +177,7 @@ func (s *InstagramStore) UpdateInstagramToken(ctx context.Context, complexID uui
 	if token == "" {
 		return false, errors.New("complexes: instagram token must not be empty")
 	}
-	sealed, err := s.Keys.Seal(instagramTokenAAD(complexID), token)
+	sealed, err := s.Keys.Seal(InstagramTokenAAD(complexID), token)
 	if err != nil {
 		return false, fmt.Errorf("complexes: seal instagram token: %w", err)
 	}

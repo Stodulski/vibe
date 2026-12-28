@@ -56,7 +56,8 @@ echo "k1:$(openssl rand -base64 32)"   # MP_CREDENTIAL_KEYS
 keyring that encrypts stored MercadoPago credentials at rest. `cmd/mpcredkey` does not generate
 this keyring (the command above does); it consumes one, to convert credentials already in the
 database between plaintext and the encrypted envelope when the keyring changes — see
-`go run ./cmd/mpcredkey` (dev/E2E databases only) and its package doc comment for `seal`/`rekey`.
+`go run ./cmd/mpcredkey` and its package doc comment for `seal` (dev/E2E databases only) and `rekey`
+(after a key rotation; it covers the Instagram tokens too).
 
 Then apply migrations and run the server:
 
@@ -255,7 +256,7 @@ The four bounds `http.Server` places on one connection. `0` disables any of them
 
 | Variable | Purpose | Required | Default |
 |---|---|---|---|
-| `INSTAGRAM_CONNECT_ENABLED` | Lets complexes connect their Instagram account (`/complexes/{id}/instagram`) and publish stories on it (`/complexes/{id}/instagram/stories`, published by the `publish_instagram_stories` cron job every minute, images from `PUBLIC_URL/historias/c/<slug>/`). Off until Meta approves `instagram_business_content_publish`. | Optional | `false` |
+| `INSTAGRAM_CONNECT_ENABLED` | Lets complexes connect their Instagram account (`/complexes/{id}/instagram`) and publish stories on it (`/complexes/{id}/instagram/stories`, published by the `publish_instagram_stories` cron job every minute, images from `PUBLIC_URL/historias/c/<slug>/`). A complex with no MercadoPago connected publishes nothing. Off until Meta approves `instagram_business_content_publish`. | Optional | `false` |
 | `INSTAGRAM_APP_ID` | Instagram App ID from the Meta App Dashboard (Instagram > API setup with Instagram login). The OAuth redirect to register is `SOCIAL_API_BASE_URL` + `/api/v1/instagram/callback`. | Required when `INSTAGRAM_CONNECT_ENABLED` is true | `""` |
 | `INSTAGRAM_CONNECT_ALLOWED_EMAILS` | Comma-separated owner emails the Instagram connection is limited to, for trying it in production before Meta's approval. Empty offers it to every owner. | Optional | `""` |
 | `INSTAGRAM_APP_SECRET` | Instagram app secret for the code and token exchanges. Secret. | Required when `INSTAGRAM_CONNECT_ENABLED` is true | `""` |
@@ -341,7 +342,7 @@ make test/integration     # integration tests against that database
 make test/security        # security-focused integration tests
 make e2e                  # run the client's Playwright suite against an isolated stack
 psql $DATABASE_URL -f db/truncate_all.sql   # empty all tables, keep schema/indexes/migrations
-go run ./cmd/mpcredkey seal|rekey ...        # convert MercadoPago OAuth credentials between plaintext and the v1 envelope (dev/E2E databases only)
+go run ./cmd/mpcredkey seal|rekey ...        # seal: plaintext MercadoPago credentials to the v1 envelope (dev/E2E only); rekey: MercadoPago and Instagram tokens to the active key
 go run ./cmd/replaypayment <mp-payment-id>   # have the running API process a MercadoPago payment again (see below; -stop <event-id> closes one)
 ```
 
