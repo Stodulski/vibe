@@ -185,11 +185,19 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
-  test:
-    name: Unit tests (vitest)
+  # Pull requests only. One isolated environment per file makes start-up most of
+  # the run (see vitest.config.ts), so spreading the files over runners is what
+  # shortens it. The required check is the `test` job below, not these.
+  test-shard:
+    name: Unit tests shard ${{ matrix.shard }}/3
     runs-on: ubuntu-latest
+    strategy:
+      # Let the other shards finish: one run then reports every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.frontend == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.frontend == 'true'
     steps:
       - uses: actions/checkout@v7
 
@@ -207,10 +215,67 @@ jobs:
         working-directory: .
         run: pnpm install --frozen-lockfile --filter vibe-client...
 
-      # TST-12: coverage is collected on every run and made visible without a
-      # hard threshold: the text summary lands in the job summary and the lcov
-      # report is kept as an artifact for a week.
+      # No coverage here: it has no threshold, so it blocks nothing, and
+      # collecting it slows the run down. The push to main collects it.
       - name: Test
+        run: pnpm test --shard=${{ matrix.shard }}/3
+
+  # The required status check on main, under the name branch protection knows.
+  # It passes only when every shard passed, or when `changes` decided this PR
+  # cannot affect them. `always()` matters: without it a failed shard would
+  # skip this job, and a skipped job satisfies a required check.
+  test:
+    name: Unit tests (vitest)
+    runs-on: ubuntu-latest
+    needs: [changes, test-shard]
+    if: always() && github.event_name == 'pull_request'
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Require every shard
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.frontend }}
+          SHARDS: ${{ needs.test-shard.result }}
+        run: |
+          echo "changes=$CHANGES run=$RUN shards=$SHARDS"
+          [ "$CHANGES" = "success" ] || exit 1
+          if [ "$RUN" = "false" ]; then
+            [ "$SHARDS" = "skipped" ]
+          else
+            [ "$SHARDS" = "success" ]
+          fi
+
+  coverage:
+    name: Unit tests with coverage
+    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Install dependencies
+        working-directory: .
+        run: pnpm install --frozen-lockfile --filter vibe-client...
+
+      # TST-12: coverage is collected on every push to main and made visible
+      # without a hard threshold: the text summary lands in the job summary and
+      # the lcov report is kept as an artifact for a week.
+      #
+      # `shell: bash` turns pipefail on. The default shell has it off, so the
+      # step took tee's exit code and stayed green with failing tests.
+      - name: Test with coverage
+        shell: bash
         run: NODE_OPTIONS=--max-old-space-size=3072 pnpm test:coverage 2>&1 | tee test-output.log
 
       - name: Coverage summary
@@ -307,8 +372,10 @@ jobs:
   lighthouse:
     name: Lighthouse (lhci autorun)
     runs-on: ubuntu-latest
-    needs: [build, changes]
-    if: github.event_name != 'pull_request' || needs.changes.outputs.frontend == 'true'
+    needs: build
+    # Not on pull requests: it is not a required check, and at almost four
+    # minutes it was the slowest one.
+    if: github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@v7
 

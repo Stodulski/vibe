@@ -110,10 +110,18 @@ jobs:
 
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
-  e2e:
-    name: E2E (make e2e)
+  # The suite in four parts, each on its own runner with its own database, API
+  # and web servers. Playwright splits by `--shard`, so a new spec always lands
+  # in one part. The required check is the `e2e` job at the end, not these.
+  shard:
+    name: E2E shard ${{ matrix.shard }}/4
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      # Let the other parts finish: one run then reports every failure.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.run == 'true'
     steps:
@@ -130,6 +138,8 @@ jobs:
       # objects this job needs (race-instrumented, or CGO_ENABLED=0) were never
       # in it, so every run compiled the tree from scratch. This one is keyed
       # per job and saved on every run, so the next run restores the newest.
+      # All shards build the same binaries and share the key: the first to
+      # finish saves it and the others log that the key is taken.
       - uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
@@ -158,9 +168,10 @@ jobs:
           goose --version
 
       # The fixtures seal a fake MercadoPago credential and reset the e2e
-      # database through psql.
+      # database through psql. The runner image already ships it; the install
+      # only covers an image that stops doing so.
       - name: Install psql
-        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+        run: command -v psql || (sudo apt-get update -q && sudo apt-get install -y -q postgresql-client)
 
       # The landing serves the public complex pages the suite visits, so its
       # dependencies (and the workspace packages it imports) install with the client.
@@ -168,18 +179,20 @@ jobs:
         working-directory: .
         run: pnpm install --frozen-lockfile --filter vibe-client... --filter vibe-landing...
 
+      # Headless runs use the headless shell, so the full browser is not needed.
       - name: Install Playwright browsers
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
 
-      # CI=1 makes playwright.config.ts run one worker with one retry and
-      # refuse test.only; the runner starts the isolated API, Vite and the
+      # CI=1 makes playwright.config.ts retry once and refuse test.only;
+      # e2e-run.sh sets two workers. The runner starts the isolated API, Vite and the
       # e2e Postgres and Redis itself. `make e2e` finds the client at
       # ../frontend by default, which is exactly where it is.
       - name: E2E
         working-directory: backend
         env:
           CI: "1"
+          E2E_SPECS: --shard=${{ matrix.shard }}/4
         run: make e2e
 
       # Uploaded on green runs too: a test that failed its first attempt and
@@ -189,8 +202,32 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report
             frontend/e2e-results
           retention-days: 7
+
+  # The required status check on main. It keeps the name branch protection
+  # knows and passes only when every shard passed, or when `changes` decided
+  # this PR cannot affect the suite. `always()` matters: without it a failed
+  # shard would skip this job, and a skipped job satisfies a required check.
+  e2e:
+    name: E2E (make e2e)
+    runs-on: ubuntu-latest
+    needs: [changes, shard]
+    if: always()
+    steps:
+      - name: Require every shard
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.run }}
+          SHARDS: ${{ needs.shard.result }}
+        run: |
+          echo "changes=$CHANGES run=$RUN shards=$SHARDS"
+          [ "$CHANGES" = "success" ] || exit 1
+          if [ "$RUN" = "false" ]; then
+            [ "$SHARDS" = "skipped" ]
+          else
+            [ "$SHARDS" = "success" ]
+          fi

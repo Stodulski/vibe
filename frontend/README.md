@@ -105,7 +105,7 @@ The app deploys to [Vercel](https://vercel.com). `vercel.json` sets the Vite fra
 
 The app serves no public pages, so `vercel.json` has no crawler prerender, no API rewrite for `/c/*`, `/canchas/*` or `/sitemap.xml`, and no per-route noindex rules: one `X-Robots-Tag: noindex` rule on `/(.*)` covers every path. `public/robots.txt` stays crawlable on purpose, so crawlers read that header. A Disallow would keep already-indexed URLs in the index with no content behind them.
 
-CI runs on GitHub Actions (`.github/workflows/frontend.yml` at the repository root) with four jobs on every push and pull request to `main` that touches `frontend/`: `typecheck` (`tsc -b --force`), `lint` (`pnpm lint`), `format` (`pnpm format:check`), and `test` (`pnpm test`). The end-to-end suite runs from `.github/workflows/e2e.yml`, which is triggered by changes to either `frontend/` or `backend/` and runs `make e2e` from the server package.
+CI runs on GitHub Actions (`.github/workflows/frontend.yml` at the repository root) with four jobs on every push and pull request to `main` that touches `frontend/`: `typecheck` (`tsc -b --force`), `lint` (`pnpm lint`), `format` (`pnpm format:check`), and `test` (`pnpm test`, in three shards on pull requests and once with coverage on pushes to `main`). The end-to-end suite runs from `.github/workflows/e2e.yml`, which is triggered by changes to either `frontend/` or `backend/` and runs `make e2e` from the server package.
 
 ## Conventions
 

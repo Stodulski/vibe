@@ -408,7 +408,7 @@ CI runs on GitHub Actions (`.github/workflows/backend.yml` at the repository roo
 
 **"Wait for CI"**: Railway's GitHub integration deploys on push to `main` with the settings applied from `.railway/railway.ts`, independent of whether GitHub Actions passed. Railway has a **"Wait for CI"** toggle (project → service → Settings → Source) that makes it hold the deploy until GitHub's checks for that commit are green. Not enabled by this PR — it is a Railway dashboard setting the owner flips.
 
-The client's Playwright suite runs from `.github/workflows/e2e.yml` via `make e2e`, triggered by changes to either `backend/` or `frontend/`.
+The client's Playwright suite runs from `.github/workflows/e2e.yml` via `make e2e`, triggered by changes to either `backend/` or `frontend/`. It runs in four shards on separate runners; to reproduce one locally, use `E2E_SPECS="--shard=1/4" make e2e`.
 
 **Backups**: not a Railway feature for this plan — see [`docs/runbook-backups.md`](docs/runbook-backups.md) for the scheduled `pg_dump`-to-R2 workflow, retention, and the restore procedure.
 

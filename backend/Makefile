@@ -235,13 +235,18 @@ e2e-db-down:
 # three packages out of thirteen while reporting success for the rest.
 INTEGRATION_PKGS := $(shell go list -tags integration -f '{{.ImportPath}}{{range .TestGoFiles}} {{.}}{{end}}{{range .XTestGoFiles}} {{.}}{{end}}' ./... | grep _integration_test.go | cut -d' ' -f1)
 
+# INTEGRATION_SHARD=1/2 runs every second package, starting at the first. CI
+# splits the suite over runners this way; unset, every package runs.
+INTEGRATION_SHARD ?= 1/1
+INTEGRATION_SHARD_PKGS = $(shell printf '%s\n' $(INTEGRATION_PKGS) | awk -v shard='$(INTEGRATION_SHARD)' 'BEGIN { split(shard, s, "/") } NR % s[2] == s[1] % s[2]')
+
 test/integration:
 	DATABASE_URL="$(E2E_DSN)" \
 	DATABASE_ADMIN_URL="$(E2E_ADMIN_DSN)" \
 	DATABASE_APP_URL="$(E2E_APP_DSN)" \
 	REDIS_URL="$(E2E_REDIS_URL)" \
 	JWT_SECRET="e2e-test-secret-key-32-bytes-long!" \
-	go test -tags integration -race -shuffle=on -v -count=1 -p 1 $(INTEGRATION_PKGS)
+	go test -tags integration -race -shuffle=on -v -count=1 -p 1 $(INTEGRATION_SHARD_PKGS)
 
 ## test/security: run security tests against real database
 .PHONY: test/security
