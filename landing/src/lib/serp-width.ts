@@ -5,9 +5,8 @@
    The widths are Arial's advance widths at 100px, measured once in Chromium with a
    canvas (Liberation Sans, metric-compatible). Summing them per character stays within
    3px of the canvas measure for every guide and tutorial description, and needs no
-   browser or font at run time. A character not in the table counts as a digit. The SEO
-   gate (scripts/seo-gate.mjs) checks every page with it, and the generated descriptions
-   are cut with it (cutToSnippet in copy.ts). */
+   browser or font at run time. A character not in the table counts as a digit. The
+   generated descriptions are cut with it (cutToSnippet in copy.ts). */
 const WIDTH_AT_100PX: Record<string, number> = {
   "0": 55.62, "1": 55.62, "2": 55.62, "3": 55.62, "4": 55.62, "5": 55.62, "6": 55.62, "7": 55.62,
   "8": 55.62, "9": 55.62, " ": 27.78, "!": 27.78, "\"": 35.5, "#": 55.62, "$": 55.62, "%": 88.92,

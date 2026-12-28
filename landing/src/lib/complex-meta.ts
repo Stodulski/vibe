@@ -139,7 +139,7 @@ export function goneHeadline(name: string): string {
 
 /**
  * The <title> of a deleted complex's page: the headline, or without " por Vibe" when that
- * is over TITLE_MAX characters, the same length rule the SEO gate applies to titles.
+ * is over TITLE_MAX characters.
  */
 export function goneTitle(name: string): string {
   const headline = goneHeadline(name);

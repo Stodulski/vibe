@@ -239,7 +239,7 @@ export function tutorialJsonLd(t: Tutorial): string[] {
   };
 
   /* The steps travel inside the Article as an ordered list, each with its capture.
-     Not as a HowTo: Google retired that rich result and the seo-gate rejects it.
+     Not as a HowTo: Google retired that rich result.
      They are numbered across the page the same way the page numbers them. */
   const pasos = t.bloques.flatMap(b => (b.tipo === 'pasos' ? b.pasos : []));
   if (pasos.length) {

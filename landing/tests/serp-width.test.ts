@@ -1,5 +1,5 @@
 /**
- * The SERP width the SEO gate measures titles and descriptions with. The expected values are
+ * The SERP width the generated descriptions are cut with. The expected values are
  * Chromium's canvas measure (14px / 20px Arial), which the smoke test also uses. Run with
  * `pnpm test:unit`.
  */
