@@ -36,7 +36,7 @@ import { privacidadJsonLd } from '../data/jsonld';
  />
  <main class="legal-page">
   <h1>Política de Privacidad</h1>
-  <p class="legal-date">Última actualización: <time datetime="2026-11-17">17 de noviembre de 2026</time></p>
+  <p class="legal-date">Última actualización: <time datetime="2026-12-28">28 de diciembre de 2026</time></p>
   <p><strong>Vibe</strong> ("nosotros", "la plataforma") opera el sitio web <a href="https://vibe.com.ar">vibe.com.ar</a> y desarrolla la aplicación web <a href="https://app.vibe.com.ar">app.vibe.com.ar</a>. Esta política describe cómo recopilamos, usamos y protegemos la información personal de los usuarios.</p>
   <h2>1. Correos de la lista de espera</h2>
   <p>Antes del lanzamiento, quienes querían anotarse dejaban su correo en un formulario de este sitio. Guardábamos la dirección de correo, la fecha y hora del alta, y la página desde la que se envió, en una planilla de Google Sheets alojada en Google Workspace.</p>
@@ -52,6 +52,7 @@ import { privacidadJsonLd } from '../data/jsonld';
    <li>Si se registran o inician sesión con Google: nombre, apellido y email de su cuenta de Google</li>
    <li>Datos del complejo: nombre, dirección, canchas, horarios y precios, y el logo y la portada que suban</li>
    <li>Credenciales de MercadoPago al conectar su cuenta para cobrar señas</li>
+   <li>Datos de su cuenta de Instagram, si la conectan (ver la sección 7)</li>
    <li>Si el registro queda sin terminar: el email, el nombre y el teléfono ingresados, para ayudar a completarlo</li>
   </ul>
   <p><strong>Clientes que reservan:</strong></p>
@@ -79,17 +80,30 @@ import { privacidadJsonLd } from '../data/jsonld';
   <p>El personal autorizado de Vibe puede ver la información cargada en la plataforma, incluidos los datos de los clientes de cada complejo y los montos registrados. Solo accede cuando hace falta para dar soporte o prevenir fraudes, y mantiene esa información en confidencialidad.</p>
   <h2>6. Pagos y MercadoPago</h2>
   <p>Los pagos de señas se procesan a través de <strong>MercadoPago</strong>. No almacenamos datos de tarjetas de crédito ni información financiera sensible. Toda la información de pago es gestionada directamente por MercadoPago bajo sus propios términos de servicio y política de privacidad. Los reembolsos se procesan automáticamente a través de MercadoPago cuando corresponde.</p>
-  <h2>7. Almacenamiento y seguridad</h2>
+  <h2>7. Instagram</h2>
+  <p>Un dueño puede conectar la cuenta profesional de Instagram de su complejo para que Vibe publique historias con sus turnos libres. Conectarla es opcional, y cada tipo de historia se publica solo si el dueño lo activa.</p>
+  <p><strong>Qué guardamos:</strong></p>
+  <ul>
+   <li>Los identificadores de la cuenta, el nombre de usuario y el tipo de cuenta</li>
+   <li>El permiso de acceso que entrega Instagram, cifrado. No recibimos ni guardamos la contraseña</li>
+   <li>La configuración de las historias y el registro de las que se programaron y publicaron</li>
+  </ul>
+  <p><strong>Para qué lo usamos:</strong> solo para mostrar qué cuenta está conectada y publicar esas historias. No leemos mensajes ni comentarios.</p>
+  <p><strong>Cómo borrar estos datos:</strong> el dueño puede desconectar la cuenta desde la configuración de su complejo en Vibe, o quitar el acceso de Vibe desde Instagram. También puede pedir el borrado a través de Meta o por email a <a href="mailto:hola@vibe.com.ar">hola@vibe.com.ar</a>.</p>
+  <p>En todos esos casos se borran los datos de la conexión, incluido el permiso de acceso, y Vibe deja de publicar. Se conservan la configuración, el registro de las historias y un registro de seguridad que indica qué cuenta se conectó, cuándo y desde qué dirección IP. Para pedir que también los borremos, escribir a <a href="mailto:hola@vibe.com.ar">hola@vibe.com.ar</a>.</p>
+  <p>Las historias ya publicadas quedan en la cuenta de Instagram del complejo, que las administra desde ahí.</p>
+  <h2>8. Almacenamiento y seguridad</h2>
   <ul>
    <li>Los datos se almacenan en servidores seguros con conexión encriptada (HTTPS/TLS)</li>
    <li>Las contraseñas se almacenan con hash criptográfico (nunca en texto plano)</li>
    <li>Implementamos protección CSRF, rate limiting y validación de entradas</li>
    <li>El acceso a la plataforma esta protegido mediante tokens JWT con expiración</li>
   </ul>
-  <h2>8. Compartir información con terceros</h2>
+  <h2>9. Compartir información con terceros</h2>
   <p>No vendemos ni compartimos datos personales con terceros con fines comerciales. Compartimos información únicamente con:</p>
   <ul>
    <li><strong>MercadoPago:</strong> para procesar pagos y reembolsos</li>
+   <li><strong>Meta (Instagram):</strong> para publicar las historias de los complejos que conectan su cuenta</li>
    <li><strong>Brevo (email):</strong> para enviar notificaciones por correo electrónico</li>
    <li><strong>Cloudflare R2:</strong> para almacenar el logo y la portada de cada complejo y los reportes financieros que se exportan</li>
    <li><strong>Google Analytics:</strong> para medir las visitas a la página de inicio de vibe.com.ar</li>
@@ -102,7 +116,7 @@ import { privacidadJsonLd } from '../data/jsonld';
    <li><strong>Vercel:</strong> aloja la aplicación web y este sitio</li>
   </ul>
   <p>Algunos de estos proveedores procesan datos en servidores fuera de la Argentina, principalmente en Estados Unidos y en la Unión Europea.</p>
-  <h2>9. Derechos del usuario</h2>
+  <h2>10. Derechos del usuario</h2>
   <p>Conforme a la legislación vigente en Argentina (Ley 25.326 de Protección de Datos Personales), toda persona titular de datos tiene derecho a:</p>
   <ul>
    <li>Acceder a sus datos personales almacenados</li>
@@ -112,17 +126,17 @@ import { privacidadJsonLd } from '../data/jsonld';
   <p>Para ejercer cualquiera de estos derechos, escribir por email a <a href="mailto:hola@vibe.com.ar">hola@vibe.com.ar</a>.</p>
   <p>Los pedidos sobre los datos de los clientes de un complejo se atienden junto con ese complejo, que es el responsable de esos datos.</p>
   <p>LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.</p>
-  <h2>10. Cookies y analytics</h2>
+  <h2>11. Cookies y analytics</h2>
   <p><strong>Google Analytics</strong> se usa solo en la página de inicio de vibe.com.ar. Se carga cuando el visitante se desplaza, hace clic, toca la pantalla o presiona una tecla. Usa cookies para distinguir visitantes y registra páginas vistas, tiempo de permanencia y origen del tráfico.</p>
   <p><strong>Cloudflare Web Analytics</strong> mide las visitas a las páginas públicas de cada complejo y de cada ciudad en vibe.com.ar. Esta herramienta no usa cookies ni almacenamiento local del navegador, no usa la dirección IP para identificar a las personas y muestra totales de visitas por página, país y origen. Los pasos de reserva no cargan esta herramienta.</p>
   <p>La aplicación web (app.vibe.com.ar) no utiliza Google Analytics ni Cloudflare Web Analytics.</p>
-  <h2>11. Retención de datos</h2>
+  <h2>12. Retención de datos</h2>
   <p>Los datos de un registro sin terminar se borran a los 30 días.</p>
   <p>Los correos de la lista de espera se conservan según lo indicado en la sección 1: hasta que se envía el aviso de lanzamiento, o hasta que se pida la baja.</p>
   <p>Los datos de reservas y clientes se conservan mientras el complejo mantenga su cuenta activa. Si un dueño de complejo elimina su cuenta, todos los datos asociados (incluyendo reservas y clientes) se eliminan de forma permanente. Los datos de pago se conservan según los plazos legales y fiscales aplicables.</p>
-  <h2>12. Cambios en esta política</h2>
+  <h2>13. Cambios en esta política</h2>
   <p>Podemos actualizar esta política periódicamente. Publicaremos cualquier cambio en esta página con la fecha de actualización. El uso continuado de la plataforma después de los cambios constituye la aceptación de la política actualizada.</p>
-  <h2>13. Contacto</h2>
+  <h2>14. Contacto</h2>
   <p>Las preguntas sobre esta política de privacidad o sobre el tratamiento de los datos se pueden enviar por email a <a href="mailto:hola@vibe.com.ar">hola@vibe.com.ar</a>.</p>
  </main>
  <Footer
