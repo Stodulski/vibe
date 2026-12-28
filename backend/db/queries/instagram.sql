@@ -1,6 +1,20 @@
 -- name: UpsertInstagramConnection :exec
 -- Connecting again (another account, or the same one after a reconnect)
--- replaces the row and clears needs_reconnect.
+-- replaces the row and clears needs_reconnect. Another account than the stored
+-- one also turns both story switches off, in the same statement: the owner
+-- turned them on for the account that was there. The CTE reads the row as it
+-- was before the upsert.
+WITH stories_off AS (
+    UPDATE instagram_story_settings
+    SET daily_enabled = false, freed_enabled = false
+    WHERE complex_id = sqlc.arg(complex_id)::uuid
+      AND (daily_enabled OR freed_enabled)
+      AND EXISTS (
+          SELECT 1 FROM instagram_connections ic
+          WHERE ic.complex_id = sqlc.arg(complex_id)::uuid
+            AND ic.instagram_user_id <> sqlc.arg(instagram_user_id)::text
+      )
+)
 INSERT INTO instagram_connections (
     complex_id, instagram_user_id, app_scoped_user_id, username, account_type, access_token,
     expires_at, connected_at, refreshed_at, needs_reconnect

@@ -10,6 +10,7 @@ import (
 
 	clientstore "github.com/stodulski/vibe-server/internal/clients/store"
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
+	courtstore "github.com/stodulski/vibe-server/internal/courts/store"
 )
 
 // A client's cancellation hands the exact slot it freed (complex, court, start,
@@ -23,6 +24,8 @@ func TestAPublicCancelHandsTheFreedSlotToTheListener(t *testing.T) {
 	f.complexes.complex = &complexstore.Complex{ID: complexID, Name: "Vibe", Slug: "vibe", CancellationHours: 24}
 	f.clients.client = &clientstore.Client{ID: booking.ClientID, Phone: "+5491155551234"}
 
+	f.courts.court = &courtstore.Court{ID: booking.CourtID, ComplexID: complexID, Name: "Cancha 1", Sport: "tenis"}
+
 	w := httptest.NewRecorder()
 	f.handler.PublicCancel(w, publicRequest(t, http.MethodPost, "/", `{"token":"test-token"}`))
 
@@ -30,6 +33,9 @@ func TestAPublicCancelHandsTheFreedSlotToTheListener(t *testing.T) {
 		t.Fatalf("want 200; got %d (%s)", w.Code, w.Body.String())
 	}
 	assertFreedSlot(t, f, complexID, "vibe", booking.CourtID, booking.StartsAt, booking.EndsAt)
+	if got := f.freedSlots.slots[0].Sport; got != "tenis" {
+		t.Errorf("sport = %q, want the court's (tenis)", got)
+	}
 }
 
 // The owner cancelling a booking whose game has started frees no hours anyone

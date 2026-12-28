@@ -13,6 +13,7 @@ import (
 	"github.com/stodulski/vibe-server/internal/crypto"
 	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/db"
+	"github.com/stodulski/vibe-server/internal/mpcred"
 )
 
 // Story kinds and statuses, as instagram_stories stores them.
@@ -47,11 +48,14 @@ type NewStory struct {
 	DedupKey  string
 	// SlotKey is the start of the dedup key of every story of the same slot
 	// (freed stories only).
-	SlotKey      string
-	ImageURL     string
-	QueuedDay    time.Time
-	SlotStartsAt *time.Time
-	ScheduledFor time.Time
+	SlotKey string
+	// PublishedSince bounds how long ago a published story of the same slot
+	// still stands for it (freed stories only).
+	PublishedSince time.Time
+	ImageURL       string
+	QueuedDay      time.Time
+	SlotStartsAt   *time.Time
+	ScheduledFor   time.Time
 }
 
 // RecentStory is one line of the panel's history.
@@ -101,6 +105,9 @@ type StoryAccount struct {
 	AccessToken     string
 	ExpiresAt       time.Time
 	NeedsReconnect  bool
+	// MPConnected is Complex.MPConnected for the same complex: whether the
+	// public page can book at all.
+	MPConnected bool
 }
 
 // InstagramStoryStore keeps the story settings and the story queue.
@@ -147,7 +154,7 @@ func (s *InstagramStoryStore) SaveStorySettings(ctx context.Context, complexID u
 
 // QueueFreedStory queues a freed-slot story when the complex has freed stories
 // on, fewer than its cap published or pending on story.QueuedDay, and no story
-// of the same slot still pending. The settings row is
+// of the same slot pending or published after story.PublishedSince. The settings row is
 // locked first, so concurrent cancellations of one complex count one after
 // the other. It reports whether a story was queued; a story already queued
 // under the same dedup key is not queued again.
@@ -175,10 +182,11 @@ func (s *InstagramStoryStore) QueueFreedStory(ctx context.Context, story NewStor
 		if count >= settings.FreedDailyCap {
 			return nil
 		}
-		pending, err := q.HasPendingFreedStoryForSlot(ctx, db.HasPendingFreedStoryForSlotParams{
+		covered, err := q.HasCurrentFreedStoryForSlot(ctx, db.HasCurrentFreedStoryForSlotParams{
 			ComplexID: data.UUIDToPg(story.ComplexID), SlotKey: story.SlotKey,
+			PublishedSince: data.TimeToPg(story.PublishedSince),
 		})
-		if err != nil || pending {
+		if err != nil || covered {
 			return err
 		}
 		n, err := q.InsertInstagramStory(ctx, insertParams(story))
@@ -336,11 +344,14 @@ func (s *InstagramStoryStore) StoryAccount(ctx context.Context, complexID uuid.U
 	case err != nil:
 		return nil, fmt.Errorf("complexes: read story account: %w", err)
 	}
-	token, err := s.Keys.Open(instagramTokenAAD(complexID), row.AccessToken)
+	token, err := s.Keys.Open(InstagramTokenAAD(complexID), row.AccessToken)
 	if err != nil {
 		return nil, fmt.Errorf("complexes: open instagram token: %w", err)
 	}
+	// Unreadable counts as not connected, as in Complex.MPConnected.
+	mpToken, mpErr := mpcred.Open(s.Keys, complexID, mpcred.AccessTokenColumn, data.PgToTextPtr(row.MpAccessToken))
 	return &StoryAccount{
+		MPConnected:     mpErr == nil && mpToken != nil && *mpToken != "",
 		InstagramUserID: row.InstagramUserID, AccessToken: token,
 		ExpiresAt: data.PgToTime(row.ExpiresAt), NeedsReconnect: row.NeedsReconnect,
 	}, nil

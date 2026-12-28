@@ -49,6 +49,13 @@ const (
 	// be published; storyMaxLead how far ahead it may start at most.
 	storyMinLead = time.Hour
 	storyMaxLead = 48 * time.Hour
+	// storyLateGrace is how far under storyMinLead a queued freed story may
+	// still be published: a 9:00 slot queued for 08:00 is picked up by the run
+	// after it, not exactly on the hour.
+	storyLateGrace = 5 * time.Minute
+	// storyRepeatAfter is how long a published freed story stands for every
+	// other slot like it.
+	storyRepeatAfter = 3 * time.Hour
 	// Quiet hours, venue time: nothing is published from 23:00 to 08:00.
 	storyQuietStartHour = 23
 	storyQuietEndHour   = 8
@@ -101,6 +108,9 @@ const (
 	StorySkipDayPassed = "day_passed"
 	// StorySkipTooClose: the freed slot starts in less than an hour.
 	StorySkipTooClose = "too_close"
+	// StorySkipBookingsOffline: the complex has no MercadoPago connected, so
+	// the public page cannot book what the story would announce.
+	StorySkipBookingsOffline = "bookings_offline"
 )
 
 // defaultStoryBackoff is the wait before each retry of a retryable failure; its
@@ -179,9 +189,11 @@ func NewInstagramStories(deps InstagramStoriesDeps, cfg InstagramStoriesConfig) 
 // SlotCancelled queues the story of a slot a client's cancellation freed, when the
 // complex wants freed stories, its Instagram is usable, the slot starts at
 // least an hour after the story could go out and within 48 hours, and the
-// day's cap is not reached. It never fails the cancellation: every problem is
+// day's cap is not reached. One story stands for every slot of the same sport,
+// day, hour and length while it is pending and for storyRepeatAfter once
+// published. It never fails the cancellation: every problem is
 // logged. ctx is scoped to the complex here.
-func (s *InstagramStories) SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
+func (s *InstagramStories) SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, sport, slug string, startsAt, endsAt time.Time) {
 	if !s.cfg.Available || slug == "" {
 		return
 	}
@@ -202,23 +214,33 @@ func (s *InstagramStories) SlotCancelled(ctx context.Context, bookingID, complex
 	}
 	slot := startsAt.In(timezone.Argentina)
 	day, hour := slot.Format("2006-01-02"), slot.Format("15:04")
+	duration := strconv.Itoa(int(endsAt.Sub(startsAt).Minutes()))
 	q := url.Values{
 		"fecha":    {day},
 		"hora":     {hour},
 		"cancha":   {courtID.String()},
-		"duracion": {strconv.Itoa(int(endsAt.Sub(startsAt).Minutes()))},
+		"duracion": {duration},
 	}
 	starts := startsAt
-	slotKey := "freed:" + courtID.String() + ":" + day + ":" + hour
+	// Without the court's sport the court stands for it, so that courts of
+	// different sports are never merged.
+	if sport == "" {
+		sport = courtID.String()
+	}
+	// The trailing separator keeps a duration from matching a longer one that
+	// starts with it.
+	slotKey := "freed:" + sport + ":" + day + ":" + hour + ":" + duration + ":"
 	queued, err := s.store.QueueFreedStory(ctx, complexstore.NewStory{
 		ComplexID: complexID,
 		Kind:      complexstore.StoryKindFreed,
 		// Keyed by the booking too: the slot booked and cancelled again is a
-		// new story, unless one for the slot is still waiting to go out.
-		DedupKey:     slotKey + ":" + bookingID.String(),
-		SlotKey:      slotKey,
-		ImageURL:     s.imageURL(slug, "liberado", q),
-		QueuedDay:    timezone.Day(now.In(timezone.Argentina)),
+		// new story, unless one for such a slot is pending or just went out.
+		DedupKey:       slotKey + bookingID.String(),
+		SlotKey:        slotKey,
+		PublishedSince: now.Add(-storyRepeatAfter),
+		ImageURL:       s.imageURL(slug, "liberado", q),
+		// The cap counts the day the story goes out, not the night it was freed.
+		QueuedDay:    timezone.Day(publishAt.In(timezone.Argentina)),
 		SlotStartsAt: &starts,
 		ScheduledFor: publishAt,
 	})
@@ -308,6 +330,8 @@ func (s *InstagramStories) PublishDue(ctx context.Context) StoryRunOutcome {
 		return out
 	}
 	out.Claimed = len(stories)
+	// failure is one failed story's reason, for the run's single error.
+	failure := ""
 	for i := range stories {
 		st := &stories[i]
 		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < s.storyBudget() {
@@ -326,6 +350,7 @@ func (s *InstagramStories) PublishDue(ctx context.Context) StoryRunOutcome {
 			out.Skipped++
 		case complexstore.StoryFailed:
 			out.Failed++
+			failure = scrubStoryReason(state.Reason, token)
 		default:
 			if state.Attempts > st.Attempts {
 				out.Retrying++
@@ -333,6 +358,10 @@ func (s *InstagramStories) PublishDue(ctx context.Context) StoryRunOutcome {
 				out.Waiting++
 			}
 		}
+	}
+	if out.Failed > 0 {
+		// One error per run, with a constant message, is what reaches Sentry.
+		s.logger.Error("instagram stories: a run had failed stories", "failed", out.Failed, "sample_reason", failure)
 	}
 	return out
 }
@@ -436,7 +465,8 @@ func (s *InstagramStories) publishedState(st *complexstore.QueuedStory, mediaID 
 
 // gate decides whether the story may be published now and returns the account
 // to publish with. A non-nil state stops the story here: quiet hours, the
-// owner turned it off, its day or its slot passed, or the connection is gone.
+// owner turned it off, its day or its slot passed, the connection is gone, or
+// the complex cannot take bookings.
 func (s *InstagramStories) gate(ctx context.Context, st *complexstore.QueuedStory, now time.Time) (*complexstore.StoryAccount, *complexstore.StoryState) {
 	stop := func(state complexstore.StoryState) (*complexstore.StoryAccount, *complexstore.StoryState) {
 		return nil, &state
@@ -456,7 +486,7 @@ func (s *InstagramStories) gate(ctx context.Context, st *complexstore.QueuedStor
 		return stop(s.skipped(st, StorySkipDisabled))
 	case st.Kind == complexstore.StoryKindDaily && !sameDay(st.QueuedDay, now):
 		return stop(s.skipped(st, StorySkipDayPassed))
-	case st.Kind == complexstore.StoryKindFreed && (st.SlotStartsAt == nil || st.SlotStartsAt.Sub(now) < storyMinLead):
+	case st.Kind == complexstore.StoryKindFreed && (st.SlotStartsAt == nil || st.SlotStartsAt.Sub(now) < storyMinLead-storyLateGrace):
 		return stop(s.skipped(st, StorySkipTooClose))
 	}
 	acct, err := s.store.StoryAccount(ctx, st.ComplexID)
@@ -467,6 +497,8 @@ func (s *InstagramStories) gate(ctx context.Context, st *complexstore.QueuedStor
 		return stop(s.deferred(st, now, err))
 	case acct.NeedsReconnect || !acct.ExpiresAt.After(now):
 		return stop(s.skipped(st, StorySkipAccountUnusable))
+	case !acct.MPConnected:
+		return stop(s.skipped(st, StorySkipBookingsOffline))
 	}
 	return acct, nil
 }

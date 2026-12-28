@@ -36,7 +36,7 @@ func (s *Service) freeWaitlistSlot(ctx context.Context, freed waitlist.Freed) {
 // complex's freed-slot story. It must not fail or block: it runs after the
 // cancellation is committed, on its own goroutine, and logs its own errors.
 type FreedSlotListener interface {
-	SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time)
+	SlotCancelled(ctx context.Context, bookingID, complexID, courtID uuid.UUID, sport, slug string, startsAt, endsAt time.Time)
 }
 
 // announceFreedSlot hands a cancelled booking's slot to the freed-slot
@@ -47,11 +47,11 @@ type FreedSlotListener interface {
 // booking's status before the cancellation, which the caller reads before it
 // overwrites b.Status: by the time the slot is announced the booking reads
 // cancelled whatever it was.
-func (s *Service) announceFreedSlot(ctx context.Context, complex *complexstore.Complex, b *bookingstore.Booking, previousStatus bookingstore.BookingStatus) {
+func (s *Service) announceFreedSlot(ctx context.Context, complex *complexstore.Complex, b *bookingstore.Booking, sport string, previousStatus bookingstore.BookingStatus) {
 	if s.freedSlots == nil || previousStatus != bookingstore.BookingStatusConfirmed {
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
 	bookingID, complexID, courtID, slug, startsAt, endsAt := b.ID, complex.ID, b.CourtID, complex.Slug, b.StartsAt, b.EndsAt
-	s.run(func() { s.freedSlots.SlotCancelled(ctx, bookingID, complexID, courtID, slug, startsAt, endsAt) })
+	s.run(func() { s.freedSlots.SlotCancelled(ctx, bookingID, complexID, courtID, sport, slug, startsAt, endsAt) })
 }

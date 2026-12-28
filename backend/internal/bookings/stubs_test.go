@@ -1149,7 +1149,7 @@ func (s *stubRefunder) AutoRefundIfPaid(_ context.Context, b *bookingstore.Booki
 // freedSlot is one slot a cancellation handed to the freed-slot listener.
 type freedSlot struct {
 	ComplexID, CourtID uuid.UUID
-	Slug               string
+	Sport, Slug        string
 	StartsAt, EndsAt   time.Time
 }
 
@@ -1158,8 +1158,8 @@ type stubFreedSlots struct {
 	slots []freedSlot
 }
 
-func (s *stubFreedSlots) SlotCancelled(_ context.Context, _, complexID, courtID uuid.UUID, slug string, startsAt, endsAt time.Time) {
-	s.slots = append(s.slots, freedSlot{complexID, courtID, slug, startsAt, endsAt})
+func (s *stubFreedSlots) SlotCancelled(_ context.Context, _, complexID, courtID uuid.UUID, sport, slug string, startsAt, endsAt time.Time) {
+	s.slots = append(s.slots, freedSlot{complexID, courtID, sport, slug, startsAt, endsAt})
 }
 
 // stubWaitlist records every slot the booking paths hand to the waitlist.

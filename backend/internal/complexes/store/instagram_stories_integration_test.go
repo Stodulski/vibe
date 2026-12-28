@@ -148,6 +148,116 @@ func TestIntegration_AFreedSlotCanBeAnnouncedAgain(t *testing.T) {
 	}
 }
 
+// A published story covers slots alike until it is older than PublishedSince,
+// and a slot key matches only its whole duration.
+func TestIntegration_APublishedFreedStoryCoversItsSlotForAWhile(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	bypass := data.ContextWithTenantBypass(context.Background())
+	s := f.Stores.InstagramStories
+	now := time.Now()
+	if _, err := s.SaveStorySettings(ctx, f.ComplexID, complexstore.StorySettings{DailyTime: "10:00", FreedEnabled: true, FreedDailyCap: 10}, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	queue := func(slotKey, booking string, since time.Time) bool {
+		t.Helper()
+		story := freedStory(f.ComplexID, slotKey+booking, storyDay, now.Add(-time.Minute))
+		story.SlotKey, story.PublishedSince = slotKey, since
+		ok, err := s.QueueFreedStory(ctx, story)
+		if err != nil {
+			t.Fatalf("QueueFreedStory: %v", err)
+		}
+		return ok
+	}
+	const key = "freed:padel:2026-11-20:20:00:600:"
+	if !queue(key, "b1", now.Add(-3*time.Hour)) {
+		t.Fatal("the first cancellation was not queued")
+	}
+	claimed, err := s.ClaimDueStories(bypass, now, now.Add(time.Minute), 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	published := now.Add(-time.Hour)
+	for _, st := range claimed {
+		if st.ComplexID == f.ComplexID {
+			if err := s.SaveStoryState(bypass, st.ID, complexstore.StoryState{Status: complexstore.StoryPublished, NextAttemptAt: now, PublishedAt: &published}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if queue(key, "b2", now.Add(-3*time.Hour)) {
+		t.Fatal("queued although the slot's story went out an hour ago")
+	}
+	if !queue("freed:padel:2026-11-20:20:00:60:", "b3", now.Add(-3*time.Hour)) {
+		t.Fatal("a 60 minute slot was covered by a 600 minute one")
+	}
+	if !queue(key, "b4", now.Add(-30*time.Minute)) {
+		t.Fatal("not queued although the story is older than the window")
+	}
+}
+
+// The publishing account says whether the complex can take bookings online.
+func TestIntegration_StoryAccountReportsMercadoPago(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := data.ContextWithTenantBypass(context.Background())
+	saveIG(t, ctx, f.Stores.Instagram, f.ComplexID, "IGAAmp-token", time.Now().Add(30*24*time.Hour))
+	connected := func() bool {
+		t.Helper()
+		acct, err := f.Stores.InstagramStories.StoryAccount(ctx, f.ComplexID)
+		if err != nil {
+			t.Fatalf("StoryAccount: %v", err)
+		}
+		return acct.MPConnected
+	}
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_access_token = NULL WHERE id = $1`, f.ComplexID); err != nil {
+		t.Fatal(err)
+	}
+	if connected() {
+		t.Fatal("connected with no MercadoPago token stored")
+	}
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_access_token = 'unreadable' WHERE id = $1`, f.ComplexID); err != nil {
+		t.Fatal(err)
+	}
+	if connected() {
+		t.Fatal("connected with a token that does not open")
+	}
+	if err := f.Stores.Complexes.UpdateMPCredentials(ctx, f.ComplexID, "APP_USR-access", "TG-refresh", "123", 3600); err != nil {
+		t.Fatalf("UpdateMPCredentials: %v", err)
+	}
+	if !connected() {
+		t.Fatal("not connected after storing the credentials")
+	}
+}
+
+// Saving another Instagram account turns both story switches off; saving the
+// same one, or the first one, leaves them as they are.
+func TestIntegration_AnotherAccountTurnsTheStoriesOff(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	on := complexstore.StorySettings{DailyEnabled: true, DailyTime: "12:00", FreedEnabled: true, FreedDailyCap: 7}
+	if _, err := f.Stores.InstagramStories.SaveStorySettings(ctx, f.ComplexID, on, storyDay); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, account string
+		keeps         bool
+	}{{"first connection", "1", true}, {"same account", "1", true}, {"another account", "2", false}} {
+		if err := f.Stores.Instagram.SaveInstagramConnection(ctx, &complexstore.InstagramConnection{
+			ComplexID: f.ComplexID, InstagramUserID: tc.account, Username: "club", AccountType: "BUSINESS",
+			AccessToken: "IGAAtoken", ExpiresAt: time.Now().Add(30 * 24 * time.Hour), ConnectedAt: time.Now(),
+		}); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		got, err := f.Stores.InstagramStories.GetStorySettings(ctx, f.ComplexID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.DailyEnabled != tc.keeps || got.FreedEnabled != tc.keeps || got.DailyTime != on.DailyTime || got.FreedDailyCap != on.FreedDailyCap {
+			t.Fatalf("%s: settings = %+v", tc.name, got)
+		}
+	}
+}
+
 // A complex's daily story is due once its time has come, while its connection
 // is usable, and until it is queued for that day.
 func TestIntegration_DailyStoryIsDueOncePerDayAfterItsTime(t *testing.T) {

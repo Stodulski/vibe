@@ -43,16 +43,17 @@ WHERE complex_id = sqlc.arg(complex_id)::uuid
   AND queued_day = sqlc.arg(queued_day)::date
   AND status IN ('pending', 'published');
 
--- name: HasPendingFreedStoryForSlot :one
--- A slot cancelled, booked and cancelled again before its first story went out
--- gets one story, not two.
+-- name: HasCurrentFreedStoryForSlot :one
+-- Slots alike (the slot key) get one story: none while one is pending, nor
+-- after one published since published_since.
 SELECT EXISTS (
     SELECT 1 FROM instagram_stories
     WHERE complex_id = sqlc.arg(complex_id)::uuid
       AND kind = 'freed'
-      AND status = 'pending'
+      AND (status = 'pending'
+           OR (status = 'published' AND published_at > sqlc.arg(published_since)::timestamptz))
       AND starts_with(dedup_key, sqlc.arg(slot_key)::text)
-) AS pending;
+) AS covered;
 
 -- name: InsertInstagramStory :execrows
 -- A story already queued under the same dedup key is left alone: it happens
@@ -128,10 +129,12 @@ ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg(row_limit)::int;
 
 -- name: GetInstagramStoryAccount :one
--- The connection the publisher publishes with, token included (sealed).
-SELECT instagram_user_id, access_token, expires_at, needs_reconnect
-FROM instagram_connections
-WHERE complex_id = sqlc.arg(complex_id)::uuid;
+-- The connection the publisher publishes with, token included (sealed), and
+-- the complex's sealed MercadoPago token: without one there is nothing to book.
+SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token
+FROM instagram_connections ic
+JOIN complexes c ON c.id = ic.complex_id
+WHERE ic.complex_id = sqlc.arg(complex_id)::uuid;
 
 -- name: MarkInstagramStoryAccountNeedsReconnect :execrows
 -- Meta refused the token while publishing (code 190). The failed token's
