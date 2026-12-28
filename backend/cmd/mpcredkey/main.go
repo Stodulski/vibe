@@ -16,8 +16,8 @@
 // rekey re-seals every v1 envelope under the keyring's active key. Any
 // entry in the keyring can open an existing envelope — that is what makes
 // key rotation possible: prepend the new key and deploy, run rekey, then drop
-// the retired key on the next deploy. A credential the API rewrote while the
-// tool was running is skipped, and the tool exits with an error: run it again.
+// the retired key on the next deploy. A credential the API rewrote while rekey
+// was running is skipped, and rekey exits with an error: run it again.
 //
 // Both subcommands are idempotent: seal only touches values that are not
 // already envelope-shaped, and rekey only touches values not yet under the
@@ -92,18 +92,19 @@ func main() {
 		log.Fatalf("%s: %v", mode, err)
 	}
 	fmt.Printf("%s: converted %d complex(es)\n", mode, converted)
-
-	if mode == "rekey" {
-		connections, skippedConnections, err := rekeyInstagram(ctx, pool, keyring)
-		if err != nil {
-			log.Fatalf("rekey: %v", err)
-		}
-		fmt.Printf("rekey: converted %d Instagram connection(s)\n", connections)
-		skipped += skippedConnections
+	if mode == "seal" {
+		// A skipped row was written by someone else, and every writer but the
+		// E2E seeds seals: two workers sealing at once is not an error.
+		return
 	}
-	if skipped > 0 {
-		//nolint:gosec // G706: as above.
-		log.Fatalf("%s: skipped %d row(s) that changed during the run; run it again", mode, skipped)
+
+	connections, skippedConnections, err := rekeyInstagram(ctx, pool, keyring)
+	if err != nil {
+		log.Fatalf("rekey: %v", err)
+	}
+	fmt.Printf("rekey: converted %d Instagram connection(s)\n", connections)
+	if skipped += skippedConnections; skipped > 0 {
+		log.Fatalf("rekey: skipped %d row(s) that changed during the run; run it again", skipped)
 	}
 }
 
