@@ -14,6 +14,8 @@ export interface UnsavedChangesBlocker {
   stay: () => void;
 }
 
+const tabOf = ({ search }: { search: string }) => new URLSearchParams(search).get('tab');
+
 /**
  * Holds an in-app navigation until the person says the unsaved changes can go.
  *
@@ -23,9 +25,9 @@ export interface UnsavedChangesBlocker {
  * intercepts the navigation *before* the unmount, so the form's state is still
  * there to go back to when the answer is "stay".
  *
- * Only a change of route is blocked: a `?tab=` or a `#section` on the page the
- * form is already on is not leaving the form, and confirming it would be a
- * dialog about nothing.
+ * A change of route or of `?tab=` is blocked: a page shows one tab at a time, so
+ * another tab unmounts the form too. Any other parameter or a `#section` is not
+ * leaving the form, and confirming it would be a dialog about nothing.
  *
  * This covers navigations the router owns. Closing the tab or hitting reload
  * is a different mechanism (`beforeunload`) with its own tradeoffs, and is
@@ -39,7 +41,8 @@ export interface UnsavedChangesBlocker {
  */
 export function useUnsavedChangesBlocker(isDirty: boolean): UnsavedChangesBlocker {
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => isDirty && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      isDirty && (currentLocation.pathname !== nextLocation.pathname || tabOf(currentLocation) !== tabOf(nextLocation)),
   );
 
   useUnsavedWork(isDirty);
