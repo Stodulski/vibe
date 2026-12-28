@@ -1,9 +1,7 @@
-// Command mpcredkey is a standalone operator tool for converting MercadoPago
-// OAuth credentials between plaintext and the v1 encryption envelope
-// (internal/crypto). It exists for developer and E2E databases only — see
-// design.md's Migration/Rollout section: nothing is deployed yet, so there
-// is no production ciphertext to convert or roll forward, only seed and
-// test data.
+// Command mpcredkey is a standalone operator tool for the credentials the
+// database holds sealed in the v1 encryption envelope (internal/crypto) under
+// MP_CREDENTIAL_KEYS: the Mercado Pago OAuth tokens on complexes and the
+// Instagram token on instagram_connections.
 //
 // Usage:
 //
@@ -11,17 +9,19 @@
 //	mpcredkey rekey -db-dsn=<dsn> -mp-credential-keys=kid:base64key[,...]
 //
 // seal converts plaintext mp_access_token/mp_refresh_token values to the v1
-// envelope, sealed under the keyring's active (first) key.
+// envelope, sealed under the keyring's active (first) key. It is for developer
+// and E2E databases, and leaves Instagram alone: those tokens were never stored
+// as plain text.
 //
 // rekey re-seals every v1 envelope under the keyring's active key. Any
 // entry in the keyring can open an existing envelope — that is what makes
-// key rotation possible: prepend the new key, run rekey, then drop the
-// retired key on the next deploy.
+// key rotation possible: prepend the new key and deploy, run rekey, then drop
+// the retired key on the next deploy. An Instagram token the API rewrote while
+// rekey was running is skipped and counted; run rekey again until none is.
 //
 // Both subcommands are idempotent: seal only touches values that are not
-// already envelope-shaped, and rekey only touches values that already are,
-// so running either one twice (or running the wrong one) converts nothing
-// on the second pass.
+// already envelope-shaped, and rekey only touches values not yet under the
+// active key, so running either one twice converts nothing on the second pass.
 //
 // Precedent: cmd/benchmark, the other standalone operator script that talks
 // to the database directly with pgxpool rather than through cmd/api.
@@ -67,7 +67,12 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	pool, err := pgxpool.New(ctx, dsn)
+	config, err := poolConfig(dsn)
+	if err != nil {
+		cancel()
+		log.Fatalf("parsing dsn: %v", err)
+	}
+	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		cancel()
 		//nolint:gocritic // exitAfterDefer: the deferred cancel() is already replicated
@@ -82,7 +87,20 @@ func main() {
 		// tool, not untrusted network input.
 		log.Fatalf("%s: %v", mode, err)
 	}
-	fmt.Printf("%s: converted %d complex(es)\n", mode, converted)
+	if mode == "seal" {
+		fmt.Printf("seal: converted %d complex(es)\n", converted)
+		return
+	}
+
+	connections, skipped, err := rekeyInstagram(ctx, pool, keyring)
+	if err != nil {
+		log.Fatalf("rekey: %v", err)
+	}
+	fmt.Printf("rekey: converted %d complex(es) and %d Instagram connection(s)\n", converted, connections)
+	if skipped > 0 {
+		fmt.Printf("rekey: skipped %d Instagram connection(s) that changed during the run; "+
+			"run rekey again before dropping the old key\n", skipped)
+	}
 }
 
 // parseFlags parses the subcommand's flags, falling back to DATABASE_URL /
