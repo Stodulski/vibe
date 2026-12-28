@@ -182,10 +182,19 @@ test('a freed-slot story names the sport and the hour, not the court, while that
   assert.deepEqual(text.slot, { time: '19:30', day: 'Hoy, jueves 19', sport: 'Pádel' });
 });
 
-test('a freed-slot story for a slot taken again, unknown, or of another court is not drawn', () => {
+test('a freed-slot story stands for the courts of its sport: it is drawn while any has the slot free', () => {
+  const grid = availability();
+  const ask = () =>
+    storyText(facts, grid, 'la-zona-f5', { piece: 'liberado', date: TODAY, time: '19:30', courtId: 'c1' }, TODAY, LABELS);
+  assert.equal(ask()?.slot?.sport, 'Pádel', 'taken on c1, free on c2');
+  grid.courts[1].slots[1].available = false;
+  grid.courts[2].slots = [slot('19:30', 1170, true)];
+  assert.equal(ask(), null, 'free only on a court of another sport');
+});
+
+test('a freed-slot story for a slot off the grid or of an unknown court is not drawn', () => {
   const ask = (time: string, courtId: string) =>
     storyText(facts, availability(), 'la-zona-f5', { piece: 'liberado', date: TODAY, time, courtId }, TODAY, LABELS);
-  assert.equal(ask('19:30', 'c1'), null, 'taken on that court');
   assert.equal(ask('17:00', 'c2'), null, 'not on the grid');
   assert.equal(ask('19:30', 'nope'), null, 'unknown court');
 });
