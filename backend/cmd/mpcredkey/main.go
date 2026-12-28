@@ -16,8 +16,8 @@
 // rekey re-seals every v1 envelope under the keyring's active key. Any
 // entry in the keyring can open an existing envelope — that is what makes
 // key rotation possible: prepend the new key and deploy, run rekey, then drop
-// the retired key on the next deploy. An Instagram token the API rewrote while
-// rekey was running is skipped and counted; run rekey again until none is.
+// the retired key on the next deploy. A credential the API rewrote while the
+// tool was running is skipped, and the tool exits with an error: run it again.
 //
 // Both subcommands are idempotent: seal only touches values that are not
 // already envelope-shaped, and rekey only touches values not yet under the
@@ -64,14 +64,14 @@ func main() {
 		log.Fatalf("parsing keyring: %v", err)
 	}
 
+	config, err := poolConfig(dsn)
+	if err != nil {
+		log.Fatalf("parsing dsn: %v", err)
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 
-	config, err := poolConfig(dsn)
-	if err != nil {
-		cancel()
-		log.Fatalf("parsing dsn: %v", err)
-	}
 	pool, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		cancel()
@@ -81,25 +81,29 @@ func main() {
 	}
 	defer pool.Close()
 
-	converted, err := convertCredentials(ctx, pool, keyring, mode)
+	if err := requireBypass(ctx, pool); err != nil {
+		log.Fatalf("%v", err)
+	}
+
+	converted, skipped, err := convertCredentials(ctx, pool, keyring, mode)
 	if err != nil {
 		//nolint:gosec // G706: mode is CLI-operator-controlled argv on a local admin
 		// tool, not untrusted network input.
 		log.Fatalf("%s: %v", mode, err)
 	}
-	if mode == "seal" {
-		fmt.Printf("seal: converted %d complex(es)\n", converted)
-		return
-	}
+	fmt.Printf("%s: converted %d complex(es)\n", mode, converted)
 
-	connections, skipped, err := rekeyInstagram(ctx, pool, keyring)
-	if err != nil {
-		log.Fatalf("rekey: %v", err)
+	if mode == "rekey" {
+		connections, skippedConnections, err := rekeyInstagram(ctx, pool, keyring)
+		if err != nil {
+			log.Fatalf("rekey: %v", err)
+		}
+		fmt.Printf("rekey: converted %d Instagram connection(s)\n", connections)
+		skipped += skippedConnections
 	}
-	fmt.Printf("rekey: converted %d complex(es) and %d Instagram connection(s)\n", converted, connections)
 	if skipped > 0 {
-		fmt.Printf("rekey: skipped %d Instagram connection(s) that changed during the run; "+
-			"run rekey again before dropping the old key\n", skipped)
+		//nolint:gosec // G706: as above.
+		log.Fatalf("%s: skipped %d row(s) that changed during the run; run it again", mode, skipped)
 	}
 }
 
@@ -134,32 +138,37 @@ type credentialRow struct {
 
 // convertCredentials walks every complex holding a MercadoPago credential in
 // either column and converts each according to mode. A complex whose columns
-// are both already in the target shape is read but not written.
-func convertCredentials(ctx context.Context, pool *pgxpool.Pool, keyring *crypto.Keyring, mode string) (int, error) {
-	rows, err := fetchCredentialRows(ctx, pool)
+// are both already in the target shape is read but not written. skipped counts
+// the rows that changed between the read and the write.
+func convertCredentials(ctx context.Context, db database, keyring *crypto.Keyring, mode string) (converted, skipped int, err error) {
+	rows, err := fetchCredentialRows(ctx, db)
 	if err != nil {
-		return 0, fmt.Errorf("reading credential rows: %w", err)
+		return 0, 0, fmt.Errorf("reading credential rows: %w", err)
 	}
 
-	converted := 0
 	for _, row := range rows {
 		newAccess, accessChanged, err := convertColumn(keyring, row.id, mpcred.AccessTokenColumn, row.accessToken, mode)
 		if err != nil {
-			return converted, fmt.Errorf("complex %s: %s mp_access_token: %w", row.id, mode, err)
+			return converted, skipped, fmt.Errorf("complex %s: %s mp_access_token: %w", row.id, mode, err)
 		}
 		newRefresh, refreshChanged, err := convertColumn(keyring, row.id, mpcred.RefreshTokenColumn, row.refreshToken, mode)
 		if err != nil {
-			return converted, fmt.Errorf("complex %s: %s mp_refresh_token: %w", row.id, mode, err)
+			return converted, skipped, fmt.Errorf("complex %s: %s mp_refresh_token: %w", row.id, mode, err)
 		}
 		if !accessChanged && !refreshChanged {
 			continue
 		}
-		if err := writeCredentialRow(ctx, pool, row.id, newAccess, newRefresh); err != nil {
-			return converted, fmt.Errorf("complex %s: writing converted credentials: %w", row.id, err)
+		written, err := writeCredentialRow(ctx, db, row, newAccess, newRefresh)
+		if err != nil {
+			return converted, skipped, fmt.Errorf("complex %s: writing converted credentials: %w", row.id, err)
 		}
-		converted++
+		if written {
+			converted++
+		} else {
+			skipped++
+		}
 	}
-	return converted, nil
+	return converted, skipped, nil
 }
 
 // convertColumn converts a single stored value according to mode. seal only
@@ -229,8 +238,8 @@ func isEnvelope(value string) bool {
 // fetchCredentialRows reads every complex with a non-null credential in
 // either column. A complex with neither set is never walked — there is
 // nothing to convert.
-func fetchCredentialRows(ctx context.Context, pool *pgxpool.Pool) ([]credentialRow, error) {
-	rows, err := pool.Query(ctx,
+func fetchCredentialRows(ctx context.Context, db database) ([]credentialRow, error) {
+	rows, err := db.Query(ctx,
 		`SELECT id, mp_access_token, mp_refresh_token FROM complexes
 		 WHERE mp_access_token IS NOT NULL OR mp_refresh_token IS NOT NULL`)
 	if err != nil {
@@ -251,10 +260,16 @@ func fetchCredentialRows(ctx context.Context, pool *pgxpool.Pool) ([]credentialR
 
 // writeCredentialRow persists converted access/refresh values. The caller
 // passes the original value back unchanged for a column convertColumn did
-// not touch, so this is always a plain two-column UPDATE.
-func writeCredentialRow(ctx context.Context, pool *pgxpool.Pool, id uuid.UUID, access, refresh pgtype.Text) error {
-	_, err := pool.Exec(ctx,
-		`UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2 WHERE id = $3`,
-		access, refresh, id)
-	return err
+// not touch, so this is always a two-column UPDATE. It writes only while the
+// row still holds what was read: a refresh or a disconnect since then wins,
+// and false reports that nothing was written.
+func writeCredentialRow(ctx context.Context, db database, row credentialRow, access, refresh pgtype.Text) (bool, error) {
+	tag, err := db.Exec(ctx,
+		`UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2
+		 WHERE id = $3 AND mp_access_token IS NOT DISTINCT FROM $4 AND mp_refresh_token IS NOT DISTINCT FROM $5`,
+		access, refresh, row.id, row.accessToken, row.refreshToken)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }

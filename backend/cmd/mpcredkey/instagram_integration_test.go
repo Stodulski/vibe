@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	datatest "github.com/stodulski/vibe-server/internal/data/datatest"
 )
@@ -55,5 +57,41 @@ func TestRekeyDoesNotOverwriteARefreshedInstagramToken(t *testing.T) {
 	written, err = writeInstagramToken(ctx, f.DB, instagramRow{f.ComplexID, current}, "v1.k.fresh")
 	if err != nil || !written || stored() != "v1.k.fresh" {
 		t.Fatalf("current write: written = %v, err = %v", written, err)
+	}
+}
+
+// The same guard for Mercado Pago: a refresh that lands during the run wins,
+// and so does a disconnect, which leaves both columns NULL.
+func TestConvertDoesNotOverwriteChangedMercadoPagoCredentials(t *testing.T) {
+	f := datatest.Isolated(t)
+	ctx := f.Scoped(context.Background())
+	text := func(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+	set := func(access, refresh string) {
+		t.Helper()
+		if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2 WHERE id = $3`,
+			text(access), text(refresh), f.ComplexID); err != nil {
+			t.Fatalf("storing credentials: %v", err)
+		}
+	}
+
+	read := credentialRow{id: f.ComplexID, accessToken: text("v1.old.a"), refreshToken: text("v1.old.r")}
+	for name, now := range map[string][2]string{
+		"refreshed":    {"v1.old.a2", "v1.old.r2"},
+		"disconnected": {"", ""},
+	} {
+		set(now[0], now[1])
+		written, err := writeCredentialRow(ctx, f.DB, read, text("v1.new.a"), text("v1.new.r"))
+		if err != nil || written {
+			t.Fatalf("%s: written = %v, err = %v, want the row left alone", name, written, err)
+		}
+	}
+
+	// Unchanged rows are written, one with no refresh token included.
+	set("v1.old.a", "")
+	read.refreshToken = pgtype.Text{}
+	written, err := writeCredentialRow(ctx, f.DB, read, text("v1.new.a"), pgtype.Text{})
+	if err != nil || !written {
+		t.Fatalf("unchanged: written = %v, err = %v, want it written", written, err)
 	}
 }

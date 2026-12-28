@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -13,9 +14,10 @@ import (
 	"github.com/stodulski/vibe-server/internal/crypto"
 )
 
-// database is what the Instagram pass needs from *pgxpool.Pool.
+// database is what the conversions need from *pgxpool.Pool.
 type database interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
@@ -35,6 +37,19 @@ func poolConfig(dsn string) (*pgxpool.Config, error) {
 	}
 	config.ConnConfig.RuntimeParams["app.bypass_tenant"] = "on"
 	return config, nil
+}
+
+// requireBypass stops the run when the server did not take the setting: a
+// connection pooler may drop it, and the tool would then see no rows.
+func requireBypass(ctx context.Context, db database) error {
+	var on bool
+	if err := db.QueryRow(ctx, `SELECT COALESCE(current_setting('app.bypass_tenant', true), '') = 'on'`).Scan(&on); err != nil {
+		return fmt.Errorf("checking the tenant bypass: %w", err)
+	}
+	if !on {
+		return errors.New("the connection dropped app.bypass_tenant; connect to PostgreSQL directly, not through a pooler")
+	}
+	return nil
 }
 
 // rekeyInstagram re-seals every Instagram token under the active key. skipped
