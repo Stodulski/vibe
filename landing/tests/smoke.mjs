@@ -943,13 +943,11 @@ async function testEnlacesPegados() {
  * la diferencia importa, porque las tildes y las letras anchas mueven el ancho
  * sin mover el conteo.
  *
- * Esto no es teorico. La guia de MercadoPago pasaba el limite de caracteres de
- * scripts/seo-gate.mjs (64 de 65) y aun asi medía 607px de title y 999px de
+ * Esto no es teorico. La guia de MercadoPago pasaba el limite de caracteres
+ * (64 de 65) y aun asi medía 607px de title y 999px de
  * description: Google la cortaba de los dos lados y el conteo no lo mostraba.
  *
- * Vive aca y no en el gate porque medir pixeles necesita un canvas, o sea un
- * navegador, y el gate corre dentro del build de Vercel donde no hay ninguno.
- * El gate se queda con los caracteres como red gruesa; el ancho real se mide aca.
+ * Vive aca porque medir pixeles necesita un canvas, o sea un navegador.
  */
 async function testAnchoEnSerp() {
   const p = await newPage();

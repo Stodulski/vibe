@@ -1,10 +1,8 @@
 /**
- * Checks the SEO gate (scripts/seo-gate.mjs) and the smoke test (tests/smoke.mjs) share:
- *
- * - placeholder data that must never reach the storefront: obvious junk words in a title or
- *   heading, and phone numbers made of one repeated digit run (+541111111111);
- * - JSON-LD dateModified values that disagree with the page's sitemap lastmod, which means
- *   src/data/page-dates.json was not regenerated and committed with the change.
+ * Helpers the Markdown build (scripts/build-markdown.mjs) and the smoke test (tests/smoke.mjs)
+ * use: which pages are indexable, and placeholder data that must never reach the storefront
+ * (obvious junk words in a title or heading, and phone numbers made of one repeated digit
+ * run, like +541111111111).
  *
  * Pure: no network and no files, so node:test can run it.
  */
@@ -56,63 +54,4 @@ export function placeholderProblemsInHtml(html) {
     if (placeholderPhone(match[1])) problems.push(`teléfono placeholder ${match[1].trim()}`);
   }
   return problems;
-}
-
-/**
- * JSON-LD dates that disagree with the sitemap, for the routes whose dateModified comes from
- * page-dates.json. Any other route is not compared: a guide's date is its own.
- */
-export function dateDriftProblems({ jsonLd, sitemap, routes }) {
-  const problems = [];
-  for (const route of routes) {
-    const shown = jsonLd.get(route);
-    const listed = sitemap.get(route);
-    if (shown === undefined || listed === undefined || shown === listed) continue;
-    problems.push(
-      `${route}: la fecha del JSON-LD es ${shown} y el sitemap dice ${listed}. ` +
-        'Corré `pnpm build` y commiteá src/data/page-dates.json.',
-    );
-  }
-  return problems;
-}
-
-/* ------------------------------------------------- fichas: complejos y ciudades */
-
-/**
- * Que tipo de pagina es una ruta. Las fichas (la pagina de un complejo, /c/<slug>, y
- * la de una ciudad, /canchas/<ciudad>) salen todas de una plantilla y su texto es el
- * dato que cargo cada dueno: el minimo de palabras y el solapamiento de vocabulario,
- * pensados para guias y tutoriales, en ellas solo miden la plantilla. Una ficha se
- * juzga por sus datos, como una ficha de negocio en Google: ver fichaProblems.
- */
-export function pageKind(route) {
-  if (/^\/c\/[^/]+$/.test(route)) return 'ficha';
-  if (/^\/canchas\/[^/]+$/.test(route)) return 'hub';
-  return 'contenido';
-}
-
-const texto = (valor) => (typeof valor === 'string' ? valor.trim() : '');
-
-/**
- * Lo que una ficha indexable tiene que declarar en su JSON-LD. La de un complejo, el
- * lugar (SportsActivityLocation) con su nombre y la localidad de su direccion: es lo
- * que la identifica. La de una ciudad, la lista de complejos (CollectionPage con su
- * ItemList). Devuelve los problemas, vacio si esta bien.
- */
-export function fichaProblems(kind, bloques) {
-  if (kind === 'ficha') {
-    const lugar = bloques.find((b) => b?.['@type'] === 'SportsActivityLocation');
-    if (!lugar || !texto(lugar.name) || !texto(lugar.address?.addressLocality)) {
-      return ['la ficha del complejo no declara su lugar (SportsActivityLocation) con nombre y localidad'];
-    }
-    return [];
-  }
-  if (kind === 'hub') {
-    const coleccion = bloques.find((b) => b?.['@type'] === 'CollectionPage');
-    if (coleccion?.mainEntity?.['@type'] !== 'ItemList') {
-      return ['la ficha de la ciudad no declara su lista de complejos (CollectionPage con ItemList)'];
-    }
-    return [];
-  }
-  return [];
 }

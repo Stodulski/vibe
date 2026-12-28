@@ -541,7 +541,7 @@ export function hubRobots(complexCount: number, status = 200): string {
 /**
  * The canonical the hub page declares in its head: the city URL while the page is indexable,
  * none when it is noindex. A page that asks not to be indexed must not present itself as the
- * canonical version of anything (the same rule BaseLayout and the SEO gate apply). The view
+ * canonical version of anything (the same rule BaseLayout applies). The view
  * keeps `canonical` either way, for the breadcrumb.
  */
 export function pageCanonical(view: Pick<HubView, 'canonical' | 'robots'>): string | undefined {

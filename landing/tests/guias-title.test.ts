@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guias, guiaTitle } from '../src/data/guias.ts';
 
-/* La banda es la misma que aplica scripts/seo-gate.mjs al title renderizado. */
+/* Mas corto desperdicia el resultado de busqueda; mas largo, Google lo corta. */
 const MIN = 20;
 const MAX = 60;
 
@@ -14,7 +14,7 @@ test('every guia <title> ends with " | Vibe", as the tutorials already do', () =
   }
 });
 
-test('every guia <title> stays inside the band seo-gate enforces', () => {
+test('every guia <title> stays between 20 and 60 characters', () => {
   for (const g of guias) {
     const largo = guiaTitle(g).length;
     assert.ok(largo >= MIN && largo <= MAX, `${g.slug} mide ${largo}: ${guiaTitle(g)}`);

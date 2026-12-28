@@ -77,7 +77,9 @@ export async function provisionWorld(
 ): Promise<EventsWorld> {
   const owner = await registerOwner(key);
   const api = await createApiHelper(undefined, owner);
-  const slug = `e2e-${key}`;
+  // Unique per call: a retry provisions the world again, and a fixed slug is
+  // already taken by the first attempt.
+  const slug = `e2e-${key}-${randomUUID().slice(0, 8)}`;
   const { complex, court } = await api.setupFullComplex({ name: `Complejo ${key}`, slug, ...complexOverrides });
   const courts = [court];
   for (let i = 2; i <= courtCount; i++) {

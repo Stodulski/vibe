@@ -110,8 +110,8 @@ export type Guia = {
    *
    * Es el recíproco del campo `guia` de un tutorial, y va escrito a mano en vez
    * de importado: `tutoriales.ts` ya importa el tipo `Bloque` de acá, así que
-   * importar de vuelta cerraría el ciclo. El día que un slug cambie, el chequeo
-   * de huérfanas del seo-gate lo caza.
+   * importar de vuelta cerraría el ciclo. Si un slug cambia hay que
+   * actualizarlo acá: nada lo chequea.
    *
    * Importa que exista: las guías son las únicas páginas con impresiones
    * propias, así que son la puerta de entrada. Sin esta salida, el que llega
