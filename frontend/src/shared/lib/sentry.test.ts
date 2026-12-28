@@ -1,12 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 // @vitest-environment node
-import { scrubEvent, scrubBreadcrumb } from './sentry';
+import { scrubEvent, scrubBreadcrumb, scrubReplayUrls } from './sentry';
 
 const mockInit = vi.fn<(config: Record<string, unknown>) => void>();
 const mockReactRouterBrowserTracingIntegration = vi
   .fn<(options: unknown) => { name: string }>()
   .mockReturnValue({ name: 'ReactRouterBrowserTracing' });
 const mockReplayIntegration = vi.fn<() => { name: string }>().mockReturnValue({ name: 'Replay' });
+const mockAddIntegration = vi.fn<(integration: { name: string }) => void>();
 const mockSetTag = vi.fn<(key: string, value: string) => void>();
 
 vi.mock('@sentry/react', () => ({
@@ -15,6 +16,10 @@ vi.mock('@sentry/react', () => ({
   },
   reactRouterBrowserTracingIntegration: (options: unknown) => mockReactRouterBrowserTracingIntegration(options),
   replayIntegration: () => mockReplayIntegration(),
+  addIntegration: (integration: { name: string }) => {
+    mockAddIntegration(integration);
+  },
+  addEventProcessor: () => undefined,
   setTag: (key: string, value: string) => {
     mockSetTag(key, value);
   },
@@ -72,6 +77,51 @@ describe('initSentry', () => {
         beforeBreadcrumb: freshScrubBreadcrumb,
       }),
     );
+  });
+});
+
+describe('session replay and secrets in the address', () => {
+  const openAt = (search: string) => {
+    vi.stubGlobal('window', { location: { search } });
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('records from the start on an ordinary page', async () => {
+    openAt('?view=week');
+    const { initSentry } = await importSentryWith('https://test@sentry.io/123');
+    initSentry();
+    expect(mockAddIntegration).toHaveBeenCalledWith({ name: 'Replay' });
+  });
+
+  it('waits until the visitor leaves the page whose address carries a token', async () => {
+    openAt('?token=abc123');
+    const { initSentry } = await importSentryWith('https://test@sentry.io/123');
+    initSentry();
+    vi.advanceTimersByTime(5000);
+    expect(mockAddIntegration).not.toHaveBeenCalled();
+
+    openAt('');
+    vi.advanceTimersByTime(5000);
+    expect(mockAddIntegration).toHaveBeenCalledExactlyOnceWith({ name: 'Replay' });
+  });
+
+  it('scrubs the pages a replay lists and leaves its other fields alone', () => {
+    const event = { type: 'replay_event', replay_id: 'r1', urls: ['https://app.test/x?token=abc&view=week'] };
+    expect(scrubReplayUrls(event as unknown as Parameters<typeof scrubReplayUrls>[0])).toEqual({
+      type: 'replay_event',
+      replay_id: 'r1',
+      urls: ['https://app.test/x?token=%5Bredacted%5D&view=week'],
+    });
   });
 });
 
