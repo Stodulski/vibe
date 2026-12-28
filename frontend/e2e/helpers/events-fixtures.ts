@@ -8,12 +8,12 @@ import { mpFake } from '../mp-fake/client';
 /**
  * Fixtures shared by the turnos fijos, canchas libres and torneos specs.
  *
- * Each spec file gets its own owner account and complex. Fixed bookings,
+ * Each call gets its own owner account and complex. Fixed bookings,
  * events and tournament matches block courts for whole windows, and a till is
  * one per complex, so running them on the shared complex would make them fight
  * every other authenticated spec (and each other) for the same courts and the
  * same cash session. An account owns at most one complex, hence one owner per
- * file.
+ * complex.
  */
 
 const API = `${process.env.E2E_BASE_URL ?? 'http://localhost:5173'}/api/v1`;
@@ -34,9 +34,9 @@ export interface EventsWorld {
   courts: ApiCourt[];
 }
 
-/** Registers the owner (an existing account is fine) and returns its credentials. */
-async function registerOwner(key: string): Promise<EventsOwner> {
-  const owner = { email: `e2e-${key}@test.com`, password: PASSWORD };
+/** Registers the owner of the world `id` and returns its credentials. */
+async function registerOwner(key: string, id: string): Promise<EventsOwner> {
+  const owner = { email: `e2e-${id}@test.com`, password: PASSWORD };
   const ctx = await apiRequest.newContext();
   try {
     const res = await ctx.post(`${API}/auth/register`, {
@@ -45,13 +45,13 @@ async function registerOwner(key: string): Promise<EventsOwner> {
         password: owner.password,
         first_name: 'Dueño',
         last_name: key,
-        phone: `+54911${String(Math.abs(hash(key)))
+        phone: `+54911${String(Math.abs(hash(id)))
           .padStart(8, '0')
           .slice(0, 8)}`,
         turnstile_token: TURNSTILE_TEST_TOKEN,
       },
     });
-    expect([201, 409]).toContain(res.status());
+    expect(res.status(), await res.text()).toBe(201);
   } finally {
     await ctx.dispose();
   }
@@ -75,11 +75,12 @@ export async function provisionWorld(
   courtCount = 2,
   complexOverrides: Record<string, unknown> = {},
 ): Promise<EventsWorld> {
-  const owner = await registerOwner(key);
+  // Unique per call: a retry, or another group of the same spec, provisions the
+  // world again. A fixed slug would be taken, and an owner has one complex only.
+  const id = `${key}-${randomUUID().slice(0, 8)}`;
+  const owner = await registerOwner(key, id);
   const api = await createApiHelper(undefined, owner);
-  // Unique per call: a retry provisions the world again, and a fixed slug is
-  // already taken by the first attempt.
-  const slug = `e2e-${key}-${randomUUID().slice(0, 8)}`;
+  const slug = `e2e-${id}`;
   const { complex, court } = await api.setupFullComplex({ name: `Complejo ${key}`, slug, ...complexOverrides });
   const courts = [court];
   for (let i = 2; i <= courtCount; i++) {

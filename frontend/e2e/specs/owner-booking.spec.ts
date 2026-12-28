@@ -44,17 +44,13 @@ test.describe('Owner Booking Management', () => {
     await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 });
     await expect(page.getByRole('heading', { name: 'Nueva reserva' })).toBeVisible();
 
-    // Step 1: "Cuándo y dónde" — pick a court, then a time slot. The Select
-    // triggers aren't wired to their FormField label (no htmlFor/aria-label),
-    // so their accessible name is their own text content (the placeholder
-    // until a value is picked) rather than "Cancha"/"Horario". Before a court
-    // is chosen, TimeField's placeholder also reads "Seleccionar una cancha"
-    // (see TimeField.tsx's `timePlaceholder`, `!courtId` branch) — so this
-    // filter matches both the court AND (disabled) time selects; `.first()`
-    // is the court one, since it renders first in the DOM.
+    // Step 1: "Cuándo y dónde" — pick a court, then a time slot. The court is
+    // found by its label, not its placeholder: with a single court in the
+    // complex the form has already chosen it, and how many there are depends on
+    // which specs ran before.
     await expect(page.getByText('Cuándo y dónde')).toBeVisible();
-    await page.getByRole('combobox').filter({ hasText: 'Seleccionar una cancha' }).first().click();
-    await page.getByRole('option').first().click();
+    await page.getByRole('combobox', { name: 'Cancha', exact: true }).click();
+    await page.getByRole('option', { name: new RegExp(`^${courtName} -`) }).click();
 
     const timeSelect = page.getByRole('combobox').filter({ hasText: '--:--' });
     await expect(timeSelect).toBeEnabled({ timeout: 10_000 });
