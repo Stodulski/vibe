@@ -8,6 +8,7 @@
 import type { ShareFacts } from '../complex-share.ts';
 import { complexPath } from '../hub.ts';
 import { STOREFRONT_ORIGIN } from '../storefront.ts';
+import { drawableName } from './story-name.ts';
 
 export const STORY_PIECES = ['libres', 'liberado'] as const;
 export type StoryPiece = (typeof STORY_PIECES)[number];
@@ -280,7 +281,7 @@ function freeSections(grid: StoryAvailability, labels: Readonly<Record<string, s
 }
 
 function baseText(facts: ShareFacts, slug: string): Pick<StoryText, 'name' | 'link'> {
-  return { name: facts.name.trim(), link: `${STOREFRONT_ORIGIN}${complexPath(slug)}`.replace(/^https:\/\//, '') };
+  return { name: drawableName(facts.name, slug), link: `${STOREFRONT_ORIGIN}${complexPath(slug)}`.replace(/^https:\/\//, '') };
 }
 
 /**
