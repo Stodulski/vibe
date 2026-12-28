@@ -36,11 +36,28 @@ export default defineConfig({
 
   globalSetup: './e2e/setup/global.setup.ts',
 
+  // In this order on purpose: tests start in project order, so the slow serial
+  // ones go first and the short ones fill the other worker. The CI shards cut
+  // the same order (PWTEST_SHARD_WEIGHTS in .github/workflows/e2e.yml).
   projects: [
     {
       name: 'setup',
       testDir: './e2e/setup',
       testMatch: 'auth.setup.ts',
+    },
+    {
+      // Every spec that opens or closes the shared complex's cash till. There
+      // is one till per complex and these all use the same complex, so two of
+      // them running at once close each other's session mid-test (seen in CI,
+      // where the suite runs on 2 workers). One worker here keeps them in
+      // sequence among themselves while the rest of the suite stays parallel.
+      name: 'till',
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+      dependencies: ['setup'],
+      workers: 1,
+      testMatch: ['cash.spec.ts', 'cash-flows.spec.ts', 'manual-refund.spec.ts', 'products.spec.ts', 'sell.spec.ts'],
     },
     {
       name: 'authenticated',
@@ -79,18 +96,18 @@ export default defineConfig({
       ],
     },
     {
-      // Every spec that opens or closes the shared complex's cash till. There
-      // is one till per complex and these all use the same complex, so two of
-      // them running at once close each other's session mid-test (seen in CI,
-      // where the suite runs on 2 workers). One worker here keeps them in
-      // sequence among themselves while the rest of the suite stays parallel.
-      name: 'till',
-      use: {
-        ...devices['Desktop Chrome'],
-      },
-      dependencies: ['setup'],
-      workers: 1,
-      testMatch: ['cash.spec.ts', 'cash-flows.spec.ts', 'manual-refund.spec.ts', 'products.spec.ts', 'sell.spec.ts'],
+      // Pay through the fake Mercado Pago (e2e/mp-fake) on complexes of their
+      // own (helpers/events-fixtures.ts provisionWorld), so they need neither
+      // the shared login nor the single-worker storefront project.
+      name: 'payments',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: [
+        'mp-storefront-payments.spec.ts',
+        // Its own seller at the fake, whose tokens it expires: what the fake
+        // does like Mercado Pago (credentials, expiry, refund webhooks) and
+        // what the backend does with it.
+        'mp-fake-fidelity.spec.ts',
+      ],
     },
     {
       // Storefront specs that pick a slot. Picking a court takes a 15-minute
@@ -118,7 +135,7 @@ export default defineConfig({
         'auth-navigation.spec.ts',
         // Public pages on the landing (see e2e/helpers/landing.ts). They use
         // no login, so they share the unauthenticated project. The ones that
-        // pick a slot run in 'storefront' below.
+        // pick a slot run in 'storefront' above.
         'public-cancel.spec.ts',
         'onboarding.spec.ts',
         // Registers and logs in its own dedicated, disposable owner account
@@ -130,14 +147,6 @@ export default defineConfig({
         // No login at all — a fresh, unauthenticated page/context is exactly
         // what its offline and service-worker-update checks need.
         'pwa.spec.ts',
-        // Pay through the fake Mercado Pago (e2e/mp-fake) on complexes of
-        // their own (helpers/events-fixtures.ts provisionWorld), so they need
-        // neither the shared login nor the single-worker storefront project.
-        'mp-storefront-payments.spec.ts',
-        // Its own complex and its own seller at the fake, whose tokens it
-        // expires: what the fake does like Mercado Pago (credentials, expiry,
-        // refund webhooks) and what the backend does with it.
-        'mp-fake-fidelity.spec.ts',
       ],
     },
   ],

@@ -61,6 +61,10 @@ async function getOwnerBComplexId(): Promise<string> {
 // is also what a genuinely nonexistent id gets. Decided by the owner on
 // 2026-09-12 and implemented in the backend alongside this assertion.
 test.describe('Tenant isolation', () => {
+  // One worker for the three: owner B's complex is created once, and two
+  // workers creating it at the same time made one of them fail.
+  test.describe.configure({ mode: 'default' });
+
   let ownerBComplexId: string;
 
   test.beforeAll(async () => {
