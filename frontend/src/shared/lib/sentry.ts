@@ -97,6 +97,49 @@ export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrum
   return breadcrumb;
 }
 
+const URL_WITH_QUERY = /^(?:https?:\/\/|\/)[^\s?]*\?/;
+
+/** Scrubs the query of every URL found anywhere inside `value`; any other string stays as it is. */
+function scrubUrlsWithin(value: unknown): unknown {
+  if (typeof value === 'string') {
+    const base = URL_WITH_QUERY.exec(value)?.[0];
+    return base ? base + scrubQueryString(value.slice(base.length)) : value;
+  }
+  if (Array.isArray(value)) return value.map(scrubUrlsWithin);
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, scrubUrlsWithin(inner)]));
+  }
+  return value;
+}
+
+/** Event processor: a replay lists the pages it visited, and `beforeSend` never sees a replay. */
+export function scrubReplayUrls(event: Sentry.Event): Sentry.Event {
+  if ('urls' in event) event.urls = scrubUrlsWithin(event.urls);
+  return event;
+}
+
+function addressCarriesSecret(): boolean {
+  if (typeof window === 'undefined') return false;
+  return [...new URLSearchParams(window.location.search).keys()].some(isSensitiveParam);
+}
+
+/**
+ * Starts Session Replay, but not while the address bar holds a secret (a
+ * password-reset link, an email-verify link, Google's callback). A recording
+ * opens with the raw page address and the SDK offers no hook to edit it, so on
+ * those pages it looks again every second until the secret is gone. Sentry's
+ * own navigation hook is no substitute: it skips `replace` navigations.
+ */
+function startReplay(): void {
+  if (addressCarriesSecret()) {
+    setTimeout(startReplay, 1000);
+    return;
+  }
+  Sentry.addIntegration(
+    Sentry.replayIntegration({ beforeAddRecordingEvent: (event) => scrubUrlsWithin(event) as typeof event }),
+  );
+}
+
 // Key names never collected: the parts of a header, cookie or query name that
 // carry a client IP or a user name.
 const IDENTIFYING_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
@@ -156,7 +199,6 @@ export function initSentry() {
         createRoutesFromChildren,
         matchRoutes,
       }),
-      Sentry.replayIntegration(),
     ],
     tracesSampleRate: 0.1,
     // Replay is off for ordinary sessions and captures only the minute
@@ -164,6 +206,9 @@ export function initSentry() {
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 1.0,
   });
+
+  Sentry.addEventProcessor(scrubReplayUrls);
+  startReplay();
 
   // Tag every later event with the PWA/service-worker state at boot, so a
   // report says whether it came from an installed standalone app and which
