@@ -143,10 +143,10 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
-          key: go-build-${{ github.job }}-${{ hashFiles('backend/go.sum') }}-${{ github.run_id }}
+          key: go-build-e2e-${{ hashFiles('backend/go.sum') }}-${{ github.run_id }}
           restore-keys: |
-            go-build-${{ github.job }}-${{ hashFiles('backend/go.sum') }}-
-            go-build-${{ github.job }}-
+            go-build-e2e-${{ hashFiles('backend/go.sum') }}-
+            go-build-e2e-
 
       - uses: pnpm/action-setup@v6
         with:
@@ -180,9 +180,11 @@ jobs:
         run: pnpm install --frozen-lockfile --filter vibe-client... --filter vibe-landing...
 
       # Headless runs use the headless shell, so the full browser is not needed.
+      # Without `--with-deps`: the runner image ships Chrome, and with it the
+      # system libraries the shell needs.
       - name: Install Playwright browsers
         working-directory: frontend
-        run: pnpm exec playwright install --with-deps --only-shell chromium
+        run: pnpm exec playwright install --only-shell chromium
 
       # CI=1 makes playwright.config.ts retry once and refuse test.only;
       # e2e-run.sh sets two workers. The runner starts the isolated API, Vite and the

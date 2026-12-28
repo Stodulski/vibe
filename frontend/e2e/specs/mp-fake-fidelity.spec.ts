@@ -256,8 +256,10 @@ test('an expired seller token is refreshed through OAuth and the checkout is cre
   const calls = (await requestsSince(since)).map((r) => `${r.method} ${r.path} ${String(r.status)} ${r.bearer}`);
   const c = String(seller.collector_id);
   const rejected = calls.indexOf(`POST /checkout/preferences 401 expired:${c}`);
-  const refreshed = calls.indexOf('POST /oauth/token 200 none');
-  const created = calls.indexOf(`POST /checkout/preferences 201 seller:${c}`);
+  // Searched after the rejection: other specs share the fake, and their sellers
+  // may refresh a token first.
+  const refreshed = calls.indexOf('POST /oauth/token 200 none', rejected + 1);
+  const created = calls.indexOf(`POST /checkout/preferences 201 seller:${c}`, refreshed + 1);
   expect(rejected, calls.join('\n')).toBeGreaterThanOrEqual(0);
   expect(refreshed, calls.join('\n')).toBeGreaterThan(rejected);
   expect(created, calls.join('\n')).toBeGreaterThan(refreshed);

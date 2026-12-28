@@ -2,6 +2,7 @@ import { execFileSync } from 'child_process';
 import { test as setup, expect } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { TEST_OWNER, TEST_ADMIN, OWNER_SESSION_POOL_SIZE, TURNSTILE_TEST_TOKEN } from '../helpers/test-data';
+import { getSharedSetup } from '../helpers/shared-setup';
 
 const API = `${process.env.E2E_BASE_URL ?? 'http://localhost:5173'}/api/v1`;
 
@@ -88,6 +89,14 @@ for (let i = 0; i < OWNER_SESSION_POOL_SIZE; i++) {
     await loginAndSaveState(page, TEST_OWNER, `e2e/.auth/owner-${String(i)}.json`);
   });
 }
+
+// Built here, before any spec runs: two workers reaching `getSharedSetup` at
+// once raced, the second one finding the complex without its court yet and
+// failing with court_name_taken when it tried to create it too.
+setup('create the shared complex', async ({ request }) => {
+  await registerOwner(request, TEST_OWNER);
+  await getSharedSetup();
+});
 
 setup('create and save the TEST_ADMIN (superadmin) session', async ({ page }) => {
   await registerOwner(page.request, TEST_ADMIN);
