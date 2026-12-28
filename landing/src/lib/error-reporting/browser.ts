@@ -9,6 +9,7 @@
  *
  * The SDK and the window are arguments, so the module runs under node:test.
  */
+import type { ExhaustiveDataCollection } from '@sentry/browser';
 import { scrubBreadcrumb, scrubEvent } from './scrub.ts';
 
 /** The two SDK calls this module makes. `@sentry/browser` satisfies it. */
@@ -46,6 +47,29 @@ const QUEUE_LIMIT = 50;
 /** Same-origin envelope tunnel: landing/vercel.json rewrites it to the Sentry intake. */
 export const SENTRY_TUNNEL = '/_r/e';
 
+/** Parts of a header or query name that carry a client IP or a user name. */
+const IDENTIFYING_KEYS = ['forwarded', '-ip', 'remote-', 'via', '-user'];
+
+/**
+ * What the SDK may attach on its own: no user, no client IP, no cookies, no bodies. A category
+ * left out is collected by default, so ExhaustiveDataCollection makes the type check fail when
+ * an SDK update adds one.
+ */
+const DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: { deny: IDENTIFYING_KEYS }, response: { deny: IDENTIFYING_KEYS } },
+  httpBodies: [],
+  urlQueryParams: { deny: [...IDENTIFYING_KEYS, 'token', 'code', 'email', 'phone'] },
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 7,
+} satisfies ExhaustiveDataCollection;
+
 export function createBrowserReporter({ dsn, release, loadSdk }: BrowserReporterOptions): BrowserReporter {
   let sdk: BrowserSdk | null = null;
   let loading = false;
@@ -82,7 +106,7 @@ export function createBrowserReporter({ dsn, release, loadSdk }: BrowserReporter
           tunnel: SENTRY_TUNNEL,
           environment: 'production',
           release,
-          sendDefaultPii: false,
+          dataCollection: DATA_COLLECTION,
           initialScope: { tags: { app: 'landing', side: 'client' } },
           // The SDK starts on the first error, so a session it opened would count only
           // visits that already failed: release-health numbers from it would be wrong.

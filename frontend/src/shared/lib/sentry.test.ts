@@ -66,7 +66,7 @@ describe('initSentry', () => {
     expect(mockInit).toHaveBeenCalledWith(
       expect.objectContaining({
         dsn: 'https://test@sentry.io/123',
-        sendDefaultPii: false,
+        dataCollection: expect.objectContaining({ userInfo: false, cookies: false, httpBodies: [] }) as unknown,
         replaysSessionSampleRate: 0,
         beforeSend: freshScrubEvent,
         beforeBreadcrumb: freshScrubBreadcrumb,
