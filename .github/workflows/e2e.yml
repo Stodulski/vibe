@@ -201,7 +201,7 @@ jobs:
           # rest (see the project order in playwright.config.ts). The variable
           # is undocumented: if a Playwright upgrade drops it, the split goes
           # back to equal parts, only slower.
-          PWTEST_SHARD_WEIGHTS: "37:30:17:35"
+          PWTEST_SHARD_WEIGHTS: "31:36:17:35"
         run: make e2e
 
       # Uploaded on green runs too: a test that failed its first attempt and
