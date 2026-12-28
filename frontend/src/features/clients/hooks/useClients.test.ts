@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/test/msw/server';
 import { createQueryWrapper } from '@/test/test-utils';
 import { makeClient } from '@/test/factories';
+import { queryKeys } from '@/shared/lib/queryKeys';
+import { useClient } from './useClient';
 import { useClients } from './useClients';
 
 function listHandler(name: string) {
@@ -42,5 +45,27 @@ describe('useClients', () => {
       expect(result.current.data?.pages[0]?.clients[0]?.first_name).toBe('Anabel');
     });
     expect(result.current.isPlaceholderData).toBe(false);
+  });
+
+  // The page mounts the detail query with no client selected. Under a shared
+  // key, a new booking refetched the list through the detail's request and the
+  // page showed its error state.
+  it('refetches the list, not the detail, when no client is selected', async () => {
+    server.use(listHandler('Ana'));
+    const { result } = renderHook(
+      () => ({ list: useClients('cx-1', ''), detail: useClient('cx-1', null), queryClient: useQueryClient() }),
+      { wrapper: createQueryWrapper() },
+    );
+    await waitFor(() => {
+      expect(result.current.list.data?.pages[0]?.clients[0]?.first_name).toBe('Ana');
+    });
+
+    server.use(listHandler('Anabel'));
+    await act(() => result.current.queryClient.invalidateQueries({ queryKey: queryKeys.clients.byComplex('cx-1') }));
+
+    await waitFor(() => {
+      expect(result.current.list.data?.pages[0]?.clients[0]?.first_name).toBe('Anabel');
+    });
+    expect(result.current.list.isError).toBe(false);
   });
 });

@@ -59,7 +59,9 @@ export const queryKeys = {
   },
   clients: {
     byComplex: (complexId: string) => ['clients', complexId] as const,
-    detail: (complexId: string, clientId: string) => ['clients', complexId, clientId] as const,
+    // The list's key is `byComplex` plus its search text, so without the 'detail'
+    // segment an empty search and no selected client share one cache entry.
+    detail: (complexId: string, clientId: string) => ['clients', complexId, 'detail', clientId] as const,
   },
   mpFees: {
     // Not complex-scoped: one shared static file on the landing, matched
