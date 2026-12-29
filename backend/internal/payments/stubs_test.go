@@ -530,6 +530,16 @@ type stubComplexes struct {
 	// check (the only caller of this method in internal/payments) runs
 	// exactly once per webhook rather than once per branch it dominates.
 	calls int
+	// refreshedToken and refreshErr are what a renewal answers; staleTokens is
+	// the token each renewal was asked to replace.
+	refreshedToken string
+	refreshErr     error
+	staleTokens    []string
+}
+
+func (s *stubComplexes) RefreshMPCredentials(_ context.Context, _ uuid.UUID, stale string) (string, error) {
+	s.staleTokens = append(s.staleTokens, stale)
+	return s.refreshedToken, s.refreshErr
 }
 
 func (s *stubComplexes) GetByID(context.Context, uuid.UUID) (*complexstore.Complex, error) {
@@ -790,6 +800,8 @@ type stubProvider struct {
 	// that field, as a 2xx whose body did not carry it decodes.
 	refundNoAmount bool
 	refundNoStatus bool
+	// expired is a seller MercadoPago answers 401 to on every call.
+	expired mp.Caller
 
 	verified []string
 	refunds  []float64
@@ -821,6 +833,9 @@ func (s *stubProvider) VerifyWebhookSignature(_ *http.Request, dataID string) er
 
 func (s *stubProvider) GetPayment(_ context.Context, _ string, caller mp.Caller) (*mp.Payment, error) {
 	s.callers = append(s.callers, caller)
+	if s.expired != (mp.Caller{}) && caller == s.expired {
+		return nil, &mp.APIError{StatusCode: http.StatusUnauthorized, Body: "invalid_token"}
+	}
 	if caller != mp.AsPlatform() && (s.sellerPayment != nil || s.sellerPaymentErr != nil) {
 		return s.sellerPayment, s.sellerPaymentErr
 	}
@@ -838,6 +853,9 @@ func (s *stubProvider) GetPayment(_ context.Context, _ string, caller mp.Caller)
 func (s *stubProvider) RefundPayment(_ context.Context, _ string, amount float64, idempotencyKey string, caller mp.Caller) (*mp.Refund, error) {
 	s.callers = append(s.callers, caller)
 	s.refundKeys = append(s.refundKeys, idempotencyKey)
+	if s.expired != (mp.Caller{}) && caller == s.expired {
+		return nil, &mp.APIError{StatusCode: http.StatusUnauthorized, Body: "invalid_token"}
+	}
 	if s.refundErr != nil {
 		return nil, s.refundErr
 	}

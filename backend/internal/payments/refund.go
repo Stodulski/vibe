@@ -879,7 +879,20 @@ func (s *Service) issueRefund(ctx context.Context, claim paymentstore.RefundClai
 		outcome := s.refuseForCredential(ctx, claim, err)
 		return claim, &outcome
 	}
-	refund, err := s.provider.RefundPayment(ctx, claim.MPPaymentID, centavosToPesos(claim.RefundCentavos), refundIdempotencyKey(claim), seller)
+	return s.issueRefundAs(ctx, claim, seller)
+}
+
+// issueRefundAs is issueRefund for a caller that already holds the seller.
+func (s *Service) issueRefundAs(ctx context.Context, claim paymentstore.RefundClaim, seller *sellerAccess) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
+	var refund *mp.Refund
+	err := s.callAsSeller(ctx, seller, func(caller mp.Caller) (err error) {
+		refund, err = s.provider.RefundPayment(ctx, claim.MPPaymentID, centavosToPesos(claim.RefundCentavos), refundIdempotencyKey(claim), caller)
+		return err
+	})
+	if seller.refusal != nil {
+		outcome := s.refuseForCredential(ctx, claim, seller.refusal)
+		return claim, &outcome
+	}
 	if err != nil {
 		return s.handleRefundRequestError(ctx, claim, seller, err)
 	}
@@ -896,13 +909,19 @@ func (s *Service) issueRefund(ctx context.Context, claim paymentstore.RefundClai
 // taken as a new refund under the new one whenever the payment still had room
 // for it (a row that understates what MercadoPago charged), and the client
 // would be paid twice. The read costs one call per retry, and a retry is rare.
-// A credential that will not load is left to issueRefund, which refuses it.
+// The refund is made with the seller the read used, so a token that expired is
+// renewed before the read and never between the two: a refund is not sent on a
+// new token after a read the old one could not make.
 func (s *Service) retryRefund(ctx context.Context, claim paymentstore.RefundClaim) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
-	if seller, err := s.sellerCredential(ctx, claim.ComplexID); err == nil &&
-		s.refundShownOnPayment(ctx, claim, seller, "reading a queued refund before retrying it") {
+	seller, err := s.sellerCredential(ctx, claim.ComplexID)
+	if err != nil {
+		outcome := s.refuseForCredential(ctx, claim, err)
+		return claim, &outcome
+	}
+	if s.refundShownOnPayment(ctx, claim, seller, "reading a queued refund before retrying it") {
 		return claim, nil
 	}
-	return s.issueRefund(ctx, claim)
+	return s.issueRefundAs(ctx, claim, seller)
 }
 
 // refundIdempotencyKey is the key MercadoPago deduplicates a refund by: the
@@ -933,7 +952,7 @@ func refundIdempotencyKey(claim paymentstore.RefundClaim) string {
 // approval either. It used to be read as an approved refund of the claimed
 // figure, and the client was told so. confirmRefundFromPayment decides it from
 // the payment instead.
-func (s *Service) handleRefundResponse(ctx context.Context, claim paymentstore.RefundClaim, seller mp.Caller, refund *mp.Refund) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
+func (s *Service) handleRefundResponse(ctx context.Context, claim paymentstore.RefundClaim, seller *sellerAccess, refund *mp.Refund) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
 	if refund == nil || refund.Status == "" || (refund.Amount <= 0 && (refund.Status == "approved" || refund.Status == "in_process")) {
 		return s.confirmRefundFromPayment(ctx, claim, seller, refund)
 	}
@@ -971,7 +990,7 @@ func (s *Service) handleRefundResponse(ctx context.Context, claim paymentstore.R
 // this claim asked for, the refund is done and this resolves it as a
 // success instead of burning an attempt and alerting on a refund that
 // already happened.
-func (s *Service) handleRefundRequestError(ctx context.Context, claim paymentstore.RefundClaim, seller mp.Caller, cause error) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
+func (s *Service) handleRefundRequestError(ctx context.Context, claim paymentstore.RefundClaim, seller *sellerAccess, cause error) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
 	var apiErr *mp.APIError
 	if !errors.As(cause, &apiErr) || apiErr.StatusCode < 400 || apiErr.StatusCode >= 500 {
 		outcome := s.recordRefundFailure(ctx, claim, cause)
@@ -994,7 +1013,7 @@ func (s *Service) handleRefundRequestError(ctx context.Context, claim paymentsto
 // for the claimed figure; otherwise the attempt goes back to the retry queue.
 // Retrying cannot refund twice, because the retry carries the same attempt's
 // idempotency key and MercadoPago answers it with the refund it already made.
-func (s *Service) confirmRefundFromPayment(ctx context.Context, claim paymentstore.RefundClaim, seller mp.Caller, refund *mp.Refund) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
+func (s *Service) confirmRefundFromPayment(ctx context.Context, claim paymentstore.RefundClaim, seller *sellerAccess, refund *mp.Refund) (paymentstore.RefundClaim, *paymentstore.RefundOutcome) {
 	status, amount := "", 0.0
 	if refund != nil {
 		status, amount = refund.Status, refund.Amount
@@ -1013,8 +1032,8 @@ func (s *Service) confirmRefundFromPayment(ctx context.Context, claim paymentsto
 // what the row already records, and money recorded by an earlier refund is
 // never counted again as this one. Any failure to read either side answers
 // false, which sends the attempt back to the retry queue.
-func (s *Service) refundShownOnPayment(ctx context.Context, claim paymentstore.RefundClaim, seller mp.Caller, after string) bool {
-	payment, err := s.provider.GetPayment(ctx, claim.MPPaymentID, seller)
+func (s *Service) refundShownOnPayment(ctx context.Context, claim paymentstore.RefundClaim, seller *sellerAccess, after string) bool {
+	payment, err := s.getPaymentAsSeller(ctx, claim.MPPaymentID, seller)
 	if err != nil {
 		s.logger.Error("refund: could not fetch the payment after "+after,
 			"error", err, "booking_id", claim.BookingID, "mp_payment_id", claim.MPPaymentID)
@@ -1538,37 +1557,11 @@ func formatARS(centavos int) string {
 	return notifications.FormatARS(centavos)
 }
 
-// sellerCredential names the complex as the MercadoPago caller a refund is
-// issued as, or returns the arm of failure internal/mpcred already
-// distinguishes as a typed sentinel: a wrapped GetByID failure (the complex
-// could not be fetched — a transient database read), mpcred.ErrMPNotConnected
-// (the venue never connected MercadoPago, or disconnected it), or
-// mpcred.ErrMPCredentialUnreadable (a stored credential exists but will not
-// decrypt).
-//
-// It used to collapse all three into "", and callers fell back to the
-// marketplace token — a refund issued against the platform token is a refund
-// from the wrong account, and MercadoPago answering "no" to it arrives as an
-// ordinary provider rejection indistinguishable from a network blip. No
-// caller may call the provider when the returned error is non-nil;
-// refuseForCredential is what turns each arm into the right alert and
-// retry-budget treatment instead. mp.AsSeller is a second floor under that
-// rule: there is no token this can hand back that reaches MercadoPago as the
-// platform.
-func (s *Service) sellerCredential(ctx context.Context, complexID uuid.UUID) (mp.Caller, error) {
-	complex, err := s.complexes.GetByID(ctx, complexID)
-	if err != nil {
-		return mp.Caller{}, fmt.Errorf("fetch complex %s for its seller credential: %w", complexID, err)
-	}
-	token, err := complex.SellerAccessToken()
-	if err != nil {
-		return mp.Caller{}, err
-	}
-	return mp.AsSeller(token)
-}
-
 // refuseForCredential turns a sellerCredential failure into a queued refusal
 // instead of a call to MercadoPago made as anyone but the seller.
+//
+// A connection MercadoPago refused to renew is refused the same way, after the
+// calls that found it out (callAsSeller).
 //
 // It always runs against an already-committed attempt row: every call site
 // holds a ClaimRefund (or, for the retry job, a pre-existing failed_refunds
@@ -1579,8 +1572,8 @@ func (s *Service) sellerCredential(ctx context.Context, complexID uuid.UUID) (mp
 //
 // UNAVAILABLE's cause embeds "seller credential unavailable", the one marker
 // providerOutageMarkers gained for this, so it is treated as a transient
-// outage and does not spend a retry. UNREADABLE and MISSING do not match any
-// marker, so each attempt both alerts and spends the budget — deliberately:
+// outage and does not spend a retry. UNREADABLE, MISSING and RECONNECT REQUIRED
+// match no marker, so each attempt both alerts and spends the budget — deliberately:
 // the operator was told at t=0 either way, and a credential re-linked inside
 // the retry window finishes the refund by itself.
 func (s *Service) refuseForCredential(ctx context.Context, claim paymentstore.RefundClaim, err error) paymentstore.RefundOutcome {
@@ -1588,12 +1581,14 @@ func (s *Service) refuseForCredential(ctx context.Context, claim paymentstore.Re
 	switch {
 	case errors.Is(err, mpcred.ErrMPCredentialUnreadable):
 		reason, cause = "UNREADABLE", fmt.Sprintf("seller credential unreadable for complex %s: %v", claim.ComplexID, err)
+	case errors.Is(err, mpcred.ErrMPReconnectRequired):
+		reason, cause = "RECONNECT REQUIRED", fmt.Sprintf("seller connection ended for complex %s: %v", claim.ComplexID, err)
 	case errors.Is(err, mpcred.ErrMPNotConnected):
 		reason, cause = "MISSING", fmt.Sprintf("seller credential missing for complex %s: %v", claim.ComplexID, err)
 	}
 
 	sentryx.Alert(ctx, s.logger,
-		"auto-refund: seller credential refusal, MercadoPago was never called",
+		"auto-refund: seller credential refusal, the refund was not made",
 		"SELLER CREDENTIAL "+reason,
 		"reason", reason,
 		"error", err,
@@ -1832,7 +1827,7 @@ func (s *Service) readRefundedTotalAsSeller(ctx context.Context, complexID uuid.
 		return s.refundedTotalUnread(mpPayment, mpPaymentID,
 			fmt.Errorf("read the seller credential of complex %s for the refunds of payment %s: %w", complexID, mpPaymentID, err))
 	}
-	payment, err := s.provider.GetPayment(ctx, mpPaymentID, seller)
+	payment, err := s.getPaymentAsSeller(ctx, mpPaymentID, seller)
 	if mp.IsNotFoundOrForbidden(err) {
 		s.logger.Error("mp webhook: the venue's own account cannot see the refunded payment",
 			"mp_payment_id", mpPaymentID, "complex_id", complexID, "error", err)

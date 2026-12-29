@@ -1054,10 +1054,10 @@ func knownSellerID(complex *complexstore.Complex) string {
 // exist for that account (403/404: the money went elsewhere), or when the read
 // names no collector. Everything else is returned as an error so the recorded
 // event is retried rather than a genuine payment refused for good: a credential
-// that will not decrypt (our key, not the venue), an expired token, MercadoPago
-// failing, or an answer for some other payment.
+// that will not decrypt (our key, not the venue), a token that could not be
+// renewed, MercadoPago failing, or an answer for some other payment.
 func (s *Service) collectorAsSeller(ctx context.Context, complex *complexstore.Complex, mpPaymentID string) (int64, error) {
-	token, err := complex.SellerAccessToken()
+	seller, err := sellerOf(complex)
 	if errors.Is(err, mpcred.ErrMPNotConnected) {
 		s.logger.Warn("mp webhook: no seller credential to read the payment's collector with",
 			"mp_payment_id", mpPaymentID, "complex_id", complex.ID)
@@ -1066,11 +1066,7 @@ func (s *Service) collectorAsSeller(ctx context.Context, complex *complexstore.C
 	if err != nil {
 		return 0, fmt.Errorf("read the seller credential of complex %s to verify payment %s: %w", complex.ID, mpPaymentID, err)
 	}
-	seller, err := mp.AsSeller(token)
-	if err != nil {
-		return 0, fmt.Errorf("name complex %s as the seller to verify payment %s: %w", complex.ID, mpPaymentID, err)
-	}
-	payment, err := s.provider.GetPayment(ctx, mpPaymentID, seller)
+	payment, err := s.getPaymentAsSeller(ctx, mpPaymentID, seller)
 	if mp.IsNotFoundOrForbidden(err) {
 		s.logger.Error("mp webhook: the venue's own account cannot see the payment",
 			"mp_payment_id", mpPaymentID, "complex_id", complex.ID, "error", err)

@@ -4,6 +4,7 @@ package payments
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	datatest "github.com/stodulski/vibe-server/internal/data/datatest"
 	"github.com/stodulski/vibe-server/internal/mp"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
+	"github.com/stodulski/vibe-server/internal/stores"
 )
 
 // integrationFixture wires a payments.Service whose Bookings, Payments,
@@ -61,7 +63,7 @@ func buildIntegrationFixture(t *testing.T, base *datatest.Fixture) *integrationF
 		Payments:      f.Stores.Payments,
 		Bookings:      f.Stores.Bookings,
 		Clients:       &stubClients{},
-		Complexes:     f.Stores.Complexes,
+		Complexes:     storedComplexes{f.Stores.Complexes},
 		Courts:        &stubCourts{},
 		FailedRefunds: &stubFailedRefunds{},
 		WebhookEvents: &stubWebhookEvents{},
@@ -75,6 +77,13 @@ func buildIntegrationFixture(t *testing.T, base *datatest.Fixture) *integrationF
 		Run:           func(fn func()) { fn() },
 	}, Config{PublicURL: "https://vibe.test", CancellationGracePeriod: 15 * time.Minute})
 	return f
+}
+
+// storedComplexes reads complexes from the database; no token expires here.
+type storedComplexes struct{ stores.ComplexStore }
+
+func (storedComplexes) RefreshMPCredentials(context.Context, uuid.UUID, string) (string, error) {
+	return "", errors.New("RefreshMPCredentials is not exercised by this suite")
 }
 
 type discard struct{}
