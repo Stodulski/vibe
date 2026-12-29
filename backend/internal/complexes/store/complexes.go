@@ -67,6 +67,10 @@ type Complex struct {
 	mpRefreshToken    *string
 	mpRefreshTokenErr error
 	MPUserID          *string `json:"mp_user_id,omitempty"`
+	// When the MercadoPago connection stops working; nil while MercadoPago has
+	// not refused to renew it. Not on the wire: PaymentsEnabled and the
+	// MercadoPago status answer carry it.
+	MPConnectionEndsAt *time.Time `json:"-"`
 	// Version is the row's optimistic-concurrency counter, bumped by a trigger
 	// on every UPDATE (db/migrations/001_init.sql). A client
 	// that echoes it back on a PUT is told, with 409, when somebody else wrote
@@ -262,8 +266,9 @@ func complexFromOwnerRow(c db.GetComplexesByOwnerRow) db.Complex {
 		Instagram:   c.Instagram,
 		DeletedAt:   c.DeletedAt,
 		CreatedAt:   c.CreatedAt, UpdatedAt: c.UpdatedAt,
-		MpTokenExpiresAt: c.MpTokenExpiresAt,
-		Version:          c.Version,
+		MpTokenExpiresAt:   c.MpTokenExpiresAt,
+		MpConnectionEndsAt: c.MpConnectionEndsAt,
+		Version:            c.Version,
 	}
 }
 
@@ -511,11 +516,11 @@ func (m *Store) UpdateMPCredentials(ctx context.Context, complexID uuid.UUID, ac
 
 // refreshMPCredentialsSQL is writeMPCredentialsSQL for a refresh, which may
 // not name the account: an empty user id keeps the stored one.
-const refreshMPCredentialsSQL = `UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2, mp_user_id = COALESCE(NULLIF($3, ''), mp_user_id), mp_token_expires_at = $4 WHERE id = $5`
+const refreshMPCredentialsSQL = `UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2, mp_user_id = COALESCE(NULLIF($3, ''), mp_user_id), mp_token_expires_at = $4, mp_connection_ends_at = NULL WHERE id = $5`
 
 // writeMPCredentialsSQL is the statement the guarded connect stores a seller's
 // credentials with; a refresh uses refreshMPCredentialsSQL.
-const writeMPCredentialsSQL = `UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2, mp_user_id = $3, mp_token_expires_at = $4 WHERE id = $5`
+const writeMPCredentialsSQL = `UPDATE complexes SET mp_access_token = $1, mp_refresh_token = $2, mp_user_id = $3, mp_token_expires_at = $4, mp_connection_ends_at = NULL WHERE id = $5`
 
 // sealMPCredentials validates and seals one credential set for storage. It
 // refuses an empty value before any sealing is attempted; see
@@ -638,7 +643,7 @@ func (m *Store) DisconnectMPCredentials(ctx context.Context, complexID uuid.UUID
 			return ErrActiveBookings
 		}
 		if _, err := tx.Exec(ctx,
-			`UPDATE complexes SET mp_access_token = NULL, mp_refresh_token = NULL, mp_user_id = NULL, mp_token_expires_at = NULL WHERE id = $1`,
+			`UPDATE complexes SET mp_access_token = NULL, mp_refresh_token = NULL, mp_user_id = NULL, mp_token_expires_at = NULL, mp_connection_ends_at = NULL WHERE id = $1`,
 			data.UUIDToPg(complexID)); err != nil {
 			return fmt.Errorf("clear mp credentials: %w", err)
 		}
@@ -646,8 +651,29 @@ func (m *Store) DisconnectMPCredentials(ctx context.Context, complexID uuid.UUID
 	})
 }
 
+// RecordMPConnectionEnd records when the complex's MercadoPago connection stops
+// working, after MercadoPago refused to renew it, keeping the credentials and
+// the seller id. version is the one the refused credentials were read with: a
+// row written since, by a reconnect for one, is left alone. An end already
+// recorded is only brought forward. It reports whether this call wrote it.
+func (m *Store) RecordMPConnectionEnd(ctx context.Context, complexID uuid.UUID, version int, endsAt time.Time) (bool, error) {
+	ctx, cancel := data.QueryContext(ctx)
+	defer cancel()
+
+	tag, err := m.DB.Exec(ctx,
+		`UPDATE complexes SET mp_connection_ends_at = $3
+		 WHERE id = $1 AND version = $2 AND deleted_at IS NULL
+		   AND (mp_connection_ends_at IS NULL OR mp_connection_ends_at > $3)`,
+		data.UUIDToPg(complexID), version, endsAt)
+	if err != nil {
+		return false, fmt.Errorf("record the end of the mp connection: %w", err)
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 // ListComplexesNeedingMPRefresh returns connected complexes whose OAuth token
-// has no known expiry or expires within 30 days — see the query's own
+// has no known expiry or expires within 30 days, or whose renewal MercadoPago
+// refused — see the query's own
 // comment in db/queries/complexes.sql for why.
 func (m *Store) ListComplexesNeedingMPRefresh(ctx context.Context) ([]*Complex, error) {
 	ctx, cancel := data.QueryContext(ctx)
@@ -665,7 +691,8 @@ func (m *Store) ListComplexesNeedingMPRefresh(ctx context.Context) ([]*Complex, 
 	return result, nil
 }
 
-// GetWithMPConnected returns all active complexes that have MercadoPago OAuth connected.
+// GetWithMPConnected returns all active complexes with MercadoPago credentials
+// stored, including one whose connection has ended.
 func (m *Store) GetWithMPConnected(ctx context.Context) ([]*Complex, error) {
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
@@ -674,7 +701,7 @@ func (m *Store) GetWithMPConnected(ctx context.Context) ([]*Complex, error) {
 		`SELECT id, owner_id, name, slug, address, city, province, country_code, currency,
 		        phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, is_active,
 		        mp_access_token, mp_refresh_token, mp_user_id, latitude, longitude,
-		        deleted_at, created_at, updated_at
+		        deleted_at, created_at, updated_at, mp_connection_ends_at
 		 FROM active_complexes
 		 WHERE mp_refresh_token IS NOT NULL
 		   AND is_active = true`)
@@ -693,7 +720,7 @@ func (m *Store) GetWithMPConnected(ctx context.Context) ([]*Complex, error) {
 			&c.DepositPercentage, &c.CancellationHours, &c.IsActive,
 			&c.MpAccessToken, &c.MpRefreshToken, &c.MpUserID,
 			&c.Latitude, &c.Longitude,
-			&c.DeletedAt, &c.CreatedAt, &c.UpdatedAt,
+			&c.DeletedAt, &c.CreatedAt, &c.UpdatedAt, &c.MpConnectionEndsAt,
 		); err != nil {
 			return nil, fmt.Errorf("complexes: scan mp-connected row: %w", err)
 		}
@@ -809,32 +836,33 @@ func complexRowFromActive(c db.ActiveComplex) db.Complex {
 
 func complexFromDB(c db.Complex, keys *crypto.Keyring) *Complex {
 	complex := &Complex{
-		ID:                data.PgToUUID(c.ID),
-		OwnerID:           data.PgToUUID(c.OwnerID),
-		Name:              c.Name,
-		Slug:              c.Slug,
-		Address:           c.Address,
-		City:              c.City,
-		Province:          c.Province,
-		CountryCode:       c.CountryCode,
-		Currency:          c.Currency,
-		Phone:             c.Phone,
-		Email:             data.PgToTextPtr(c.Email),
-		LogoURL:           data.PgToTextPtr(c.LogoUrl),
-		CoverURL:          data.PgToTextPtr(c.CoverUrl),
-		Description:       data.PgToTextPtr(c.Description),
-		Instagram:         data.PgToTextPtr(c.Instagram),
-		DepositPercentage: int(c.DepositPercentage),
-		CancellationHours: int(c.CancellationHours),
-		Latitude:          data.PgToFloat8Ptr(c.Latitude),
-		Longitude:         data.PgToFloat8Ptr(c.Longitude),
-		Amenities:         orEmpty(c.Amenities),
-		IsActive:          c.IsActive,
-		MPUserID:          data.PgToTextPtr(c.MpUserID),
-		MPTokenExpiresAt:  data.PgToTimePtr(c.MpTokenExpiresAt),
-		CreatedAt:         data.PgToTime(c.CreatedAt),
-		UpdatedAt:         data.PgToTime(c.UpdatedAt),
-		Version:           int(c.Version),
+		ID:                 data.PgToUUID(c.ID),
+		OwnerID:            data.PgToUUID(c.OwnerID),
+		Name:               c.Name,
+		Slug:               c.Slug,
+		Address:            c.Address,
+		City:               c.City,
+		Province:           c.Province,
+		CountryCode:        c.CountryCode,
+		Currency:           c.Currency,
+		Phone:              c.Phone,
+		Email:              data.PgToTextPtr(c.Email),
+		LogoURL:            data.PgToTextPtr(c.LogoUrl),
+		CoverURL:           data.PgToTextPtr(c.CoverUrl),
+		Description:        data.PgToTextPtr(c.Description),
+		Instagram:          data.PgToTextPtr(c.Instagram),
+		DepositPercentage:  int(c.DepositPercentage),
+		CancellationHours:  int(c.CancellationHours),
+		Latitude:           data.PgToFloat8Ptr(c.Latitude),
+		Longitude:          data.PgToFloat8Ptr(c.Longitude),
+		Amenities:          orEmpty(c.Amenities),
+		IsActive:           c.IsActive,
+		MPUserID:           data.PgToTextPtr(c.MpUserID),
+		MPTokenExpiresAt:   data.PgToTimePtr(c.MpTokenExpiresAt),
+		MPConnectionEndsAt: data.PgToTimePtr(c.MpConnectionEndsAt),
+		CreatedAt:          data.PgToTime(c.CreatedAt),
+		UpdatedAt:          data.PgToTime(c.UpdatedAt),
+		Version:            int(c.Version),
 	}
 
 	complex.mpAccessToken, complex.mpAccessTokenErr = mpcred.Open(keys, complex.ID, mpcred.AccessTokenColumn, data.PgToTextPtr(c.MpAccessToken))

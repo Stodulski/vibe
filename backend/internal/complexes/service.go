@@ -1060,7 +1060,8 @@ func (s *Service) RefreshMPTokens(ctx context.Context) {
 		case mpRefreshFailed:
 			failed++
 		case mpRefreshSkipped:
-			// Not connected (ErrMPNotConnected): ListComplexesNeedingMPRefresh
+			// Already refused before, or not connected (ErrMPNotConnected).
+			// For the latter, ListComplexesNeedingMPRefresh
 			// already filters on mp_refresh_token IS NOT NULL, so this is
 			// defensive rather than expected — neither a success nor a failure
 			// of this run.
@@ -1092,7 +1093,7 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 		staleAccess = ""
 	}
 
-	_, err := s.RefreshMPCredentials(ctx, c.ID, staleAccess)
+	_, err := s.refreshMPCredentials(ctx, c.ID, staleAccess, false)
 	switch {
 	case err == nil:
 		s.logger.Info("cron_refresh_mp_tokens: refreshed token", "complex_id", c.ID, "complex_name", c.Name)
@@ -1108,15 +1109,17 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 	case errors.Is(err, mpcred.ErrMPNotConnected):
 		return mpRefreshSkipped
 	case IsMPRefreshRejected(err):
-		// A 4xx here is ordinarily MercadoPago answering invalid_grant — the
-		// seller revoked access, or the refresh token itself expired — which is
-		// an expected, unactionable-by-retry outcome, not an operational
-		// failure of this job. Anything else (5xx, network, decode) is.
-		// Expected and not fixable by us (the seller revoked the grant): a
-		// warning, no per-venue event. It still counts as failed, so the run
-		// summary below names it.
+		// Expected and not fixable by us: the seller revoked access, or the
+		// refresh token expired. A warning, no per-venue event. The first time
+		// it counts as failed, so the run summary names it. Any other refusal, such as a
+		// wrong client secret, is ours and falls to the alert below.
 		s.logger.Warn("cron_refresh_mp_tokens: MercadoPago rejected the refresh token",
 			"error", err, "complex_id", c.ID, "complex_name", c.Name)
+		if c.MPReconnectRequired() {
+			// Known since an earlier refusal and waiting for its owner: not
+			// news for the run summary.
+			return mpRefreshSkipped
+		}
 	default:
 		sentryx.Alert(ctx, s.logger, "cron_refresh_mp_tokens: failed to refresh token",
 			"MP OAuth refresh FAILED",
@@ -1125,14 +1128,12 @@ func (s *Service) refreshOneMPToken(ctx context.Context, c *complexstore.Complex
 	return mpRefreshFailed
 }
 
-// IsMPRefreshRejected reports whether a RefreshMPCredentials failure was
-// MercadoPago's 4xx invalid_grant-style answer — the seller revoked the grant,
-// or the refresh token itself expired — rather than an outage (5xx, network,
-// decode failure) worth an Error-level page. A rejection is final: retrying
-// with the same refresh token cannot succeed, only reconnecting can.
+// IsMPRefreshRejected reports whether a refresh failed because MercadoPago
+// refused the grant itself (invalid_grant): the seller revoked it, or the
+// refresh token expired. It is final: only reconnecting can succeed. A wrong
+// client secret, a throttle or an outage says nothing about the venue.
 func IsMPRefreshRejected(err error) bool {
-	var apiErr *mp.APIError
-	return errors.As(err, &apiErr) && apiErr.StatusCode >= 400 && apiErr.StatusCode < 500
+	return mp.IsInvalidGrant(err)
 }
 
 // ---------------------------------------------------------------------------

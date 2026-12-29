@@ -1,9 +1,16 @@
 export const mp = {
   connect: 'Conectar Mercado Pago',
+  reconnect: 'Volver a conectar Mercado Pago',
   disconnect: 'Desconectar',
   connected: 'Mercado Pago conectado',
   notConnected: 'Mercado Pago no conectado',
   connectDescription: 'Conectar la cuenta para recibir pagos de reservas directamente',
+  reconnectRequired: 'Se perdió la conexión con Mercado Pago',
+  reconnectRequiredDescription:
+    'Los pagos online están pausados. Volver a conectar la cuenta para seguir recibiendo pagos de reservas.',
+  renewalRefused: 'Mercado Pago no renovó la conexión',
+  renewalRefusedDescription:
+    'Los pagos online siguen funcionando por ahora. Volver a conectar la cuenta para que no se corten.',
   connecting: 'Conectando...',
   disconnectConfirm: '¿Desconectar Mercado Pago?',
   disconnectBlocked:

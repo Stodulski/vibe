@@ -12,7 +12,7 @@ import (
 )
 
 const getComplexByID = `-- name: GetComplexByID :one
-SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram FROM active_complexes
+SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram, mp_connection_ends_at FROM active_complexes
 WHERE id = $1
 `
 
@@ -52,12 +52,13 @@ func (q *Queries) GetComplexByID(ctx context.Context, id pgtype.UUID) (ActiveCom
 		&i.Version,
 		&i.Description,
 		&i.Instagram,
+		&i.MpConnectionEndsAt,
 	)
 	return i, err
 }
 
 const getComplexBySlug = `-- name: GetComplexBySlug :one
-SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram FROM active_complexes
+SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram, mp_connection_ends_at FROM active_complexes
 WHERE slug = $1
 `
 
@@ -99,6 +100,7 @@ func (q *Queries) GetComplexBySlug(ctx context.Context, slug string) (ActiveComp
 		&i.Version,
 		&i.Description,
 		&i.Instagram,
+		&i.MpConnectionEndsAt,
 	)
 	return i, err
 }
@@ -121,7 +123,7 @@ func (q *Queries) GetComplexOwnerAndName(ctx context.Context, id pgtype.UUID) (G
 }
 
 const getComplexesByOwner = `-- name: GetComplexesByOwner :many
-SELECT c.id, c.owner_id, c.name, c.slug, c.address, c.city, c.province, c.country_code, c.currency, c.phone, c.email, c.logo_url, c.cover_url, c.deposit_percentage, c.cancellation_hours, c.latitude, c.longitude, c.is_active, c.mp_access_token, c.mp_refresh_token, c.mp_user_id, c.deleted_at, c.created_at, c.updated_at, c.amenities, c.mp_token_expires_at, c.version, c.description, c.instagram, (
+SELECT c.id, c.owner_id, c.name, c.slug, c.address, c.city, c.province, c.country_code, c.currency, c.phone, c.email, c.logo_url, c.cover_url, c.deposit_percentage, c.cancellation_hours, c.latitude, c.longitude, c.is_active, c.mp_access_token, c.mp_refresh_token, c.mp_user_id, c.deleted_at, c.created_at, c.updated_at, c.amenities, c.mp_token_expires_at, c.version, c.description, c.instagram, c.mp_connection_ends_at, (
     SELECT COUNT(*) FROM active_courts ct WHERE ct.complex_id = c.id
 ) AS court_count
 FROM active_complexes c
@@ -130,36 +132,37 @@ ORDER BY c.created_at DESC
 `
 
 type GetComplexesByOwnerRow struct {
-	ID                pgtype.UUID        `json:"id"`
-	OwnerID           pgtype.UUID        `json:"owner_id"`
-	Name              string             `json:"name"`
-	Slug              string             `json:"slug"`
-	Address           string             `json:"address"`
-	City              string             `json:"city"`
-	Province          string             `json:"province"`
-	CountryCode       string             `json:"country_code"`
-	Currency          string             `json:"currency"`
-	Phone             string             `json:"phone"`
-	Email             pgtype.Text        `json:"email"`
-	LogoUrl           pgtype.Text        `json:"logo_url"`
-	CoverUrl          pgtype.Text        `json:"cover_url"`
-	DepositPercentage int32              `json:"deposit_percentage"`
-	CancellationHours int32              `json:"cancellation_hours"`
-	Latitude          pgtype.Float8      `json:"latitude"`
-	Longitude         pgtype.Float8      `json:"longitude"`
-	IsActive          bool               `json:"is_active"`
-	MpAccessToken     pgtype.Text        `json:"mp_access_token"`
-	MpRefreshToken    pgtype.Text        `json:"mp_refresh_token"`
-	MpUserID          pgtype.Text        `json:"mp_user_id"`
-	DeletedAt         pgtype.Timestamptz `json:"deleted_at"`
-	CreatedAt         pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
-	Amenities         []string           `json:"amenities"`
-	MpTokenExpiresAt  pgtype.Timestamptz `json:"mp_token_expires_at"`
-	Version           int32              `json:"version"`
-	Description       pgtype.Text        `json:"description"`
-	Instagram         pgtype.Text        `json:"instagram"`
-	CourtCount        int64              `json:"court_count"`
+	ID                 pgtype.UUID        `json:"id"`
+	OwnerID            pgtype.UUID        `json:"owner_id"`
+	Name               string             `json:"name"`
+	Slug               string             `json:"slug"`
+	Address            string             `json:"address"`
+	City               string             `json:"city"`
+	Province           string             `json:"province"`
+	CountryCode        string             `json:"country_code"`
+	Currency           string             `json:"currency"`
+	Phone              string             `json:"phone"`
+	Email              pgtype.Text        `json:"email"`
+	LogoUrl            pgtype.Text        `json:"logo_url"`
+	CoverUrl           pgtype.Text        `json:"cover_url"`
+	DepositPercentage  int32              `json:"deposit_percentage"`
+	CancellationHours  int32              `json:"cancellation_hours"`
+	Latitude           pgtype.Float8      `json:"latitude"`
+	Longitude          pgtype.Float8      `json:"longitude"`
+	IsActive           bool               `json:"is_active"`
+	MpAccessToken      pgtype.Text        `json:"mp_access_token"`
+	MpRefreshToken     pgtype.Text        `json:"mp_refresh_token"`
+	MpUserID           pgtype.Text        `json:"mp_user_id"`
+	DeletedAt          pgtype.Timestamptz `json:"deleted_at"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+	Amenities          []string           `json:"amenities"`
+	MpTokenExpiresAt   pgtype.Timestamptz `json:"mp_token_expires_at"`
+	Version            int32              `json:"version"`
+	Description        pgtype.Text        `json:"description"`
+	Instagram          pgtype.Text        `json:"instagram"`
+	MpConnectionEndsAt pgtype.Timestamptz `json:"mp_connection_ends_at"`
+	CourtCount         int64              `json:"court_count"`
 }
 
 // Carries a court count, because a complex with no courts can take no booking
@@ -220,6 +223,7 @@ func (q *Queries) GetComplexesByOwner(ctx context.Context, ownerID pgtype.UUID) 
 			&i.Version,
 			&i.Description,
 			&i.Instagram,
+			&i.MpConnectionEndsAt,
 			&i.CourtCount,
 		); err != nil {
 			return nil, err
@@ -287,7 +291,7 @@ INSERT INTO complexes (
     latitude, longitude, amenities, description, instagram
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
-RETURNING id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram
+RETURNING id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram, mp_connection_ends_at
 `
 
 type InsertComplexParams struct {
@@ -365,22 +369,25 @@ func (q *Queries) InsertComplex(ctx context.Context, arg InsertComplexParams) (C
 		&i.Version,
 		&i.Description,
 		&i.Instagram,
+		&i.MpConnectionEndsAt,
 	)
 	return i, err
 }
 
 const listComplexesNeedingMPRefresh = `-- name: ListComplexesNeedingMPRefresh :many
-SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram FROM active_complexes
+SELECT id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram, mp_connection_ends_at FROM active_complexes
 WHERE mp_refresh_token IS NOT NULL
   AND is_active = true
-  AND (mp_token_expires_at IS NULL OR mp_token_expires_at < now() + interval '30 days')
+  AND (mp_token_expires_at IS NULL OR mp_token_expires_at < now() + interval '30 days'
+       OR mp_connection_ends_at IS NOT NULL)
 `
 
 // Connected complexes whose OAuth token has no known expiry (never recorded
 // one, e.g. rows connected before this column existed) or expires within 30
 // days. cronRefreshMPTokens used to refresh every connected complex on every
 // 12h tick regardless of how recently its token was issued; this narrows
-// that to the complexes that actually need it.
+// that to the complexes that actually need it. One whose connection has an end
+// set is tried again too, so a refusal MercadoPago takes back heals by itself.
 func (q *Queries) ListComplexesNeedingMPRefresh(ctx context.Context) ([]ActiveComplex, error) {
 	rows, err := q.db.Query(ctx, listComplexesNeedingMPRefresh)
 	if err != nil {
@@ -420,6 +427,7 @@ func (q *Queries) ListComplexesNeedingMPRefresh(ctx context.Context) ([]ActiveCo
 			&i.Version,
 			&i.Description,
 			&i.Instagram,
+			&i.MpConnectionEndsAt,
 		); err != nil {
 			return nil, err
 		}
@@ -517,7 +525,7 @@ WHERE id = $16
   AND updated_at = $17
   AND ($20::int IS NULL
        OR version = $20::int)
-RETURNING id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram
+RETURNING id, owner_id, name, slug, address, city, province, country_code, currency, phone, email, logo_url, cover_url, deposit_percentage, cancellation_hours, latitude, longitude, is_active, mp_access_token, mp_refresh_token, mp_user_id, deleted_at, created_at, updated_at, amenities, mp_token_expires_at, version, description, instagram, mp_connection_ends_at
 `
 
 type UpdateComplexParams struct {
@@ -617,6 +625,7 @@ func (q *Queries) UpdateComplex(ctx context.Context, arg UpdateComplexParams) (C
 		&i.Version,
 		&i.Description,
 		&i.Instagram,
+		&i.MpConnectionEndsAt,
 	)
 	return i, err
 }

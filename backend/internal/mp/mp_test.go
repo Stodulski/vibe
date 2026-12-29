@@ -17,6 +17,23 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestIsInvalidGrant(t *testing.T) {
+	for name, tc := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"invalid_grant, wrapped":  {fmt.Errorf("refreshing: %w", &APIError{StatusCode: 400, Body: `{"error":"invalid_grant","message":"x","status":400}`}), true},
+		"our client credentials":  {&APIError{StatusCode: 400, Body: `{"error":"invalid_client"}`}, false},
+		"a body that is not JSON": {&APIError{StatusCode: 400, Body: `<html>invalid_grant</html>`}, false},
+		"an outage":               {&APIError{StatusCode: 503, Body: `{"error":"invalid_grant"}`}, false},
+		"not an API error":        {errors.New("invalid_grant"), false},
+	} {
+		if got := IsInvalidGrant(tc.err); got != tc.want {
+			t.Errorf("%s: IsInvalidGrant = %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
 func TestIsUnauthorized(t *testing.T) {
 	t.Run("401 error", func(t *testing.T) {
 		err := &APIError{StatusCode: 401, Body: "unauthorized"}

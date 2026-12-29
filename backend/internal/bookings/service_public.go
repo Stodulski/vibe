@@ -116,7 +116,7 @@ type PublicBookResult struct {
 var ErrCheckoutUnavailable = errors.New("bookings: the checkout link could not be created")
 
 // ErrMercadoPagoNotConnected reports a venue that cannot take money: it has no
-// usable seller credential, so there is no party to create the checkout as.
+// usable seller credential, or MercadoPago dropped its connection, so there is no party to create the checkout as.
 var ErrMercadoPagoNotConnected = errors.New("bookings: the complex has no usable MercadoPago credential")
 
 // ErrClientBlocked reports a client the venue has blocked.

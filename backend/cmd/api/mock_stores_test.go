@@ -364,6 +364,7 @@ type mockComplexStore struct {
 	UpdateMPCredentialsFn           func(ctx context.Context, complexID uuid.UUID, accessToken, refreshToken, userID string, expiresIn int) error
 	ConnectMPCredentialsFn          func(ctx context.Context, complexID uuid.UUID, accessToken, refreshToken, userID string, expiresIn int) error
 	DisconnectMPCredentialsFn       func(ctx context.Context, complexID uuid.UUID) error
+	RecordMPConnectionEndFn         func(ctx context.Context, complexID uuid.UUID, version int, endsAt time.Time) (bool, error)
 	GetWithMPConnectedFn            func(ctx context.Context) ([]*complexstore.Complex, error)
 	ListComplexesNeedingMPRefreshFn func(ctx context.Context) ([]*complexstore.Complex, error)
 	SlugExistsFn                    func(ctx context.Context, slug string) (bool, error)
@@ -532,6 +533,13 @@ func (m *mockComplexStore) ConnectMPCredentials(ctx context.Context, complexID u
 		return m.ConnectMPCredentialsFn(ctx, complexID, accessToken, refreshToken, userID, expiresIn)
 	}
 	return nil
+}
+
+func (m *mockComplexStore) RecordMPConnectionEnd(ctx context.Context, complexID uuid.UUID, version int, endsAt time.Time) (bool, error) {
+	if m.RecordMPConnectionEndFn != nil {
+		return m.RecordMPConnectionEndFn(ctx, complexID, version, endsAt)
+	}
+	return false, nil
 }
 
 func (m *mockComplexStore) DisconnectMPCredentials(ctx context.Context, complexID uuid.UUID) error {

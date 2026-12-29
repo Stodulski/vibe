@@ -130,8 +130,10 @@ LIMIT sqlc.arg(row_limit)::int;
 
 -- name: GetInstagramStoryAccount :one
 -- The connection the publisher publishes with, token included (sealed), and
--- the complex's sealed MercadoPago token: without one there is nothing to book.
-SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token
+-- the complex's sealed MercadoPago token: without one, or once that
+-- connection has ended, there is nothing to book.
+SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token,
+       coalesce(c.mp_connection_ends_at <= now(), false)::bool AS mp_connection_ended
 FROM instagram_connections ic
 JOIN complexes c ON c.id = ic.complex_id
 WHERE ic.complex_id = sqlc.arg(complex_id)::uuid;

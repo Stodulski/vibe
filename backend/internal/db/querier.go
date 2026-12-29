@@ -387,7 +387,8 @@ type Querier interface {
 	// The status read: everything but the token.
 	GetInstagramConnection(ctx context.Context, complexID pgtype.UUID) (GetInstagramConnectionRow, error)
 	// The connection the publisher publishes with, token included (sealed), and
-	// the complex's sealed MercadoPago token: without one there is nothing to book.
+	// the complex's sealed MercadoPago token: without one, or once that
+	// connection has ended, there is nothing to book.
 	GetInstagramStoryAccount(ctx context.Context, complexID pgtype.UUID) (GetInstagramStoryAccountRow, error)
 	// No row means the defaults (everything off), which the store answers itself.
 	GetInstagramStorySettings(ctx context.Context, complexID pgtype.UUID) (GetInstagramStorySettingsRow, error)
@@ -606,7 +607,8 @@ type Querier interface {
 	// one, e.g. rows connected before this column existed) or expires within 30
 	// days. cronRefreshMPTokens used to refresh every connected complex on every
 	// 12h tick regardless of how recently its token was issued; this narrows
-	// that to the complexes that actually need it.
+	// that to the complexes that actually need it. One whose connection has an end
+	// set is tried again too, so a refusal MercadoPago takes back heals by itself.
 	ListComplexesNeedingMPRefresh(ctx context.Context) ([]ActiveComplex, error)
 	// A complex with no MercadoPago account that already uses the panel: at least
 	// three bookings that were not cancelled. Asking for MercadoPago before the

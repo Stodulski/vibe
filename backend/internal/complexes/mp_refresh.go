@@ -50,15 +50,27 @@ var ErrMPRefreshBusy = errors.New("another refresh of this venue's MercadoPago c
 // Errors the caller may need to tell apart, with errors.Is / errors.As:
 //   - mpcred.ErrMPNotConnected, mpcred.ErrMPCredentialUnreadable: there is no
 //     refresh token to spend.
-//   - *mp.APIError, wrapped; IsMPRefreshRejected reports a 4xx. That is
-//     MercadoPago's invalid_grant: the grant was revoked or the refresh token
-//     expired, and only reconnecting recovers.
+//   - mpcred.ErrMPReconnectRequired, wrapping the *mp.APIError: MercadoPago's
+//     invalid_grant. The grant was revoked or the refresh token expired, and
+//     only reconnecting recovers. The end of the connection is recorded and the
+//     owner told. Any other refusal, such as our own client secret being wrong, is not about
+//     the venue and leaves it alone.
 //   - ErrMPRefreshBusy: the lock was not won in time; nothing was refreshed.
 //   - mpcred.ErrMPRefreshNotPersisted: MercadoPago issued new tokens and the
 //     write failed. The access token is returned alongside the error so
 //     checkout can finish the request in hand; the failure has already been
 //     logged and sent to Sentry.
+//
+// The caller holds an access token MercadoPago just refused; a caller that does
+// not know that uses refreshMPCredentials.
 func (s *Service) RefreshMPCredentials(ctx context.Context, complexID uuid.UUID, staleAccessToken string) (string, error) {
+	return s.refreshMPCredentials(ctx, complexID, staleAccessToken, true)
+}
+
+// refreshMPCredentials is RefreshMPCredentials for a caller that says whether
+// MercadoPago already refused the access token. A dead refresh token alone does
+// not stop payments: until the access token dies too, the venue keeps charging.
+func (s *Service) refreshMPCredentials(ctx context.Context, complexID uuid.UUID, staleAccessToken string, accessRefused bool) (string, error) {
 	release, err := s.lockMPRefresh(ctx, complexID)
 	if err != nil {
 		return "", err
@@ -83,9 +95,7 @@ func (s *Service) RefreshMPCredentials(ctx context.Context, complexID uuid.UUID,
 	newTokens, err := s.oauth.RefreshOAuthToken(ctx, refreshTok)
 	if err != nil {
 		if IsMPRefreshRejected(err) {
-			// Final: only a reconnect recovers, and until then online
-			// payments stop. The owner is the one who can reconnect.
-			s.mpRefreshRefused(ctx, c, refreshTok)
+			return s.mpGrantRefused(ctx, c, refreshTok, accessRefused, err)
 		}
 		return "", fmt.Errorf("refreshing the MercadoPago token: %w", err)
 	}
@@ -104,6 +114,50 @@ func (s *Service) RefreshMPCredentials(ctx context.Context, complexID uuid.UUID,
 	}
 
 	return newTokens.AccessToken, nil
+}
+
+// mpAccessTokenLifetime is how long MercadoPago issues an access token for. It
+// stands in for an expiry that was never recorded.
+const mpAccessTokenLifetime = 180 * 24 * time.Hour
+
+// mpGrantRefused handles MercadoPago refusing to renew the connection c was
+// read with. It is final, and the owner is the one who can fix it: the end of
+// the connection is recorded and they are told. Connecting and disconnecting do
+// not take the refresh lock, so when the stored credentials are no longer the
+// refused ones the refusal says nothing about them, and they are the answer.
+func (s *Service) mpGrantRefused(ctx context.Context, c *complexstore.Complex, refreshTok string, accessRefused bool, refusal error) (string, error) {
+	// The refusal stands whether or not the caller is still waiting.
+	detached, cancel := data.DetachedQueryContext(ctx)
+	defer cancel()
+
+	if latest, err := s.venues.GetByID(detached, c.ID); err != nil {
+		s.logger.Error("mp refresh: could not reload the venue after the refusal", "error", err, "complex_id", c.ID)
+	} else {
+		if stored, err := latest.SellerRefreshToken(); err != nil || stored != refreshTok {
+			return latest.SellerAccessToken()
+		}
+		c = latest
+	}
+
+	// A refresh token can die weeks before the access token, which keeps
+	// charging until its own expiry.
+	endsAt := time.Now()
+	if !accessRefused {
+		endsAt = endsAt.Add(mpAccessTokenLifetime)
+		if c.MPTokenExpiresAt != nil {
+			endsAt = *c.MPTokenExpiresAt
+		}
+	}
+	switch recorded, err := s.credentials.RecordMPConnectionEnd(detached, c.ID, c.Version, endsAt); {
+	case err != nil:
+		// The next refused checkout, or the next sweep, records it.
+		s.logger.Error("mp refresh: could not record the end of the venue's connection", "error", err, "complex_id", c.ID)
+	case recorded:
+		s.logger.Warn("mp refresh: MercadoPago refused to renew the venue's connection", "complex_id", c.ID, "ends_at", endsAt)
+	}
+
+	s.mpRefreshRefused(ctx, c, refreshTok)
+	return "", fmt.Errorf("%w: %w", mpcred.ErrMPReconnectRequired, refusal)
 }
 
 // lockMPRefresh takes the venue's refresh lock, waiting for a holder to finish

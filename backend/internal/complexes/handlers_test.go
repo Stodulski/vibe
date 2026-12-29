@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -1374,6 +1375,44 @@ func TestMercadoPagoStatusServesTheAppID(t *testing.T) {
 	}
 	if body["connected"] != false {
 		t.Errorf("connected = %v, want false for a complex without credentials", body["connected"])
+	}
+}
+
+// Once MercadoPago refuses to renew the connection the panel is told to ask for a
+// new one, while payments still work and after they stopped. The credentials
+// still decrypt after that, and must not read as connected.
+func TestMercadoPagoStatusAsksForAReconnect(t *testing.T) {
+	access, refresh := "access", "refresh"
+	past, future := time.Now().Add(-time.Minute), time.Now().Add(time.Hour)
+	for name, tc := range map[string]struct {
+		endsAt               *time.Time
+		connected, reconnect bool
+	}{
+		"working": {nil, true, false},
+		"refused": {&future, true, true},
+		"ended":   {&past, false, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			owner := uuid.New()
+			complex := complexstore.NewComplexForTest(uuid.New(), &access, &refresh)
+			complex.OwnerID, complex.MPConnectionEndsAt = owner, tc.endsAt
+
+			w := httptest.NewRecorder()
+			f.handler.MercadoPagoStatus(w, ownerRequest(t, http.MethodGet, "/", owner, complex, nil, ""))
+
+			var body map[string]any
+			if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+				t.Fatalf("decoding body: %v", err)
+			}
+			if body["connected"] != tc.connected || body["reconnect_required"] != tc.reconnect {
+				t.Errorf("connected = %v, reconnect_required = %v; want %v, %v",
+					body["connected"], body["reconnect_required"], tc.connected, tc.reconnect)
+			}
+			if got := newPublicComplex(complex).PaymentsEnabled; got != tc.connected {
+				t.Errorf("the public page's payments_enabled = %v, want %v", got, tc.connected)
+			}
+		})
 	}
 }
 

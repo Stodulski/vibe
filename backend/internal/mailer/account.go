@@ -88,13 +88,14 @@ func (m *Mailer) SendOwnerMPDisconnected(ctx context.Context, to, complexName st
 }
 
 // SendOwnerMPRefreshFailed tells the owner MercadoPago stopped renewing the
-// connection, so online payments stop until they reconnect.
+// connection, so online payments stop, now or once the current access expires,
+// until they reconnect.
 func (m *Mailer) SendOwnerMPRefreshFailed(ctx context.Context, to, complexName string) error {
 	subject := fmt.Sprintf("Volver a conectar MercadoPago - %s", complexName)
 	complexEsc := html.EscapeString(complexName)
 
 	content := title("Volver a conectar MercadoPago.") +
-		p(fmt.Sprintf("MercadoPago dejó de aceptar la conexión de <strong>%s</strong> con Vibe. Mientras no se renueve, no se van a poder cobrar señas online.", complexEsc), 16, 16) +
+		p(fmt.Sprintf("MercadoPago no renovó la conexión de <strong>%s</strong> con Vibe. Sin una conexión nueva, se dejan de cobrar señas online.", complexEsc), 16, 16) +
 		p("Se arregla en un minuto: hay que entrar al panel y conectar MercadoPago de nuevo.", 16, 16) +
 		button(m.appURL+"/settings?tab=billing", "Conectar MercadoPago") +
 		muted("Si te trabás, respondé este email y te ayudamos.")

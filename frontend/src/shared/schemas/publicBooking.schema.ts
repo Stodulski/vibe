@@ -155,6 +155,8 @@ export const mpStatusResponseSchema = exact<MPStatusResponse>(
   z
     .object({
       connected: z.boolean(),
+      // The panel can deploy before the API that sends it.
+      reconnect_required: z.boolean().default(false),
       mp_user_id: z.string().optional(),
       app_id: z.string().optional(),
     })
