@@ -30,7 +30,7 @@ function RevenueChart({ complexId }: RevenueChartProps) {
 
   const state: ChartBodyState = isLoading
     ? { status: 'loading' }
-    : isError
+    : isError && !revenue
       ? {
           status: 'error',
           onRetry: () => {

@@ -38,6 +38,9 @@ function reportQueryError(error: unknown): void {
  * that is already mounted around every route, which says so once and offers a
  * retry. A query that genuinely renders its own 5xx state opts out with an
  * explicit `throwOnError: false`.
+ *
+ * Only with nothing to draw: a failed refetch over cached data keeps that data
+ * on screen (`isRefetchError` is how a view says it may be outdated).
  */
 function isServerError(error: unknown): boolean {
   return error instanceof HTTPError && error.response.status >= 500;
@@ -61,7 +64,7 @@ export const queryClient = new QueryClient({
       // reaches `throwOnError` below, which is what puts a retry button in
       // front of the person instead of a longer spinner.
       retry: false,
-      throwOnError: isServerError,
+      throwOnError: (error, query) => query.state.data === undefined && isServerError(error),
       refetchOnWindowFocus: false,
     },
     mutations: {

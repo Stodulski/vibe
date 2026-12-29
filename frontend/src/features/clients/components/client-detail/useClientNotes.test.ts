@@ -216,3 +216,118 @@ describe('useClientNotes — M1 draft sync on client id change', () => {
     expect(result.current.notes).toBe('nota de B');
   });
 });
+
+async function setupLeaving() {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.clearAllMocks();
+  const { clientsApi } = await import('../../api/clients.api');
+  vi.mocked(clientsApi.update).mockReset().mockResolvedValue({ client: makeClient() });
+}
+
+function renderNotes(client: Client | null = makeClient()) {
+  return renderHook(({ client }: { client: Client | null }) => useClientNotes('c1', client), {
+    wrapper: createQueryWrapper(),
+    initialProps: { client },
+  });
+}
+
+async function sent() {
+  const { clientsApi } = await import('../../api/clients.api');
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(2_000);
+  });
+  return vi.mocked(clientsApi.update).mock.calls;
+}
+
+describe('useClientNotes — a note typed just before leaving is not lost', () => {
+  beforeEach(setupLeaving);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('saves the pending note when the hook unmounts, exactly once', async () => {
+    const { result, unmount } = renderNotes();
+    act(() => {
+      result.current.onNotesChange('paga en efectivo');
+    });
+
+    unmount();
+
+    expect(await sent()).toEqual([['c1', 'cl1', { notes: 'paga en efectivo' }]]);
+  });
+
+  it.each([
+    ['another client is selected', makeClient({ id: 'cl2', notes: 'nota de B' })],
+    ['the selection is cleared', null],
+  ])('saves the pending note to the client it was typed for when %s', async (_name, next) => {
+    const { result, rerender } = renderNotes();
+    act(() => {
+      result.current.onNotesChange('paga en efectivo');
+    });
+
+    rerender({ client: next });
+
+    expect(await sent()).toEqual([['c1', 'cl1', { notes: 'paga en efectivo' }]]);
+  });
+
+  it('sends nothing on leaving when no save is pending', async () => {
+    const { result, unmount } = renderNotes();
+    act(() => {
+      result.current.onNotesChange('ya guardada');
+    });
+    expect(await sent()).toHaveLength(1);
+
+    unmount();
+
+    expect(await sent()).toHaveLength(1);
+  });
+});
+
+describe('useClientNotes — a save that fails after leaving', () => {
+  beforeEach(setupLeaving);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('tells the user when the save made while leaving fails', async () => {
+    const { clientsApi } = await import('../../api/clients.api');
+    vi.mocked(clientsApi.update).mockRejectedValue(await makeConsumedHttpError(500, {}));
+    const { result, unmount } = renderNotes();
+    act(() => {
+      result.current.onNotesChange('paga en efectivo');
+    });
+
+    unmount();
+    await sent();
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a late failure of the previous client off the next one', async () => {
+    const { clientsApi } = await import('../../api/clients.api');
+    let fail: (reason: unknown) => void = () => undefined;
+    vi.mocked(clientsApi.update).mockImplementation(
+      () =>
+        new Promise((_resolve, reject) => {
+          fail = reject;
+        }),
+    );
+    const { result, rerender } = renderNotes();
+    act(() => {
+      result.current.onNotesChange('paga en efectivo');
+    });
+    rerender({ client: makeClient({ id: 'cl2', notes: 'nota de B' }) });
+    await sent();
+    expect(result.current.isSaving).toBe(false);
+
+    const error = await makeConsumedHttpError(500, {});
+    await act(async () => {
+      fail(error);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(result.current.saveError).toBeUndefined();
+    expect(result.current.notes).toBe('nota de B');
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+});

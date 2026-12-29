@@ -34,11 +34,20 @@ export function lazyRetry(factory: () => Promise<{ default: React.ComponentType 
  * minutes ago. Before this the boundary's retry only cleared `hasError`: the
  * cached error was re-thrown on the next render, so the only recovery the app
  * actually offered was `window.location.reload()` in `RouteErrorPage`.
+ *
+ * The key matters: every route renders these same element types at the same
+ * place, so without it React reuses one boundary and one Suspense across
+ * routes, keeping a crashed page's error up and showing no fallback while the
+ * next chunk loads. One key per `routePage` call: params and search changes
+ * inside a route keep it, and the page stays mounted.
  */
+let routePages = 0;
+
 function routePage(factory: () => Promise<{ default: React.ComponentType }>, loader: React.ReactNode) {
   const Component = lazyRetry(factory);
+  routePages += 1;
   return (
-    <QueryErrorResetBoundary>
+    <QueryErrorResetBoundary key={routePages}>
       {({ reset }) => (
         <ErrorBoundary onReset={reset}>
           <Suspense fallback={loader}>

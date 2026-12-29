@@ -54,9 +54,8 @@ function BookingsPageContent({ complexId }: { complexId: string }) {
         <BookingContent
           isLoading={state.isLoading}
           isError={state.isError}
-          onRetry={() => {
-            void state.refetch();
-          }}
+          isStale={state.isStale}
+          onRetry={() => state.refetch()}
           filteredBookings={state.bookings}
           blockedSlots={state.blockedSlots}
           fixedBlocks={state.fixedBlocks}

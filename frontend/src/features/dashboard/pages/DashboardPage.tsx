@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { PageHeader } from '@/shared/components/common/PageHeader';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { publicComplexUrl } from '@/shared/lib/publicPaths';
@@ -44,7 +45,9 @@ export default function DashboardPage() {
         />
       )}
 
-      {isError ? (
+      {isError && stats && <StaleDataNotice onRetry={() => refetch()} />}
+
+      {isError && !stats ? (
         <EmptyState
           icon={AlertTriangle}
           title={t.common.loadError}
@@ -63,7 +66,7 @@ export default function DashboardPage() {
           complex={complex}
           clientInsights={clientInsights}
           clientsLoading={clientsLoading}
-          clientsError={clientsError}
+          clientsError={clientsError && clientInsights === undefined}
           onRetryClients={() => {
             void refetchClients();
           }}

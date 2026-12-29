@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { Sheet, SheetContent } from '@/shared/components/ui/sheet';
 import { useOutsideClickGrace } from '@/shared/hooks/useOutsideClickGrace';
 import { useExitingValue } from '@/shared/hooks/useExitingValue';
@@ -52,7 +53,8 @@ function useBookingDetailState(complexId: string, open: boolean, booking: Bookin
   const {
     data: detail,
     isPending: isDetailPending,
-    isError: isDetailError,
+    isLoadingError: isDetailError,
+    isRefetchError: isDetailStale,
     refetch: refetchDetail,
   } = useBooking(complexId, open && booking ? booking.id : null);
 
@@ -72,6 +74,7 @@ function useBookingDetailState(complexId: string, open: boolean, booking: Bookin
     payments: (detail?.payments ?? []).filter((payment) => payment.status !== 'voided'),
     isDetailPending,
     isDetailError,
+    isDetailStale,
     refetchDetail,
   };
 }
@@ -108,7 +111,8 @@ interface BookingDetailBodyProps {
   payments: Payment[];
   isDetailPending: boolean;
   isDetailError: boolean;
-  refetchDetail: () => unknown;
+  isDetailStale: boolean;
+  refetchDetail: () => Promise<unknown>;
   canMarkNoShow: boolean;
   canMarkAttended: boolean;
   canCancel: boolean;
@@ -130,6 +134,7 @@ function BookingDetailBody({
   payments,
   isDetailPending,
   isDetailError,
+  isDetailStale,
   refetchDetail,
   ...actions
 }: BookingDetailBodyProps) {
@@ -143,6 +148,7 @@ function BookingDetailBody({
           the bottom padding keeps the last row off the edge. */}
       <div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-4 pt-4 pb-8 sm:px-6">
         <div className="space-y-4">
+          {isDetailStale && <StaleDataNotice onRetry={() => refetchDetail()} />}
           {seriesDetail && <BookingSeriesLabel series={seriesDetail.series} isPending={seriesDetail.isPending} />}
           <BookingInfoSection
             booking={booking}
@@ -216,8 +222,8 @@ export function BookingDetail({
   onOpenClient,
   ...handlers
 }: BookingDetailProps) {
-  const { b, client, payments, isDetailPending, isDetailError, refetchDetail, series, isSeriesPending } =
-    useBookingDetailState(complexId, open, booking);
+  const detail = useBookingDetailState(complexId, open, booking);
+  const { b, client, payments, isDetailPending, isDetailError, refetchDetail, series, isSeriesPending } = detail;
   const { seriesDetail, endOpen, closeEnd } = useSeriesDetail(b, series, isSeriesPending);
   const onPointerDownOutside = useOutsideClickGrace(open);
 
@@ -248,6 +254,7 @@ export function BookingDetail({
             payments={payments}
             isDetailPending={isDetailPending}
             isDetailError={isDetailError}
+            isDetailStale={detail.isDetailStale}
             refetchDetail={refetchDetail}
             {...flags}
             {...handlers}

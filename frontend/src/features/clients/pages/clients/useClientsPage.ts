@@ -36,14 +36,26 @@ function useClientsList(selectedComplexId: string | null) {
     };
   }, [searchInput]);
 
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
-    useClients(selectedComplexId, debouncedSearch.trim());
+  const {
+    data,
+    isLoading,
+    isLoadingError,
+    isError,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isPlaceholderData,
+  } = useClients(selectedComplexId, debouncedSearch.trim());
+  // With rows on screen, a failed request (background or next page) only marks them stale.
+  const isStale = isError && !isLoadingError;
 
   const sentinelRef = useIntersectionObserver(
     useCallback(() => {
       void fetchNextPage();
     }, [fetchNextPage]),
-    hasNextPage && !isFetchingNextPage,
+    // A failed page is retried by the person, not by the sentinel still being in view.
+    hasNextPage && !isFetchingNextPage && !isError,
   );
 
   const clients = useMemo(() => data?.pages.flatMap((p) => p.clients) ?? [], [data]);
@@ -57,7 +69,8 @@ function useClientsList(selectedComplexId: string | null) {
     setSearchInput,
     clients,
     isLoading,
-    isError,
+    isError: isLoadingError,
+    isStale,
     refetch,
     hasNextPage,
     isFetchingNextPage,

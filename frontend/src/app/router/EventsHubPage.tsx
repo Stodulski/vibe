@@ -41,9 +41,8 @@ function EventsHubBody({ state }: { state: HubState }) {
         items={state.items}
         isLoading={state.isLoading}
         isError={state.isError}
-        onRetry={() => {
-          void state.refetch();
-        }}
+        isStale={state.isStale}
+        onRetry={() => state.refetch()}
         onSelect={state.selectEvent}
         kind={state.tab}
         onCreate={() => {

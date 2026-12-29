@@ -137,6 +137,7 @@ export const dashboard = {
   exportExpired: 'El archivo generado ya venció. Volver a exportarlo.',
   realtimeAccessEnded:
     'Se dejaron de recibir actualizaciones en vivo de este complejo. Si parece un error, recargar la página.',
+  realtimeLost: 'Se cortaron las actualizaciones en vivo. Los datos pueden estar desactualizados.',
   // ─── Low-stock alert (pos-cashbox T6) ───
   lowStockTitle: 'Stock bajo',
   lowStockViewProducts: 'Ver productos',

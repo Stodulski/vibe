@@ -3,6 +3,7 @@ import { EventCard, EventListSkeleton } from '@/features/events';
 import { TournamentCard } from '@/features/tournaments';
 import { AGENDA_LIST_CLASS } from '@/shared/components/common/agendaRowLayout';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import type { AgendaItem, AgendaTab } from './eventsHubAgenda';
 
@@ -12,7 +13,8 @@ interface EventsHubListProps {
   items: AgendaItem[];
   isLoading: boolean;
   isError: boolean;
-  onRetry: () => void;
+  isStale: boolean;
+  onRetry: () => Promise<unknown>;
   onSelect: (eventId: string) => void;
   /** Which tab this is: an empty upcoming list invites creating one, an empty past list does not. */
   kind: AgendaTab;
@@ -26,7 +28,16 @@ interface EventsHubListProps {
  * empty upcoming list is the one empty state of the page; its action is outlined because
  * the header already carries the primary Crear evento button.
  */
-export function EventsHubList({
+export function EventsHubList({ isStale, ...props }: EventsHubListProps) {
+  return (
+    <>
+      {isStale && !props.isLoading && !props.isError && <StaleDataNotice onRetry={() => props.onRetry()} />}
+      <EventsHubRows {...props} />
+    </>
+  );
+}
+
+function EventsHubRows({
   items,
   isLoading,
   isError,
@@ -35,7 +46,7 @@ export function EventsHubList({
   kind,
   onCreate,
   hiddenByFilters,
-}: EventsHubListProps) {
+}: Omit<EventsHubListProps, 'isStale'>) {
   if (isLoading) return <EventListSkeleton />;
 
   if (isError) {
@@ -45,7 +56,9 @@ export function EventsHubList({
         title={t.events.loadError}
         description={t.common.loadErrorDescription}
         actionLabel={t.layout.retry}
-        onAction={onRetry}
+        onAction={() => {
+          void onRetry();
+        }}
       />
     );
   }

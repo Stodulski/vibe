@@ -73,7 +73,8 @@ export function useEventsHub(complexId: string) {
     /** Rows are loaded, but the filters hide every one of them. */
     hiddenByFilters: agenda.length > 0 && items.length === 0,
     isLoading: events.isLoading || tournaments.isLoading,
-    isError: events.isError || tournaments.isError,
+    isError: events.isLoadingError || tournaments.isLoadingError,
+    isStale: events.isRefetchError || tournaments.isRefetchError,
     refetch: () => Promise.all([events.refetch(), tournaments.refetch()]),
     pickerOpen,
     setPickerOpen,

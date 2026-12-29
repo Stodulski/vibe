@@ -12,15 +12,20 @@ import type { CourtEventBlock } from '@/shared/types/api.types';
 // "no complex yet" state that can't actually occur at this point.
 export function useBookingsPage(complexId: string) {
   const { complex } = useSelectedComplex();
-  const { data: courts = [] } = useCourts(complexId);
+  const courtsQuery = useCourts(complexId);
+  const { data: courts = [] } = courtsQuery;
   const { data: schedules = [] } = useSchedules(complexId, complex?.slug);
 
   const dateNav = useDateNav();
   const { selectedDate } = dateNav;
 
-  const { data: bookings = [], isLoading, isError, refetch } = useBookings(complexId, selectedDate);
+  const bookingsQuery = useBookings(complexId, selectedDate);
+  const { data: bookings = [] } = bookingsQuery;
+  // Holds are advisory, poll on their own and share the bookings request: nothing extra to wait for.
   const { data: onlineHolds } = useOnlineHolds(complexId, selectedDate);
-  const { data: blockedSlots = [] } = useBlockedSlots(complexId, selectedDate, selectedDate);
+  // The four block lists are one response, so this query stands for all of them.
+  const blocksQuery = useBlockedSlots(complexId, selectedDate, selectedDate);
+  const { data: blockedSlots = [] } = blocksQuery;
   const { data: fixedBlocks = [] } = useFixedBlocks(complexId, selectedDate, selectedDate);
   const { data: openPlayBlocks = [] } = useEventBlocks(complexId, selectedDate, selectedDate);
   const { data: matchBlocks = [] } = useMatchBlocks(complexId, selectedDate, selectedDate);
@@ -29,6 +34,13 @@ export function useBookingsPage(complexId: string) {
     () => [...openPlayBlocks, ...matchBlocks],
     [openPlayBlocks, matchBlocks],
   );
+
+  // Everything that can occupy an hour: with any of it missing, taken hours look free.
+  const gridQueries = [bookingsQuery, courtsQuery, blocksQuery];
+  const isLoading = gridQueries.some((q) => q.isPending);
+  const isError = gridQueries.some((q) => q.isLoadingError);
+  const isStale = gridQueries.some((q) => q.isRefetchError);
+  const refetch = () => Promise.all(gridQueries.filter((q) => q.isError).map((q) => q.refetch()));
 
   const modals = useBookingModals(selectedDate, complexId);
   useOpenCreateFromUrl(modals.handleOpenCreate);
@@ -61,6 +73,7 @@ export function useBookingsPage(complexId: string) {
     onlineHolds,
     isLoading,
     isError,
+    isStale,
     refetch,
 
     // Booking selection + modals

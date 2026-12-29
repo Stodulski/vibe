@@ -51,13 +51,14 @@ function orderedSchedules(schedules: Schedule[]): UpdateSchedulesDto['schedules'
  * field values).
  */
 export function ScheduleConfig({ complexId, slug }: ScheduleConfigProps) {
-  const { data: schedules, isLoading, isError, refetch } = useSchedules(complexId, slug);
+  const { data: schedules, isLoading, refetch } = useSchedules(complexId, slug);
 
   if (!slug || isLoading) {
     return <ScheduleConfigSkeleton />;
   }
 
-  if (isError || !schedules) {
+  // A failed refetch keeps the loaded week, and whatever is being typed over it.
+  if (!schedules) {
     return (
       <div className="border-border-subtle bg-bg-subtle flex flex-col items-center justify-center gap-3 rounded-lg border p-12">
         <AlertCircle className="text-text-tertiary size-8" />

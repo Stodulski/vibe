@@ -1,6 +1,7 @@
 import { AlertTriangle } from 'lucide-react';
 import { BookingCalendar } from '@/features/bookings';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { BookingCalendarSkeleton } from '../../components/booking-calendar/BookingCalendarSkeleton';
 import { NoBookingsEmptyState } from './booking-content/BookingEmptyStates';
@@ -19,7 +20,9 @@ const t = ES_AR;
 interface BookingContentProps {
   isLoading: boolean;
   isError: boolean;
-  onRetry: () => void;
+  /** A background refetch failed: what is on screen may be outdated. */
+  isStale?: boolean | undefined;
+  onRetry: () => Promise<unknown>;
   filteredBookings: Booking[];
   blockedSlots: BlockedSlot[];
   fixedBlocks?: FixedBlock[] | undefined;
@@ -40,6 +43,7 @@ interface BookingContentProps {
 export function BookingContent({
   isLoading,
   isError,
+  isStale,
   onRetry,
   filteredBookings,
   blockedSlots,
@@ -66,7 +70,9 @@ export function BookingContent({
         title={t.common.loadError}
         description={t.common.loadErrorDescription}
         actionLabel={t.layout.retry}
-        onAction={onRetry}
+        onAction={() => {
+          void onRetry();
+        }}
       />
     );
   }
@@ -80,21 +86,24 @@ export function BookingContent({
   const emptyState = !hasNothing ? null : <NoBookingsEmptyState isPast={isPast} onOpenCreate={onOpenCreate} />;
 
   return (
-    <BookingCalendar
-      bookings={filteredBookings}
-      blockedSlots={blockedSlots}
-      fixedBlocks={fixedBlocks}
-      eventBlocks={eventBlocks}
-      onlineHolds={onlineHolds}
-      courts={courts}
-      date={selectedDate}
-      schedules={schedules}
-      emptyState={emptyState}
-      onSelectBooking={onSelectBooking}
-      onCreateBooking={onCreateFromSlot}
-      onSelectBlockedSlot={onSelectBlockedSlot}
-      onSelectFixedBlock={onSelectFixedBlock}
-      onSelectEventBlock={onSelectEventBlock}
-    />
+    <>
+      {isStale && <StaleDataNotice onRetry={() => onRetry()} />}
+      <BookingCalendar
+        bookings={filteredBookings}
+        blockedSlots={blockedSlots}
+        fixedBlocks={fixedBlocks}
+        eventBlocks={eventBlocks}
+        onlineHolds={onlineHolds}
+        courts={courts}
+        date={selectedDate}
+        schedules={schedules}
+        emptyState={emptyState}
+        onSelectBooking={onSelectBooking}
+        onCreateBooking={onCreateFromSlot}
+        onSelectBlockedSlot={onSelectBlockedSlot}
+        onSelectFixedBlock={onSelectFixedBlock}
+        onSelectEventBlock={onSelectEventBlock}
+      />
+    </>
   );
 }

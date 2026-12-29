@@ -11,7 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createElement, type ReactNode } from 'react';
 import { queryKeys } from '@/shared/lib/queryKeys';
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() } }));
 
 // A spy wrapping the real `refreshAccessToken` rather than a stub: the
 // network call it makes goes through the real `ky` client and is answered by
