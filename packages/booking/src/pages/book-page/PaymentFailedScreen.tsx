@@ -1,5 +1,5 @@
 import { XCircle } from 'lucide-react';
-import { Button } from '@vibe/ui';
+import { Button, LoadingButton } from '@vibe/ui';
 import { formatDateFull, formatHourRange, formatPrice } from '@vibe/ui';
 import { publicComplexPath } from '../../lib/publicPaths';
 import { BOOKING_MESSAGES } from '../../messages';
@@ -75,7 +75,7 @@ export function PaymentFailedScreen({ slug, token }: { slug: string; token?: str
 
 /** Pay again on the same checkout, or give the slot back and pick another time. */
 function FailedCheckoutActions({ slug, token }: { slug: string; token: string }) {
-  const { gone, inProcess, failed, busy, retry, release } = useFailedCheckout(slug, token);
+  const { gone, inProcess, failed, busy, pending, retry, release } = useFailedCheckout(slug, token);
 
   return (
     <>
@@ -95,13 +95,20 @@ function FailedCheckoutActions({ slug, token }: { slug: string; token: string })
         </p>
       )}
       {!gone && (
-        <Button size="lg" className="min-h-12" disabled={busy} onClick={retry}>
+        <LoadingButton size="lg" className="min-h-12" loading={pending === 'retry'} disabled={busy} onClick={retry}>
           {t.publicBooking.paymentFailedRetry}
-        </Button>
+        </LoadingButton>
       )}
-      <Button size="lg" variant={gone ? 'default' : 'outline'} className="min-h-12" disabled={busy} onClick={release}>
+      <LoadingButton
+        size="lg"
+        variant={gone ? 'default' : 'outline'}
+        className="min-h-12"
+        loading={pending === 'release'}
+        disabled={busy}
+        onClick={release}
+      >
         {t.publicBooking.paymentFailedChooseAnother}
-      </Button>
+      </LoadingButton>
       <Button asChild variant="ghost" className="min-h-12">
         <a href={publicComplexPath(slug)}>{t.publicBooking.paymentFailedBackToComplex}</a>
       </Button>

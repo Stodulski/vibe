@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { cn } from '@vibe/ui';
+import { useHasChanged } from '../hooks/useHasChanged';
 import { BOOKING_MESSAGES } from '../messages';
 import type { CourtAvailability } from '../api/types';
 import { TimeRuler } from './court-selector/TimeRuler';
@@ -29,6 +31,8 @@ interface CourtSelectorProps {
    * selection it has not stored yet.
    */
   onContinue: (selection?: SelectedSlot) => void;
+  /** The chosen court is on its way to the confirm page. */
+  continuePending?: boolean | undefined;
   /**
    * The hour whose court question is open, held by the page rather than here
    * so the page can show it as a crumb next to the sport and duration. Held
@@ -38,6 +42,32 @@ interface CourtSelectorProps {
    */
   pendingStartTime: string | null;
   onPendingStartTimeChange: (startTime: string | null) => void;
+}
+
+/**
+ * The page opens at the top, a header and a date strip away from the question,
+ * so it is brought into view once when the URL already answered it: an hour
+ * chosen before (the browser's back) reopens its court question, and
+ * `#horarios` ("Cambiar horario" on the confirm page) asks for the hours. An
+ * hour tapped on this page is already where the person looks.
+ */
+function useShownWhenRestored(hourRestored: boolean) {
+  const questionRef = useRef<HTMLDivElement>(null);
+  const restoredOnMount = useRef(hourRestored || window.location.hash === HOURS_ANCHOR);
+  useEffect(() => {
+    if (!restoredOnMount.current) return;
+    // Cleared inside the frame, not before it: under StrictMode the effect
+    // runs twice and the first frame is cancelled, so the second run must
+    // still find the flag set.
+    const frame = requestAnimationFrame(() => {
+      restoredOnMount.current = false;
+      questionRef.current?.scrollIntoView({ block: 'start' });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return questionRef;
 }
 
 /**
@@ -63,6 +93,7 @@ export function CourtSelector({
   selected,
   onSelect,
   onContinue,
+  continuePending,
   pendingStartTime,
   onPendingStartTimeChange,
 }: CourtSelectorProps) {
@@ -79,27 +110,10 @@ export function CourtSelector({
   // An hour restored from the confirm page's "Cambiar horario" link
   // (`?time=`) reopens its court question directly.
   const pendingTime = options.find((o) => o.startTime === pendingStartTime) ?? null;
+  const swapped = useHasChanged(pendingTime !== null);
+  const swapClass = cn('scroll-mt-6', swapped && 'animate-fade-in-scale');
 
-  // The page opens at the top, a header and a date strip away from the
-  // question, so it is brought into view once when the URL already answered
-  // it: an hour chosen before (the browser's back) reopens its court
-  // question, and `#horarios` ("Cambiar horario" on the confirm page) asks for
-  // the hours. An hour tapped on this page is already where the person looks.
-  const questionRef = useRef<HTMLDivElement>(null);
-  const restoredOnMount = useRef(pendingTime !== null || window.location.hash === HOURS_ANCHOR);
-  useEffect(() => {
-    if (!restoredOnMount.current) return;
-    // Cleared inside the frame, not before it: under StrictMode the effect
-    // runs twice and the first frame is cancelled, so the second run must
-    // still find the flag set.
-    const frame = requestAnimationFrame(() => {
-      restoredOnMount.current = false;
-      questionRef.current?.scrollIntoView({ block: 'start' });
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+  const questionRef = useShownWhenRestored(pendingTime !== null);
 
   function handleSelectTime(option: TimeOption) {
     onPendingStartTimeChange(option.startTime);
@@ -119,14 +133,19 @@ export function CourtSelector({
   // Either the hours or the courts, never both — see `CourtQuestion`.
   if (pendingTime) {
     return (
-      <div ref={questionRef} className="scroll-mt-6">
-        <CourtQuestion option={pendingTime} selected={selected} onSelectCourt={handleSelectCourt} />
+      <div key="courts" ref={questionRef} className={swapClass}>
+        <CourtQuestion
+          option={pendingTime}
+          selected={selected}
+          pending={continuePending}
+          onSelectCourt={handleSelectCourt}
+        />
       </div>
     );
   }
 
   return (
-    <div ref={questionRef} data-testid="time-options" className="scroll-mt-6 space-y-6">
+    <div key="hours" ref={questionRef} data-testid="time-options" className={cn(swapClass, 'space-y-6')}>
       <TimeRuler
         hours={hours}
         waitlist={slug && date ? { slug, date } : null}

@@ -126,8 +126,8 @@ export function PairSignUpForm({ slug, tournament, category }: PairSignUpFormPro
 
   // The booking hold's bot check: one invisible challenge, one token per sign-up.
   const { challenge, generation, onTokenChange } = useHoldChallenge();
-  const submitWithChallenge = useChallengedSubmit<PairSignUpFormData>(challenge, (data, token) => {
-    signUp.mutate({ data, token }, { onSettled: challenge.reset });
+  const { submit: submitWithChallenge, waiting } = useChallengedSubmit<PairSignUpFormData>(challenge, (data, token) => {
+    signUp.submit({ data, token }, { onSettled: challenge.reset });
   });
 
   function onSubmit(data: PairSignUpFormData) {
@@ -150,7 +150,7 @@ export function PairSignUpForm({ slug, tournament, category }: PairSignUpFormPro
           asksLevel={askLevel}
         />
         <TurnstileField key={generation} onTokenChange={onTokenChange} />
-        <SubmitFooter isLoading={signUp.isPending} totalOnline={total} type="submit" />
+        <SubmitFooter isLoading={signUp.pending || waiting} totalOnline={total} type="submit" />
         <PrivacyNotice text={t.tournaments.privacyNotice} />
       </form>
       {errorMessage && <FormErrorAlert message={errorMessage} />}

@@ -5,6 +5,7 @@ import type { SelectedSlot } from './types';
 interface CourtQuestionProps {
   option: TimeOption;
   selected: SelectedSlot | null;
+  pending?: boolean | undefined;
   /** Choosing a court answers the last question and continues. */
   onSelectCourt: (entry: CourtAtTime) => void;
 }
@@ -20,13 +21,18 @@ interface CourtQuestionProps {
  *
  * No Continue button: like the sport and the duration, the answer is the tap.
  */
-export function CourtQuestion({ option, selected, onSelectCourt }: CourtQuestionProps) {
+export function CourtQuestion({ option, selected, pending, onSelectCourt }: CourtQuestionProps) {
   // The selection counts here only if it was made at this very hour. A court
   // is highlighted by id, and the same court free at two hours would
   // otherwise show as chosen at both.
   const settledHere = selected?.slot.start_time === option.startTime;
 
   return (
-    <CourtPicker option={option} selectedCourtId={settledHere ? selected.courtId : null} onSelect={onSelectCourt} />
+    <CourtPicker
+      option={option}
+      selectedCourtId={settledHere ? selected.courtId : null}
+      pending={pending}
+      onSelect={onSelectCourt}
+    />
   );
 }

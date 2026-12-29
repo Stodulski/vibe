@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { prefersReducedMotion } from '../../lib/motion';
 
 /** Below this many pixels a press is a tap, not a drag. */
 const TAP_SLOP = 5;
@@ -42,8 +43,10 @@ function useWheelMotion(initial: number, max: number): Motion & { pos: number; t
     (index: number) => {
       stop();
       setTarget(index);
+      // With less motion the first frame covers the whole distance.
+      const share = prefersReducedMotion() ? 1 : 0.35;
       const step = () => {
-        const next = posRef.current + (index - posRef.current) * 0.22;
+        const next = posRef.current + (index - posRef.current) * share;
         const done = Math.abs(index - next) < 0.002;
         setPos(done ? index : next);
         if (done) setTarget(null);

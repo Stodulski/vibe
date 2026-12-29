@@ -51,6 +51,8 @@ interface ComplexPageContentProps {
   onSelectSlot: (slot: SelectedSlot) => void;
   /** With a selection when the tap that chose it also continues. */
   onContinue: (selection?: SelectedSlot) => void;
+  /** A court was chosen and the page is holding it, or about to. */
+  continuePending?: boolean | undefined;
   duration: DurationMinutes;
   /**
    * `null` until the visitor actually answers the duration question — unlike
@@ -85,7 +87,7 @@ interface ComplexPageContentProps {
  * negative margins at each breakpoint, never a `vw` calculation that a
  * scrollbar can turn into horizontal scroll.
  */
-const CONTENT_WIDTH = 'flex min-w-0 flex-1 flex-col animate-fade-in lg:-mx-24 xl:-mx-40 2xl:-mx-64';
+const CONTENT_WIDTH = 'flex min-w-0 flex-1 flex-col lg:-mx-24 xl:-mx-40 2xl:-mx-64';
 
 /**
  * The storefront: what a visitor sees before they have chosen anything.
@@ -213,6 +215,7 @@ function BookingFlow({
   selectedSlot,
   onSelectSlot,
   onContinue,
+  continuePending,
   duration,
   selectedDuration,
   onDurationChange,
@@ -234,9 +237,7 @@ function BookingFlow({
       onDurationChange={onDurationChange}
       answeredFromUrl={answeredFromUrl}
       timeAnswer={pendingStartTime}
-      onEditTime={() => {
-        onPendingStartTimeChange(null);
-      }}
+      onEditTime={() => { onPendingStartTimeChange(null); }}
     >
       <AvailabilitySection
         isLoading={availLoading}
@@ -249,6 +250,7 @@ function BookingFlow({
         selectedSlot={selectedSlot}
         onSelect={onSelectSlot}
         onContinue={onContinue}
+        continuePending={continuePending}
         pendingStartTime={pendingStartTime}
         onPendingStartTimeChange={onPendingStartTimeChange}
         emptyDay={emptyDay}

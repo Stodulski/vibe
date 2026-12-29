@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { isSameDay } from 'date-fns/isSameDay';
+import { prefersReducedMotion } from '../../lib/motion';
 
 /**
  * Brings the selected date's button into view in the strip. The first
@@ -41,7 +42,11 @@ export function useAutoScrollToSelectedDate(
       if (first) {
         centreInStrip(strip, btn);
       } else {
-        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        btn.scrollIntoView({
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+          block: 'nearest',
+          inline: 'center',
+        });
       }
     });
     return () => {

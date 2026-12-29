@@ -105,6 +105,8 @@ interface TournamentRegistrationViewProps {
   /** `?status=pending`: the checkout returned while the payment is still under review. */
   underReview: boolean;
   timedOut: boolean;
+  /** A read of the status is under way. */
+  refreshing: boolean;
   onRefresh: () => void;
 }
 
@@ -116,6 +118,7 @@ export function TournamentRegistrationView({
   registration,
   underReview,
   timedOut,
+  refreshing,
   onRefresh,
 }: TournamentRegistrationViewProps) {
   const cancelled = useCancelTournamentRegistration(token);
@@ -141,6 +144,14 @@ export function TournamentRegistrationView({
     case 'expired':
       return <ExpiredState eventPath={tournamentPath} slug={slug} />;
     default:
-      return <ProcessingState underReview={underReview} timedOut={timedOut} onRefresh={onRefresh} />;
+      return (
+        <ProcessingState
+          heldUntil={registration.held_until}
+          underReview={underReview}
+          timedOut={timedOut}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      );
   }
 }

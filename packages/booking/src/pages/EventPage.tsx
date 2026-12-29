@@ -2,6 +2,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import { HTTPError } from 'ky';
 import { useEvent } from '../hooks/useEvent';
 import { useEventRegistration } from '../hooks/useEventRegistration';
+import { usePendingUntilLeave } from '../hooks/usePendingUntilLeave';
 import { useQueryParams } from '../lib/navigation';
 import { publicComplexPath, publicEventPath } from '../lib/publicPaths';
 import { PublicBookingApiContext } from '../api/context';
@@ -45,7 +46,7 @@ function framed(children: ReactNode) {
 function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: string; token: string }) {
   const [params] = useQueryParams();
   const underReview = params.get('status') === 'pending';
-  const { data, isLoading, isError, timedOut, linkNotFound, refetch } = useEventRegistration(token);
+  const { data, isLoading, isError, isFetching, timedOut, linkNotFound, refetch } = useEventRegistration(token);
   const eventPath = publicEventPath(slug, eventId);
 
   if (linkNotFound) return <RegistrationNotFoundState slug={slug} eventPath={eventPath} />;
@@ -67,6 +68,7 @@ function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: str
       registration={data}
       underReview={underReview}
       timedOut={timedOut}
+      refreshing={isFetching}
       onRefresh={() => {
         void refetch();
       }}
@@ -77,9 +79,9 @@ function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: str
 /** The checkout failed: the held spot is released with the stored token, then the form comes back. */
 function usePaymentRetry(eventId: string, onDone: () => void) {
   const api = useContext(PublicBookingApiContext);
-  const [pending, setPending] = useState(false);
+  const lock = usePendingUntilLeave();
   async function retry() {
-    setPending(true);
+    if (!lock.start('send')) return;
     const token = readEventRegistrationToken(eventId);
     try {
       if (token && api) await api.cancelEventRegistration({ token });
@@ -87,10 +89,10 @@ function usePaymentRetry(eventId: string, onDone: () => void) {
       // Already released or never held: the form is offered either way.
     }
     clearEventRegistrationToken(eventId);
-    setPending(false);
+    lock.stop();
     onDone();
   }
-  return { pending, retry };
+  return { pending: lock.pending !== null, retry };
 }
 
 function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; eventId: string; paymentFailed: boolean }) {

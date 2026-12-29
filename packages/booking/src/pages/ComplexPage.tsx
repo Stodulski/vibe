@@ -119,8 +119,15 @@ function useComplexContinue(
 ) {
   const mpConnected = !!complexData?.complex.payments_enabled;
   const hold = useHoldChallenge();
-  const handleContinue = useHandleContinue(slug, complexData?.complex, mpConnected, activeSlot, dateStr, hold.challenge);
-  return { mpConnected, handleContinue, hold };
+  const { handleContinue, pending } = useHandleContinue(
+    slug,
+    complexData?.complex,
+    mpConnected,
+    activeSlot,
+    dateStr,
+    hold.challenge,
+  );
+  return { mpConnected, handleContinue, continuePending: pending, hold };
 }
 
 /**
@@ -143,7 +150,7 @@ function ComplexPageBody({
   continueBag: ReturnType<typeof useComplexContinue>;
 }) {
   const { complex, schedules, courts } = complexData;
-  const { mpConnected, handleContinue, hold } = continueBag;
+  const { mpConnected, handleContinue, continuePending, hold } = continueBag;
   const {
     availability,
     availLoading,
@@ -176,6 +183,7 @@ function ComplexPageBody({
       selectedSlot={activeSlot}
       onSelectSlot={state.setSelectedSlot}
       onContinue={handleContinue}
+      continuePending={continuePending}
       duration={state.duration}
       selectedDuration={state.selectedDuration}
       onDurationChange={state.handleDurationChange}

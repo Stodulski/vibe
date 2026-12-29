@@ -24,7 +24,40 @@ interface RegistrationViewProps {
   /** `?status=pending`: the checkout returned while the payment is still under review. */
   underReview: boolean;
   timedOut: boolean;
+  /** A read of the status is under way. */
+  refreshing: boolean;
   onRefresh: () => void;
+}
+
+function ConfirmedView({
+  registration,
+  cancel,
+}: {
+  registration: PublicEventRegistration;
+  cancel: ReturnType<typeof useCancelEventRegistration>;
+}) {
+  return (
+    <StatusHero
+      icon={CheckCircle2}
+      tone="success"
+      size="large"
+      title={t.events.confirmedTitle}
+      description={t.events.confirmedDescription}
+      descriptionClassName="max-w-sm"
+    >
+      <div className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-6 sm:mx-0 sm:w-full">
+        <EventCard event={registration.event} headingLevel="h2" paid={registration.price + registration.service_fee} />
+        {registration.cancellation.can_cancel && (
+          <CancelRegistration
+            withinWindow={registration.cancellation.within_window}
+            deadline={registration.cancellation.deadline}
+            cancel={cancel}
+            copy={CANCEL_COPY}
+          />
+        )}
+      </div>
+    </StatusHero>
+  );
 }
 
 /** The person's own spot after the checkout returns: one state per registration status. */
@@ -35,6 +68,7 @@ export function RegistrationView({
   registration,
   underReview,
   timedOut,
+  refreshing,
   onRefresh,
 }: RegistrationViewProps) {
   const cancelled = useCancelEventRegistration(token);
@@ -44,32 +78,7 @@ export function RegistrationView({
 
   switch (registration.status) {
     case 'confirmed':
-      return (
-        <StatusHero
-          icon={CheckCircle2}
-          tone="success"
-          size="large"
-          title={t.events.confirmedTitle}
-          description={t.events.confirmedDescription}
-          descriptionClassName="max-w-sm"
-        >
-          <div className="-mx-2 flex w-[calc(100%+1rem)] flex-col gap-6 sm:mx-0 sm:w-full">
-            <EventCard
-              event={registration.event}
-              headingLevel="h2"
-              paid={registration.price + registration.service_fee}
-            />
-            {registration.cancellation.can_cancel && (
-              <CancelRegistration
-                withinWindow={registration.cancellation.within_window}
-                deadline={registration.cancellation.deadline}
-                cancel={cancelled}
-                copy={CANCEL_COPY}
-              />
-            )}
-          </div>
-        </StatusHero>
-      );
+      return <ConfirmedView registration={registration} cancel={cancelled} />;
     case 'cancelled':
       return (
         <StatusHero
@@ -85,6 +94,14 @@ export function RegistrationView({
     case 'expired':
       return <ExpiredState eventPath={eventPath} slug={slug} />;
     default:
-      return <ProcessingState underReview={underReview} timedOut={timedOut} onRefresh={onRefresh} />;
+      return (
+        <ProcessingState
+          heldUntil={registration.held_until}
+          underReview={underReview}
+          timedOut={timedOut}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      );
   }
 }

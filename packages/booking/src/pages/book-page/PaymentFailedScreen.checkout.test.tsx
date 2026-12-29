@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/msw/server';
@@ -137,5 +137,69 @@ describe('PaymentFailedScreen without a token', () => {
 
     expect(screen.queryByRole('button', { name: t.paymentFailedRetry })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.paymentFailedChooseAnother })).toHaveAttribute('href', '/c/club-norte');
+  });
+});
+
+describe('PaymentFailedScreen while it leaves the page', () => {
+  it('sends nothing more from either button, and opens both again on back', async () => {
+    const retries = onCheckout('retry', () =>
+      HttpResponse.json({ checkout: { mp_init_point: 'https://mp.test/pay', expires_at: '2027-03-20T22:42:00Z' } }),
+    );
+    const releases = onCheckout('release', () => new HttpResponse(null, { status: 204 }));
+    renderBooking(<PaymentFailedScreen slug="club-norte" token="link-token" />);
+    const retry = screen.getByRole('button', { name: t.paymentFailedRetry });
+    const release = screen.getByRole('button', { name: t.paymentFailedChooseAnother });
+
+    await userEvent.click(retry);
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledTimes(1);
+    });
+    await userEvent.click(retry);
+    await userEvent.click(release);
+
+    expect(retries).toHaveLength(1);
+    expect(releases).toHaveLength(0);
+    expect(retry).toBeDisabled();
+    expect(release).toBeDisabled();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    expect(release).toHaveAttribute('aria-busy', 'false');
+
+    const restore = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(restore, 'persisted', { value: true });
+    act(() => {
+      window.dispatchEvent(restore);
+    });
+    expect(retry).toBeEnabled();
+    expect(release).toBeEnabled();
+  });
+});
+
+describe('PaymentFailedScreen when the checkout opens in the Mercado Pago app', () => {
+  it('opens both buttons again on return, and asks for the same checkout again', async () => {
+    const retries = onCheckout('retry', () =>
+      HttpResponse.json({ checkout: { mp_init_point: 'https://mp.test/pay', expires_at: '2027-03-20T22:42:00Z' } }),
+    );
+    renderBooking(<PaymentFailedScreen slug="club-norte" token="link-token" />);
+    const retry = screen.getByRole('button', { name: t.paymentFailedRetry });
+    await userEvent.click(retry);
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledTimes(1);
+    });
+
+    for (const state of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+    }
+    Reflect.deleteProperty(document, 'visibilityState');
+
+    expect(screen.getByRole('button', { name: t.paymentFailedChooseAnother })).toBeEnabled();
+    await userEvent.click(retry);
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledTimes(2);
+    });
+    // The server re-checks the payment before handing the same checkout back.
+    expect(retries).toHaveLength(2);
   });
 });
