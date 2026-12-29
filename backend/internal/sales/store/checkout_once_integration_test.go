@@ -43,8 +43,12 @@ func TestIntegration_ARetriedCheckoutIsRecordedOnce(t *testing.T) {
 		t.Error("the first request must not be a replay")
 	}
 
-	assertReplay := func(when string) {
-		t.Helper()
+	for _, when := range []string{"with the till open", "after the till closed"} {
+		if when == "after the till closed" {
+			if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 351_600, nil, cashboxstore.FixedTotals(1600, 0, time.Now())); err != nil {
+				t.Fatalf("closing the session: %v", err)
+			}
+		}
 		again, err := f.Stores.Sales.CheckoutOnce(ctx, f.ComplexID, f.UserID, "tap-1", items, balances, "cash", nil)
 		if err != nil {
 			t.Fatalf("%s: %v", when, err)
@@ -74,12 +78,6 @@ func TestIntegration_ARetriedCheckoutIsRecordedOnce(t *testing.T) {
 			t.Errorf("%s: balance collected %d; want 350000", when, got)
 		}
 	}
-	assertReplay("with the till open")
-
-	if _, err := f.Stores.Cashbox.Close(ctx, f.ComplexID, session.ID, f.UserID, 351_600, nil, cashboxstore.FixedTotals(1600, 0, time.Now())); err != nil {
-		t.Fatalf("closing the session: %v", err)
-	}
-	assertReplay("after the till closed")
 }
 
 // TestIntegration_ARetriedBalanceOnlyCheckoutIsReplayed: without the key's
