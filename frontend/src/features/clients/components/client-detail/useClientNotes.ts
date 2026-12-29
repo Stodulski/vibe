@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getHttpErrorMessage } from '@/shared/lib/utils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { useUpdateClient } from '../../hooks/useUpdateClient';
+import { useSendQueuedNotes, useUpdateClient } from '../../hooks/useUpdateClient';
 import type { Client } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -13,8 +13,14 @@ const AUTOSAVE_DELAY_MS = 800;
 /**
  * The autosave debounce. Leaving (another client, or unmounting) sends what it
  * was still holding, to the client it was typed for, instead of dropping it.
+ * So does closing or hiding the tab, after which no timer is sure to run:
+ * `onLeave` then follows the save.
  */
-function useDebouncedSave(shownClientId: string | undefined, save: (value: string, clientId: string) => void) {
+function useDebouncedSave(
+  shownClientId: string | undefined,
+  save: (value: string, clientId: string) => void,
+  onLeave: () => void,
+) {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pendingRef = useRef<{ value: string; clientId: string } | undefined>(undefined);
 
@@ -27,6 +33,22 @@ function useDebouncedSave(shownClientId: string | undefined, save: (value: strin
   }, [save]);
 
   useEffect(() => flush, [shownClientId, flush]);
+
+  useEffect(() => {
+    const leave = () => {
+      flush();
+      onLeave();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') leave();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', leave);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', leave);
+    };
+  }, [flush, onLeave]);
 
   const schedule = useCallback(
     (value: string, clientId: string) => {
@@ -103,7 +125,7 @@ export function useClientNotes(complexId: string, client: Client | null | undefi
     [mutate],
   );
 
-  const { schedule } = useDebouncedSave(client?.id, saveNotes);
+  const { schedule } = useDebouncedSave(client?.id, saveNotes, useSendQueuedNotes(complexId));
 
   const onNotesChange = useCallback(
     (value: string) => {
