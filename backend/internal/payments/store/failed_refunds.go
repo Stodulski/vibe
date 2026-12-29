@@ -101,8 +101,9 @@ var providerOutageMarkers = []string{
 // providerOutageStatus matches the HTTP statuses that mean "ask again later"
 // rather than "no": 5xx is the provider's own fault, 429 is it asking us to slow
 // down, 408 is it giving up on the request. Every other status is an answer
-// about this refund and consumes the budget.
-var providerOutageStatus = regexp.MustCompile(`failed with status (5\d\d|429|408)`)
+// about this refund and consumes the budget. "api error" is how *mp.APIError
+// words it, which is what a refused refund comes back as.
+var providerOutageStatus = regexp.MustCompile(`(failed with status|api error) (5\d\d|429|408)`)
 
 // transientProviderFailure reports whether a recorded cause describes the
 // provider being unavailable rather than the payment being refused.

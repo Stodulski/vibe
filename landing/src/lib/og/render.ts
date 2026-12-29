@@ -178,6 +178,6 @@ async function withRender(
   }
 }
 
-export function renderComplexCard(facts: ShareFacts, assets: CardAssets): Promise<ArrayBuffer> {
-  return rasterize(cardTree(complexCardText(facts)), SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT, assets);
+export function renderComplexCard(facts: ShareFacts, slug: string, assets: CardAssets): Promise<ArrayBuffer> {
+  return rasterize(cardTree(complexCardText(facts, slug)), SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT, assets);
 }

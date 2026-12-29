@@ -57,7 +57,7 @@ keyring that encrypts stored MercadoPago credentials at rest. `cmd/mpcredkey` do
 this keyring (the command above does); it consumes one, to convert credentials already in the
 database between plaintext and the encrypted envelope when the keyring changes — see
 `go run ./cmd/mpcredkey` and its package doc comment for `seal` (dev/E2E databases only) and `rekey`
-(after a key rotation; it covers the Instagram tokens too).
+(after a key rotation; it covers the Instagram and Threads tokens too).
 
 Then apply migrations and run the server:
 
@@ -342,7 +342,7 @@ make test/integration     # integration tests against that database
 make test/security        # security-focused integration tests
 make e2e                  # run the client's Playwright suite against an isolated stack
 psql $DATABASE_URL -f db/truncate_all.sql   # empty all tables, keep schema/indexes/migrations
-go run ./cmd/mpcredkey seal|rekey ...        # seal: plaintext MercadoPago credentials to the v1 envelope (dev/E2E only); rekey: MercadoPago and Instagram tokens to the active key
+go run ./cmd/mpcredkey seal|rekey ...        # seal: plaintext MercadoPago credentials to the v1 envelope (dev/E2E only); rekey: MercadoPago, Instagram and Threads tokens to the active key
 go run ./cmd/replaypayment <mp-payment-id>   # have the running API process a MercadoPago payment again (see below; -stop <event-id> closes one)
 ```
 

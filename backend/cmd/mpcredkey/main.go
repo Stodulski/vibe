@@ -1,7 +1,8 @@
 // Command mpcredkey is a standalone operator tool for the credentials the
 // database holds sealed in the v1 encryption envelope (internal/crypto) under
-// MP_CREDENTIAL_KEYS: the Mercado Pago OAuth tokens on complexes and the
-// Instagram token on instagram_connections.
+// MP_CREDENTIAL_KEYS: the Mercado Pago OAuth tokens on complexes, the Instagram
+// token on instagram_connections and the Threads token on
+// social_threads_connection.
 //
 // Usage:
 //
@@ -10,8 +11,8 @@
 //
 // seal converts plaintext mp_access_token/mp_refresh_token values to the v1
 // envelope, sealed under the keyring's active (first) key. It is for developer
-// and E2E databases, and leaves Instagram alone: those tokens were never stored
-// as plain text.
+// and E2E databases, and leaves Instagram and Threads alone: those tokens were
+// never stored as plain text.
 //
 // rekey re-seals every v1 envelope under the keyring's active key. Any
 // entry in the keyring can open an existing envelope — that is what makes
@@ -103,7 +104,13 @@ func main() {
 		log.Fatalf("rekey: %v", err)
 	}
 	fmt.Printf("rekey: converted %d Instagram connection(s)\n", connections)
-	if skipped += skippedConnections; skipped > 0 {
+
+	threads, skippedThreads, err := rekeyThreads(ctx, pool, keyring)
+	if err != nil {
+		log.Fatalf("rekey: %v", err)
+	}
+	fmt.Printf("rekey: converted %d Threads connection(s)\n", threads)
+	if skipped += skippedConnections + skippedThreads; skipped > 0 {
 		log.Fatalf("rekey: skipped %d row(s) that changed during the run; run it again", skipped)
 	}
 }

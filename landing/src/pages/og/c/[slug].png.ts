@@ -41,6 +41,6 @@ export async function GET({ params }: { params: { slug?: string } }): Promise<Re
       if (!parsed.success) throw new ApiError('unavailable', 200, { cause: parsed.error });
       return complexShareFacts(parsed.data, BOOKING_MESSAGES.courts.sportTypes);
     },
-    render: (facts) => renderComplexCard(facts, cardAssets()),
+    render: (facts) => renderComplexCard(facts, params.slug ?? '', cardAssets()),
   });
 }
