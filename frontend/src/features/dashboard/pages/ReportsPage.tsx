@@ -28,7 +28,14 @@ function ReportsPageContent({ complexId, createdAt }: { complexId: string; creat
   const { month, year, minYear, maxYear, availableMonths, handleYearChange, handleMonthChange } =
     useMonthYearSelection(createdAt);
 
-  const { data: report, isLoading, isError } = useMonthlyReport(complexId, month, year);
+  const {
+    data: report,
+    isLoading,
+    isError,
+    isFetching,
+    isPlaceholderData,
+    refetch,
+  } = useMonthlyReport(complexId, month, year);
   const { exporting, exportError, statusLabel, handleExport } = useReportExport(complexId, month, year);
 
   return (
@@ -52,12 +59,24 @@ function ReportsPageContent({ complexId, createdAt }: { complexId: string; creat
       />
 
       {exportError && (
-        <div className="border-error-border bg-error-bg text-error-text mb-4 rounded-lg border px-4 py-3 text-sm">
+        <div
+          role="alert"
+          className="border-error-border bg-error-bg text-error-text mb-4 rounded-lg border px-4 py-3 text-sm"
+        >
           {exportError}
         </div>
       )}
 
-      <ReportCard month={month} year={year} state={toReportCardState({ isLoading, isError, report })} />
+      <ReportCard
+        month={month}
+        year={year}
+        // A retry shows as loading: the query keeps its error until it settles.
+        state={toReportCardState({ isLoading: isLoading || (isError && isFetching), isError, report })}
+        isStale={isPlaceholderData}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
     </div>
   );
 }

@@ -6,7 +6,7 @@ const t = ES_AR;
 
 export function ForgotPasswordSuccess() {
   return (
-    <div className="flex flex-col items-center py-4">
+    <div className="animate-fade-in-scale flex flex-col items-center py-4">
       <div className="bg-success-bg ring-success-border mb-4 rounded-2xl p-3 ring-1">
         <CheckCircle2 className="text-success-icon size-8" />
       </div>

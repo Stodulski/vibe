@@ -47,7 +47,7 @@ function RevenueChart({ complexId }: RevenueChartProps) {
           {state.status !== 'loading' && (
             <p
               className={cn(
-                'score-text text-text-primary mt-0.5 text-lg font-bold whitespace-nowrap sm:text-xl',
+                'score-text text-text-primary mt-0.5 text-lg font-bold whitespace-nowrap transition-opacity sm:text-xl',
                 isPlaceholderData && 'opacity-50',
               )}
             >
@@ -59,7 +59,10 @@ function RevenueChart({ complexId }: RevenueChartProps) {
       </div>
 
       {/* Dimmed while it still shows the period that was left. */}
-      <div className={cn('min-h-0 flex-1', isPlaceholderData && 'opacity-50')} aria-busy={isPlaceholderData}>
+      <div
+        className={cn('min-h-0 flex-1 transition-opacity', isPlaceholderData && 'opacity-50')}
+        aria-busy={isPlaceholderData}
+      >
         <ChartBody state={state} period={period} />
       </div>
     </section>

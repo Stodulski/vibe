@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { toast } from 'sonner';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { detectInAppBrowser } from '../lib/inAppBrowser';
 
@@ -46,21 +47,21 @@ export function InAppBrowserNotice() {
 
   const { platform } = detectInAppBrowser(navigator.userAgent);
 
-  function handleCopy() {
-    getClipboard()
-      ?.writeText(window.location.href)
-      .then(() => {
-        setCopied(true);
-        if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
-        copiedTimeoutRef.current = setTimeout(() => {
-          setCopied(false);
-        }, 2000);
-      })
-      .catch(() => {
-        // The host app denied the clipboard permission, or there is none to
-        // grant — nothing else to do here; the button just stays as it was
-        // so the visitor can try again or copy the address bar manually.
-      });
+  async function handleCopy() {
+    try {
+      const clipboard = getClipboard();
+      if (!clipboard) throw new Error('no clipboard');
+      await clipboard.writeText(window.location.href);
+    } catch {
+      // The host app denied it or has none; the address bar still works.
+      toast.error(t.auth.inAppBrowserCopyError);
+      return;
+    }
+    setCopied(true);
+    if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+    copiedTimeoutRef.current = setTimeout(() => {
+      setCopied(false);
+    }, 2000);
   }
 
   return (
@@ -83,7 +84,9 @@ export function InAppBrowserNotice() {
 
       <button
         type="button"
-        onClick={handleCopy}
+        onClick={() => {
+          void handleCopy();
+        }}
         className="border-border-subtle bg-bg-base text-primary-400 hover:bg-bg-overlay inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors"
       >
         {copied ? <Check className="text-success-text size-3.5" /> : <Copy className="text-primary-400 size-3.5" />}

@@ -51,8 +51,13 @@ export function usePublicLink(complexId: string, complexName: string, publicUrl:
     setVersion((v) => v + 1);
   }, [complexId]);
 
-  const copy = useCallback(() => {
-    void navigator.clipboard.writeText(publicUrl);
+  const copy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+    } catch {
+      toast.error(t.dashboard.linkCopyError);
+      return;
+    }
     toast.success(t.dashboard.linkCopied);
     markShared();
     setCopied(true);
@@ -70,7 +75,7 @@ export function usePublicLink(complexId: string, complexName: string, publicUrl:
         markShared();
       } catch (error) {
         // Closing the sheet without picking anyone is not sharing.
-        if (!isAbort(error)) throw error;
+        if (!isAbort(error)) toast.error(t.dashboard.linkShareError);
       }
       return;
     }

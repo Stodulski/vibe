@@ -121,6 +121,7 @@ export function CreateBookingFormBody({ step, form, onClose, onNext, onBack }: C
       <SectionFooter
         onCancel={onBack}
         cancelLabel={t.common.back}
+        cancelDisabled={form.isSubmitting}
         submitLabel={form.series.repeat ? t.bookings.series.createLabel : t.bookings.create}
         pending={form.isSubmitting}
       />

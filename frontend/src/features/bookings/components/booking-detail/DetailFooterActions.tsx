@@ -9,15 +9,18 @@ export function DetailFooterActions({
   onConfirmPayment,
   onManualRefund,
   manualRefundAmount,
+  disabled = false,
 }: {
   booking: Booking;
   onConfirmPayment?: ((booking: Booking) => void) | undefined;
   onManualRefund?: ((booking: Booking, amount: number) => void) | undefined;
   manualRefundAmount?: number | undefined;
+  disabled?: boolean | undefined;
 }) {
   if (onManualRefund) {
     return (
       <Button
+        disabled={disabled}
         onClick={() => {
           onManualRefund(booking, manualRefundAmount ?? 0);
         }}
@@ -29,6 +32,7 @@ export function DetailFooterActions({
 
   return (
     <Button
+      disabled={disabled}
       onClick={() => {
         onConfirmPayment?.(booking);
       }}

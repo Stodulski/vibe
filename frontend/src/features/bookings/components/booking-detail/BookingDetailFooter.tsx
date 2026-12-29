@@ -22,6 +22,7 @@ export function BookingDetailFooter({
   onCancel,
   isSeries,
   onEndSeries,
+  pendingAttendance,
   canConfirmPayment,
   canMarkManualRefund,
   manualRefundAmount,
@@ -45,6 +46,7 @@ export function BookingDetailFooter({
             onCancel={onCancel}
             isSeries={isSeries}
             onEndSeries={onEndSeries}
+            pendingAttendance={pendingAttendance}
           />
         )
       }
@@ -52,6 +54,7 @@ export function BookingDetailFooter({
       {hasPrimary && (
         <DetailFooterActions
           booking={booking}
+          disabled={!!pendingAttendance}
           onConfirmPayment={canConfirmPayment ? onConfirmPayment : undefined}
           onManualRefund={canMarkManualRefund ? onManualRefund : undefined}
           manualRefundAmount={manualRefundAmount}

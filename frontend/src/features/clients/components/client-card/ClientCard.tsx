@@ -44,12 +44,12 @@ export const ClientCard = memo(function ClientCard({
         onSelect(client);
       }}
       buttonLabel={fullName}
-      className={cn(client.is_blocked && 'opacity-60')}
+      className={cn('transition-opacity', client.is_blocked && 'opacity-60')}
       actionClassName="absolute right-3 top-3"
       action={<ClientActionsMenu client={client} onBlock={onBlock} />}
       buttonClassName={cn(
         CLIENT_CARD_CLASS,
-        'focus-self text-left transition-colors hover:border-border-default hover:bg-bg-elevated',
+        'focus-self press-scale text-left hover:border-border-default hover:bg-bg-elevated',
         'focus-visible:border-primary-400 focus-visible:bg-bg-elevated',
       )}
     >

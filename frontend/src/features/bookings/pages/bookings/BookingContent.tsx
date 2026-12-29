@@ -57,7 +57,7 @@ export function BookingContent({
   onSelectFixedBlock,
   onSelectEventBlock,
 }: BookingContentProps) {
-  if (isLoading) return <BookingCalendarSkeleton />;
+  if (isLoading) return <BookingCalendarSkeleton courtCount={courts.filter((c) => c.is_active).length || undefined} />;
 
   if (isError) {
     return (

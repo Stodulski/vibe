@@ -16,6 +16,7 @@ export function BookingDetailSheetHeader({
   onCancel,
   isSeries,
   onEndSeries,
+  pendingAttendance,
 }: BookingSecondaryActionProps) {
   return (
     <DetailSheetHeader
@@ -35,6 +36,7 @@ export function BookingDetailSheetHeader({
             onCancel={onCancel}
             isSeries={isSeries}
             onEndSeries={onEndSeries}
+            pendingAttendance={pendingAttendance}
           />
         )
       }

@@ -1,5 +1,6 @@
 import { FormField } from '@/shared/components/common/FormField';
 import { FieldRequirement } from '@/shared/components/common/FieldRequirement';
+import { Button } from '@/shared/components/ui/button';
 import {
   Select,
   SelectContent,
@@ -14,6 +15,7 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import type { UseFormSetValue, FieldErrors } from 'react-hook-form';
 import type { CreateBookingDto } from '../../schemas/booking.schema';
 import type { SlotGroups } from './slotGroups';
+import type { SlotsState } from './useBookingTimeSlots';
 
 const t = ES_AR;
 
@@ -59,6 +61,7 @@ export function TimeField({
   date,
   startTime,
   slotGroups,
+  slotsState,
   setValue,
   errors,
 }: {
@@ -66,11 +69,18 @@ export function TimeField({
   date: string | undefined;
   startTime: string | undefined;
   slotGroups: SlotGroups;
+  slotsState: SlotsState;
   setValue: UseFormSetValue<CreateBookingDto>;
   errors: FieldErrors<CreateBookingDto>;
 }) {
   const { inHours, outsideHours } = slotGroups;
   const timeSlots = [...inHours, ...outsideHours];
+  const unknown = slotsState.loading || slotsState.failed;
+  const placeholder = slotsState.loading
+    ? t.common.loading
+    : slotsState.failed
+      ? '--:--'
+      : timePlaceholder(courtId, date, timeSlots);
   return (
     <FormField
       label={
@@ -87,13 +97,21 @@ export function TimeField({
         onValueChange={(v) => {
           setValue('start_time', v);
         }}
-        disabled={!courtId || !date || timeSlots.length === 0}
+        disabled={unknown || !courtId || !date || timeSlots.length === 0}
       >
-        <SelectTrigger id="booking-start-time">
-          <SelectValue placeholder={timePlaceholder(courtId, date, timeSlots)} />
+        <SelectTrigger id="booking-start-time" aria-busy={slotsState.loading}>
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <TimeOptions inHours={inHours} outsideHours={outsideHours} />
       </Select>
+      {slotsState.failed && (
+        <div role="alert" className="text-error-text flex items-center justify-between gap-2 text-xs">
+          {t.bookings.slotsLoadError}
+          <Button type="button" variant="ghost" size="xs" onClick={slotsState.retry}>
+            {t.layout.retry}
+          </Button>
+        </div>
+      )}
     </FormField>
   );
 }

@@ -2,6 +2,7 @@ import { ExternalLink, Unplug, Loader2 } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { SectionFooter } from '@/shared/components/common/SectionFooter';
 import { ES_AR } from '@/shared/i18n/es_AR';
+import { useLeavingPage } from '@/shared/hooks/useLeavingPage';
 
 const t = ES_AR;
 
@@ -14,6 +15,7 @@ function ConnectLink({
   authUrl: string | null;
   onConnectClick: () => void;
 }) {
+  const { leaving, onLeaveClick } = useLeavingPage();
   if (!authUrl) {
     return (
       // The auth URL builds asynchronously (PKCE challenge, and now the
@@ -37,8 +39,17 @@ function ConnectLink({
       {/* Every way of opening the link must persist the attempt first: a
           middle-click fires `auxclick` and the context menu's "open in new
           tab" fires `contextmenu`, neither of which is a `click`. */}
-      <a href={authUrl} onClick={onConnectClick} onAuxClick={onConnectClick} onContextMenu={onConnectClick}>
-        <ExternalLink className="size-3.5" />
+      <a
+        href={authUrl}
+        aria-busy={leaving}
+        onClick={(event) => {
+          onConnectClick();
+          onLeaveClick(event);
+        }}
+        onAuxClick={onConnectClick}
+        onContextMenu={onConnectClick}
+      >
+        {leaving ? <Loader2 className="size-3.5 animate-spin" /> : <ExternalLink className="size-3.5" />}
         {label}
       </a>
     </Button>

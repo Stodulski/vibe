@@ -34,6 +34,7 @@ export default function ClientsPage() {
             void state.refetch();
           }}
           clients={state.clients}
+          isSearching={state.isSearching}
           hasNextPage={state.hasNextPage}
           isFetchingNextPage={state.isFetchingNextPage}
           sentinelRef={state.sentinelRef}

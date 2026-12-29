@@ -5,6 +5,7 @@ import { ResultCountAnnouncer } from '@/shared/components/common/ResultCountAnno
 import { ClientGridSkeleton } from '../../components/ClientGridSkeleton';
 import { ClientGrid } from '@/features/clients';
 import { ES_AR } from '@/shared/i18n/es_AR';
+import { cn } from '@/shared/lib/utils';
 import type { Client } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -14,6 +15,7 @@ interface ClientsContentProps {
   isError: boolean;
   onRetry: () => void;
   clients: Client[];
+  isSearching?: boolean | undefined;
   hasNextPage: boolean | undefined;
   isFetchingNextPage: boolean;
   sentinelRef: RefObject<HTMLDivElement | null>;
@@ -43,6 +45,7 @@ function ClientsBody({
   isError,
   onRetry,
   clients,
+  isSearching,
   hasNextPage,
   isFetchingNextPage,
   sentinelRef,
@@ -69,7 +72,9 @@ function ClientsBody({
 
   return (
     <>
-      <ClientGrid clients={clients} onSelectClient={onSelectClient} onBlockClient={onBlockClient} />
+      <div className={cn('transition-opacity', isSearching && 'opacity-50')} aria-busy={isSearching}>
+        <ClientGrid clients={clients} onSelectClient={onSelectClient} onBlockClient={onBlockClient} />
+      </div>
 
       {hasNextPage && (
         <div ref={sentinelRef} className="flex justify-center py-4">

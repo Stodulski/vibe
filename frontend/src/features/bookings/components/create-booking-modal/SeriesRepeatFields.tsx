@@ -48,7 +48,7 @@ function UntilPicker({ firstDate, series }: { firstDate: string; series: SeriesO
 
 function EndChoice({ firstDate, series }: { firstDate: string; series: SeriesOptions }) {
   return (
-    <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+    <div className="animate-fade-in-scale grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
       <FormField label={t.bookings.series.endLabel} htmlFor="series-end-mode">
         <Select
           value={series.endMode}

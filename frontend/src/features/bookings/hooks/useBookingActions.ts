@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useUpdateBooking } from '@/features/bookings/hooks/useUpdateBooking';
 import { useMarkManualRefund } from '@/features/bookings/hooks/useMarkManualRefund';
 import { useMarkAttended } from '@/features/bookings/hooks/useMarkAttended';
@@ -6,52 +6,48 @@ import { useCancelBooking } from '@/features/bookings/hooks/useCancelBooking';
 import { useConfirmPayment } from '@/features/bookings/hooks/useConfirmPayment';
 import { useBookingMutations } from './useBookingMutations';
 import type { Booking } from '@/shared/types/api.types';
+import type { PendingAttendance } from '../components/booking-detail/secondaryActions';
 import type { ConfirmPaymentDto } from '@/features/bookings/schemas/booking.schema';
 
-function useNoShowHandler(
+/** "No se presentó" and "Se presentó": one mark at a time. */
+function useAttendanceHandlers(
   updateBooking: ReturnType<typeof useUpdateBooking>,
-  setDetailOpen: (open: boolean) => void,
-  setSelectedBooking: (booking: Booking | null) => void,
-  onActionSuccess?: () => void,
-) {
-  return useCallback(
-    (booking: Booking) => {
-      updateBooking.mutate(
-        { bookingId: booking.id, data: { status: 'no_show' } },
-        {
-          onSuccess: () => {
-            setDetailOpen(false);
-            setSelectedBooking(null);
-            onActionSuccess?.();
-          },
-        },
-      );
-    },
-    [updateBooking, setDetailOpen, setSelectedBooking, onActionSuccess],
-  );
-}
-
-function useAttendedHandler(
   markAttended: ReturnType<typeof useMarkAttended>,
   setDetailOpen: (open: boolean) => void,
   setSelectedBooking: (booking: Booking | null) => void,
   onActionSuccess?: () => void,
 ) {
-  return useCallback(
-    (booking: Booking) => {
-      markAttended.mutate(
-        { bookingId: booking.id },
-        {
-          onSuccess: () => {
-            setDetailOpen(false);
-            setSelectedBooking(null);
-            onActionSuccess?.();
-          },
-        },
-      );
+  // A ref, not `isPending`: a second press can land before the pending state renders.
+  const inFlightRef = useRef(false);
+  const settle = {
+    onSettled: () => {
+      inFlightRef.current = false;
     },
-    [markAttended, setDetailOpen, setSelectedBooking, onActionSuccess],
-  );
+    onSuccess: () => {
+      setDetailOpen(false);
+      setSelectedBooking(null);
+      onActionSuccess?.();
+    },
+  };
+  const claim = () => {
+    if (inFlightRef.current) return false;
+    inFlightRef.current = true;
+    return true;
+  };
+
+  const handleNoShow = (booking: Booking) => {
+    if (claim()) updateBooking.mutate({ bookingId: booking.id, data: { status: 'no_show' } }, settle);
+  };
+  const handleAttended = (booking: Booking) => {
+    if (claim()) markAttended.mutate({ bookingId: booking.id }, settle);
+  };
+  const pendingAttendance: PendingAttendance = updateBooking.isPending
+    ? 'no_show'
+    : markAttended.isPending
+      ? 'attended'
+      : null;
+
+  return { handleNoShow, handleAttended, pendingAttendance };
 }
 
 function useConfirmCancelHandler(
@@ -181,8 +177,13 @@ export function useBookingActions({
     setSelectedBooking,
     onActionSuccess,
   );
-  const handleNoShow = useNoShowHandler(updateBooking, setDetailOpen, setSelectedBooking, onActionSuccess);
-  const handleAttended = useAttendedHandler(markAttended, setDetailOpen, setSelectedBooking, onActionSuccess);
+  const attendance = useAttendanceHandlers(
+    updateBooking,
+    markAttended,
+    setDetailOpen,
+    setSelectedBooking,
+    onActionSuccess,
+  );
   const handleConfirmManualRefund = useManualRefundHandler(
     markManualRefund,
     selectedBooking,
@@ -198,8 +199,7 @@ export function useBookingActions({
     markManualRefund,
     handleConfirmCancel,
     handlePaymentSubmit,
-    handleNoShow,
-    handleAttended,
+    ...attendance,
     handleConfirmManualRefund,
   };
 }

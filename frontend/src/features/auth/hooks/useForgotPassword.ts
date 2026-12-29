@@ -35,23 +35,28 @@ export function useForgotPassword(options?: UseForgotPasswordOptions) {
         return;
       }
 
-      if (getHttpStatus(error) === 429) {
+      const status = getHttpStatus(error);
+      if (status === 429) {
         toast.error(t.auth.rateLimitError);
+      } else if (status === undefined) {
+        // Nothing answered, so nothing was sent, and saying so reveals no account.
+        toast.error(t.common.networkError);
       }
-      // Any other failure still reads as "sent" below — never confirm
+      // Any other HTTP answer still reads as "sent" below — never confirm
       // whether an email address is registered (email enumeration).
     },
   });
 
   const turnstileError = mutation.isError ? getTurnstileError(mutation.error) : undefined;
+  const status = getHttpStatus(mutation.error);
 
   return {
     mutate: mutation.mutate,
     isPending: mutation.isPending,
-    // A rate limit or a failed Turnstile challenge are the failures worth
-    // surfacing to the user; every other outcome — success included —
+    // A rate limit, a failed Turnstile challenge or no answer at all are the
+    // failures worth surfacing; every other HTTP answer, success included,
     // reads as "sent" (never confirm whether an email address is
     // registered — email enumeration).
-    sent: mutation.isSuccess || (mutation.isError && getHttpStatus(mutation.error) !== 429 && !turnstileError),
+    sent: mutation.isSuccess || (mutation.isError && ![undefined, 429].includes(status) && !turnstileError),
   };
 }

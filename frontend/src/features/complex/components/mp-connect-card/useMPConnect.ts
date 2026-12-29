@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { HTTPError } from 'ky';
 import api, { withSignal } from '@/shared/lib/ky';
 import { queryKeys } from '@/shared/lib/queryKeys';
+import { settleRefresh } from '@/shared/hooks/settleRefresh';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { buildMPAuthUrl, createMPAuthAttempt, type MPAuthAttempt } from '@/shared/lib/mpAuth';
 import { saveMPOAuthSession } from '@/shared/lib/mpOAuthSession';
@@ -47,11 +48,14 @@ function useDisconnectMutation(
 ) {
   return useMutation({
     mutationFn: () => api.delete(`complexes/${complexId}/mp/connect`).json(),
-    onSuccess: () => {
-      setShowDisconnect(false);
+    onSuccess: async () => {
       toast.success(t.mp.disconnectSuccess);
-      void queryClient.invalidateQueries({ queryKey: queryKeys.complexes.mpStatus(complexId) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.complexes.all });
+      // The dialog closes onto the card, so it waits for the card.
+      await settleRefresh(
+        queryClient.invalidateQueries({ queryKey: queryKeys.complexes.mpStatus(complexId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.complexes.all }),
+      );
+      setShowDisconnect(false);
     },
     onError: (error) => {
       if (error instanceof HTTPError && error.response.status === 409) {
@@ -129,6 +133,7 @@ export function useMPConnect(complexId: string, options?: UseMPConnectOptions) {
     data: mpStatus,
     isLoading,
     isError,
+    errorUpdatedAt,
     refetch,
   } = useQuery({
     queryKey: queryKeys.complexes.mpStatus(complexId),
@@ -180,6 +185,9 @@ export function useMPConnect(complexId: string, options?: UseMPConnectOptions) {
   return {
     isLoading,
     isError,
+    // Never answered and has failed at least once. A poll puts the query back
+    // to pending on each try, so `isError` alone would blink.
+    statusFailed: mpStatus === undefined && errorUpdatedAt > 0,
     refetch,
     connected: mpStatus?.connected ?? false,
     reconnectRequired: mpStatus?.reconnect_required ?? false,

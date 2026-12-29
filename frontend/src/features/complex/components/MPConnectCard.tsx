@@ -1,6 +1,4 @@
-import { AlertCircle } from 'lucide-react';
 import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog';
-import { Button } from '@/shared/components/ui/button';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { landingTutorialUrl } from '@/shared/lib/publicPaths';
 import { StatusIndicator } from './mp-connect-card/StatusIndicator';
@@ -9,6 +7,7 @@ import { ConnectAction } from './mp-connect-card/ConnectAction';
 import { useMPConnect } from './mp-connect-card/useMPConnect';
 import { MPFeesSection } from './mp-connect-card/MPFeesSection';
 import { MPConnectCardSkeleton } from './MPConnectCardSkeleton';
+import { MPConnectCardError } from './mp-connect-card/MPConnectCardError';
 
 const t = ES_AR;
 
@@ -21,18 +20,6 @@ interface MPConnectCardProps {
 // exactly like "not connected" (`connected: mpStatus?.connected ?? false`) —
 // the owner sees a disabled "Conectar" button forever and no indication that
 // anything actually went wrong.
-function MPConnectCardError({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 py-8">
-      <AlertCircle className="text-text-tertiary size-8" />
-      <p className="text-text-tertiary text-sm">{t.common.error}</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t.common.refresh}
-      </Button>
-    </div>
-  );
-}
-
 // The `mp/status` loading/error/connected states, split out so `MPConnectCard`
 // can always render `MPFeesSection` underneath regardless of which one is
 // active — the owner deciding how to accredit money doesn't require having

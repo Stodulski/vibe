@@ -14,6 +14,7 @@ export { useComplexes } from './hooks/useComplexes';
 export { useComplex } from './hooks/useComplex';
 export { useSchedules } from './hooks/useSchedules';
 export { useDeleteComplex } from './hooks/useDeleteComplex';
+export { MPConnectCardError } from './components/mp-connect-card/MPConnectCardError';
 export { useMPConnect } from './components/mp-connect-card/useMPConnect';
 
 export { complexApi } from './api/complex.api';
