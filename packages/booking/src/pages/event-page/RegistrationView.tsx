@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { StatusHero } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
@@ -27,6 +28,8 @@ interface RegistrationViewProps {
   /** A read of the status is under way. */
   refreshing: boolean;
   onRefresh: () => void;
+  /** The way back to the checkout of a spot still held. */
+  payment?: ReactNode;
 }
 
 function ConfirmedView({
@@ -70,6 +73,7 @@ export function RegistrationView({
   timedOut,
   refreshing,
   onRefresh,
+  payment,
 }: RegistrationViewProps) {
   const cancelled = useCancelEventRegistration(token);
   if (cancelled.data) {
@@ -101,6 +105,7 @@ export function RegistrationView({
           timedOut={timedOut}
           refreshing={refreshing}
           onRefresh={onRefresh}
+          payment={payment}
         />
       );
   }

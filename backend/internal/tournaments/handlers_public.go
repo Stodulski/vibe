@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/stodulski/vibe-server/internal/bookings"
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
@@ -219,4 +220,30 @@ func (h *Handler) PublicRegistrationCancel(w http.ResponseWriter, r *http.Reques
 		"refunded":     res.Outcome.MoneyReturned(),
 		"refund":       bookings.RefundEnvelope(res.Outcome),
 	})
+}
+
+// PublicRegistrationCheckout handles POST /api/v1/public/tournament-registrations/checkout.
+func (h *Handler) PublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Token string `json:"token"`
+	}
+	if err := httpx.ReadJSON(w, r, &input); err != nil {
+		h.respond.BadRequest(w, r, err)
+		return
+	}
+	v := validator.New()
+	v.Check(input.Token != "", "token", "must be provided")
+	if !v.Valid() {
+		h.respond.FailedValidation(w, r, v.Errors)
+		return
+	}
+	resumed, err := h.svc.ResumeCheckout(r.Context(), input.Token)
+	if err != nil {
+		h.refuse(w, r, err)
+		return
+	}
+	h.respond.JSON(w, r, http.StatusOK, httpx.Envelope{"checkout": httpx.Envelope{
+		"mp_init_point": resumed.InitPoint,
+		"expires_at":    resumed.ExpiresAt.UTC().Format(time.RFC3339),
+	}})
 }

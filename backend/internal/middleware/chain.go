@@ -425,8 +425,10 @@ var csrfExemptRoutes = map[string]string{
 	"POST /api/v1/public/complexes/{slug}/waitlist/places":                                          "public place waitlist: the player has no account, so no cookie is in play",
 	"POST /api/v1/public/complexes/{slug}/events/{eventID}/registrations":                           "public event sign-up: the person has no account, so no cookie is in play",
 	"POST /api/v1/public/event-registrations/cancel":                                                "same flow, authenticated by the registration's own token",
+	"POST /api/v1/public/event-registrations/checkout":                                              "same flow, authenticated by the registration's own token",
 	"POST /api/v1/public/complexes/{slug}/tournaments/{tournamentID}/categories/{categoryID}/pairs": "public pair sign-up: the person has no account, so no cookie is in play",
 	"POST /api/v1/public/tournament-registrations/cancel":                                           "same flow, authenticated by the registration's own token",
+	"POST /api/v1/public/tournament-registrations/checkout":                                         "same flow, authenticated by the registration's own token",
 
 	"POST /api/v1/webhooks/mercadopago": "authenticated by MercadoPago's signature; no cookie auth in this flow",
 }

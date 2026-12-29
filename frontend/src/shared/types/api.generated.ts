@@ -1623,6 +1623,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/public/tournament-registrations/checkout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Go back to the checkout of an unpaid spot in a tournament category
+     * @description Public, authenticated by the registration's token. Cross-tenant bypass reason `resolves`. While the spot is held and unpaid, answers its own MercadoPago checkout link again (the same preference: none is created and the hold is not extended) and when the hold ends.
+     */
+    post: operations['tournamentsPublicRegistrationCheckout'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/public/tournament-registrations/cancel': {
     parameters: {
       query?: never;
@@ -1717,6 +1737,26 @@ export interface paths {
     get: operations['eventsPublicRegistrationStatus'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/public/event-registrations/checkout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Go back to the checkout of an unpaid spot in an open-play event
+     * @description Public, authenticated by the registration's token. Cross-tenant bypass reason `resolves`. While the spot is held and unpaid, answers its own MercadoPago checkout link again (the same preference: none is created and the hold is not extended) and when the hold ends.
+     */
+    post: operations['eventsPublicRegistrationCheckout'];
     delete?: never;
     options?: never;
     head?: never;
@@ -9188,6 +9228,69 @@ export interface operations {
       500: components['responses']['ServerError'];
     };
   };
+  tournamentsPublicRegistrationCheckout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          token: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout to pay on, and when it closes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            checkout: {
+              mp_init_point: string;
+              /** Format: date-time */
+              expires_at: string;
+            };
+          };
+        };
+      };
+      /** @description Malformed body, or the complex has no MercadoPago connected. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      404: components['responses']['NotFound'];
+      /** @description `conflict` when the spot can no longer be paid (its hold ended, it was cancelled, or its checkout closed); `booking-paid` when it is paid; `payment-in-process` while MercadoPago is still processing a payment on it, or while an approved payment is being confirmed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      422: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
+      500: components['responses']['ServerError'];
+      /** @description The checkout link, or the spot's payments, could not be read from MercadoPago. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   tournamentsPublicRegistrationCancel: {
     parameters: {
       query?: never;
@@ -9413,6 +9516,69 @@ export interface operations {
       404: components['responses']['NotFound'];
       429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
+    };
+  };
+  eventsPublicRegistrationCheckout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          token: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The checkout to pay on, and when it closes. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            checkout: {
+              mp_init_point: string;
+              /** Format: date-time */
+              expires_at: string;
+            };
+          };
+        };
+      };
+      /** @description Malformed body, or the complex has no MercadoPago connected. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      404: components['responses']['NotFound'];
+      /** @description `conflict` when the spot can no longer be paid (its hold ended, it was cancelled, or its checkout closed); `booking-paid` when it is paid; `payment-in-process` while MercadoPago is still processing a payment on it, or while an approved payment is being confirmed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      422: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
+      500: components['responses']['ServerError'];
+      /** @description The checkout link, or the spot's payments, could not be read from MercadoPago. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
     };
   };
   eventsPublicRegistrationCancel: {

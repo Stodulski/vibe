@@ -193,6 +193,7 @@ describe('TournamentPage checkout return, failures', () => {
   it('on a failed payment releases the held spot with the stored token and brings the page back', async () => {
     serveTournament();
     storeTournamentRegistrationToken('t1', 'tok-held');
+    serveRegistration(pairRegistration({ status: 'held', held_until: '2099-12-01T10:15:00-03:00' }));
     let cancelBody: unknown;
     server.use(
       http.post('*/public/tournament-registrations/cancel', async ({ request }) => {
@@ -207,7 +208,7 @@ describe('TournamentPage checkout return, failures', () => {
     open('?error=payment_failed');
     const user = userEvent.setup();
     expect(await screen.findByText(t.publicBooking.paymentFailed)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.events.paymentFailedAction }));
+    await user.click(screen.getByRole('button', { name: t.events.paymentFailedStartOver }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Torneo de pádel' })).toBeInTheDocument();
     expect(cancelBody).toEqual({ token: 'tok-held' });

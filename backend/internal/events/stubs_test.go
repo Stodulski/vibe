@@ -277,6 +277,16 @@ type stubPayments struct {
 	recorded map[string]*paymentstore.Payment
 }
 
+func (s *stubPayments) ListByRegistrationID(_ context.Context, id uuid.UUID) ([]*paymentstore.Payment, error) {
+	var out []*paymentstore.Payment
+	for _, p := range s.inserted {
+		if p.RegistrationID != nil && *p.RegistrationID == id {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
 func (s *stubPayments) GetByMPPaymentID(_ context.Context, mpPaymentID string) (*paymentstore.Payment, error) {
 	if p, ok := s.recorded[mpPaymentID]; ok {
 		return p, nil
@@ -305,6 +315,24 @@ type stubCheckout struct {
 	callers   []mp.Caller
 	// onSearch runs inside the search, for what happens meanwhile elsewhere.
 	onSearch func()
+	// read records each checkout read back; closesAt is when the link says it
+	// closes, and readErr makes the read fail.
+	read     []string
+	closesAt time.Time
+	readErr  error
+}
+
+func (s *stubCheckout) GetPreference(_ context.Context, id string, caller mp.Caller) (*mp.Preference, error) {
+	s.read = append(s.read, id)
+	s.callers = append(s.callers, caller)
+	if s.readErr != nil {
+		return nil, s.readErr
+	}
+	pref := &mp.Preference{ID: id, InitPoint: "https://mp.test/pay?pref=" + id}
+	if !s.closesAt.IsZero() {
+		pref.Expires, pref.ExpirationDateTo = true, s.closesAt.Format(time.RFC3339)
+	}
+	return pref, nil
 }
 
 func (s *stubCheckout) SearchPaymentsByReference(_ context.Context, reference string, caller mp.Caller) ([]mp.Payment, error) {

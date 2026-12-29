@@ -6640,6 +6640,11 @@ type EventsPublicRegistrationCancelJSONBody struct {
 	Token string `json:"token"`
 }
 
+// EventsPublicRegistrationCheckoutJSONBody defines parameters for EventsPublicRegistrationCheckout.
+type EventsPublicRegistrationCheckoutJSONBody struct {
+	Token string `json:"token"`
+}
+
 // EventsPublicRegistrationStatusParams defines parameters for EventsPublicRegistrationStatus.
 type EventsPublicRegistrationStatusParams struct {
 	// Token The opaque booking-link token, never the booking's primary key.
@@ -6668,6 +6673,11 @@ type LeadsCaptureAbandonedRegistrationJSONBodySource string
 
 // TournamentsPublicRegistrationCancelJSONBody defines parameters for TournamentsPublicRegistrationCancel.
 type TournamentsPublicRegistrationCancelJSONBody struct {
+	Token string `json:"token"`
+}
+
+// TournamentsPublicRegistrationCheckoutJSONBody defines parameters for TournamentsPublicRegistrationCheckout.
+type TournamentsPublicRegistrationCheckoutJSONBody struct {
 	Token string `json:"token"`
 }
 
@@ -6961,11 +6971,17 @@ type EmailUnsubscribeFormdataRequestBody EmailUnsubscribeFormdataBody
 // EventsPublicRegistrationCancelJSONRequestBody defines body for EventsPublicRegistrationCancel for application/json ContentType.
 type EventsPublicRegistrationCancelJSONRequestBody EventsPublicRegistrationCancelJSONBody
 
+// EventsPublicRegistrationCheckoutJSONRequestBody defines body for EventsPublicRegistrationCheckout for application/json ContentType.
+type EventsPublicRegistrationCheckoutJSONRequestBody EventsPublicRegistrationCheckoutJSONBody
+
 // LeadsCaptureAbandonedRegistrationJSONRequestBody defines body for LeadsCaptureAbandonedRegistration for application/json ContentType.
 type LeadsCaptureAbandonedRegistrationJSONRequestBody LeadsCaptureAbandonedRegistrationJSONBody
 
 // TournamentsPublicRegistrationCancelJSONRequestBody defines body for TournamentsPublicRegistrationCancel for application/json ContentType.
 type TournamentsPublicRegistrationCancelJSONRequestBody TournamentsPublicRegistrationCancelJSONBody
+
+// TournamentsPublicRegistrationCheckoutJSONRequestBody defines body for TournamentsPublicRegistrationCheckout for application/json ContentType.
+type TournamentsPublicRegistrationCheckoutJSONRequestBody TournamentsPublicRegistrationCheckoutJSONBody
 
 // SocialPutPostJSONRequestBody defines body for SocialPutPost for application/json ContentType.
 type SocialPutPostJSONRequestBody SocialPutPostJSONBody
@@ -7462,6 +7478,9 @@ type ServerInterface interface {
 	// EventsPublicRegistrationCancel Cancel a person's own spot in an open-play event
 	// (POST /api/v1/public/event-registrations/cancel)
 	EventsPublicRegistrationCancel(w http.ResponseWriter, r *http.Request)
+	// EventsPublicRegistrationCheckout Go back to the checkout of an unpaid spot in an open-play event
+	// (POST /api/v1/public/event-registrations/checkout)
+	EventsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request)
 	// EventsPublicRegistrationStatus A person's own spot in an open-play event
 	// (GET /api/v1/public/event-registrations/status)
 	EventsPublicRegistrationStatus(w http.ResponseWriter, r *http.Request, params EventsPublicRegistrationStatusParams)
@@ -7477,6 +7496,9 @@ type ServerInterface interface {
 	// TournamentsPublicRegistrationCancel Withdraw a pair from a tournament category
 	// (POST /api/v1/public/tournament-registrations/cancel)
 	TournamentsPublicRegistrationCancel(w http.ResponseWriter, r *http.Request)
+	// TournamentsPublicRegistrationCheckout Go back to the checkout of an unpaid spot in a tournament category
+	// (POST /api/v1/public/tournament-registrations/checkout)
+	TournamentsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request)
 	// TournamentsPublicRegistrationStatus A pair's own spot in a tournament category
 	// (GET /api/v1/public/tournament-registrations/status)
 	TournamentsPublicRegistrationStatus(w http.ResponseWriter, r *http.Request, params TournamentsPublicRegistrationStatusParams)
@@ -12369,6 +12391,20 @@ func (siw *ServerInterfaceWrapper) EventsPublicRegistrationCancel(w http.Respons
 	handler.ServeHTTP(w, r)
 }
 
+// EventsPublicRegistrationCheckout operation middleware
+func (siw *ServerInterfaceWrapper) EventsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.EventsPublicRegistrationCheckout(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // EventsPublicRegistrationStatus operation middleware
 func (siw *ServerInterfaceWrapper) EventsPublicRegistrationStatus(w http.ResponseWriter, r *http.Request) {
 
@@ -12461,6 +12497,20 @@ func (siw *ServerInterfaceWrapper) TournamentsPublicRegistrationCancel(w http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.TournamentsPublicRegistrationCancel(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// TournamentsPublicRegistrationCheckout operation middleware
+func (siw *ServerInterfaceWrapper) TournamentsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.TournamentsPublicRegistrationCheckout(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13022,11 +13072,13 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/tournaments/{tournamentID}", wrapper.TournamentsPublicGet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/tournaments/{tournamentID}/categories/{categoryID}/pairs", wrapper.TournamentsPublicSignUp)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/tournament-registrations/status", wrapper.TournamentsPublicRegistrationStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/tournament-registrations/checkout", wrapper.TournamentsPublicRegistrationCheckout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/tournament-registrations/cancel", wrapper.TournamentsPublicRegistrationCancel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/events", wrapper.EventsPublicList)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/events/{eventID}", wrapper.EventsPublicGet)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/events/{eventID}/registrations", wrapper.EventsPublicSignUp)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/event-registrations/status", wrapper.EventsPublicRegistrationStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/event-registrations/checkout", wrapper.EventsPublicRegistrationCheckout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/public/event-registrations/cancel", wrapper.EventsPublicRegistrationCancel)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/next-available", wrapper.CourtsPublicNextAvailable)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/public/complexes/{slug}/availability", wrapper.CourtsPublicAvailability)

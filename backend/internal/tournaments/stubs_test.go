@@ -252,6 +252,10 @@ func (s *stubEvents) Status(context.Context, string) (*events.View, error) {
 	return &events.View{Event: s.event, Registration: &eventstore.Registration{}}, nil
 }
 
+func (s *stubEvents) ResumeCheckout(context.Context, string) (*events.ResumedCheckout, error) {
+	return &events.ResumedCheckout{InitPoint: "https://mp.test/pay", ExpiresAt: time.Now().Add(time.Minute)}, nil
+}
+
 func (s *stubEvents) CancelRegistration(context.Context, events.Actor, string) (*events.CancelResultPublic, error) {
 	return &events.CancelResultPublic{}, nil
 }

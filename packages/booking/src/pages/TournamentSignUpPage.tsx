@@ -1,7 +1,9 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HTTPError } from 'ky';
 import { useTournament } from '../hooks/useTournament';
 import { useQueryParams } from '../lib/navigation';
+import { readTournamentRegistrationToken } from '../lib/tournamentRegistrationStorage';
+import { UnpaidSpotNotice } from '../components/registration/ResumePayment';
 import { publicTournamentPath } from '../lib/publicPaths';
 import { BOOKING_MESSAGES } from '../messages';
 import { CheckoutBackLink, CheckoutLayout, type CheckoutBack } from '../components/CheckoutLayout';
@@ -40,6 +42,8 @@ function Unavailable({ back, children }: { back: CheckoutBack; children?: ReactN
 export default function TournamentSignUpPage({ slug, tournamentId }: { slug: string; tournamentId: string }) {
   const [params] = useQueryParams();
   const categoryId = params.get('category');
+  // Read once: a spot taken from this page is on its way to its checkout.
+  const [unpaidToken] = useState(() => readTournamentRegistrationToken(tournamentId));
   const { data: detail, isLoading, error, refetch } = useTournament(slug, tournamentId);
   const back = { label: t.tournaments.backToTournamentLink, href: publicTournamentPath(slug, tournamentId) };
 
@@ -87,6 +91,9 @@ export default function TournamentSignUpPage({ slug, tournamentId }: { slug: str
         />
       }
     >
+      {unpaidToken && (
+        <UnpaidSpotNotice kind="tournament" token={unpaidToken} pagePath={publicTournamentPath(slug, tournamentId)} />
+      )}
       <PairSignUpForm slug={slug} tournament={detail.tournament} category={category} />
     </CheckoutLayout>
   );

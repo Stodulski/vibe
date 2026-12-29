@@ -383,6 +383,12 @@ func (s *Service) GetByMPPaymentID(ctx context.Context, mpPaymentID string) (*pa
 	return s.payments.GetByMPPaymentID(ctx, mpPaymentID)
 }
 
+// ListByRegistrationID reads every ledger row of an event registration, oldest
+// first, for the events domain, which finds a sign-up's checkout in it.
+func (s *Service) ListByRegistrationID(ctx context.Context, regID uuid.UUID) ([]*paymentstore.Payment, error) {
+	return s.registrationLedger.ListByRegistrationID(ctx, regID)
+}
+
 // Insert records a payment. Exported for bookings, which creates the pending
 // MercadoPago row and the owner's cash/transfer rows.
 func (s *Service) Insert(ctx context.Context, p *paymentstore.Payment) error {

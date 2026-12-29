@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/stodulski/vibe-server/internal/data"
 	"github.com/stodulski/vibe-server/internal/events"
 	tournamentstore "github.com/stodulski/vibe-server/internal/tournaments/store"
 )
@@ -89,5 +90,19 @@ func TestTheGateAnswersForTheEventsDomain(t *testing.T) {
 	}
 	if err := f.svc.PairWithdrawn(t.Context(), uuid.New()); err != nil {
 		t.Error(err)
+	}
+}
+
+// An event's token opens nothing on the tournament route, as on its cancel.
+func TestResumeCheckoutTakesOnlyATournamentToken(t *testing.T) {
+	f := newFixture(t)
+	tournamentID := f.store.detail.Tournament.ID
+	f.events.event.TournamentID = &tournamentID
+	if got, err := f.svc.ResumeCheckout(t.Context(), "tok"); err != nil || got.InitPoint == "" {
+		t.Fatalf("got %+v, %v; want the pair's checkout", got, err)
+	}
+	f.events.event.TournamentID = nil
+	if _, err := f.svc.ResumeCheckout(t.Context(), "tok"); !errors.Is(err, data.ErrRecordNotFound) {
+		t.Fatalf("got %v; want not found", err)
 	}
 }

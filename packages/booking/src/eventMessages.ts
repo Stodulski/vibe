@@ -48,6 +48,13 @@ export const EVENT_MESSAGES = {
   processingDescription: 'Puede demorar unos minutos. Esta página se actualiza sola.',
   unpaidRelease: (time: string) =>
     `Si no se completó el pago, el lugar se libera a las ${time} y después se puede volver a anotar.`,
+  /** A held spot left without paying: the way back to its checkout. */
+  resumePayment: 'Continuar con el pago',
+  resumeInProcess: 'Mercado Pago todavía está procesando el pago. Esperar unos minutos antes de volver a intentar.',
+  resumeGone: 'El tiempo para pagar este lugar terminó.',
+  resumeError: 'No se pudo abrir el pago. Intentar de nuevo.',
+  unpaidSpotTitle: 'Hay un lugar guardado sin pagar',
+  unpaidSpotUntil: (time: string) => `Se libera a las ${time} si no se completa el pago.`,
   underReviewTitle: 'Pago en revisión',
   underReviewDescription: 'Mercado Pago lo está revisando. Puede demorar. Cuando se confirme, el lugar queda reservado.',
   expiredTitle: 'Se terminó el tiempo',
@@ -55,6 +62,8 @@ export const EVENT_MESSAGES = {
   expiredAction: 'Volver a inscribirme',
   cancelledByYouTitle: 'El lugar fue cancelado',
   paymentFailedDescription: 'No se cobró nada. Se puede intentar de nuevo.',
+  paymentFailedHeldDescription: 'No se cobró nada. El lugar sigue guardado por unos minutos para volver a pagar.',
+  paymentFailedStartOver: 'Cambiar los datos',
   paymentFailedAction: 'Intentar de nuevo',
   cancelSpot: 'Cancelar mi lugar',
   cancelConfirmTitle: '¿Cancelar el lugar?',

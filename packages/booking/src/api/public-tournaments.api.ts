@@ -8,6 +8,7 @@ import {
   publicTournamentDetailSchema,
   publicTournamentListResponseSchema,
 } from '../schemas/publicTournaments.schema';
+import { checkoutRetryResponseSchema } from '../schemas/publicBooking.schema';
 import { withSignal } from './client';
 
 const enc = encodeURIComponent;
@@ -47,6 +48,13 @@ export function createPublicTournamentsApi(client: KyInstance, report?: ErrorRep
         .get('public/tournament-registrations/status', { searchParams: { token }, ...withSignal(signal) })
         .json()
         .then(parseWith(publicPairRegistrationSchema, 'publicBookingApi.getTournamentRegistration', report)),
+
+    /** The held spot's same checkout, while it can still be paid (409 otherwise). */
+    resumeTournamentCheckout: (token: string) =>
+      client
+        .post('public/tournament-registrations/checkout', { json: { token } })
+        .json()
+        .then(parseWith(checkoutRetryResponseSchema, 'publicBookingApi.resumeTournamentCheckout', report)),
 
     cancelTournamentRegistration: (data: PublicPairCancelRequest) =>
       client

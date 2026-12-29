@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react';
 import { AlertTriangle, CalendarX, Clock, Info, Lock, XCircle } from 'lucide-react';
 import { Button, LoadingButton, LoadingSpinner, StatusHero } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
-import { VENUE_TIME_ZONE } from '../../lib/venueDate';
+import { releaseTime } from '../../lib/releaseTime';
 import { publicComplexPath } from '../../lib/publicPaths';
 
 const t = BOOKING_MESSAGES;
@@ -63,20 +64,10 @@ export function RegistrationNotFoundState({ slug, eventPath }: { slug: string; e
   );
 }
 
-/** The venue's clock time the unpaid spot is released at, while that is still ahead. */
-function releaseTime(heldUntil: string | undefined): string | null {
-  if (!heldUntil || Date.parse(heldUntil) <= Date.now()) return null;
-  return new Intl.DateTimeFormat('es-AR', {
-    timeZone: VENUE_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(new Date(heldUntil));
-}
-
 /**
- * A spot still held. The server does not tell "not paid yet" from "payment in
- * process", so no payment is offered here: a second one could be charged.
+ * A spot still held. The status does not tell "not paid yet" from "payment in
+ * process", so `payment` is the way back to the checkout only when the page
+ * decided to offer it (`HeldSpotPayment`).
  */
 export function ProcessingState({
   heldUntil,
@@ -84,12 +75,14 @@ export function ProcessingState({
   timedOut,
   refreshing,
   onRefresh,
+  payment,
 }: {
   heldUntil: string | undefined;
   underReview: boolean;
   timedOut: boolean;
   refreshing: boolean;
   onRefresh: () => void;
+  payment?: ReactNode;
 }) {
   const releasedAt = underReview ? null : releaseTime(heldUntil);
   return (
@@ -109,6 +102,7 @@ export function ProcessingState({
         // The status is being polled: show that the page is still looking.
         <LoadingSpinner />
       )}
+      {payment}
     </StatusHero>
   );
 }
@@ -132,18 +126,35 @@ export function ExpiredState({ eventPath, slug }: { eventPath: string; slug: str
   );
 }
 
-export function PaymentFailedState({ onRetry, isRetrying }: { onRetry: () => void; isRetrying: boolean }) {
+/** `resume` is the way back to the held spot's own checkout; without it the page only starts over. */
+export function PaymentFailedState({
+  onRetry,
+  isRetrying,
+  resume,
+}: {
+  onRetry: () => void;
+  isRetrying: boolean;
+  resume?: ReactNode;
+}) {
   return (
     <StatusHero
       icon={XCircle}
       tone="error"
       size="large"
       title={t.publicBooking.paymentFailed}
-      description={t.events.paymentFailedDescription}
+      description={resume ? t.events.paymentFailedHeldDescription : t.events.paymentFailedDescription}
     >
-      <LoadingButton className="min-h-12" onClick={onRetry} loading={isRetrying}>
-        {t.events.paymentFailedAction}
-      </LoadingButton>
+      <div className="flex flex-col gap-2">
+        {resume}
+        <LoadingButton
+          variant={resume ? 'outline' : 'default'}
+          className="min-h-12"
+          onClick={onRetry}
+          loading={isRetrying}
+        >
+          {resume ? t.events.paymentFailedStartOver : t.events.paymentFailedAction}
+        </LoadingButton>
+      </div>
     </StatusHero>
   );
 }

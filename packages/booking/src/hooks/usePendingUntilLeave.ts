@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigateTo } from '../lib/navigation';
+import { spotStatusPath } from '../lib/releaseTime';
 
 /**
  * How long the tab stays hidden, or shown again and still here, before it counts
@@ -67,7 +68,7 @@ export function useReturnFromCheckout(outcomePath: string | null) {
  */
 export function useSpotStatusOnReturn(pagePath: string) {
   const [token, setToken] = useState<string | null>(null);
-  useReturnFromCheckout(token === null ? null : `${pagePath}?token=${encodeURIComponent(token)}&registered=1`);
+  useReturnFromCheckout(token === null ? null : spotStatusPath(pagePath, token));
   return setToken;
 }
 
