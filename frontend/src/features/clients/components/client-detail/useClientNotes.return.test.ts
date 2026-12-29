@@ -116,4 +116,71 @@ describe('useClientNotes — coming back to a client', () => {
 
     expect(await sent()).toHaveLength(2);
   });
+
+  it('still offers a failed note after a long while elsewhere', async () => {
+    vi.mocked(clientsApi.update).mockRejectedValueOnce(await makeConsumedHttpError(500, {}));
+    const view = await renderSheet();
+    act(() => {
+      view.result.current.onNotesChange('paga en efectivo');
+    });
+    view.rerender({ listed: other });
+    await sent();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(11 * 60_000);
+    });
+
+    view.rerender({ listed: shown });
+
+    expect(view.result.current.notes).toBe('paga en efectivo');
+  });
+});
+
+describe('useClientNotes — with a newer note waiting behind an older one', () => {
+  /** The server's note, and the answer to the first save, held until `settle` runs. */
+  async function queueTwoNotes(settleFirst: () => Promise<{ client: Client }>) {
+    let settle: () => void = () => undefined;
+    let stored = shown;
+    vi.mocked(clientsApi.getById).mockImplementation((_complex, id) =>
+      Promise.resolve({ client: id === 'cl2' ? other : stored, recent_bookings: [] }),
+    );
+    vi.mocked(clientsApi.update)
+      .mockImplementationOnce(() =>
+        new Promise<void>((resolve) => {
+          settle = resolve;
+        }).then(async () => {
+          const saved = await settleFirst();
+          stored = saved.client;
+          return saved;
+        }),
+      )
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    const view = await renderSheet();
+    for (const note of ['primera', 'segunda']) {
+      act(() => {
+        view.result.current.onNotesChange(note);
+      });
+      await sent();
+    }
+    act(() => {
+      settle();
+    });
+    expect(await sent()).toHaveLength(2);
+    view.rerender({ listed: other });
+    view.rerender({ listed: shown });
+    return view;
+  }
+
+  it('keeps the newer note when the older save fails', async () => {
+    const error = await makeConsumedHttpError(500, {});
+    const view = await queueTwoNotes(() => Promise.reject(error));
+
+    expect(view.result.current.notes).toBe('segunda');
+    expect(view.result.current.saveError).toBeUndefined();
+  });
+
+  it('keeps the newer note when the older save lands and would refetch', async () => {
+    const view = await queueTwoNotes(() => Promise.resolve({ client: { ...shown, notes: 'primera' } }));
+
+    expect(view.result.current.notes).toBe('segunda');
+  });
 });
