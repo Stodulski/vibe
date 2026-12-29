@@ -140,6 +140,10 @@ type ClientStore interface {
 // refund has to be issued against.
 type ComplexReader interface {
 	GetByID(ctx context.Context, id uuid.UUID) (*complexstore.Complex, error)
+	// RefreshMPCredentials renews the seller's MercadoPago credentials and
+	// returns the access token to use; staleAccessToken is the one MercadoPago
+	// just refused. See complexes.Service.
+	RefreshMPCredentials(ctx context.Context, complexID uuid.UUID, staleAccessToken string) (string, error)
 }
 
 // CourtReader supplies the court named in a confirmation message.
