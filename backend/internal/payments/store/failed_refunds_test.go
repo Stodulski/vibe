@@ -3,6 +3,8 @@ package store
 import (
 	"testing"
 	"time"
+
+	"github.com/stodulski/vibe-server/internal/mp"
 )
 
 // The line between "the provider said no" and "the provider said nothing" is
@@ -16,6 +18,10 @@ func TestTransientProviderFailure(t *testing.T) {
 		"mp: get payment failed with status 500: internal server error",
 		"mp: get payment failed with status 502: bad gateway",
 		"mp: refund failed with status 429: too many requests",
+		// A refund MercadoPago answers with an error status is an *mp.APIError,
+		// worded differently from a payment read.
+		(&mp.APIError{StatusCode: 503, Body: "service unavailable"}).Error(),
+		(&mp.APIError{StatusCode: 429, Body: "too many requests"}).Error(),
 		"fetch payment mp-1 from mercadopago: mp: refund request failed: read tcp: connection reset by peer",
 		// internal/payments.sellerCredential's UNAVAILABLE arm (the complex
 		// fetch itself failed) never reaches internal/mp at all, so its cause
@@ -36,6 +42,7 @@ func TestTransientProviderFailure(t *testing.T) {
 	answers := []string{
 		"mp: refund failed with status 400: the refund amount exceeds the payment",
 		"mp: get payment failed with status 404: payment not found",
+		(&mp.APIError{StatusCode: 400, Body: "error 500 pesos is above the payment"}).Error(),
 		"mp: webhook signature verification failed",
 		"payment mp-1 carries no mercadopago id to refund against",
 		"record the refund of payment mp-1 and cancel its booking: duplicate key value",
