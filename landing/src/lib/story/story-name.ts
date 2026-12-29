@@ -1,5 +1,5 @@
 /**
- * The complex's name as a story draws it. The renderer has only the bundled Geist files and no
+ * The complex's name as a generated image draws it, a story or the share card. The renderer has only the bundled Geist files and no
  * fallback font, so a character they lack is published as a crossed box.
  */
 
@@ -29,8 +29,9 @@ function drawableChar(char: string): string {
   return plain.length > 0 && plain.every((part) => DRAWABLE.test(part)) ? plain.join('') : GAP;
 }
 
-function clean(name: string): string {
-  const visible = name
+/** The text with only what Geist draws, which can be nothing. */
+export function drawableText(raw: string): string {
+  const visible = raw
     .normalize('NFC')
     // Invisible: joiners, variation selectors, tags, skin tones and the keycap frame. A keycapped
     // "#" or "*" is an emoji as a whole; a keycapped digit is still its number.
@@ -48,7 +49,7 @@ function clean(name: string): string {
 
 /** The name with only what Geist draws; the slug's words when nothing readable is left. */
 export function drawableName(name: string, slug: string): string {
-  const cleaned = clean(name);
+  const cleaned = drawableText(name);
   if (/[\p{L}\p{N}]/u.test(cleaned)) return cleaned;
   const words = slug.split('-').filter(Boolean).join(' ');
   return words.charAt(0).toUpperCase() + words.slice(1);

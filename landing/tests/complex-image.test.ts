@@ -33,7 +33,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 test('a complex the API reads answers a PNG with the cache headers the share image needs', async () => {
   const response = await complexImageResponse('la-zona-f5', {
     readFacts: async () => facts,
-    render: (card) => renderComplexCard(card, assets),
+    render: (card) => renderComplexCard(card, 'club-del-sol', assets),
   });
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Content-Type'), 'image/png');

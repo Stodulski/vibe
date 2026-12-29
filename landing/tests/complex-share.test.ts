@@ -82,3 +82,9 @@ test('complex share facts read the name, city, province and active sports of the
     sports: ['Fútbol'],
   });
 });
+
+// A pinned version: complexes whose card did not change must keep the URL that WhatsApp cached.
+test('the version follows what the card draws', () => {
+  assert.equal(shareImageVersion(facts), 'f5d0336b');
+  assert.equal(shareImageVersion({ ...facts, name: 'La Zona F5 ⚽' }), shareImageVersion(facts));
+});

@@ -7,6 +7,7 @@
  */
 import { STOREFRONT_ORIGIN } from './storefront.ts';
 import { normalizeText } from './copy.ts';
+import { drawableText } from './story/story-name.ts';
 
 /** The size of the generated card, in pixels. The size WhatsApp, Facebook and LinkedIn ask for. */
 export const SHARE_IMAGE_WIDTH = 1200;
@@ -55,14 +56,14 @@ export function complexShareFacts(source: ShareFactsSource, labels: Readonly<Rec
 }
 
 /**
- * A short FNV-1a hash of the facts, as 8 hex characters. The facts go in as a JSON array, so
+ * A short FNV-1a hash of the facts as the card draws them, as 8 hex characters. The facts go in as a JSON array, so
  * no two different sets of facts can join into the same string.
  */
 export function shareImageVersion(facts: ShareFacts): string {
   const text = JSON.stringify([
-    normalizeText(facts.name),
-    normalizeText(facts.city),
-    normalizeText(facts.province),
+    drawableText(facts.name),
+    drawableText(facts.city),
+    drawableText(facts.province),
     facts.sports.map(normalizeText),
   ]);
   let hash = 0x811c9dc5;

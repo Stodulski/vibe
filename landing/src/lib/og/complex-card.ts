@@ -4,6 +4,7 @@
  */
 import { normalizeText } from '../copy.ts';
 import type { ShareFacts } from '../complex-share.ts';
+import { drawableName, drawableText } from '../story/story-name.ts';
 
 export interface ComplexCardText {
   name: string;
@@ -13,10 +14,10 @@ export interface ComplexCardText {
   sports: string;
 }
 
-export function complexCardText(facts: ShareFacts): ComplexCardText {
+export function complexCardText(facts: ShareFacts, slug: string): ComplexCardText {
   return {
-    name: normalizeText(facts.name),
-    place: [normalizeText(facts.city), normalizeText(facts.province)].filter((part) => part !== '').join(', '),
+    name: drawableName(facts.name, slug),
+    place: [drawableText(facts.city), drawableText(facts.province)].filter((part) => part !== '').join(', '),
     sports: facts.sports
       .map(normalizeText)
       .filter((sport) => sport !== '')
