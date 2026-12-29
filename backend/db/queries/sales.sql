@@ -207,3 +207,21 @@ UPDATE checkouts
 SET voided_at = $1, voided_by = $2
 WHERE id = $3 AND complex_id = $4 AND voided_at IS NULL
 RETURNING *;
+
+-- name: GetCheckoutRequest :one
+-- What an Idempotency-Key already recorded in this complex, if anything.
+SELECT * FROM checkout_requests
+WHERE complex_id = $1 AND idempotency_key = $2;
+
+-- name: InsertCheckoutRequest :exec
+-- Written in the checkout's own transaction, so it exists only if the checkout does.
+INSERT INTO checkout_requests (complex_id, idempotency_key, fingerprint, sale_id, checkout_id)
+VALUES ($1, $2, $3, $4, $5);
+
+-- name: ListSaleStockWarnings :many
+-- The tracked products of one sale whose stock is at zero or below now.
+SELECT p.id, p.name, p.stock_on_hand
+FROM stock_movements sm
+JOIN products p ON p.id = sm.product_id AND p.complex_id = sm.complex_id
+WHERE sm.sale_id = $1 AND sm.complex_id = $2 AND sm.kind = 'sale' AND p.stock_on_hand <= 0
+ORDER BY sm.created_at ASC, sm.id ASC;
