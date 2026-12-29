@@ -451,6 +451,9 @@ type CancelResultPublic struct {
 // cancellation policy decides the money exactly as it does for a booking: within
 // the window (or the grace period after signing up) a paid spot is refunded
 // through MercadoPago; outside it the spot is released and the payment kept.
+//
+// A spot still held is let go only once its checkout is closed and MercadoPago
+// holds no payment for it (releaseCheckout).
 func (s *Service) CancelRegistration(ctx context.Context, actor Actor, token string) (*CancelResultPublic, error) {
 	view, err := s.resolve(ctx, token)
 	if err != nil {
@@ -461,6 +464,11 @@ func (s *Service) CancelRegistration(ctx context.Context, actor Actor, token str
 		return nil, &StateError{Message: "the registration has already been cancelled"}
 	}
 	wasPaid := reg.Status == eventstore.RegistrationConfirmed
+	if reg.Status == eventstore.RegistrationHeld {
+		if err := s.releaseCheckout(ctx, view); err != nil {
+			return nil, err
+		}
+	}
 
 	// The refund the policy owes is marked in the cancellation's own write, so
 	// the refund sweep finishes it if this request never does.

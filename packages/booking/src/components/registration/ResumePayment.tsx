@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { LoadingButton } from '@vibe/ui';
 import { usePublicBookingApi } from '../../api/context';
-import { useResumePayment, type SpotKind } from '../../hooks/useResumePayment';
+import { useUnpaidSpot, type SpotKind } from '../../hooks/useUnpaidSpot';
 import { useQueryParams } from '../../lib/navigation';
 import { queryKeys } from '../../lib/queryKeys';
 import { releaseTime } from '../../lib/releaseTime';
@@ -24,9 +24,13 @@ interface SpotProps {
   pagePath: string;
 }
 
-/** The action that goes back to a held spot's checkout, with what the server answered when it cannot. */
-export function ResumePayment({ kind, token, pagePath }: SpotProps) {
-  const { gone, message, pending, resume } = useResumePayment(kind, token, pagePath);
+/**
+ * The action that goes back to a held spot's checkout, with what the server
+ * answered when it cannot. `onReleased` adds the other way out: letting the spot
+ * go, to sign up again with other data.
+ */
+export function ResumePayment({ kind, token, pagePath, onReleased }: SpotProps & { onReleased?: () => void }) {
+  const { gone, message, pending, resume, release } = useUnpaidSpot(kind, token, pagePath, onReleased);
   return (
     <>
       {message && (
@@ -35,8 +39,19 @@ export function ResumePayment({ kind, token, pagePath }: SpotProps) {
         </p>
       )}
       {!gone && (
-        <LoadingButton className="min-h-12" loading={pending} onClick={resume}>
+        <LoadingButton className="min-h-12" loading={pending === 'resume'} disabled={pending !== null} onClick={resume}>
           {t.resumePayment}
+        </LoadingButton>
+      )}
+      {onReleased && (
+        <LoadingButton
+          variant={gone ? 'default' : 'outline'}
+          className="min-h-12"
+          loading={pending === 'release'}
+          disabled={pending !== null}
+          onClick={release}
+        >
+          {t.paymentFailedStartOver}
         </LoadingButton>
       )}
     </>

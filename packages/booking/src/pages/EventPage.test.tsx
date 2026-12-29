@@ -286,7 +286,7 @@ describe('EventPage retry after a failed payment', () => {
       http.post('*/public/event-registrations/cancel', async () => {
         cancels += 1;
         await new Promise((resolve) => setTimeout(resolve, 50));
-        return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json({}, { status: 400 });
       }),
     );
     open('?error=payment_failed');

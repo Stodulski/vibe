@@ -75,7 +75,7 @@ function serveCheckout(kind: Kind, answer: () => Response) {
     }),
     http.post(`*/public/${kind.name}-registrations/cancel`, () => {
       calls.cancel += 1;
-      return HttpResponse.json({}, { status: 500 });
+      return answer();
     }),
   );
   return calls;
@@ -207,4 +207,55 @@ describe.each(KINDS)('an unpaid $name spot that cannot be paid now', (kind) => {
       expect(screen.queryByRole('button', { name: t.resumePayment })).not.toBeInTheDocument();
     },
   );
+});
+
+describe.each(KINDS)('starting over on an unpaid $name spot', (kind) => {
+  it.each(['resume', 'release'] as const)('runs only the first action tapped (%s)', async (first) => {
+    serve(kind, 'held');
+    kind.store();
+    const calls = { checkout: 0, cancel: 0 };
+    const hang = (key: keyof typeof calls) => async () => {
+      calls[key] += 1;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return new HttpResponse(null, { status: 503 });
+    };
+    server.use(
+      http.post(`*/public/${kind.name}-registrations/checkout`, hang('checkout')),
+      http.post(`*/public/${kind.name}-registrations/cancel`, hang('cancel')),
+    );
+    kind.open('?error=payment_failed');
+    const resume = await screen.findByRole('button', { name: t.resumePayment });
+    const release = screen.getByRole('button', { name: t.paymentFailedStartOver });
+    const user = userEvent.setup();
+
+    await user.click(first === 'resume' ? resume : release);
+    await user.click(first === 'resume' ? release : resume);
+    await screen.findByRole('alert');
+
+    expect(calls).toEqual(first === 'resume' ? { checkout: 1, cancel: 0 } : { checkout: 0, cancel: 1 });
+  });
+
+  it('goes to the spot when the server finds it paid instead of letting it go', async () => {
+    serve(kind, 'held');
+    kind.store();
+    serveCheckout(kind, conflict('booking-paid'));
+    kind.open('?error=payment_failed');
+    await userEvent.setup().click(await screen.findByRole('button', { name: t.paymentFailedStartOver }));
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledWith(`${kind.path}?token=tok&registered=1`);
+    });
+  });
+
+  it.each([
+    { answer: conflict('payment-in-process'), copy: t.resumeInProcess },
+    { answer: () => new HttpResponse(null, { status: 503 }), copy: t.releaseError },
+  ])('keeps the spot and says why: $copy', async ({ answer, copy }) => {
+    serve(kind, 'held');
+    kind.store();
+    serveCheckout(kind, answer);
+    kind.open('?error=payment_failed');
+    await userEvent.setup().click(await screen.findByRole('button', { name: t.paymentFailedStartOver }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy);
+    expect(screen.getByRole('button', { name: t.resumePayment })).toBeEnabled();
+  });
 });

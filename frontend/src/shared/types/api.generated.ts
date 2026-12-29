@@ -9329,9 +9329,27 @@ export interface operations {
         };
       };
       404: components['responses']['NotFound'];
+      /** @description For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid` when it was paid after all, `payment-in-process` while a payment is being processed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
       422: components['responses']['ValidationError'];
       429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
+      /** @description The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
     };
   };
   eventsPublicList: {
@@ -9619,6 +9637,15 @@ export interface operations {
         };
       };
       404: components['responses']['NotFound'];
+      /** @description For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid` when it was paid after all, `payment-in-process` while a payment is being processed. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
       /** @description Missing token. */
       422: {
         headers: {
@@ -9630,6 +9657,15 @@ export interface operations {
       };
       429: components['responses']['RateLimited'];
       500: components['responses']['ServerError'];
+      /** @description The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
     };
   };
   courtsPublicNextAvailable: {

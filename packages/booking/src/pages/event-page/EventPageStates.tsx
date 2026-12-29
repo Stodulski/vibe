@@ -126,34 +126,22 @@ export function ExpiredState({ eventPath, slug }: { eventPath: string; slug: str
   );
 }
 
-/** `resume` is the way back to the held spot's own checkout; without it the page only starts over. */
-export function PaymentFailedState({
-  onRetry,
-  isRetrying,
-  resume,
-}: {
-  onRetry: () => void;
-  isRetrying: boolean;
-  resume?: ReactNode;
-}) {
+/** `spotActions` is what can be done with the spot still held; without one the page only starts over. */
+export function PaymentFailedState({ onStartOver, spotActions }: { onStartOver: () => void; spotActions?: ReactNode }) {
   return (
     <StatusHero
       icon={XCircle}
       tone="error"
       size="large"
       title={t.publicBooking.paymentFailed}
-      description={resume ? t.events.paymentFailedHeldDescription : t.events.paymentFailedDescription}
+      description={spotActions ? t.events.paymentFailedHeldDescription : t.events.paymentFailedDescription}
     >
       <div className="flex flex-col gap-2">
-        {resume}
-        <LoadingButton
-          variant={resume ? 'outline' : 'default'}
-          className="min-h-12"
-          onClick={onRetry}
-          loading={isRetrying}
-        >
-          {resume ? t.events.paymentFailedStartOver : t.events.paymentFailedAction}
-        </LoadingButton>
+        {spotActions ?? (
+          <Button className="min-h-12" onClick={onStartOver}>
+            {t.events.paymentFailedAction}
+          </Button>
+        )}
       </div>
     </StatusHero>
   );

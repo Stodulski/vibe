@@ -84,6 +84,33 @@ func (s *Service) ResumeCheckout(ctx context.Context, token string) (*ResumedChe
 	return &ResumedCheckout{InitPoint: pref.InitPoint, ExpiresAt: reg.HeldUntil}, nil
 }
 
+// releaseCheckout closes a held spot's checkout and then asks MercadoPago for
+// its payments, before the spot is let go. Nothing asks about a cancelled
+// registration later, so a payment whose webhook was late or lost would stay
+// captured for a spot given up. Closing comes first: asking before it leaves a
+// moment in which the checkout is paid after the answer.
+//
+// A checkout that was never saved has no link to close, and is still asked about.
+func (s *Service) releaseCheckout(ctx context.Context, view *View) error {
+	reg := view.Registration
+	seller, err := checkout.Seller(ctx, s.logger, view.Complex)
+	if err != nil {
+		return ErrRegistrationPaymentUnknown
+	}
+	preferenceID, err := s.checkoutOf(ctx, reg.ID)
+	switch {
+	case err == nil:
+		if err := s.checkout.UpdatePreferenceExpired(ctx, preferenceID, seller); err != nil {
+			s.logger.Error("event checkout: the checkout link could not be closed, so the spot is not let go",
+				"error", err, "registration_id", reg.ID)
+			return ErrRegistrationPaymentUnknown
+		}
+	case !errors.Is(err, ErrCheckoutUnavailable):
+		return err
+	}
+	return s.settlePayments(ctx, reg.ID, seller)
+}
+
 // payable refuses a spot that is not waiting for its payment. A pair whose
 // category was drawn without it has no place left to pay for.
 func payable(view *View) error {

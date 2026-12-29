@@ -320,6 +320,17 @@ type stubCheckout struct {
 	read     []string
 	closesAt time.Time
 	readErr  error
+	// expired records each checkout closed; expireErr makes closing fail.
+	expired   []string
+	expireErr error
+}
+
+func (s *stubCheckout) UpdatePreferenceExpired(_ context.Context, id string, _ mp.Caller) error {
+	if s.expireErr != nil {
+		return s.expireErr
+	}
+	s.expired = append(s.expired, id)
+	return nil
 }
 
 func (s *stubCheckout) GetPreference(_ context.Context, id string, caller mp.Caller) (*mp.Preference, error) {

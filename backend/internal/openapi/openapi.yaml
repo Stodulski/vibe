@@ -4464,6 +4464,18 @@ paths:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid`
+            when it was paid after all, `payment-in-process` while a payment is being processed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "503":
+          description: The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/ServerError"}
@@ -4718,6 +4730,18 @@ paths:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid`
+            when it was paid after all, `payment-in-process` while a payment is being processed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "503":
+          description: The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
         "422":
           description: Missing token.
           content:

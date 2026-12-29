@@ -183,3 +183,52 @@ func TestPublicRegistrationCheckoutAnswersTheKindThePageSwitchesOn(t *testing.T)
 		})
 	}
 }
+
+func TestCancellingAHeldSpotClosesItsCheckoutBeforeAskingForPayments(t *testing.T) {
+	f := newFixture(t)
+	reg, token := heldSpot(t, f)
+	closedFirst := false
+	f.checkout.onSearch = func() { closedFirst = len(f.checkout.expired) == 1 && f.checkout.expired[0] == "pref-1" }
+	if _, err := f.svc.CancelRegistration(t.Context(), visitor(), token); err != nil {
+		t.Fatal(err)
+	}
+	if !closedFirst || reg.Status != eventstore.RegistrationCancelled {
+		t.Errorf("closed first = %v, status = %s", closedFirst, reg.Status)
+	}
+}
+
+// Nothing asks MercadoPago about a cancelled spot later, so one that may be
+// paid is never let go.
+func TestCancellingAHeldSpotThatMayBePaidKeepsIt(t *testing.T) {
+	for name, tc := range map[string]struct {
+		arrange func(*fixture, *eventstore.Registration)
+		want    error
+		status  string
+	}{
+		"approved without a webhook": {func(f *fixture, r *eventstore.Registration) {
+			f.checkout.found = paymentOf(r, "approved")
+			f.reconcile.confirms = map[string]*eventstore.Registration{"77": r}
+		}, ErrRegistrationPaid, eventstore.RegistrationConfirmed},
+		"in process": {func(f *fixture, r *eventstore.Registration) {
+			f.checkout.found = paymentOf(r, "in_process")
+		}, ErrRegistrationPaymentInProcess, eventstore.RegistrationHeld},
+		"MercadoPago unreachable": {func(f *fixture, _ *eventstore.Registration) {
+			f.checkout.searchErr = errBoom
+		}, ErrRegistrationPaymentUnknown, eventstore.RegistrationHeld},
+		"link still open": {func(f *fixture, _ *eventstore.Registration) {
+			f.checkout.expireErr = errBoom
+		}, ErrRegistrationPaymentUnknown, eventstore.RegistrationHeld},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t)
+			reg, token := heldSpot(t, f)
+			tc.arrange(f, reg)
+			if _, err := f.svc.CancelRegistration(t.Context(), visitor(), token); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v; want %v", err, tc.want)
+			}
+			if reg.Status != tc.status || len(f.store.released) != 0 {
+				t.Errorf("status = %s, released = %v; want the spot kept", reg.Status, f.store.released)
+			}
+		})
+	}
+}
