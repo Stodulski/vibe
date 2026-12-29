@@ -15,6 +15,7 @@ import { COUNTER_PAYMENT_METHODS, type CounterPaymentMethod } from '@/shared/lib
 import { formatPrice } from '@/shared/lib/utils';
 import { useChargeCourtFee, type CourtFeeTarget } from '../hooks/useTournamentChanges';
 import { courtFeeErrorMessage } from '../lib/tournamentErrors';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.courtFee;
 
@@ -30,8 +31,13 @@ interface ChargeCourtFeeDialogProps {
   amount: number;
 }
 
-/** Collects a pair's court fee with any counter payment method; the money goes into the open cash session. Mounted only while open. */
-export function ChargeCourtFeeDialog({ open, onClose, target, ...rest }: ChargeCourtFeeDialogProps) {
+/** Collects a pair's court fee with any counter payment method; the money goes into the open cash session. */
+export function ChargeCourtFeeDialog({ open, onClose, target, pairName, amount, ...rest }: ChargeCourtFeeDialogProps) {
+  // All three are emptied as the dialog closes; keep them through the exit animation.
+  const shownTarget = useExitingValue(open ? target : null);
+  const shownPairName = useExitingValue(open ? pairName : null) ?? pairName;
+  const shownAmount = useExitingValue(open ? amount : null) ?? amount;
+
   return (
     <Dialog
       open={open}
@@ -40,7 +46,16 @@ export function ChargeCourtFeeDialog({ open, onClose, target, ...rest }: ChargeC
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && target && <ChargeBody target={target} onClose={onClose} {...rest} />}
+        {shownTarget && (
+          <ChargeBody
+            key={`${shownTarget.matchId}-${String(shownTarget.side)}`}
+            target={shownTarget}
+            pairName={shownPairName}
+            amount={shownAmount}
+            onClose={onClose}
+            {...rest}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

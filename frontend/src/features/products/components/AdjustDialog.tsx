@@ -32,7 +32,7 @@ export function AdjustDialog({ open, onClose, complexId, product }: AdjustDialog
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && <AdjustDialogBody key={product.id} onClose={onClose} complexId={complexId} product={product} />}
+        <AdjustDialogBody key={product.id} onClose={onClose} complexId={complexId} product={product} />
       </DialogContent>
     </Dialog>
   );

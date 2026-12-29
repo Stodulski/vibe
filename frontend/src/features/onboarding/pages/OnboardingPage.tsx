@@ -43,6 +43,7 @@ export default function OnboardingPage() {
     <div className="bg-bg-base relative flex min-h-[100dvh] flex-col overflow-x-hidden">
       <MeshBackdrop />
       <OnboardingHeaderNav
+        loggingOut={logout.isPending}
         onLogout={() => {
           logout.mutate();
         }}

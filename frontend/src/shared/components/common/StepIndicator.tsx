@@ -32,7 +32,7 @@ export function StepIndicator({ currentStep, totalSteps, stepLabels, ariaLabel }
               {step > 1 && (
                 <div
                   className={cn(
-                    'h-px w-8 transition-colors duration-300 sm:w-12',
+                    'h-px w-8 transition-colors duration-200 sm:w-12',
                     isCompleted ? 'bg-primary-500' : 'bg-border-subtle',
                   )}
                 />
@@ -40,7 +40,7 @@ export function StepIndicator({ currentStep, totalSteps, stepLabels, ariaLabel }
               <div className="flex items-center gap-2">
                 <div
                   className={cn(
-                    'flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors duration-300',
+                    'flex size-7 items-center justify-center rounded-full text-xs font-bold transition-colors duration-200',
                     isActive
                       ? 'bg-primary-500 text-bg-base shadow-brand'
                       : isCompleted

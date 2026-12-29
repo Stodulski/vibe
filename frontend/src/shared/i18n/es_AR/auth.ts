@@ -7,6 +7,7 @@ export const auth = {
   login: 'Iniciar sesión',
   register: 'Crear cuenta',
   logout: 'Cerrar sesión',
+  loggingOut: 'Cerrando sesión...',
   email: 'Email',
   password: 'Contraseña',
   confirmPassword: 'Confirmar contraseña',

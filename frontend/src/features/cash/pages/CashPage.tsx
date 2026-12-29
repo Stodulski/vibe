@@ -89,13 +89,7 @@ function CashPageBody({ complexId, state }: { complexId: string; state: ReturnTy
     );
   }
 
-  const staleNotice = sessionQuery.isRealError && (
-    <StaleDataNotice
-      onRetry={() => {
-        void sessionQuery.refetch();
-      }}
-    />
-  );
+  const staleNotice = sessionQuery.isRealError && <StaleDataNotice onRetry={() => sessionQuery.refetch()} />;
 
   if (sessionQuery.isClosed || !sessionQuery.data) {
     return (

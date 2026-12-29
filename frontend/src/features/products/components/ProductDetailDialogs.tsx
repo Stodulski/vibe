@@ -36,27 +36,23 @@ export function ProductDetailDialogs({ product, complexId, dialogs }: ProductDet
         existingCategories={existingCategories}
       />
 
-      {dialogs.restockOpen && (
-        <RestockDialog
-          open={dialogs.restockOpen}
-          onClose={() => {
-            dialogs.setRestockOpen(false);
-          }}
-          complexId={complexId}
-          product={product}
-        />
-      )}
+      <RestockDialog
+        open={dialogs.restockOpen}
+        onClose={() => {
+          dialogs.setRestockOpen(false);
+        }}
+        complexId={complexId}
+        product={product}
+      />
 
-      {dialogs.adjustOpen && (
-        <AdjustDialog
-          open={dialogs.adjustOpen}
-          onClose={() => {
-            dialogs.setAdjustOpen(false);
-          }}
-          complexId={complexId}
-          product={product}
-        />
-      )}
+      <AdjustDialog
+        open={dialogs.adjustOpen}
+        onClose={() => {
+          dialogs.setAdjustOpen(false);
+        }}
+        complexId={complexId}
+        product={product}
+      />
 
       <DeactivateProductDialog
         product={dialogs.toggleOpen ? product : null}

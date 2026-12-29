@@ -39,15 +39,7 @@ export function MovementFormDialog({ open, onClose, complexId, sessionId, kind }
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <MovementFormDialogBody
-            key={kind}
-            onClose={onClose}
-            complexId={complexId}
-            sessionId={sessionId}
-            kind={kind}
-          />
-        )}
+        <MovementFormDialogBody key={kind} onClose={onClose} complexId={complexId} sessionId={sessionId} kind={kind} />
       </DialogContent>
     </Dialog>
   );

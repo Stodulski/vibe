@@ -48,13 +48,7 @@ export default function CashSessionDetailPage() {
         />
       ) : (
         <>
-          {query.isError && (
-            <StaleDataNotice
-              onRetry={() => {
-                void query.refetch();
-              }}
-            />
-          )}
+          {query.isError && <StaleDataNotice onRetry={() => query.refetch()} />}
           <ExpectedCashCard
             session={query.data.cash_session}
             summary={query.data.summary}

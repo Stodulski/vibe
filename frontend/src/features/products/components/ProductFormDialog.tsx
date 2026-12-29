@@ -19,6 +19,7 @@ import { productFormSchema, type ProductFormDto } from '../schemas/products.sche
 import { useCreateProduct } from '../hooks/useCreateProduct';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
 import type { Product } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -32,7 +33,14 @@ interface ProductFormDialogProps {
   existingCategories: readonly string[];
 }
 
+/** Stands for create mode, so "no product" is a value the exit animation can keep. */
+const CREATE = 'create';
+
 export function ProductFormDialog({ open, onClose, complexId, product, existingCategories }: ProductFormDialogProps) {
+  // The parent clears `product` as it closes; without this the closing dialog would turn into a create form.
+  const target = useExitingValue(open ? (product ?? CREATE) : null);
+  const shown = target === CREATE ? null : target;
+
   return (
     <Dialog
       open={open}
@@ -41,15 +49,13 @@ export function ProductFormDialog({ open, onClose, complexId, product, existingC
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <ProductFormDialogBody
-            key={product?.id ?? 'create'}
-            onClose={onClose}
-            complexId={complexId}
-            product={product}
-            existingCategories={existingCategories}
-          />
-        )}
+        <ProductFormDialogBody
+          key={shown?.id ?? CREATE}
+          onClose={onClose}
+          complexId={complexId}
+          product={shown}
+          existingCategories={existingCategories}
+        />
       </DialogContent>
     </Dialog>
   );

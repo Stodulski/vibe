@@ -28,10 +28,8 @@ export function OpenCashSessionDialog({ open, onClose, complexId }: OpenCashSess
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {/* Remounted per open: the body only exists in the tree while `open`
-            is true, so each open starts a fresh form instance instead of an
-            effect resetting a stale one. */}
-        {open && <OpenCashSessionDialogBody onClose={onClose} complexId={complexId} />}
+        {/* Radix unmounts the content after the exit animation, so each open starts a fresh form. */}
+        <OpenCashSessionDialogBody onClose={onClose} complexId={complexId} />
       </DialogContent>
     </Dialog>
   );

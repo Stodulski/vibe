@@ -52,7 +52,7 @@ interface LoadedMovementsProps {
   isFetchingNextPage: boolean;
   isFetchNextPageError: boolean;
   sentinelRef: RefObject<HTMLDivElement | null>;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   onRetryNextPage: () => void;
 }
 
@@ -133,9 +133,7 @@ export function StockMovementList({ complexId, productId }: { complexId: string;
           isFetchingNextPage={isFetchingNextPage}
           isFetchNextPageError={isFetchNextPageError}
           sentinelRef={sentinelRef}
-          onRetry={() => {
-            void refetch();
-          }}
+          onRetry={() => refetch()}
           onRetryNextPage={() => {
             void fetchNextPage();
           }}

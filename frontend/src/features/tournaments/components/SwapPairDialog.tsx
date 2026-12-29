@@ -15,6 +15,7 @@ import { useMovePair } from '../hooks/useTournamentChanges';
 import { drawErrorMessage } from '../lib/tournamentErrors';
 import { pairName } from '../lib/tournamentView';
 import type { TournamentOwnerPair } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.pairs;
 
@@ -32,8 +33,11 @@ interface SwapPairDialogProps {
   needsOtherGroup: boolean;
 }
 
-/** Trades the places of two drawn pairs (bracket positions or groups) before any result is loaded. Mounted only while open. */
+/** Trades the places of two drawn pairs (bracket positions or groups) before any result is loaded. */
 export function SwapPairDialog({ open, onClose, pair, ...rest }: SwapPairDialogProps) {
+  // Cleared as the dialog closes; keep it through the exit animation.
+  const shown = useExitingValue(open ? pair : null);
+
   return (
     <Dialog
       open={open}
@@ -42,7 +46,7 @@ export function SwapPairDialog({ open, onClose, pair, ...rest }: SwapPairDialogP
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && pair && <SwapBody pair={pair} onClose={onClose} {...rest} />}
+        {shown && <SwapBody key={shown.id} pair={shown} onClose={onClose} {...rest} />}
       </DialogContent>
     </Dialog>
   );

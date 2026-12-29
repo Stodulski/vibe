@@ -8,6 +8,7 @@ import { PaymentMethodField } from './confirm-payment-modal/PaymentMethodField';
 import { useConfirmPaymentForm } from './confirm-payment-modal/useConfirmPaymentForm';
 import type { ConfirmPaymentDto } from '../schemas/booking.schema';
 import type { Booking } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -20,7 +21,7 @@ interface ConfirmPaymentModalProps {
 }
 
 /**
- * Mounted only while `open`, keyed by which booking it charges.
+ * The body lives as long as the dialog content, keyed by which booking it charges.
  *
  * The form used to stay mounted across every open/close cycle, with an
  * effect (deferred a microtask to dodge `react-hooks/set-state-in-effect`)
@@ -29,6 +30,9 @@ interface ConfirmPaymentModalProps {
  * same "key instead of a reset effect" pattern as `CourtForm`/`BlockSlotModal`.
  */
 export function ConfirmPaymentModal({ open, onClose, onConfirm, booking, isLoading }: ConfirmPaymentModalProps) {
+  // The selection is cleared once the payment succeeds; keep it through the exit animation.
+  const shown = useExitingValue(open ? booking : null);
+
   return (
     <Dialog
       open={open}
@@ -37,15 +41,13 @@ export function ConfirmPaymentModal({ open, onClose, onConfirm, booking, isLoadi
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <ConfirmPaymentModalBody
-            key={booking?.id ?? 'none'}
-            onClose={onClose}
-            onConfirm={onConfirm}
-            booking={booking}
-            isLoading={isLoading}
-          />
-        )}
+        <ConfirmPaymentModalBody
+          key={shown?.id ?? 'none'}
+          onClose={onClose}
+          onConfirm={onConfirm}
+          booking={shown}
+          isLoading={isLoading}
+        />
       </DialogContent>
     </Dialog>
   );

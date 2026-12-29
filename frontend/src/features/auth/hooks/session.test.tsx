@@ -18,7 +18,7 @@ vi.mock('@/shared/lib/observability', () => ({
   captureException: vi.fn(),
 }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), loading: vi.fn(), dismiss: vi.fn() } }));
 
 const { identifySession, setSessionUser } = await import('./session');
 const { useAuth } = await import('./useAuth');

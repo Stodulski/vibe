@@ -73,7 +73,7 @@ export function LowStockAlert({ complexId }: LowStockAlertProps) {
     <Panel as="section" size="sm" className="flex h-full flex-col py-4 sm:p-4" aria-label={t.dashboard.lowStockTitle}>
       <h3 className="text-text-primary mb-2 text-sm font-semibold">{t.dashboard.lowStockTitle}</h3>
 
-      {query.isError && <StaleDataNotice onRetry={retry} />}
+      {query.isError && <StaleDataNotice onRetry={() => query.refetch()} />}
 
       {/* eslint-disable-next-line jsx-a11y/no-redundant-roles -- same Tailwind-preflight/Safari note as TodayBookings' own list */}
       <ul className="flex-1 space-y-1" role="list">

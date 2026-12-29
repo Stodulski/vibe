@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { LoadingButton } from '@/shared/components/common/LoadingButton';
 import { ES_AR } from '@/shared/i18n/es_AR';
 
 const t = ES_AR;
@@ -22,7 +23,17 @@ const t = ES_AR;
  * is to move the shared piece to `shared/` instead, same as
  * `shared/lib/paymentMethods.ts`.
  */
-export function StaleDataNotice({ onRetry }: { onRetry: () => void }) {
+export function StaleDataNotice({ onRetry }: { onRetry: () => Promise<unknown> }) {
+  // Tracked here from the returned promise, so no caller can forget the pending state.
+  const [retrying, setRetrying] = useState(false);
+  const retry = () => {
+    setRetrying(true);
+    const done = () => {
+      setRetrying(false);
+    };
+    void onRetry().then(done, done);
+  };
+
   return (
     <div
       role="status"
@@ -32,9 +43,9 @@ export function StaleDataNotice({ onRetry }: { onRetry: () => void }) {
         <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
         {t.common.staleDataNotice}
       </span>
-      <Button variant="ghost" size="xs" onClick={onRetry}>
+      <LoadingButton variant="ghost" size="xs" loading={retrying} onClick={retry}>
         {t.layout.retry}
-      </Button>
+      </LoadingButton>
     </div>
   );
 }

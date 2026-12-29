@@ -40,7 +40,7 @@ function ProductDetailBody({
   product: Product;
   complexId: string;
   isStale: boolean;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   dialogs: ReturnType<typeof useProductDetailDialogs>;
 }) {
   return (
@@ -99,9 +99,7 @@ export default function ProductDetailPage() {
           product={query.data.product}
           complexId={selectedComplexId}
           isStale={query.isError}
-          onRetry={() => {
-            void query.refetch();
-          }}
+          onRetry={() => query.refetch()}
           dialogs={dialogs}
         />
       )}

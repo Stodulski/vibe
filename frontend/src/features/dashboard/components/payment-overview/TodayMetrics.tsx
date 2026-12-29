@@ -36,7 +36,7 @@ export function TodayMetrics({ todayBookings, yesterdayBookings, occupancyRate }
           aria-label={`${t.dashboard.occupancyRate}: ${String(occupancyRate)}%`}
         >
           <div
-            className="bg-text-inverse h-1 rounded-full transition-[width] duration-700 ease-out"
+            className="bg-text-inverse h-1 rounded-full transition-[width] duration-200 ease-out"
             style={{ width: `${String(Math.min(occupancyRate, 100))}%` }}
           />
         </div>

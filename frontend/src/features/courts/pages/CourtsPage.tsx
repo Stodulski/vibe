@@ -8,6 +8,7 @@ import { useSelectedComplex } from '@/features/complex';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import type { CourtWithPrices } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -64,6 +65,7 @@ function CourtsPageContent({ complexId }: { complexId: string }) {
   // instead of a snapshot that could go stale while the dialog is open.
   const [priceCourtId, setPriceCourtId] = useState<string | null>(null);
   const priceCourt = courts?.find((c) => c.id === priceCourtId) ?? null;
+  const shownPriceCourt = useExitingValue(priceCourt);
 
   return (
     <>
@@ -103,14 +105,15 @@ function CourtsPageContent({ complexId }: { complexId: string }) {
         }}
       />
 
-      {priceCourt && (
+      {shownPriceCourt && (
         <PriceConfig
+          key={shownPriceCourt.id}
           open={!!priceCourt}
           onClose={() => {
             setPriceCourtId(null);
           }}
           complexId={complexId}
-          court={priceCourt}
+          court={shownPriceCourt}
         />
       )}
     </>

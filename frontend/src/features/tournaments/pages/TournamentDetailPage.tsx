@@ -52,13 +52,7 @@ export function TournamentDetailContent({ complexId, tournamentId }: { complexId
         />
       ) : (
         <>
-          {query.isError && (
-            <StaleDataNotice
-              onRetry={() => {
-                void query.refetch();
-              }}
-            />
-          )}
+          {query.isError && <StaleDataNotice onRetry={() => query.refetch()} />}
           <TournamentDetailBody detail={query.data} complexId={complexId} />
         </>
       )}

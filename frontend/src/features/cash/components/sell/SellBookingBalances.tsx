@@ -146,7 +146,15 @@ function BookingsList({ bookings, inCartIds, isError, headingId, onAdd, onRemove
 
   return (
     <div className="space-y-3">
-      {isError && <StaleDataNotice onRetry={onRetry} />}
+      {isError && (
+        <StaleDataNotice
+          // `onRetry` returns nothing yet, so this notice cannot show the retry as pending.
+          onRetry={() => {
+            onRetry();
+            return Promise.resolve();
+          }}
+        />
+      )}
       <IconInput
         icon={Search}
         value={search}
