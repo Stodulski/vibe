@@ -6,6 +6,7 @@ import { cartTotal } from '../../lib/cart';
 import { useSellCart } from './useSellCart';
 import { useBalanceDue, useSellBalances } from './useSellBalances';
 import { useSellCharge } from './useSellCharge';
+import { dismissSaleNotice, useSaleNotice } from '../../lib/saleState';
 import type { Product } from '@/shared/types/api.types';
 
 function sortByCategoryThenName(products: Product[]): Product[] {
@@ -41,6 +42,16 @@ function useCatalog(complexId: string | null) {
   return { productsQuery, products, categories, search, setSearch, category, setCategory, visibleProducts };
 }
 
+/** A kept sale that outlived its key: its lines are back and the sales need checking. */
+function useExpiredSaleNotice(complexId: string | null) {
+  return {
+    expiredSaleNotice: useSaleNotice(complexId ?? '', 'expired'),
+    dismissExpiredSaleNotice: () => {
+      if (complexId) dismissSaleNotice(complexId, 'expired');
+    },
+  };
+}
+
 /**
  * All of `/cash/sell`'s state: catalog, the product cart (`useSellCart`), the
  * booking balances on it (`useSellBalances`), the charge flow
@@ -61,6 +72,7 @@ export function useSellPage() {
   const balances = useSellBalances(complexId, due.snapshot);
 
   const charge = useSellCharge(complexId, sessionId, cart, balances);
+  const expired = useExpiredSaleNotice(complexId);
   const total = cartTotal(cart.lines, catalog.products) + balances.total;
   const itemCount = cart.lines.reduce((sum, line) => sum + line.quantity, 0) + balances.lines.length;
 
@@ -105,6 +117,8 @@ export function useSellPage() {
     setMobileCartOpen: charge.setMobileCartOpen,
     charge: charge.charge,
     isCharging: charge.isCharging,
+    unconfirmed: charge.unconfirmed,
+    ...expired,
     saleResult: charge.saleResult,
     clearSaleResult: charge.clearSaleResult,
   };

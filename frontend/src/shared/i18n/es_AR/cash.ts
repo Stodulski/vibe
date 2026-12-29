@@ -142,7 +142,7 @@ export const cash = {
   cartRemove: 'Quitar',
   cartDecreaseAction: 'Restar',
   cartIncreaseAction: 'Sumar',
-  cartMaxLinesReached: 'Se llegó al máximo de 50 productos distintos en un carrito.',
+  cartMaxLinesReached: 'El carrito llegó al máximo: 50 productos distintos o 1.000 unidades de cada uno.',
   cartLineStockWarning: 'Sin stock suficiente',
   cartTotal: 'Total',
   cartMethod: 'Método',
@@ -151,6 +151,20 @@ export const cash = {
   cartChargeActionPrefix: 'Cobrar',
   cartChargeSuccess: 'Venta registrada',
   cartChargeError: 'Error al registrar la venta',
+  // A charge the server never confirmed; "Cobrar" stays blocked until it is resolved.
+  unconfirmedSaleTitle: 'No se pudo confirmar el último cobro',
+  unconfirmedSaleItemsOne: 'ítem',
+  unconfirmedSaleItemsMany: 'ítems',
+  unconfirmedSaleBlocked: 'Está aparte del carrito actual. Para volver a cobrar, hay que reintentarlo o descartarlo.',
+  unconfirmedSaleUnknownProduct: 'Producto',
+  unconfirmedSaleRetry: 'Reintentar cobro',
+  unconfirmedSaleDiscard: 'Descartar',
+  unconfirmedSaleDiscardTitle: 'Descartar cobro sin confirmar',
+  unconfirmedSaleDiscardDescription:
+    'Antes de descartarlo, revisar las ventas de esta caja. Descartar solo si no figura ahí: sus productos y turnos vuelven al carrito. Ante la duda, usar primero «Reintentar cobro».',
+  unconfirmedSaleDiscardConfirm: 'No figura, descartar',
+  expiredSaleNotice:
+    'Pasaron más de 24 horas sin confirmar un cobro y sus ítems volvieron al carrito. Antes de cobrarlos, hay que revisar las ventas del turno.',
   cartDroppedStaleLines: 'Sacamos del carrito productos que ya no están activos.',
   // ─── Turnos de hoy (booking balances at the counter) ───
   bookingsTitle: 'Turnos por cobrar hoy',
@@ -162,7 +176,8 @@ export const cash = {
   bookingInCart: 'En el carrito',
   balanceLinePrefix: 'Saldo turno',
   balanceChangedNotice: 'Este turno ya cambió. Actualizamos la lista.',
-  cartDroppedBalances: 'Sacamos del carrito turnos que ya no tienen saldo pendiente.',
+  cartDroppedBalances:
+    'Se sacaron del carrito turnos que ya no deben o que no entraban. Los que deben siguen en la lista de hoy.',
   checkoutNothingToCharge: 'Falta al menos un producto o un saldo de turno.',
   bookingNotInComplex: 'El turno no pertenece a este complejo.',
   bookingDuplicateInCheckout: 'Este turno ya está en el cobro.',

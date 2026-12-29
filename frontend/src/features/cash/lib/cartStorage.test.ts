@@ -88,12 +88,14 @@ describe('loadCart / saveCart / clearCart', () => {
     expect(loadCart('c1')).toEqual([]);
   });
 
-  it('never throws when sessionStorage itself throws (private browsing, quota, disabled storage)', () => {
+  it('never throws and keeps the cart for the tab when sessionStorage itself throws (quota, disabled storage)', () => {
     const restore = stubThrowingSessionStorage();
     try {
       expect(() => {
         saveCart('c1', [{ productId: 'p1', quantity: 1 }]);
       }).not.toThrow();
+      expect(loadCart('c1')).toEqual([{ productId: 'p1', quantity: 1 }]);
+      clearCart('c1');
       expect(loadCart('c1')).toEqual([]);
     } finally {
       // Restoring the real `sessionStorage` unconditionally — even if an

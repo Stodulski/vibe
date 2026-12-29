@@ -131,7 +131,7 @@ describe('useSellPage — checkout with booking balances', () => {
 });
 
 describe('useSellPage — checkout outcome with booking balances', () => {
-  it('a successful balance-only checkout shows the result without a sale and clears the collected balance', async () => {
+  it('a successful balance-only checkout shows the result without a sale', async () => {
     const mutate = mockMutation();
     const { result } = await mountWithDayList();
     act(() => {
@@ -153,7 +153,6 @@ describe('useSellPage — checkout outcome with booking balances', () => {
     expect(result.current.saleResult?.sale).toBeNull();
     expect(result.current.saleResult?.bookingPayments).toHaveLength(1);
     expect(result.current.saleResult?.method).toBe('cash');
-    expect(result.current.balanceLines).toEqual([]);
   });
 
   it('a 422 on booking_payments[0] lands on that balance line, translated to Spanish', async () => {

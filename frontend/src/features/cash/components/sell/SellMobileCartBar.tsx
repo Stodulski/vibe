@@ -8,12 +8,14 @@ interface SellMobileCartBarProps {
   /** Products (by quantity) plus booking balances on the cart. */
   itemCount: number;
   total: number;
+  /** An unconfirmed sale waits in the cart, which must open even when empty. */
+  needsAttention?: boolean;
   onOpenCart: () => void;
 }
 
-/** Sticky bottom bar — the cart's mobile collapsed form (`odd/tasks/pos-cashbox.md` T5b). Hidden with an empty cart: nothing to view or charge yet. */
-export function SellMobileCartBar({ itemCount, total, onOpenCart }: SellMobileCartBarProps) {
-  if (itemCount === 0) return null;
+/** Sticky bottom bar — the cart's mobile collapsed form (`odd/tasks/pos-cashbox.md` T5b). Hidden with an empty cart and nothing to resolve. */
+export function SellMobileCartBar({ itemCount, total, needsAttention = false, onOpenCart }: SellMobileCartBarProps) {
+  if (itemCount === 0 && !needsAttention) return null;
 
   return (
     <div className="border-border-subtle bg-bg-elevated fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 lg:hidden">

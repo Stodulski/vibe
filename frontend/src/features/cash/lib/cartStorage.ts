@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { safeSessionStorage } from '@/shared/lib/safeStorage';
+import { parseStored, readTab, removeTab, writeTab } from './tabStorage';
 import { MAX_CART_LINES, MAX_LINE_QUANTITY } from './cart';
 import type { CartLine } from './cart';
 import { MAX_BALANCE_LINES, type BalanceLine } from './balanceCart';
 import type { Product } from '@/shared/types/api.types';
 
-const cartLineSchema = z.object({
+export const cartLineSchema = z.object({
   productId: z.string(),
   quantity: z.number().int().positive(),
 });
@@ -37,25 +37,24 @@ function clampStoredCart(lines: CartLine[]): CartLine[] {
 /**
  * Reads back a cart left behind by an accidental reload — `null`/malformed
  * storage, a private-browsing throw, or a shape this version no longer
- * recognizes all come back as an empty cart (`safeSessionStorage.getJSON`'s
- * own single empty case).
+ * recognizes all come back as an empty cart (one empty case).
  */
 export function loadCart(complexId: string): CartLine[] {
-  const stored = safeSessionStorage.getJSON(storageKey(complexId), cartSchema) ?? [];
+  const stored = parseStored(readTab(storageKey(complexId)), cartSchema) ?? [];
   return clampStoredCart(stored);
 }
 
 /** Persists the cart, or clears the key entirely once it's empty — an empty array is not worth a storage write to keep around. */
 export function saveCart(complexId: string, lines: CartLine[]): void {
   if (lines.length === 0) {
-    safeSessionStorage.remove(storageKey(complexId));
+    removeTab(storageKey(complexId));
     return;
   }
-  safeSessionStorage.set(storageKey(complexId), JSON.stringify(lines));
+  writeTab(storageKey(complexId), JSON.stringify(lines));
 }
 
 export function clearCart(complexId: string): void {
-  safeSessionStorage.remove(storageKey(complexId));
+  removeTab(storageKey(complexId));
 }
 
 export interface ReconciledCart {
@@ -77,7 +76,7 @@ export function reconcileCartAgainstProducts(lines: CartLine[], products: Produc
   return { lines: kept, droppedStaleLines: kept.length < lines.length };
 }
 
-const balanceLineSchema = z.object({
+export const balanceLineSchema = z.object({
   bookingId: z.string(),
   courtName: z.string(),
   startTime: z.string(),
@@ -105,18 +104,18 @@ function clampStoredBalances(lines: BalanceLine[]): BalanceLine[] {
 
 /** Reads back the booking balances left behind by a reload; anything malformed comes back as an empty cart. */
 export function loadBalanceCart(complexId: string): BalanceLine[] {
-  const stored = safeSessionStorage.getJSON(balanceStorageKey(complexId), balanceCartSchema) ?? [];
+  const stored = parseStored(readTab(balanceStorageKey(complexId)), balanceCartSchema) ?? [];
   return clampStoredBalances(stored);
 }
 
 export function saveBalanceCart(complexId: string, lines: BalanceLine[]): void {
   if (lines.length === 0) {
-    safeSessionStorage.remove(balanceStorageKey(complexId));
+    removeTab(balanceStorageKey(complexId));
     return;
   }
-  safeSessionStorage.set(balanceStorageKey(complexId), JSON.stringify(lines));
+  writeTab(balanceStorageKey(complexId), JSON.stringify(lines));
 }
 
 export function clearBalanceCart(complexId: string): void {
-  safeSessionStorage.remove(balanceStorageKey(complexId));
+  removeTab(balanceStorageKey(complexId));
 }

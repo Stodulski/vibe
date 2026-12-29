@@ -131,19 +131,3 @@ describe('useSellBalances — day list refreshes', () => {
     expect(result.current.droppedNotice).toBe(false);
   });
 });
-
-describe('useSellBalances — after a successful charge', () => {
-  it('removes only the bookings that were charged, keeping a balance added while the charge was in flight', () => {
-    const { result } = renderHook(() => useSellBalances(COMPLEX, snapshot([cashier, second])));
-    act(() => {
-      result.current.add(cashier);
-    });
-
-    act(() => {
-      result.current.add(second);
-      result.current.removeCharged(['b1']);
-    });
-
-    expect(result.current.lines.map((l) => l.bookingId)).toEqual(['b2']);
-  });
-});

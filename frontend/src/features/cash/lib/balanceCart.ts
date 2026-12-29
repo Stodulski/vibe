@@ -48,6 +48,11 @@ export function removeBalanceLine(lines: BalanceLine[], bookingId: string): Bala
   return lines.filter((line) => line.bookingId !== bookingId);
 }
 
+/** Drops the bookings a completed charge collected; one tapped meanwhile stays. */
+export function removeChargedBalances(lines: BalanceLine[], bookingIds: string[]): BalanceLine[] {
+  return lines.filter((line) => !bookingIds.includes(line.bookingId));
+}
+
 export function balancesTotal(lines: BalanceLine[]): number {
   return lines.reduce((sum, line) => sum + line.amount, 0);
 }
