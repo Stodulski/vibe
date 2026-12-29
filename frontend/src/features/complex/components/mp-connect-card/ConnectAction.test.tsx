@@ -7,7 +7,15 @@ const t = ES_AR;
 
 describe('ConnectAction', () => {
   it('renders a disabled connect button, not nothing, while the auth URL is still being built', () => {
-    render(<ConnectAction connected={false} authUrl={null} onConnectClick={vi.fn()} onDisconnectClick={vi.fn()} />);
+    render(
+      <ConnectAction
+        connected={false}
+        reconnectRequired={false}
+        authUrl={null}
+        onConnectClick={vi.fn()}
+        onDisconnectClick={vi.fn()}
+      />,
+    );
     const button = screen.getByRole('button', { name: t.mp.connect });
     expect(button).toBeDisabled();
   });
@@ -16,6 +24,7 @@ describe('ConnectAction', () => {
     render(
       <ConnectAction
         connected={false}
+        reconnectRequired={false}
         authUrl="https://auth.mercadopago.com/test"
         onConnectClick={vi.fn()}
         onDisconnectClick={vi.fn()}
@@ -30,6 +39,7 @@ describe('ConnectAction', () => {
     render(
       <ConnectAction
         connected={false}
+        reconnectRequired={false}
         authUrl="https://auth.mercadopago.com/test"
         onConnectClick={onConnectClick}
         onDisconnectClick={vi.fn()}
@@ -45,7 +55,15 @@ describe('ConnectAction', () => {
   });
 
   it('renders the disconnect button when connected, regardless of authUrl', () => {
-    render(<ConnectAction connected authUrl={null} onConnectClick={vi.fn()} onDisconnectClick={vi.fn()} />);
+    render(
+      <ConnectAction
+        connected
+        reconnectRequired={false}
+        authUrl={null}
+        onConnectClick={vi.fn()}
+        onDisconnectClick={vi.fn()}
+      />,
+    );
     expect(screen.getByRole('button', { name: t.mp.disconnect })).toBeInTheDocument();
   });
 });

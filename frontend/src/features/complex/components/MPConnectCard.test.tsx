@@ -9,7 +9,7 @@ vi.mock('@/shared/lib/mpAuth', () => ({
   buildMPAuthUrl: (attempt: unknown, appId?: string) => buildMPAuthUrl(attempt, appId),
 }));
 
-let mockMpStatus: { connected: boolean; mp_user_id: string | null; app_id?: string } = {
+let mockMpStatus: { connected: boolean; reconnect_required?: boolean; mp_user_id: string | null; app_id?: string } = {
   connected: false,
   mp_user_id: null,
 };
@@ -136,6 +136,40 @@ describe('MPConnectCard OAuth attempt', () => {
       expect(screen.getByRole('link', { name: /conectar/i })).toBeInTheDocument();
     });
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe('MPConnectCard dropped connection', () => {
+  // The owner whose connection Mercado Pago dropped must not read "not
+  // connected", as if it had never been set up, and gets the link to fix it.
+  it('asks for a reconnect when Mercado Pago dropped the connection', async () => {
+    mockMpStatus = { connected: false, reconnect_required: true, mp_user_id: null };
+    renderWithProviders(<MPConnectCard complexId="c1" province="Buenos Aires" />);
+
+    expect(await screen.findByRole('link', { name: 'Volver a conectar Mercado Pago' })).toBeInTheDocument();
+    expect(screen.getByText('Se perdió la conexión con Mercado Pago')).toBeInTheDocument();
+    expect(screen.queryByText(/no conectado/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desconectar' })).toBeInTheDocument();
+  });
+
+  // Mercado Pago can refuse the renewal weeks before the current access expires.
+  // The owner was emailed to connect again, so the card must offer it, without
+  // saying payments already stopped.
+  it('offers the reconnect while payments still work', async () => {
+    mockMpStatus = { connected: true, reconnect_required: true, mp_user_id: '123' };
+    renderWithProviders(<MPConnectCard complexId="c1" province="Buenos Aires" />);
+
+    expect(await screen.findByRole('link', { name: 'Volver a conectar Mercado Pago' })).toBeInTheDocument();
+    expect(screen.getByText(/siguen funcionando por ahora/i)).toBeInTheDocument();
+    expect(screen.queryByText('Se perdió la conexión con Mercado Pago')).not.toBeInTheDocument();
+  });
+
+  it('offers no reconnect on a good connection', async () => {
+    mockMpStatus = { connected: true, reconnect_required: false, mp_user_id: '123' };
+    renderWithProviders(<MPConnectCard complexId="c1" province="Buenos Aires" />);
+
+    expect(await screen.findByRole('button', { name: 'Desconectar' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /conectar mercado pago/i })).not.toBeInTheDocument();
   });
 });
 

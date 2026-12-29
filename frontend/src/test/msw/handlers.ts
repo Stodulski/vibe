@@ -131,7 +131,9 @@ export const handlers = [
   http.delete('*/complexes/:complexId', () => HttpResponse.json({ message: 'ok', courts_deactivated: 0 })),
 
   // ─── MercadoPago connect ───
-  http.get('*/complexes/:complexId/mp/status', () => HttpResponse.json({ connected: false, app_id: 'app-1' })),
+  http.get('*/complexes/:complexId/mp/status', () =>
+    HttpResponse.json({ connected: false, reconnect_required: false, app_id: 'app-1' }),
+  ),
   http.delete('*/complexes/:complexId/mp/connect', () => HttpResponse.json({})),
   // Off, as in production until Meta approves the app: settings shows no Instagram tab.
   http.get('*/complexes/:complexId/instagram', () =>

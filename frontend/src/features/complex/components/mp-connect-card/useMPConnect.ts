@@ -71,7 +71,7 @@ function useDisconnectMutation(
  * owner comes back. Waits on mpStatus so the URL can carry its app_id — the
  * app id the API can actually exchange a code with — rather than build one
  * from the build-time env var and possibly send the seller through the wrong
- * app. Skipped while connected: the card then offers no link. Local storage is
+ * app. Skipped while the connection is good: the card then offers no link. Local storage is
  * not written here: that happens on click, so loading the card (or each status
  * refetch) leaves no state behind in the browser.
  */
@@ -153,7 +153,7 @@ export function useMPConnect(complexId: string, options?: UseMPConnectOptions) {
     ...(options?.refetchInterval !== undefined ? { refetchInterval: options.refetchInterval } : {}),
   });
 
-  const needsAttempt = mpStatus !== undefined && !mpStatus.connected;
+  const needsAttempt = mpStatus !== undefined && (!mpStatus.connected || mpStatus.reconnect_required);
   const prepared = usePreparedAttempt(complexId, needsAttempt, mpStatus?.app_id, attemptSeq, setAttemptSeq);
 
   const disconnectMutation = useDisconnectMutation(complexId, queryClient, setShowDisconnect);
@@ -182,6 +182,7 @@ export function useMPConnect(complexId: string, options?: UseMPConnectOptions) {
     isError,
     refetch,
     connected: mpStatus?.connected ?? false,
+    reconnectRequired: mpStatus?.reconnect_required ?? false,
     mpUserId: mpStatus?.mp_user_id,
     authUrl: prepared?.authUrl ?? null,
     handleConnectClick,

@@ -7771,7 +7771,10 @@ export interface operations {
         };
         content: {
           'application/json': {
+            /** @description Whether the complex can take online payments. False once a connection MercadoPago refused to renew has stopped working. */
             connected: boolean;
+            /** @description True when MercadoPago refused to renew the connection: the owner revoked it or it expired. Payments may still work for a while (connected is true); only connecting again keeps them. */
+            reconnect_required: boolean;
             /** @description Present only when MP_APP_ID is configured. */
             app_id?: string;
             /** @description Present only when connected and set. */

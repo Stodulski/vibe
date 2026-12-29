@@ -43,6 +43,7 @@ function MPConnectCardStatus({ complexId }: { complexId: string }) {
     isError,
     refetch,
     connected,
+    reconnectRequired,
     mpUserId,
     authUrl,
     handleConnectClick,
@@ -67,10 +68,11 @@ function MPConnectCardStatus({ complexId }: { complexId: string }) {
 
   return (
     <>
-      <StatusIndicator connected={connected} mpUserId={mpUserId} />
-      <InfoSection connected={connected} />
+      <StatusIndicator connected={connected} reconnectRequired={reconnectRequired} mpUserId={mpUserId} />
+      <InfoSection connected={connected} reconnectRequired={reconnectRequired} />
       <ConnectAction
         connected={connected}
+        reconnectRequired={reconnectRequired}
         authUrl={authUrl}
         onConnectClick={handleConnectClick}
         onDisconnectClick={() => {
