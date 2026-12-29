@@ -14,11 +14,13 @@ const sports = [
   </div>
   <div class="sports-grid">
    {sports.map((s, i) => (
-    <a class={`sport-card anim anim-d${i + 1}`} href={s.href}>
-     <h3>{s.name}</h3>
-     <p>{s.text}</p>
-     <span class="sport-card-link">{s.link}</span>
-    </a>
+    <div class={`sport-slot anim anim-d${i + 1}`}>
+     <a class="sport-card" href={s.href}>
+      <h3>{s.name}</h3>
+      <p>{s.text}</p>
+      <span class="sport-card-link">{s.link}</span>
+     </a>
+    </div>
    ))}
   </div>
  </div>

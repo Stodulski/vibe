@@ -49,7 +49,7 @@ mobileMenu.querySelectorAll('a').forEach(link => {
 
 /* Cursor blob — throttled with rAF */
 const blob = document.querySelector('.cursor-blob');
-if (blob && window.matchMedia('(pointer: fine)').matches) {
+if (blob && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   let rafId = 0;
   document.addEventListener('mousemove', (e) => {
     cancelAnimationFrame(rafId);
@@ -94,7 +94,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
     document.querySelectorAll('.anim:not(.visible)').forEach(el => el.classList.add('visible'));
     requestAnimationFrame(() => {
       const navH = window.innerWidth <= 480 ? 56 : 72;
-      window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - navH, behavior: 'smooth' });
+      window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - navH, behavior: reduceMotion ? 'auto' : 'smooth' });
     });
   });
 });
@@ -158,7 +158,7 @@ const ftStack = document.querySelector('.ft-stack');
 const ftPrev = document.querySelector('.ft-arrow-prev');
 const ftNext = document.querySelector('.ft-arrow-next');
 const ftMobileQuery = window.matchMedia('(max-width: 768px)');
-const FT_TRANSITION_MS = 520; /* the 0.5s CSS transition on .ft-stack, plus a hair */
+const FT_TRANSITION_MS = 320; /* the 0.3s CSS transition on .ft-stack, plus a hair */
 let ftIndex = 0;
 let ftSnapTimer = null;
 

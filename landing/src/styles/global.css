@@ -176,27 +176,35 @@ body {
 /* One quiet reveal: a short rise and a fade. The page's one piece of motion with
    something to say is the bookings grid in the home hero; everything else stays
    out of its way. */
-.anim {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+/* Hidden only where a script can reveal it. `:root` makes the reveal outrank a card's own
+   hover `transition`, which would otherwise make it pop in. Never put .anim on a button or a
+   link: .visible would hold its transform against :hover and :active. */
+@media (scripting: enabled) {
+  :root .anim {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
+  }
+  :root .anim.visible { opacity: 1; transform: translateY(0); }
 }
-.anim.visible { opacity: 1; transform: translateY(0); }
-.anim-d1 { transition-delay: 0.04s; }
-.anim-d2 { transition-delay: 0.08s; }
-.anim-d3 { transition-delay: 0.12s; }
-.anim-d4 { transition-delay: 0.16s; }
-.anim-d5 { transition-delay: 0.2s; }
-.anim-d6 { transition-delay: 0.24s; }
-.anim-d7 { transition-delay: 0.28s; }
-.anim-d8 { transition-delay: 0.32s; }
-.anim-d9 { transition-delay: 0.36s; }
-.anim-d10 { transition-delay: 0.4s; }
+:root .anim-d1 { transition-delay: 0.04s; }
+:root .anim-d2 { transition-delay: 0.08s; }
+:root .anim-d3 { transition-delay: 0.12s; }
+:root .anim-d4 { transition-delay: 0.16s; }
+:root .anim-d5 { transition-delay: 0.2s; }
+:root .anim-d6 { transition-delay: 0.24s; }
+:root .anim-d7 { transition-delay: 0.28s; }
+:root .anim-d8 { transition-delay: 0.32s; }
+:root .anim-d9 { transition-delay: 0.36s; }
+:root .anim-d10 { transition-delay: 0.4s; }
 
 /* Skip animations for users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .anim { opacity: 1; transform: none; transition: none; }
+  html { scroll-behavior: auto; }
+  :root .anim { opacity: 1; transform: none; transition: none; }
   .bg-mesh__blob { animation: none; }
+  .cursor-blob { display: none; }
+  .mobile-menu, .mobile-menu a, .nav-toggle span { transition: none !important; }
 }
 
 
@@ -269,7 +277,7 @@ body {
 .nav-toggle span {
   display: block; width: 22px; height: 2px; background: var(--text);
   position: absolute; left: 50%; transform: translateX(-50%);
-  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.25s, width 0.3s;
+  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s, width 0.2s;
   border-radius: 2px;
 }
 .nav-toggle span:nth-child(1) { top: 16px; }
@@ -294,6 +302,7 @@ body {
 .btn-primary { background: var(--green); color: #000; border: 1px solid var(--green); }
 .btn-primary:hover { transform: scale(1.03); }
 .btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.6; cursor: progress; transform: none; }
 .btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--stroke); }
 .btn-secondary:hover { border-color: var(--text); background: var(--surface); }
 .btn-secondary:active { transform: scale(0.98); }
@@ -305,7 +314,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
-  transition: border-color 0.35s, background 0.35s, box-shadow 0.35s;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
 }
 .faq-item:hover { border-color: var(--border-hover); }
 .faq-item[open] {
@@ -348,7 +357,7 @@ body {
   box-sizing: border-box;
   height: 0;
   opacity: 0;
-  transition: height 0.35s var(--ease), opacity 0.25s ease;
+  transition: height 0.2s var(--ease), opacity 0.2s ease;
   overflow: hidden;
   /* No padding-bottom here on purpose: a fixed padding can never shrink below
      its own value, so it would floor the collapse animation partway. The
@@ -366,6 +375,10 @@ body {
 /* faq.js keeps an item [open] while it collapses; fade the text out meanwhile. */
 .faq-item.is-closing p {
   opacity: 0;
+}
+/* Without JS nothing measures the answer: the native <details> shows it. */
+@media (scripting: none) {
+  .faq-item p { height: auto; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .faq-item p { transition: opacity 0.15s linear; }
@@ -429,27 +442,30 @@ body {
   z-index: 999; flex-direction: column;
   align-items: center; justify-content: center; gap: 12px;
   opacity: 0; visibility: hidden;
-  transition: opacity 0.4s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.4s;
+  transition: opacity 0.2s cubic-bezier(0.23, 1, 0.32, 1), visibility 0.2s;
 }
 .mobile-menu.open { opacity: 1; visibility: visible; }
 .mobile-menu a {
   font-weight: 700; font-size: 1.5rem; color: var(--muted);
   text-decoration: none; padding: 14px 32px; border-radius: 12px;
-  transition: color 0.3s, background 0.3s, transform 0.5s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.5s;
+  transition: color 0.2s, background-color 0.2s, transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.2s;
   transform: translateY(20px); opacity: 0;
 }
+/* The stagger delays the entrance only (transform and opacity), never a tap's colour. */
 .mobile-menu.open a {
   transform: translateY(0); opacity: 1;
+  transition-delay: 0s, 0s, var(--enter-delay, 0s), var(--enter-delay, 0s);
 }
-.mobile-menu.open a:nth-child(1) { transition-delay: 0.05s; }
-.mobile-menu.open a:nth-child(2) { transition-delay: 0.1s; }
-.mobile-menu.open a:nth-child(3) { transition-delay: 0.15s; }
-.mobile-menu.open a:nth-child(4) { transition-delay: 0.2s; }
-.mobile-menu.open a:nth-child(5) { transition-delay: 0.25s; }
-.mobile-menu.open a:nth-child(6) { transition-delay: 0.3s; }
+.mobile-menu.open a:nth-child(1) { --enter-delay: 0.02s; }
+.mobile-menu.open a:nth-child(2) { --enter-delay: 0.04s; }
+.mobile-menu.open a:nth-child(3) { --enter-delay: 0.06s; }
+.mobile-menu.open a:nth-child(4) { --enter-delay: 0.08s; }
+.mobile-menu.open a:nth-child(5) { --enter-delay: 0.1s; }
+.mobile-menu.open a:nth-child(6) { --enter-delay: 0.12s; }
 .mobile-menu a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
 .mobile-menu .btn-primary { margin-top: 16px; font-size: 1.125rem; color: #000; margin-left: 24px; margin-right: 24px; padding: 0 32px; border-radius: 100px; }
 .mobile-menu .btn-primary:hover { color: #000; background: var(--green); }
+.mobile-menu.open a.btn-primary:active { transform: scale(0.98); transition-delay: 0s; }
 
 /* ========== RESPONSIVE (shared chrome) ========== */
 /* Type does not shrink on a phone: body text stays at 16px and nothing drops under
