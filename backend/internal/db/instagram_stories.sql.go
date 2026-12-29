@@ -104,22 +104,25 @@ func (q *Queries) CountInstagramStoriesQueuedOnDay(ctx context.Context, arg Coun
 }
 
 const getInstagramStoryAccount = `-- name: GetInstagramStoryAccount :one
-SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token
+SELECT ic.instagram_user_id, ic.access_token, ic.expires_at, ic.needs_reconnect, c.mp_access_token,
+       coalesce(c.mp_connection_ends_at <= now(), false)::bool AS mp_connection_ended
 FROM instagram_connections ic
 JOIN complexes c ON c.id = ic.complex_id
 WHERE ic.complex_id = $1::uuid
 `
 
 type GetInstagramStoryAccountRow struct {
-	InstagramUserID string             `json:"instagram_user_id"`
-	AccessToken     string             `json:"access_token"`
-	ExpiresAt       pgtype.Timestamptz `json:"expires_at"`
-	NeedsReconnect  bool               `json:"needs_reconnect"`
-	MpAccessToken   pgtype.Text        `json:"mp_access_token"`
+	InstagramUserID   string             `json:"instagram_user_id"`
+	AccessToken       string             `json:"access_token"`
+	ExpiresAt         pgtype.Timestamptz `json:"expires_at"`
+	NeedsReconnect    bool               `json:"needs_reconnect"`
+	MpAccessToken     pgtype.Text        `json:"mp_access_token"`
+	MpConnectionEnded bool               `json:"mp_connection_ended"`
 }
 
 // The connection the publisher publishes with, token included (sealed), and
-// the complex's sealed MercadoPago token: without one there is nothing to book.
+// the complex's sealed MercadoPago token: without one, or once that
+// connection has ended, there is nothing to book.
 func (q *Queries) GetInstagramStoryAccount(ctx context.Context, complexID pgtype.UUID) (GetInstagramStoryAccountRow, error) {
 	row := q.db.QueryRow(ctx, getInstagramStoryAccount, complexID)
 	var i GetInstagramStoryAccountRow
@@ -129,6 +132,7 @@ func (q *Queries) GetInstagramStoryAccount(ctx context.Context, complexID pgtype
 		&i.ExpiresAt,
 		&i.NeedsReconnect,
 		&i.MpAccessToken,
+		&i.MpConnectionEnded,
 	)
 	return i, err
 }

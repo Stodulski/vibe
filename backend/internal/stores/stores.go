@@ -213,6 +213,10 @@ type ComplexMPManager interface {
 	// complexstore.ErrActiveBookings while bookings are live; the check and the
 	// clear are one transaction.
 	DisconnectMPCredentials(ctx context.Context, complexID uuid.UUID) error
+	// RecordMPConnectionEnd records when the connection stops working, after
+	// MercadoPago refused to renew it, unless the complex changed since version
+	// was read. It reports whether this call wrote it.
+	RecordMPConnectionEnd(ctx context.Context, complexID uuid.UUID, version int, endsAt time.Time) (bool, error)
 	GetWithMPConnected(ctx context.Context) ([]*complexstore.Complex, error)
 	// ListComplexesNeedingMPRefresh narrows GetWithMPConnected to complexes
 	// whose token has no known expiry or expires within 30 days — what

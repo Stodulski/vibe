@@ -157,6 +157,10 @@ func (s *stubStore) ConnectMPCredentials(ctx context.Context, id uuid.UUID, acce
 	return s.UpdateMPCredentials(ctx, id, access, refresh, user, expiresIn)
 }
 
+func (s *stubStore) RecordMPConnectionEnd(context.Context, uuid.UUID, int, time.Time) (bool, error) {
+	return true, nil
+}
+
 func (s *stubStore) DisconnectMPCredentials(_ context.Context, id uuid.UUID) error {
 	if s.disconnectErr != nil {
 		return s.disconnectErr

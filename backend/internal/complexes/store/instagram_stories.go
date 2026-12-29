@@ -351,7 +351,7 @@ func (s *InstagramStoryStore) StoryAccount(ctx context.Context, complexID uuid.U
 	// Unreadable counts as not connected, as in Complex.MPConnected.
 	mpToken, mpErr := mpcred.Open(s.Keys, complexID, mpcred.AccessTokenColumn, data.PgToTextPtr(row.MpAccessToken))
 	return &StoryAccount{
-		MPConnected:     mpErr == nil && mpToken != nil && *mpToken != "",
+		MPConnected:     mpErr == nil && mpToken != nil && *mpToken != "" && !row.MpConnectionEnded,
 		InstagramUserID: row.InstagramUserID, AccessToken: token,
 		ExpiresAt: data.PgToTime(row.ExpiresAt), NeedsReconnect: row.NeedsReconnect,
 	}, nil

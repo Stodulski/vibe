@@ -2,6 +2,7 @@ package events
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,8 @@ import (
 	complexstore "github.com/stodulski/vibe-server/internal/complexes/store"
 	"github.com/stodulski/vibe-server/internal/data"
 	eventstore "github.com/stodulski/vibe-server/internal/events/store"
+	"github.com/stodulski/vibe-server/internal/mp"
+	"github.com/stodulski/vibe-server/internal/mpcred"
 	paymentstore "github.com/stodulski/vibe-server/internal/payments/store"
 )
 
@@ -138,6 +141,22 @@ func TestSignUpReleasesTheSpotWhenTheCheckoutCannotBeCreated(t *testing.T) {
 	}
 	if len(f.payments.inserted) != 0 {
 		t.Error("no checkout row for a checkout that does not exist")
+	}
+}
+
+// The checkout that finds out MercadoPago dropped the venue's connection releases
+// the spot and says the venue cannot charge, not that trying again may work.
+func TestSignUpSaysTheVenueIsNotConnectedWhenMercadoPagoDroppedIt(t *testing.T) {
+	f := newFixture(t)
+	f.checkout.err = &mp.APIError{StatusCode: http.StatusUnauthorized}
+	f.complexes.refreshErr = mpcred.ErrMPReconnectRequired
+
+	_, err := f.svc.SignUp(t.Context(), visitor(), "vibe", f.store.event.ID, signUpInput())
+	if !errors.Is(err, ErrMercadoPagoNotConnected) {
+		t.Fatalf("want ErrMercadoPagoNotConnected; got %v", err)
+	}
+	if len(f.store.released) != 1 {
+		t.Errorf("the held spot must be released; got %v", f.store.released)
 	}
 }
 

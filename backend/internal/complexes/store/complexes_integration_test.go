@@ -137,6 +137,14 @@ func TestIntegration_ListComplexesNeedingMPRefresh(t *testing.T) {
 		t.Fatalf("UpdateMPCredentials (expires in 100 days): %v", err)
 	}
 
+	refusedID := insertComplexForNewOwner(f, t, "lcnmr-refused")
+	if err := f.Stores.Complexes.UpdateMPCredentials(ctx, refusedID, "refused-access", "refused-refresh", "mp-user-refused", 100*24*3600); err != nil {
+		t.Fatalf("UpdateMPCredentials (refused): %v", err)
+	}
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_connection_ends_at = now() WHERE id = $1`, refusedID); err != nil {
+		t.Fatalf("ending the connection: %v", err)
+	}
+
 	complexes, err := f.Stores.Complexes.ListComplexesNeedingMPRefresh(ctx)
 	if err != nil {
 		t.Fatalf("ListComplexesNeedingMPRefresh: %v", err)
@@ -152,6 +160,9 @@ func TestIntegration_ListComplexesNeedingMPRefresh(t *testing.T) {
 	}
 	if !needsRefresh[soonID.String()] {
 		t.Errorf("a complex whose token expires in 10 days (within the 30-day window) must be returned")
+	}
+	if !needsRefresh[refusedID.String()] {
+		t.Errorf("a complex whose renewal MercadoPago refused must be tried again")
 	}
 	if needsRefresh[freshID.String()] {
 		t.Errorf("a complex whose token expires in 100 days (outside the 30-day window) must NOT be returned")

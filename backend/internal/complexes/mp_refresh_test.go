@@ -62,6 +62,9 @@ type credentialStore struct {
 	userID    string
 	updateErr error
 	writes    int
+	expiresAt *time.Time
+	version   int
+	endsAt    *time.Time
 }
 
 func (c *credentialStore) GetByID(_ context.Context, id uuid.UUID) (*complexstore.Complex, error) {
@@ -70,6 +73,9 @@ func (c *credentialStore) GetByID(_ context.Context, id uuid.UUID) (*complexstor
 	access, refresh := c.access, c.refresh
 	complex := complexstore.NewComplexForTest(id, &access, &refresh)
 	complex.Name = "Vibe"
+	complex.MPTokenExpiresAt = c.expiresAt
+	complex.Version = c.version
+	complex.MPConnectionEndsAt = c.endsAt
 	if c.userID != "" {
 		userID := c.userID
 		complex.MPUserID = &userID
@@ -90,7 +96,22 @@ func (c *credentialStore) UpdateMPCredentials(_ context.Context, _ uuid.UUID, ac
 		c.userID = userID
 	}
 	c.writes++
+	c.version++
+	c.endsAt = nil
 	return nil
+}
+
+// RecordMPConnectionEnd writes only over the version that was read, and only
+// brings an end forward, as the store's WHERE clause does.
+func (c *credentialStore) RecordMPConnectionEnd(_ context.Context, _ uuid.UUID, version int, endsAt time.Time) (bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if version != c.version || (c.endsAt != nil && !c.endsAt.After(endsAt)) {
+		return false, nil
+	}
+	c.endsAt = &endsAt
+	c.version++
+	return true, nil
 }
 
 func (c *credentialStore) tokens() (access, refresh string) {
@@ -107,6 +128,8 @@ type rotatingMP struct {
 	err   error
 	// noUserID answers a refresh without user_id, which decodes to 0.
 	noUserID bool
+	// during runs while MercadoPago is answering.
+	during func()
 
 	mu     sync.Mutex
 	calls  int
@@ -127,6 +150,9 @@ func (m *rotatingMP) RefreshOAuthToken(_ context.Context, refreshToken string) (
 	m.mu.Unlock()
 
 	time.Sleep(m.delay)
+	if m.during != nil {
+		m.during()
+	}
 
 	if m.err != nil {
 		return nil, m.err
@@ -369,8 +395,8 @@ func TestARejectedRefreshTokenIsRecognizable(t *testing.T) {
 
 	_, err := w.f.service.RefreshMPCredentials(t.Context(), w.id, "access-0")
 
-	if !IsMPRefreshRejected(err) {
-		t.Fatalf("want a 4xx recognized as a rejection; got %v", err)
+	if !IsMPRefreshRejected(err) || !errors.Is(err, mpcred.ErrMPReconnectRequired) {
+		t.Fatalf("want invalid_grant recognized as a rejection; got %v", err)
 	}
 	var apiErr *mp.APIError
 	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusBadRequest {

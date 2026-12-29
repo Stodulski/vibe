@@ -30,6 +30,21 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("mp: API error %d: %s", e.StatusCode, e.Body)
 }
 
+// IsInvalidGrant reports whether err is the token endpoint refusing the grant
+// itself: revoked by the seller, expired or already used. MercadoPago answers
+// 400 for that and for our own wrong client credentials (invalid_client), so
+// the code in the body tells them apart, never the status.
+func IsInvalidGrant(err error) bool {
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.StatusCode < 400 || apiErr.StatusCode >= 500 {
+		return false
+	}
+	var body struct {
+		Error string `json:"error"`
+	}
+	return json.Unmarshal([]byte(apiErr.Body), &body) == nil && body.Error == "invalid_grant"
+}
+
 // IsUnauthorized returns true if the error is a 401 from MercadoPago.
 func IsUnauthorized(err error) bool {
 	var apiErr *APIError

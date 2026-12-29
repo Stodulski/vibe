@@ -358,12 +358,18 @@ func (s *Service) openCheckout(ctx context.Context, req checkoutRequest) (Public
 
 	pref, err := s.createMPPreferenceWithRetry(ctx, prefInput, complex)
 	if err != nil {
-		// The cause of the 503 the handler answers: one event for it. The
-		// booking id stays in the log, as on every public path.
-		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "public booking: failed to create MP preference",
-			"error", err,
-			sentryx.LogOnly("booking_id", booking.ID),
-		)
+		// MercadoPago dropped the complex's connection while this checkout was
+		// in flight: the client is told what the next one will be, not to try
+		// again. CreateWithRetry has already logged it.
+		dropped := errors.Is(err, checkout.ErrNotConnected)
+		if !dropped {
+			// The cause of the 503 the handler answers: one event for it. The
+			// booking id stays in the log, as on every public path.
+			s.logger.ErrorContext(sentryx.CausesResponse(ctx), "public booking: failed to create MP preference",
+				"error", err,
+				sentryx.LogOnly("booking_id", booking.ID),
+			)
+		}
 		// Cancel the booking so the slot is freed immediately instead of
 		// blocking it for the whole payment window until the expiration sweep runs.
 		//
@@ -381,6 +387,9 @@ func (s *Service) openCheckout(ctx context.Context, req checkoutRequest) (Public
 				"error", cancelErr,
 				"booking_id", booking.ID,
 			)
+		}
+		if dropped {
+			return PublicBookResult{}, ErrMercadoPagoNotConnected
 		}
 		return PublicBookResult{}, ErrCheckoutUnavailable
 	}

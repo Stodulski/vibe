@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -40,10 +41,23 @@ func (c *Complex) SellerRefreshToken() (string, error) {
 // MercadoPago connection. It reports false for every error
 // SellerAccessToken can return — "not connected" and, once Slice 2 makes
 // opening a real decrypt, "stored but unreadable" both mean this venue
-// cannot take payments right now.
+// cannot take payments right now. A connection that has ended is not usable
+// either, although its credentials still decrypt.
 func (c *Complex) MPConnected() bool {
 	_, err := c.SellerAccessToken()
-	return err == nil
+	return err == nil && !c.MPConnectionEnded()
+}
+
+// MPReconnectRequired reports whether MercadoPago refused to renew this
+// complex's connection, so that only its owner connecting again keeps it. It may
+// still work until MPConnectionEnded.
+func (c *Complex) MPReconnectRequired() bool {
+	return c.MPConnectionEndsAt != nil
+}
+
+// MPConnectionEnded reports whether that connection has already stopped working.
+func (c *Complex) MPConnectionEnded() bool {
+	return c.MPConnectionEndsAt != nil && !c.MPConnectionEndsAt.After(time.Now())
 }
 
 // NewComplexForTest constructs a Complex with its MercadoPago credential

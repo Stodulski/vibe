@@ -69,6 +69,9 @@ var (
 	// ErrMPNotConnected is returned when a complex (or an enriched booking
 	// row) has no MercadoPago credential stored — nil or empty.
 	ErrMPNotConnected = errors.New("data: MercadoPago is not connected for this complex")
+	// ErrMPReconnectRequired is returned when MercadoPago refused to renew a
+	// complex's connection for good: only its owner connecting again recovers.
+	ErrMPReconnectRequired = errors.New("data: MercadoPago dropped this complex's connection")
 	// ErrMPCredentialUnreadable is returned when a stored credential exists
 	// but could not be turned back into its original plaintext (Slice 2:
 	// wrong or retired key, corruption, tampering). Unreachable in Slice 1,

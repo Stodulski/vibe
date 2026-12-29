@@ -10,6 +10,7 @@ package checkout
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -41,11 +42,14 @@ type Refresher interface {
 // Seller is the party a storefront checkout is created as. The checkout is
 // created as this seller and nobody else: mp.AsSeller has no arm that reaches
 // MercadoPago as the platform, which is where the money would otherwise land.
-// It answers ErrNotConnected for a venue with no usable credential; an
-// unreadable credential is also alerted, logged on logger (the caller's
-// application logger).
+// It answers ErrNotConnected for a venue with no usable credential, or whose
+// connection has ended; an unreadable credential is also alerted,
+// logged on logger (the caller's application logger).
 func Seller(ctx context.Context, logger *slog.Logger, complex *complexstore.Complex) (mp.Caller, error) {
 	var seller mp.Caller
+	if complex.MPConnectionEnded() {
+		return seller, ErrNotConnected
+	}
 	sellerToken, sellerErr := complex.SellerAccessToken()
 	if sellerErr == nil {
 		seller, sellerErr = mp.AsSeller(sellerToken)
@@ -61,7 +65,8 @@ func Seller(ctx context.Context, logger *slog.Logger, complex *complexstore.Comp
 }
 
 // CreateWithRetry creates a MercadoPago preference, retrying once with a token
-// refresh if the seller's access token has expired.
+// refresh if the seller's access token has expired. It answers ErrNotConnected
+// when MercadoPago refuses that refresh for good.
 func CreateWithRetry(
 	ctx context.Context, prefs Preferences, refresher Refresher, logger *slog.Logger,
 	prefInput mp.CreatePreferenceInput, complex *complexstore.Complex,
@@ -80,6 +85,12 @@ func CreateWithRetry(
 
 	logger.Info("public checkout: seller token expired, refreshing", "complex_id", complex.ID)
 	accessToken, refreshErr := refresher.RefreshMPCredentials(ctx, complex.ID, staleAccess)
+	if errors.Is(refreshErr, mpcred.ErrMPReconnectRequired) {
+		// Not an outage, and not ours: only the owner can fix it, and the
+		// refresh has already told them.
+		logger.Warn("public checkout: MercadoPago dropped the seller's connection", "error", refreshErr, "complex_id", complex.ID)
+		return nil, fmt.Errorf("%w: %w", ErrNotConnected, refreshErr)
+	}
 	if refreshErr != nil {
 		if !errors.Is(refreshErr, mpcred.ErrMPRefreshNotPersisted) {
 			logger.Error("public checkout: failed to refresh seller token", "error", refreshErr, "complex_id", complex.ID)

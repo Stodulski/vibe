@@ -136,11 +136,13 @@ WHERE id = $1
 -- one, e.g. rows connected before this column existed) or expires within 30
 -- days. cronRefreshMPTokens used to refresh every connected complex on every
 -- 12h tick regardless of how recently its token was issued; this narrows
--- that to the complexes that actually need it.
+-- that to the complexes that actually need it. One whose connection has an end
+-- set is tried again too, so a refusal MercadoPago takes back heals by itself.
 SELECT * FROM active_complexes
 WHERE mp_refresh_token IS NOT NULL
   AND is_active = true
-  AND (mp_token_expires_at IS NULL OR mp_token_expires_at < now() + interval '30 days');
+  AND (mp_token_expires_at IS NULL OR mp_token_expires_at < now() + interval '30 days'
+       OR mp_connection_ends_at IS NOT NULL);
 
 -- name: GetMPRefreshFailureNotice :one
 -- The refresh-failure episode the owner was last emailed about, if any.

@@ -236,7 +236,10 @@ func (s *stubStore) OwnerCancelledStillPaid(context.Context, time.Duration, int)
 	return s.pending, nil
 }
 
-type stubComplexes struct{ complex *complexstore.Complex }
+type stubComplexes struct {
+	complex    *complexstore.Complex
+	refreshErr error
+}
 
 func (s *stubComplexes) GetByID(context.Context, uuid.UUID) (*complexstore.Complex, error) {
 	return s.complex, nil
@@ -247,7 +250,7 @@ func (s *stubComplexes) GetBySlug(context.Context, string) (*complexstore.Comple
 }
 
 func (s *stubComplexes) RefreshMPCredentials(context.Context, uuid.UUID, string) (string, error) {
-	return "", nil
+	return "", s.refreshErr
 }
 
 type stubCourts struct{ courts []*courtstore.Court }

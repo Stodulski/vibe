@@ -616,6 +616,54 @@ func TestPublicBookRefusesWhenTheComplexHasNoSellerCredential(t *testing.T) {
 	}
 }
 
+// MercadoPago dropped the venue's connection: a venue already flagged is refused
+// before a booking exists, and the client whose checkout discovers it gets the
+// same answer, with the booking cancelled, instead of an invitation to retry.
+func TestPublicBookRefusesAVenueMercadoPagoDropped(t *testing.T) {
+	venue := func(f *fixture) (complexID, courtID uuid.UUID) {
+		complexID, courtID = preparePublicBooking(f)
+		access, refresh := "dead-access", "dead-refresh"
+		c := complexstore.NewComplexForTest(complexID, &access, &refresh)
+		c.Name, c.Slug, c.IsActive, c.DepositPercentage, c.CancellationHours = "Vibe", "vibe", true, 30, 24
+		f.complexes.complex = c
+		return complexID, courtID
+	}
+
+	t.Run("already flagged", func(t *testing.T) {
+		f := newFixture(t)
+		complexID, courtID := venue(f)
+		dropped := time.Now()
+		f.complexes.complex.MPConnectionEndsAt = &dropped
+
+		w := httptest.NewRecorder()
+		f.handler.PublicBook(w, publicRequest(t, http.MethodPost, "/", publicBookBody(complexID, courtID, 90)))
+
+		if w.Code != http.StatusBadRequest {
+			t.Fatalf("want 400; got %d (%s)", w.Code, w.Body.String())
+		}
+		if len(f.store.inserted) != 0 || f.checkout.created != 0 {
+			t.Errorf("want no booking and no checkout; got %d and %d", len(f.store.inserted), f.checkout.created)
+		}
+	})
+
+	t.Run("discovered by this checkout", func(t *testing.T) {
+		f := newFixture(t)
+		complexID, courtID := venue(f)
+		f.checkout.unauthorizedOnce = true
+		f.complexes.refreshErr = mpcred.ErrMPReconnectRequired
+
+		w := httptest.NewRecorder()
+		f.handler.PublicBook(w, publicRequest(t, http.MethodPost, "/", publicBookBody(complexID, courtID, 90)))
+
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "MercadoPago connected") {
+			t.Fatalf("want the not-connected 400; got %d (%s)", w.Code, w.Body.String())
+		}
+		if len(f.store.updated) != 1 || f.store.updated[0].Status != "cancelled" {
+			t.Errorf("the held booking must be cancelled; got %+v", f.store.updated)
+		}
+	})
+}
+
 // sellerFixture is a complex whose stored seller token MercadoPago has just
 // rejected, with the checkout stub set to answer 401 once.
 func sellerFixture(t *testing.T) (*fixture, *complexstore.Complex) {

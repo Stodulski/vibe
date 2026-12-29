@@ -749,7 +749,8 @@ func (h *Handler) DisconnectMercadoPago(w http.ResponseWriter, r *http.Request) 
 }
 
 // MercadoPagoStatus handles GET /api/v1/complexes/{id}/mp/status, reporting
-// whether the venue can currently take online payments.
+// whether the venue can currently take online payments, and whether its owner has
+// to connect again to keep them.
 func (h *Handler) MercadoPagoStatus(w http.ResponseWriter, r *http.Request) {
 	complex, ok := httpx.ContextGetComplex(r)
 	if !ok {
@@ -758,7 +759,7 @@ func (h *Handler) MercadoPagoStatus(w http.ResponseWriter, r *http.Request) {
 	}
 
 	connected := complex.MPConnected()
-	response := httpx.Envelope{"connected": connected}
+	response := httpx.Envelope{"connected": connected, "reconnect_required": complex.MPReconnectRequired()}
 	if h.cfg.MPAppID != "" {
 		// The client needs the app id to build the authorize URL; see Config.
 		response["app_id"] = h.cfg.MPAppID

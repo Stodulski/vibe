@@ -236,6 +236,9 @@ func (s *Service) SignUpWith(ctx context.Context, actor Actor, complex *complexs
 	pref, err := s.openCheckout(ctx, complex, ev, reg, token, seller)
 	if err != nil {
 		s.releaseAfterCheckoutFailure(ctx, reg)
+		if errors.Is(err, checkout.ErrNotConnected) {
+			return nil, ErrMercadoPagoNotConnected
+		}
 		return nil, ErrCheckoutUnavailable
 	}
 	s.recordCheckoutRow(ctx, reg, pref)
@@ -298,7 +301,7 @@ func (s *Service) openCheckout(ctx context.Context, complex *complexstore.Comple
 		in.PayerEmail = *reg.Email
 	}
 	pref, err := checkout.CreateWithRetry(ctx, s.checkout, s.complexes, s.logger, in, complex)
-	if err != nil {
+	if err != nil && !errors.Is(err, checkout.ErrNotConnected) {
 		s.logger.ErrorContext(sentryx.CausesResponse(ctx), "event sign-up: failed to create the MP preference", "error", err, "registration_id", reg.ID)
 	}
 	return pref, err

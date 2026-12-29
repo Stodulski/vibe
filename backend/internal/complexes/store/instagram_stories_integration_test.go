@@ -227,6 +227,12 @@ func TestIntegration_StoryAccountReportsMercadoPago(t *testing.T) {
 	if !connected() {
 		t.Fatal("not connected after storing the credentials")
 	}
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_connection_ends_at = now() WHERE id = $1`, f.ComplexID); err != nil {
+		t.Fatal(err)
+	}
+	if connected() {
+		t.Fatal("connected after MercadoPago dropped the connection")
+	}
 }
 
 // Saving another Instagram account turns both story switches off; saving the

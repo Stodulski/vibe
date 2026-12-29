@@ -36,6 +36,10 @@ func TestIntegration_ListActiveComplexesForHubsKeepsOnlyLiveSwitchedOnComplexes(
 	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_access_token = NULL WHERE id = $1`, unpaid); err != nil {
 		t.Fatalf("disconnecting a complex from MercadoPago: %v", err)
 	}
+	dropped := insertHubComplex(ctx, t, f, "Club MP Caido", "Banfield", true)
+	if _, err := f.DB.Exec(ctx, `UPDATE complexes SET mp_connection_ends_at = now() WHERE id = $1`, dropped); err != nil {
+		t.Fatalf("flagging a complex MercadoPago dropped: %v", err)
+	}
 
 	insertHubCourt(ctx, t, f, live, "Cancha 1", "padel", true)
 	outdoor := insertHubCourt(ctx, t, f, live, "Cancha 2", "padel", true)

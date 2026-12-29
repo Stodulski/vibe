@@ -63,6 +63,7 @@ SELECT
 FROM active_complexes cx
 WHERE cx.is_active
   AND cx.mp_access_token IS NOT NULL
+  AND (cx.mp_connection_ends_at IS NULL OR cx.mp_connection_ends_at > now())
 ORDER BY cx.city, cx.name
 `
 
