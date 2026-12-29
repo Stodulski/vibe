@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/mail"
 	"regexp"
@@ -40,6 +41,7 @@ type Mailer struct {
 	publicURL  string
 	httpClient *http.Client
 	cb         *circuitbreaker.CircuitBreaker
+	logger     *slog.Logger
 }
 
 // Config holds all mailer configuration.
@@ -53,6 +55,8 @@ type Config struct {
 	// PublicURL is the storefront origin the welcome email's tutorial links point at.
 	PublicURL string
 	CB        *circuitbreaker.CircuitBreaker
+	// Logger defaults to slog.Default().
+	Logger *slog.Logger
 }
 
 // New creates a new Mailer. With no Brevo API key every send fails with ErrNoTransport.
@@ -63,7 +67,12 @@ func New(cfg Config) *Mailer {
 		senderEmail = addr.Address
 		senderName = addr.Name
 	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 	return &Mailer{
+		logger:      logger,
 		apiKey:      cfg.BrevoAPIKey,
 		apiURL:      brevoAPIURL,
 		senderName:  senderName,
@@ -207,10 +216,12 @@ func (e *brevoError) Error() string {
 // infra reports whether this status is about the service rather than the
 // message: 5xx is the service failing, 429 is it shedding load, and 401/403 is
 // it refusing our credentials — which rejects every message we will ever send,
-// not this one. A 3xx from a JSON API is a misrouted request, which is also not
+// not this one. An account out of credits rejects them all too. A 3xx from a JSON API is a misrouted request, which is also not
 // about the message.
 func (e *brevoError) infra() bool {
 	switch {
+	case e.outOfCredits():
+		return true
 	case e.statusCode >= 500:
 		return true
 	case e.statusCode == http.StatusTooManyRequests:
@@ -223,6 +234,25 @@ func (e *brevoError) infra() bool {
 		return false
 	}
 }
+
+// outOfCredits reports whether Brevo refused the message because the account
+// has no credits left. Its docs give 402 for it in one place and a 400 with the
+// code not_enough_credits in another, so both count.
+func (e *brevoError) outOfCredits() bool {
+	if e.statusCode == http.StatusPaymentRequired {
+		return true
+	}
+	var body struct {
+		Code string `json:"code"`
+	}
+	return e.statusCode == http.StatusBadRequest &&
+		json.Unmarshal([]byte(e.body), &body) == nil && body.Code == "not_enough_credits"
+}
+
+// NotAttempted tells the queue to keep the message without spending one of its
+// tries, which last under two hours: credits come back by themselves, a day
+// later at most on a daily allowance.
+func (e *brevoError) NotAttempted() bool { return e.outOfCredits() }
 
 // Permanent reports whether retrying would produce the same answer. Every other
 // 4xx is this message being refused — a malformed address, a payload the API
@@ -258,6 +288,11 @@ func (m *Mailer) sendWith(ctx context.Context, to, subject, htmlBody string, opt
 
 	plainText := htmlToPlainText(htmlBody)
 	err := m.deliver(ctx, to, subject, htmlBody, plainText, opts)
+
+	var refused *brevoError
+	if errors.As(err, &refused) && refused.outOfCredits() {
+		m.logger.ErrorContext(ctx, "mailer: the Brevo account is out of credits, messages are waiting", "error", err)
+	}
 
 	if isInfraError(err) {
 		m.cb.RecordFailure()

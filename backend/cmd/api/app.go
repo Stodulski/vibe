@@ -298,6 +298,7 @@ func newApplication(cfg config.Config, d deps) (*application, error) {
 		AppURL:      cfg.FrontendURL,
 		PublicURL:   cfg.PublicBaseURL(),
 		CB:          mailerCB,
+		Logger:      d.logger,
 	})
 	turnstileClient := turnstile.New(turnstile.Config{
 		SecretKey: cfg.Turnstile.SecretKey,

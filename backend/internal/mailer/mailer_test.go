@@ -1,11 +1,13 @@
 package mailer
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"html"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"github.com/stodulski/vibe-server/internal/circuitbreaker"
+	"github.com/stodulski/vibe-server/internal/jobs"
 )
 
 // brevoPayload extracts the HTML and plain-text bodies Brevo actually
@@ -200,10 +203,12 @@ func searchSubstring(s, sub string) bool {
 // so a 401 from a rotated API key was recorded as a successful send.
 func TestBrevoErrorClassification(t *testing.T) {
 	tests := []struct {
-		status        int
-		wantInfra     bool
-		wantPermanent bool
-		why           string
+		status           int
+		body             string
+		wantInfra        bool
+		wantPermanent    bool
+		wantNotAttempted bool
+		why              string
 	}{
 		{status: 500, wantInfra: true, why: "provider is broken"},
 		{status: 502, wantInfra: true, why: "provider is broken"},
@@ -214,17 +219,23 @@ func TestBrevoErrorClassification(t *testing.T) {
 		{status: 400, wantPermanent: true, why: "this payload is malformed"},
 		{status: 404, wantPermanent: true, why: "this request is wrong"},
 		{status: 422, wantPermanent: true, why: "this recipient is unusable"},
+		{status: 402, wantInfra: true, wantNotAttempted: true, why: "the account ran out of credits"},
+		{status: 400, body: `{"code":"not_enough_credits","message":"Insufficient credits"}`, wantInfra: true, wantNotAttempted: true, why: "the account ran out of credits, answered as a 400"},
+		{status: 400, body: `{"code":"invalid_parameter","message":"not_enough_credits is not a valid email"}`, wantPermanent: true, why: "only the code says the account has no credits"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.why, func(t *testing.T) {
-			err := &brevoError{statusCode: tt.status, body: "..."}
+			err := &brevoError{statusCode: tt.status, body: tt.body}
 
 			if got := err.infra(); got != tt.wantInfra {
 				t.Errorf("status %d: infra() = %v, want %v (%s)", tt.status, got, tt.wantInfra, tt.why)
 			}
 			if got := err.Permanent(); got != tt.wantPermanent {
 				t.Errorf("status %d: Permanent() = %v, want %v (%s)", tt.status, got, tt.wantPermanent, tt.why)
+			}
+			if got := err.NotAttempted(); got != tt.wantNotAttempted {
+				t.Errorf("status %d: NotAttempted() = %v, want %v (%s)", tt.status, got, tt.wantNotAttempted, tt.why)
 			}
 			if got := isInfraError(err); got != tt.wantInfra {
 				t.Errorf("status %d: isInfraError() = %v, want %v (%s)", tt.status, got, tt.wantInfra, tt.why)
@@ -299,6 +310,33 @@ func TestBrevoAuthFailureCountsAgainstTheBreaker(t *testing.T) {
 	}
 	if !opened {
 		t.Error("a 401 from the mail provider must count against the breaker, not as a success")
+	}
+}
+
+// An account out of credits recovers by itself when Brevo renews them. Each
+// message used to be dead-lettered on its first try. It waits in the queue now,
+// so the error line is the only thing that says mail has stopped.
+func TestAMessageWaitsWhileTheAccountHasNoCredits(t *testing.T) {
+	brevo := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusPaymentRequired)
+		_, _ = w.Write([]byte(`{"code":"not_enough_credits","message":"Insufficient credits"}`))
+	}))
+	defer brevo.Close()
+
+	var logs bytes.Buffer
+	m := New(Config{BrevoAPIKey: "key", Sender: "Vibe <noreply@vibe.com.ar>", Logger: slog.New(slog.NewTextHandler(&logs, nil))})
+	m.apiURL = brevo.URL
+
+	err := m.send(context.Background(), "client@example.com", "hi", "<p>hi</p>")
+
+	if got := jobs.Classify(err); got != jobs.OutcomeNotAttempted {
+		t.Errorf("queue outcome = %v (err %v), want the job rescheduled without spending an attempt", got, err)
+	}
+	if !strings.Contains(logs.String(), "level=ERROR") {
+		t.Errorf("running out of credits must be logged as an error; got %q", logs.String())
+	}
+	if strings.Contains(logs.String(), "client@example.com") {
+		t.Errorf("the log must not carry the recipient; got %q", logs.String())
 	}
 }
 
