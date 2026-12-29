@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '../../test/msw/server';
 import { renderBooking } from '../../test/booking';
+import { switchToAppAndBack } from '../../test/switchToAppAndBack';
 import { navigateTo } from '../../lib/navigation';
 import { BOOKING_MESSAGES } from '../../messages';
 import { PaymentFailedScreen } from './PaymentFailedScreen';
@@ -186,13 +187,7 @@ describe('PaymentFailedScreen when the checkout opens in the Mercado Pago app', 
       expect(navigateTo).toHaveBeenCalledTimes(1);
     });
 
-    for (const state of ['hidden', 'visible']) {
-      Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-      act(() => {
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-    }
-    Reflect.deleteProperty(document, 'visibilityState');
+    switchToAppAndBack();
 
     expect(screen.getByRole('button', { name: t.paymentFailedChooseAnother })).toBeEnabled();
     await userEvent.click(retry);

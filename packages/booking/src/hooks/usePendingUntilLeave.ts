@@ -2,6 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { navigateTo } from '../lib/navigation';
 
 /**
+ * How long the tab stays hidden, or shown again and still here, before it counts
+ * as a return. A glance at another app while the checkout loads is neither.
+ */
+const AWAY_MS = 6_000;
+
+/**
  * Calls `onReturn` once when this page shows again after sending the visitor
  * away: the browser's back restores it from the back/forward cache, or
  * MercadoPago's app took the payment and the visitor switched back to this tab,
@@ -10,7 +16,8 @@ import { navigateTo } from '../lib/navigation';
 function useReturnToPage(onReturn: (() => void) | null) {
   useEffect(() => {
     if (!onReturn) return;
-    let hidden = false;
+    let hiddenAt: number | null = null;
+    let settling: ReturnType<typeof setTimeout> | undefined;
     let done = false;
     const back = () => {
       if (done) return;
@@ -21,12 +28,16 @@ function useReturnToPage(onReturn: (() => void) | null) {
       if (event.persisted) back();
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') hidden = true;
-      else if (hidden) back();
+      clearTimeout(settling);
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt === null) return;
+      else if (Date.now() - hiddenAt >= AWAY_MS) back();
+      else settling = setTimeout(back, AWAY_MS);
     };
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
+      clearTimeout(settling);
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };

@@ -102,6 +102,47 @@ describe('EventSignUpForm after the checkout opened', () => {
   });
 });
 
+describe('EventSignUpForm: a glance at another app while the checkout loads', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function payAndGlanceAway() {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    serveSignUp();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+    renderBooking(<EventSignUpForm slug="test-club" event={EVENT} />, { config: CONFIG });
+    act(() => {
+      turnstile.onSuccess?.('solved-token');
+    });
+    await fillAndPay(user);
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledTimes(1);
+    });
+    switchToAppAndBack(1_000);
+  }
+
+  it('lets the checkout keep loading', async () => {
+    await payAndGlanceAway();
+
+    act(() => {
+      vi.advanceTimersByTime(3_000);
+    });
+
+    expect(vi.mocked(navigateTo).mock.calls).toEqual([['https://mp.test/pay']]);
+  });
+
+  it('goes to the spot status when the checkout never took over', async () => {
+    await payAndGlanceAway();
+
+    act(() => {
+      vi.advanceTimersByTime(10_000);
+    });
+
+    expect(navigateTo).toHaveBeenLastCalledWith('/c/test-club/events/ev1?token=tok&registered=1', { replace: true });
+  });
+});
+
 describe('EventSignUpForm: a check that never answers', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -115,8 +156,9 @@ describe('EventSignUpForm: a check that never answers', () => {
     await fillAndPay(user);
     expect(payButton()).toBeDisabled();
 
-    act(() => {
-      vi.advanceTimersByTime(20_000);
+    // Async: the form parks the sign-up a few microtasks after the tap.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(21_000);
     });
 
     expect(payButton()).toBeEnabled();

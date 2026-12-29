@@ -8,6 +8,7 @@ import type { PublicComplex } from '../../api/types';
 import type { SelectedSlot } from '../../components/CourtSelector';
 import { useHandleContinue } from './useHandleContinue';
 import { readConfirmDraft } from '../../lib/handoff';
+import { BOOKING_MESSAGES } from '../../messages';
 import type { HoldChallenge } from './useHoldChallenge';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
@@ -297,6 +298,7 @@ describe('useHandleContinue: pending', () => {
 
     page.failChallenge();
     expect(page.pending()).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(BOOKING_MESSAGES.publicBooking.turnstileChallengeError, expect.anything());
     page.setToken('tok-late');
     await new Promise((resolve) => setTimeout(resolve, 20));
 
