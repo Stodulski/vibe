@@ -4,7 +4,8 @@ import { toast } from 'sonner';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getHttpErrorMessage } from '@/shared/lib/utils';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import { useSendQueuedNotes, useUpdateClient } from '../../hooks/useUpdateClient';
+import { useSendQueuedNotes } from '../../hooks/useSendQueuedNotes';
+import { useUpdateClient } from '../../hooks/useUpdateClient';
 import type { Client } from '@/shared/types/api.types';
 
 const t = ES_AR;
