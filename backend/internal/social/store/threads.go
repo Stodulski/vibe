@@ -24,9 +24,10 @@ func NewThreads(db *data.DB, keys *crypto.Keyring) *Threads {
 	return &Threads{DB: db, Keys: keys}
 }
 
-// threadsTokenAAD binds a sealed Threads token to its column. A sealed value
+// ThreadsTokenAAD binds a sealed Threads token to its column. A sealed value
 // copied into another column, or another table, fails to open.
-func threadsTokenAAD() []byte {
+// Exported for cmd/mpcredkey, which re-seals the token.
+func ThreadsTokenAAD() []byte {
 	const unitSeparator = "\x1f"
 	return []byte("social.threads" + unitSeparator + "v1" + unitSeparator + "access_token")
 }
@@ -48,7 +49,7 @@ func (s *Threads) LoadThreads(ctx context.Context) (social.ThreadsConnection, bo
 	case err != nil:
 		return social.ThreadsConnection{}, false, fmt.Errorf("social: read threads connection: %w", err)
 	}
-	token, err := s.Keys.Open(threadsTokenAAD(), sealed)
+	token, err := s.Keys.Open(ThreadsTokenAAD(), sealed)
 	if err != nil {
 		return social.ThreadsConnection{}, false, fmt.Errorf("social: open threads token: %w", err)
 	}
@@ -59,7 +60,7 @@ func (s *Threads) LoadThreads(ctx context.Context) (social.ThreadsConnection, bo
 // SaveThreads replaces the connection. Its token is sealed first, so a missing
 // keyring fails here rather than storing the token in plain text.
 func (s *Threads) SaveThreads(ctx context.Context, conn social.ThreadsConnection) error {
-	sealed, err := s.Keys.Seal(threadsTokenAAD(), conn.AccessToken)
+	sealed, err := s.Keys.Seal(ThreadsTokenAAD(), conn.AccessToken)
 	if err != nil {
 		return fmt.Errorf("social: seal threads token: %w", err)
 	}

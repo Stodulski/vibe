@@ -25,14 +25,14 @@ func testKeys(t *testing.T) *crypto.Keyring {
 func TestThreadsTokenIsSealedAndOpensOnlyWithItsColumn(t *testing.T) {
 	t.Parallel()
 	keys := testKeys(t)
-	sealed, err := keys.Seal(threadsTokenAAD(), "long-token-value")
+	sealed, err := keys.Seal(ThreadsTokenAAD(), "long-token-value")
 	if err != nil {
 		t.Fatalf("seal: %v", err)
 	}
 	if strings.Contains(sealed, "long-token-value") {
 		t.Fatal("the sealed value must not hold the token in plain text")
 	}
-	plain, err := keys.Open(threadsTokenAAD(), sealed)
+	plain, err := keys.Open(ThreadsTokenAAD(), sealed)
 	if err != nil || plain != "long-token-value" {
 		t.Fatalf("open = %q, %v; want the token back", plain, err)
 	}
