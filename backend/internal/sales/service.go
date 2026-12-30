@@ -69,15 +69,21 @@ type CheckoutInput struct {
 	BookingPayments []salestore.BookingPaymentInput
 	Method          string
 	Note            *string
+	// IdempotencyKey is the request's own, empty when it sent none.
+	IdempotencyKey string
 }
 
 // Checkout records one counter checkout and audits what it did. The store
 // refusals (salestore.Checkout's list) are returned unchanged, and a refused
 // checkout records nothing, so there is nothing to audit on that path.
 func (s *Service) Checkout(ctx context.Context, complexID uuid.UUID, actor Actor, actorID uuid.UUID, in CheckoutInput) (*salestore.CheckoutResult, error) {
-	res, err := s.store.Checkout(ctx, complexID, actorID, in.Items, in.BookingPayments, in.Method, in.Note)
+	res, err := s.store.CheckoutOnce(ctx, complexID, actorID, in.IdempotencyKey, in.Items, in.BookingPayments, in.Method, in.Note)
 	if err != nil {
 		return nil, err
+	}
+	// A retry recorded nothing: the first request audited what it did.
+	if res.Replayed {
+		return res, nil
 	}
 
 	if res.Sale != nil {

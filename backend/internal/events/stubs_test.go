@@ -67,7 +67,7 @@ func (s *stubStore) DuePaymentChecks(_ context.Context, limit int) ([]eventstore
 	var out []eventstore.PaymentCheck
 	for _, c := range s.checks {
 		reg, ok := s.regs[c.RegistrationID]
-		if s.deferred[c.RegistrationID] || (ok && reg.Status != eventstore.RegistrationExpired) || len(out) == limit {
+		if s.deferred[c.RegistrationID] || (ok && reg.Status != eventstore.RegistrationExpired && reg.Status != eventstore.RegistrationCancelled) || len(out) == limit {
 			continue
 		}
 		out = append(out, *c)
@@ -196,11 +196,15 @@ func (s *stubStore) CancelByParticipant(ctx context.Context, id uuid.UUID, refun
 }
 
 func (s *stubStore) CancelByOwner(ctx context.Context, id uuid.UUID) (*eventstore.ParticipantCancel, error) {
+	held := s.regs[id] != nil && s.regs[id].Status == eventstore.RegistrationHeld
 	reg, err := s.CancelRegistration(ctx, id, eventstore.CancelledByOwner)
 	if err != nil {
 		return nil, err
 	}
 	s.owed = append(s.owed, true)
+	if held {
+		s.openCheck(reg.ID, reg.ComplexID, reg.EventID, false)
+	}
 	return &eventstore.ParticipantCancel{Registration: reg, Drawn: s.drawnAtCancel}, nil
 }
 

@@ -535,6 +535,15 @@ type Checkout struct {
 	VoidedBy  pgtype.UUID        `json:"voided_by"`
 }
 
+type CheckoutRequest struct {
+	ComplexID      pgtype.UUID        `json:"complex_id"`
+	IdempotencyKey string             `json:"idempotency_key"`
+	Fingerprint    string             `json:"fingerprint"`
+	SaleID         pgtype.UUID        `json:"sale_id"`
+	CheckoutID     pgtype.UUID        `json:"checkout_id"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+}
+
 type Client struct {
 	ID            pgtype.UUID        `json:"id"`
 	ComplexID     pgtype.UUID        `json:"complex_id"`

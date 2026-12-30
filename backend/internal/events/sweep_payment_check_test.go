@@ -292,3 +292,41 @@ func TestAFirstEmptyAnswerIsAskedOnceMoreBeforeTellingExpired(t *testing.T) {
 		}
 	})
 }
+
+// heldThenWithdrawn is a spot the owner withdrew while it was being paid.
+func heldThenWithdrawn(t *testing.T, f *fixture) *eventstore.Registration {
+	t.Helper()
+	reg := expiringHold(t, f)
+	f.store.expired = nil
+	if _, err := f.svc.WithdrawAny(t.Context(), f.complex, f.ownerActor(), reg.EventID, reg.ID); err != nil {
+		t.Fatal(err)
+	}
+	return reg
+}
+
+// A payment of a spot the owner withdrew, whose webhook was lost, is handed to
+// the payment processing, which refunds it.
+func TestAnApprovedPaymentOnAWithdrawnHoldIsProcessed(t *testing.T) {
+	f := newFixture(t)
+	reg := heldThenWithdrawn(t, f)
+	f.checkout.found = map[string][]mp.Payment{reg.ID.String(): {approved(9, reg)}}
+
+	f.svc.ExpireHolds(t.Context())
+
+	if len(f.reconcile.reconciled) != 1 || f.reconcile.reconciled[0] != "9" || f.openChecks() != 0 {
+		t.Errorf("reconciled = %v open checks = %d; want the payment handed over once", f.reconcile.reconciled, f.openChecks())
+	}
+}
+
+// Nobody paid: the person already has the owner's cancellation notice and is not
+// told their spot expired as well.
+func TestAWithdrawnHoldNobodyPaidIsNotToldItExpired(t *testing.T) {
+	f := newFixture(t)
+	heldThenWithdrawn(t, f)
+
+	f.sweepUntilAnswered(t)
+
+	if len(f.notify.cancelled) != 1 || !f.notify.cancelled[0].ByOwner || f.openChecks() != 0 {
+		t.Errorf("notices = %+v open checks = %d; want only the owner's cancellation", f.notify.cancelled, f.openChecks())
+	}
+}
