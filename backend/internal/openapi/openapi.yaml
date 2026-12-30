@@ -5739,7 +5739,9 @@ paths:
         full balance only in this version (409 when it differs, so a stale cart fails clearly). A
         checkout whose only lines are booking payments has no sale: `sale` is null and the
         collected balances are returned in `booking_payments`. A checkout with product lines and a
-        zero products total is refused (422) rather than recorded as a zero-amount income.
+        zero products total is refused (422) rather than recorded as a zero-amount income. A repeat
+        under the same `Idempotency-Key` never records a second checkout, however late it arrives:
+        it answers the recorded one.
       security: [{cookieAuth: [], csrfHeader: []}]
       parameters:
         - {$ref: "#/components/parameters/PathID"}
@@ -5770,8 +5772,8 @@ paths:
           description: >-
             No cash session is open; a booking balance changed since the cart was loaded (amount
             differs from the remaining balance); a booking is already fully paid; or a booking
-            cannot take a payment (cancelled, no-show, or a pending booking past its payment window).
-            Nothing is recorded.
+            cannot take a payment (cancelled, no-show, or a pending booking past its payment window);
+            or the `Idempotency-Key` already recorded a different checkout. Nothing is recorded.
           content:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}

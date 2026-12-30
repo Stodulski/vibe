@@ -1,8 +1,28 @@
 import { Button } from '@/shared/components/ui/button';
+import { LoadingButton } from '@/shared/components/common/LoadingButton';
 import { ES_AR } from '@/shared/i18n/es_AR';
-import { showsSecondaryButtons, type BookingSecondaryActionProps } from './secondaryActions';
+import { showsSecondaryButtons, type BookingSecondaryActionProps, type PendingAttendance } from './secondaryActions';
 
 const t = ES_AR;
+
+/** One attendance mark: it spins while it is being saved, and waits while the other one is. */
+function AttendanceButton({
+  mark,
+  pending,
+  onClick,
+  children,
+}: {
+  mark: NonNullable<PendingAttendance>;
+  pending: PendingAttendance | undefined;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <LoadingButton type="button" variant="outline" loading={pending === mark} disabled={!!pending} onClick={onClick}>
+      {children}
+    </LoadingButton>
+  );
+}
 
 /**
  * The secondary actions as footer buttons: the destructive ones first (they sit
@@ -19,6 +39,7 @@ export function BookingSecondaryActions({
   onCancel,
   isSeries,
   onEndSeries,
+  pendingAttendance,
 }: BookingSecondaryActionProps) {
   if (!showsSecondaryButtons({ canMarkNoShow, canMarkAttended, canCancel, onEndSeries })) return null;
 
@@ -28,6 +49,7 @@ export function BookingSecondaryActions({
         <Button
           type="button"
           variant="destructive-outline"
+          disabled={!!pendingAttendance}
           onClick={() => {
             onCancel(booking);
           }}
@@ -36,31 +58,31 @@ export function BookingSecondaryActions({
         </Button>
       )}
       {onEndSeries && (
-        <Button type="button" variant="destructive-outline" onClick={onEndSeries}>
+        <Button type="button" variant="destructive-outline" onClick={onEndSeries} disabled={!!pendingAttendance}>
           {t.bookings.series.endFromHere}
         </Button>
       )}
       {canMarkNoShow && (
-        <Button
-          type="button"
-          variant="outline"
+        <AttendanceButton
+          mark="no_show"
+          pending={pendingAttendance}
           onClick={() => {
             onNoShow(booking);
           }}
         >
           {t.bookings.statuses.no_show}
-        </Button>
+        </AttendanceButton>
       )}
       {canMarkAttended && (
-        <Button
-          type="button"
-          variant="outline"
+        <AttendanceButton
+          mark="attended"
+          pending={pendingAttendance}
           onClick={() => {
             onAttended(booking);
           }}
         >
           {t.bookings.statuses.completed}
-        </Button>
+        </AttendanceButton>
       )}
     </div>
   );

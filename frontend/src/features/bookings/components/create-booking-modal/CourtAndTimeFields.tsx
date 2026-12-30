@@ -4,6 +4,7 @@ import type { UseFormSetValue, FieldErrors } from 'react-hook-form';
 import type { CourtWithPrices } from '@/shared/types/api.types';
 import type { CreateBookingDto } from '../../schemas/booking.schema';
 import type { SlotGroups } from './slotGroups';
+import type { SlotsState } from './useBookingTimeSlots';
 
 export function CourtAndTimeFields({
   activeCourts,
@@ -13,6 +14,7 @@ export function CourtAndTimeFields({
   startTime,
   date,
   slotGroups,
+  slotsState,
   setValue,
   errors,
 }: {
@@ -23,6 +25,7 @@ export function CourtAndTimeFields({
   startTime: string | undefined;
   date: string | undefined;
   slotGroups: SlotGroups;
+  slotsState: SlotsState;
   setValue: UseFormSetValue<CreateBookingDto>;
   errors: FieldErrors<CreateBookingDto>;
 }) {
@@ -41,6 +44,7 @@ export function CourtAndTimeFields({
         date={date}
         startTime={startTime}
         slotGroups={slotGroups}
+        slotsState={slotsState}
         setValue={setValue}
         errors={errors}
       />

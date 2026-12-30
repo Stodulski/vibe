@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, cn } from '@vibe/ui';
+import { cn, LoadingButton } from '@vibe/ui';
 import { useWidth } from '../court-selector/useRulerBox';
 import { useWheelPicker } from '../court-selector/useWheelPicker';
 import { tickDepth } from '../court-selector/wheelMath';
@@ -28,6 +28,8 @@ interface ChoiceWheelProps<T extends string> {
   startAt?: 'middle' | 'first';
   /** Larger cards, for choices with more to say (a court's facts and price). */
   size?: 'regular' | 'large';
+  /** The answer is being sent: the button spins and waits. */
+  pending?: boolean | undefined;
 }
 
 /** The gap a card takes on the wheel: larger cards and larger screens get more. */
@@ -127,6 +129,7 @@ export function ChoiceWheel<T extends string>({
   onChoose,
   startAt = 'middle',
   size = 'regular',
+  pending = false,
 }: ChoiceWheelProps<T>) {
   const [width, , measureRef] = useWidth();
   const [focusedHeight, focusedRef] = useFocusedHeight();
@@ -169,7 +172,8 @@ export function ChoiceWheel<T extends string>({
           />
         ))}
       </div>
-      <Button
+      <LoadingButton
+        loading={pending}
         size="lg"
         className="h-auto min-h-12 w-full py-3 leading-tight whitespace-normal"
         onClick={() => {
@@ -177,7 +181,7 @@ export function ChoiceWheel<T extends string>({
         }}
       >
         {typeof continueLabel === 'string' ? continueLabel : continueLabel(current)}
-      </Button>
+      </LoadingButton>
     </section>
   );
 }

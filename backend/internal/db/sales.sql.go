@@ -114,6 +114,31 @@ func (q *Queries) GetCheckoutBySaleID(ctx context.Context, arg GetCheckoutBySale
 	return i, err
 }
 
+const getCheckoutRequest = `-- name: GetCheckoutRequest :one
+SELECT complex_id, idempotency_key, fingerprint, sale_id, checkout_id, created_at FROM checkout_requests
+WHERE complex_id = $1 AND idempotency_key = $2
+`
+
+type GetCheckoutRequestParams struct {
+	ComplexID      pgtype.UUID `json:"complex_id"`
+	IdempotencyKey string      `json:"idempotency_key"`
+}
+
+// What an Idempotency-Key already recorded in this complex, if anything.
+func (q *Queries) GetCheckoutRequest(ctx context.Context, arg GetCheckoutRequestParams) (CheckoutRequest, error) {
+	row := q.db.QueryRow(ctx, getCheckoutRequest, arg.ComplexID, arg.IdempotencyKey)
+	var i CheckoutRequest
+	err := row.Scan(
+		&i.ComplexID,
+		&i.IdempotencyKey,
+		&i.Fingerprint,
+		&i.SaleID,
+		&i.CheckoutID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getSaleByID = `-- name: GetSaleByID :one
 SELECT id, complex_id, session_id, method, total, cash_movement_id, voided_at, voided_by, void_cash_movement_id, created_at, created_by FROM sales
 WHERE id = $1 AND complex_id = $2
@@ -214,6 +239,31 @@ func (q *Queries) InsertCheckout(ctx context.Context, arg InsertCheckoutParams) 
 		&i.VoidedBy,
 	)
 	return i, err
+}
+
+const insertCheckoutRequest = `-- name: InsertCheckoutRequest :exec
+INSERT INTO checkout_requests (complex_id, idempotency_key, fingerprint, sale_id, checkout_id)
+VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertCheckoutRequestParams struct {
+	ComplexID      pgtype.UUID `json:"complex_id"`
+	IdempotencyKey string      `json:"idempotency_key"`
+	Fingerprint    string      `json:"fingerprint"`
+	SaleID         pgtype.UUID `json:"sale_id"`
+	CheckoutID     pgtype.UUID `json:"checkout_id"`
+}
+
+// Written in the checkout's own transaction, so it exists only if the checkout does.
+func (q *Queries) InsertCheckoutRequest(ctx context.Context, arg InsertCheckoutRequestParams) error {
+	_, err := q.db.Exec(ctx, insertCheckoutRequest,
+		arg.ComplexID,
+		arg.IdempotencyKey,
+		arg.Fingerprint,
+		arg.SaleID,
+		arg.CheckoutID,
+	)
+	return err
 }
 
 const insertSale = `-- name: InsertSale :one
@@ -801,6 +851,46 @@ func (q *Queries) ListSaleStockMovements(ctx context.Context, arg ListSaleStockM
 			&i.CreatedAt,
 			&i.CreatedBy,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSaleStockWarnings = `-- name: ListSaleStockWarnings :many
+SELECT p.id, p.name, p.stock_on_hand
+FROM stock_movements sm
+JOIN products p ON p.id = sm.product_id AND p.complex_id = sm.complex_id
+WHERE sm.sale_id = $1 AND sm.complex_id = $2 AND sm.kind = 'sale' AND p.stock_on_hand <= 0
+ORDER BY sm.created_at ASC, sm.id ASC
+`
+
+type ListSaleStockWarningsParams struct {
+	SaleID    pgtype.UUID `json:"sale_id"`
+	ComplexID pgtype.UUID `json:"complex_id"`
+}
+
+type ListSaleStockWarningsRow struct {
+	ID          pgtype.UUID `json:"id"`
+	Name        string      `json:"name"`
+	StockOnHand int32       `json:"stock_on_hand"`
+}
+
+// The tracked products of one sale whose stock is at zero or below now.
+func (q *Queries) ListSaleStockWarnings(ctx context.Context, arg ListSaleStockWarningsParams) ([]ListSaleStockWarningsRow, error) {
+	rows, err := q.db.Query(ctx, listSaleStockWarnings, arg.SaleID, arg.ComplexID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSaleStockWarningsRow
+	for rows.Next() {
+		var i ListSaleStockWarningsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.StockOnHand); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

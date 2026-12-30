@@ -24,6 +24,7 @@ interface AvailabilitySectionProps {
   selectedSlot: SelectedSlot | null;
   onSelect: (slot: SelectedSlot) => void;
   onContinue: (selection?: SelectedSlot) => void;
+  continuePending?: boolean | undefined;
   pendingStartTime: string | null;
   onPendingStartTimeChange: (startTime: string | null) => void;
   /** Why the grid has nothing to offer, or `null` when it has courts to show. See `useEmptyDay`. */
@@ -59,6 +60,7 @@ export function AvailabilitySection({
   selectedSlot,
   onSelect,
   onContinue,
+  continuePending,
   pendingStartTime,
   onPendingStartTimeChange,
   emptyDay,
@@ -69,11 +71,11 @@ export function AvailabilitySection({
   // query as placeholder data, but showing them (even dimmed) read as a page
   // that did not react: the skeleton says the new hours are on their way.
   // Checking the other durations of an empty day is still loading: the same
-  // element stays, so the skeleton does not fade in a second time.
+  // element stays, so the skeleton does not restart.
   const checking = !isError && isOpen && emptyDay === 'checking';
   if (isLoading || isStale || checking) {
     return (
-      <div key="skeleton" className="animate-fade-in">
+      <div key="skeleton">
         {checking && waitlistTakenFirst && <WaitlistTakenNotice />}
         <SkeletonSlotGrid />
       </div>
@@ -108,6 +110,7 @@ export function AvailabilitySection({
           selected={selectedSlot}
           onSelect={onSelect}
           onContinue={onContinue}
+          continuePending={continuePending}
           pendingStartTime={pendingStartTime}
           onPendingStartTimeChange={onPendingStartTimeChange}
         />

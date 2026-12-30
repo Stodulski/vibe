@@ -136,3 +136,26 @@ func TestCheckoutReplayedWithTheSameKeyCollectsTheBalanceOnce(t *testing.T) {
 		t.Errorf("the retry must replay the first answer; first %d %s, second %d %s", first.Code, first.Body.String(), second.Code, second.Body.String())
 	}
 }
+
+// TestCreateHandsItsKeyToTheStore: the store is what refuses a second sale when
+// Redis holds no record of the first, so the key has to reach it, and what the
+// store replays is answered as the first answer was, marked, and not audited as
+// a second sale.
+func TestCreateHandsItsKeyToTheStore(t *testing.T) {
+	store := &stubStore{checkoutRes: &salestore.CheckoutResult{Sale: &salestore.Sale{ID: uuid.New(), Total: 800}, Replayed: true}}
+	h, rec := newTestHandler(store)
+	body := `{"items":[{"product_id":"` + uuid.NewString() + `","quantity":1}],"method":"cash"}`
+
+	w := httptest.NewRecorder()
+	h.Create(w, createRequest(t, uuid.New(), uuid.New(), body, "counter-tap-0001"))
+
+	if store.checkoutKey != "counter-tap-0001" {
+		t.Errorf("the store got key %q", store.checkoutKey)
+	}
+	if w.Code != http.StatusCreated || w.Header().Get("Idempotent-Replay") != "true" {
+		t.Errorf("want a 201 marked as a replay; got %d, header %q", w.Code, w.Header().Get("Idempotent-Replay"))
+	}
+	if len(rec.entries) != 0 {
+		t.Errorf("a replay must not be audited again; got %+v", rec.entries)
+	}
+}

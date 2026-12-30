@@ -12,10 +12,35 @@ interface BarProps {
   onPick: (index: number) => void;
 }
 
+/** Pressing and dragging the bar. `following` is true only while a finger moves it. */
+function useKnobDrag(pick: (clientX: number) => void) {
+  const dragging = useRef(false);
+  const [following, setFollowing] = useState(false);
+  const stop = () => {
+    dragging.current = false;
+    setFollowing(false);
+  };
+  const handlers = {
+    onPointerDown: (event: React.PointerEvent<HTMLElement>) => {
+      dragging.current = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      pick(event.clientX);
+    },
+    onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
+      if (!dragging.current) return;
+      // Any transition under a moving finger makes the knob trail it; a tap still glides.
+      setFollowing(true);
+      pick(event.clientX);
+    },
+    onPointerUp: stop,
+    onPointerCancel: stop,
+  };
+  return { following, handlers };
+}
+
 /** The bar itself: a track filled green up to the choice, its knob, and each duration under its stop. */
 function DurationBar({ options, index, onPick }: BarProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
   const at = stopPercent(index, options.length);
   const pick = (clientX: number) => {
     const box = trackRef.current?.getBoundingClientRect();
@@ -23,31 +48,27 @@ function DurationBar({ options, index, onPick }: BarProps) {
     onPick(nearestStop(((clientX - box.left) / box.width) * 100, options.length));
   };
 
+  const { following, handlers } = useKnobDrag(pick);
+  const glide = following ? 'transition-none' : 'transition-all duration-(--duration-fast)';
+
   return (
     <div className="mx-auto w-full max-w-xl px-6">
       <div
         ref={trackRef}
         aria-hidden="true"
         className="relative h-12 cursor-pointer touch-none select-none"
-        onPointerDown={(event) => {
-          dragging.current = true;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          pick(event.clientX);
-        }}
-        onPointerMove={(event) => {
-          if (dragging.current) pick(event.clientX);
-        }}
-        onPointerUp={() => {
-          dragging.current = false;
-        }}
+        {...handlers}
       >
         <span className="bg-border-interactive absolute top-1/2 right-0 left-0 h-2 -translate-y-1/2 rounded-full" />
         <span
-          className="bg-primary-500 absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full transition-all duration-300"
+          className={cn('bg-primary-500 absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full', glide)}
           style={{ width: `${String(at)}%` }}
         />
         <span
-          className="border-primary-500 bg-bg-base absolute top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 transition-all duration-300"
+          className={cn(
+            'border-primary-500 bg-bg-base absolute top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-4',
+            glide,
+          )}
           style={{ left: `${String(at)}%` }}
         />
       </div>

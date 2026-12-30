@@ -18,7 +18,7 @@ export function SellMobileCartBar({ itemCount, total, needsAttention = false, on
   if (itemCount === 0 && !needsAttention) return null;
 
   return (
-    <div className="border-border-subtle bg-bg-elevated fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 lg:hidden">
+    <div className="border-border-subtle bg-bg-elevated animate-in slide-in-from-bottom fixed inset-x-0 bottom-0 z-30 border-t px-4 py-3 duration-200 lg:hidden">
       <Button
         type="button"
         className="flex h-12 w-full items-center justify-between px-4 text-base"

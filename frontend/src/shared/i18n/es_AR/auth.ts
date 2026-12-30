@@ -7,6 +7,7 @@ export const auth = {
   login: 'Iniciar sesión',
   register: 'Crear cuenta',
   logout: 'Cerrar sesión',
+  loggingOut: 'Cerrando sesión...',
   email: 'Email',
   password: 'Contraseña',
   confirmPassword: 'Confirmar contraseña',
@@ -114,4 +115,5 @@ export const auth = {
   inAppBrowserOpenIOSInstruction: 'Tocar el botón ··· o el ícono para compartir y elegir "Abrir en el navegador".',
   inAppBrowserCopyLink: 'Copiar enlace',
   inAppBrowserLinkCopied: 'Enlace copiado',
+  inAppBrowserCopyError: 'No se pudo copiar el enlace. Copiar la dirección desde la barra del navegador.',
 } as const;

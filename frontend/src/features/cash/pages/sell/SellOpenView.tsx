@@ -70,11 +70,7 @@ function SellOpenViewNotices({ state }: { state: ReturnType<typeof useSellPage> 
   return (
     <>
       {state.productsQuery.isError && !!state.productsQuery.data && (
-        <StaleDataNotice
-          onRetry={() => {
-            void state.productsQuery.refetch();
-          }}
-        />
+        <StaleDataNotice onRetry={() => state.productsQuery.refetch()} />
       )}
       {state.expiredSaleNotice && (
         <DismissibleNotice text={t.cash.expiredSaleNotice} onDismiss={state.dismissExpiredSaleNotice} />

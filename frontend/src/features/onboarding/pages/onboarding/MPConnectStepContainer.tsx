@@ -16,7 +16,7 @@ interface MPConnectStepContainerProps {
  * off completing the MercadoPago handshake in another tab.
  */
 export function MPConnectStepContainer({ complexId, completeOnboarding, onBack }: MPConnectStepContainerProps) {
-  const { connected, authUrl, handleConnectClick } = useMPConnect(complexId, {
+  const { connected, authUrl, handleConnectClick, statusFailed, refetch } = useMPConnect(complexId, {
     refetchInterval: 3000,
   });
   const wasConnected = useRef(false);
@@ -35,6 +35,10 @@ export function MPConnectStepContainer({ complexId, completeOnboarding, onBack }
       mpConnected={connected}
       mpAuthUrl={authUrl}
       onConnectClick={handleConnectClick}
+      statusFailed={statusFailed}
+      onRetryStatus={() => {
+        void refetch();
+      }}
       onBack={onBack}
       onFinish={() => {
         completeOnboarding(complexId);

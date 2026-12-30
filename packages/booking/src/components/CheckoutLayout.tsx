@@ -67,7 +67,7 @@ export function CheckoutLayout({
   children,
 }: CheckoutLayoutProps) {
   return (
-    <div className={cn('animate-fade-in', CHECKOUT_COLUMN_CLASS)}>
+    <div className={CHECKOUT_COLUMN_CLASS}>
       <div className={cn(BRAND_BAND_CLASS, CHECKOUT_BAND_STACK_CLASS)}>
         <CheckoutBackLink {...back} />
         <StepIndicator currentStep={currentStep} steps={steps} tone="brand" />

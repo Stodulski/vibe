@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 
+// Outlives the grid, which gives way to a skeleton while another day loads.
+let lastScrollLeft = 0;
+
 /**
  * Wires the court columns' horizontal scroller to the court names above it.
  *
@@ -66,10 +69,15 @@ export function useColumnScroller() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    el.scrollLeft = lastScrollLeft;
     syncTrack();
-    el.addEventListener('scroll', syncTrack, { passive: true });
+    const onScroll = () => {
+      lastScrollLeft = el.scrollLeft;
+      syncTrack();
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      el.removeEventListener('scroll', syncTrack);
+      el.removeEventListener('scroll', onScroll);
     };
   }, [syncTrack]);
 

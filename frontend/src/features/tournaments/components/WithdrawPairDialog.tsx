@@ -3,6 +3,7 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import { useWithdrawPair } from '../hooks/useWithdrawPair';
 import { pairFullName } from '../lib/tournamentView';
 import type { TournamentOwnerPair } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.pairs;
 
@@ -31,7 +32,9 @@ export function WithdrawPairDialog({
   pair,
 }: WithdrawPairDialogProps) {
   const withdraw = useWithdrawPair(complexId, tournamentId, categoryId);
-  const money = pair?.registration.status === 'confirmed' ? t.withdrawDescriptionPaid : t.withdrawDescriptionUnpaid;
+  // The copy names the pair, which is cleared as the dialog closes.
+  const shown = useExitingValue(pair);
+  const money = shown?.registration.status === 'confirmed' ? t.withdrawDescriptionPaid : t.withdrawDescriptionUnpaid;
 
   return (
     <ConfirmDialog
@@ -40,7 +43,7 @@ export function WithdrawPairDialog({
       onConfirm={() => {
         if (pair) withdraw.mutate(pair.registration.id, { onSuccess: onClose });
       }}
-      title={t.withdrawTitle(pair ? pairFullName(pair) : '')}
+      title={t.withdrawTitle(shown ? pairFullName(shown) : '')}
       description={drawn ? `${money} ${t.withdrawDrawnNote}` : money}
       confirmLabel={t.withdrawConfirm}
       cancelLabel={t.withdrawBack}

@@ -1,6 +1,7 @@
 export const queryKeys = {
   auth: {
     me: ['auth', 'me'] as const,
+    logout: ['auth', 'logout'] as const,
     // The token is part of the key so the cache itself dedupes the (single-use)
     // verification call across StrictMode's double mount — see useVerifyEmail.
     verifyEmail: (token: string) => ['auth', 'verify-email', token] as const,

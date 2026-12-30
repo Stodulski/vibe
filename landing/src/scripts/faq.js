@@ -4,7 +4,7 @@
    An item stays [open] while it collapses (otherwise the answer disappears at once),
    so `is-closing` marks that phase: the CSS fades the text out during it, and a click
    in the middle reverses the animation from the current height. */
-const DURATION = 350;
+const DURATION = 200;
 /* Matches the old padding-bottom, now baked into the animated height (see global.css). */
 const ANSWER_GAP = 20;
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

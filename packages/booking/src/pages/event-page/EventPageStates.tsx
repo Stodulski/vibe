@@ -1,6 +1,7 @@
 import { AlertTriangle, CalendarX, Clock, Info, Lock, XCircle } from 'lucide-react';
-import { Button, StatusHero } from '@vibe/ui';
+import { Button, LoadingButton, LoadingSpinner, StatusHero } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
+import { VENUE_TIME_ZONE } from '../../lib/venueDate';
 import { publicComplexPath } from '../../lib/publicPaths';
 
 const t = BOOKING_MESSAGES;
@@ -62,15 +63,35 @@ export function RegistrationNotFoundState({ slug, eventPath }: { slug: string; e
   );
 }
 
+/** The venue's clock time the unpaid spot is released at, while that is still ahead. */
+function releaseTime(heldUntil: string | undefined): string | null {
+  if (!heldUntil || Date.parse(heldUntil) <= Date.now()) return null;
+  return new Intl.DateTimeFormat('es-AR', {
+    timeZone: VENUE_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(heldUntil));
+}
+
+/**
+ * A spot still held. The server does not tell "not paid yet" from "payment in
+ * process", so no payment is offered here: a second one could be charged.
+ */
 export function ProcessingState({
+  heldUntil,
   underReview,
   timedOut,
+  refreshing,
   onRefresh,
 }: {
+  heldUntil: string | undefined;
   underReview: boolean;
   timedOut: boolean;
+  refreshing: boolean;
   onRefresh: () => void;
 }) {
+  const releasedAt = underReview ? null : releaseTime(heldUntil);
   return (
     <StatusHero
       icon={Clock}
@@ -79,10 +100,14 @@ export function ProcessingState({
       title={underReview ? t.events.underReviewTitle : t.events.processingTitle}
       description={underReview ? t.events.underReviewDescription : t.events.processingDescription}
     >
-      {timedOut && (
-        <Button variant="outline" className="min-h-12" onClick={onRefresh}>
+      {releasedAt && <p className="text-text-secondary text-sm">{t.events.unpaidRelease(releasedAt)}</p>}
+      {timedOut ? (
+        <LoadingButton variant="outline" className="min-h-12" loading={refreshing} onClick={onRefresh}>
           {t.events.refreshStatus}
-        </Button>
+        </LoadingButton>
+      ) : (
+        // The status is being polled: show that the page is still looking.
+        <LoadingSpinner />
       )}
     </StatusHero>
   );
@@ -116,9 +141,9 @@ export function PaymentFailedState({ onRetry, isRetrying }: { onRetry: () => voi
       title={t.publicBooking.paymentFailed}
       description={t.events.paymentFailedDescription}
     >
-      <Button className="min-h-12" onClick={onRetry} disabled={isRetrying}>
+      <LoadingButton className="min-h-12" onClick={onRetry} loading={isRetrying}>
         {t.events.paymentFailedAction}
-      </Button>
+      </LoadingButton>
     </StatusHero>
   );
 }

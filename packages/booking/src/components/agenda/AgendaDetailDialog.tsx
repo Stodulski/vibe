@@ -4,6 +4,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
   Button,
+  useExitingValue,
 } from '@vibe/ui';
 
 export interface AgendaDetailFact {
@@ -53,6 +54,10 @@ function Fact({ term, value }: AgendaDetailFact) {
  * Escape, returns the focus to the row.
  */
 export function AgendaDetailDialog({ detail, closeLabel, onClose, notify }: AgendaDetailDialogProps) {
+  // Both are cleared as the dialog closes. `false` records "no notify button" for the open row.
+  const shown = useExitingValue(detail);
+  const shownNotify = useExitingValue(detail ? (notify ?? false) : null);
+
   return (
     <AlertDialog
       open={detail !== null}
@@ -61,27 +66,29 @@ export function AgendaDetailDialog({ detail, closeLabel, onClose, notify }: Agen
       }}
     >
       <AlertDialogContent className="bg-bg-subtle border-border-subtle flex flex-col gap-5 rounded-2xl border p-6 shadow-lg sm:max-w-md">
-        {detail && (
+        {shown && (
           <>
             <div className="flex flex-col gap-1">
-              <AlertDialogTitle className="text-text-primary text-xl leading-tight font-bold">{detail.title}</AlertDialogTitle>
-              <AlertDialogDescription className="text-text-secondary text-sm">{detail.when}</AlertDialogDescription>
+              <AlertDialogTitle className="text-text-primary text-xl leading-tight font-bold">
+                {shown.title}
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-text-secondary text-sm">{shown.when}</AlertDialogDescription>
             </div>
 
             <dl className="flex flex-col gap-4">
-              {detail.facts.map((fact) => (
+              {shown.facts.map((fact) => (
                 <Fact key={fact.term} term={fact.term} value={fact.value} />
               ))}
             </dl>
 
             <div className="flex flex-col gap-2 pt-2 sm:flex-row">
-              {notify ? (
-                <Button size="lg" className="min-h-12 w-full sm:w-auto" onClick={notify.onNotify}>
-                  {notify.label}
+              {shownNotify ? (
+                <Button size="lg" className="min-h-12 w-full sm:w-auto" onClick={shownNotify.onNotify}>
+                  {shownNotify.label}
                 </Button>
               ) : (
                 <Button asChild size="lg" className="min-h-12 w-full sm:w-auto">
-                  <a href={detail.signUp.href}>{detail.signUp.label}</a>
+                  <a href={shown.signUp.href}>{shown.signUp.label}</a>
                 </Button>
               )}
               <Button variant="outline" size="lg" className="min-h-12 w-full sm:w-auto" onClick={onClose}>

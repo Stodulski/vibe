@@ -77,3 +77,4 @@ export { isStillInProgress, useIdempotentMutation, type WithAttemptKey } from '.
 export { hasUnsavedWork, markUnsavedWork } from './lib/unsavedWork';
 export { useUnsavedWork } from './hooks/useUnsavedWork';
 export { useMediaQuery } from './hooks/useMediaQuery';
+export { useExitingValue } from './hooks/useExitingValue';

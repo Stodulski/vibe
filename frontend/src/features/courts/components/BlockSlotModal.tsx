@@ -22,7 +22,7 @@ interface BlockSlotModalProps {
 }
 
 /**
- * Mounted only while `open`, keyed by `prefill`.
+ * The body lives as long as the dialog content, keyed by `prefill`.
  *
  * The old six-`useState` version copied `prefill` into its initial state once
  * and never again — a parent changing `prefill` while the modal stayed
@@ -40,15 +40,13 @@ export function BlockSlotModal({ open, onClose, complexId, courts, prefill }: Bl
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <BlockSlotFormBody
-            key={JSON.stringify(prefill ?? null)}
-            complexId={complexId}
-            courts={courts}
-            prefill={prefill}
-            onClose={onClose}
-          />
-        )}
+        <BlockSlotFormBody
+          key={JSON.stringify(prefill ?? null)}
+          complexId={complexId}
+          courts={courts}
+          prefill={prefill}
+          onClose={onClose}
+        />
       </DialogContent>
     </Dialog>
   );

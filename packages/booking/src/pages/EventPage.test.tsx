@@ -274,3 +274,46 @@ describe('EventPage checkout parity with a booking', () => {
     expect(within(ticket).getByText(/24h/)).toBeInTheDocument();
   });
 });
+
+describe('EventPage retry after a failed payment', () => {
+  it('releases the spot once and shows it is working', async () => {
+    serveEvent();
+    storeEventRegistrationToken('ev1', 'tok-held');
+    let cancels = 0;
+    server.use(
+      http.post('*/public/event-registrations/cancel', async () => {
+        cancels += 1;
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return HttpResponse.json({}, { status: 500 });
+      }),
+    );
+    open('?error=payment_failed');
+    const user = userEvent.setup();
+    const retry = await screen.findByRole('button', { name: t.events.paymentFailedAction });
+
+    await user.dblClick(retry);
+
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    expect(await screen.findByRole('button', { name: t.publicBooking.paySecurely })).toBeInTheDocument();
+    expect(cancels).toBe(1);
+  });
+});
+
+describe('EventPage status of a spot nobody has paid yet', () => {
+  it('says when an unpaid spot is released, and offers no second payment', async () => {
+    serveRegistration(registration({ status: 'held', held_until: '2099-12-01T10:15:00-03:00' }));
+    open('?token=tok&registered=1');
+
+    expect(await screen.findByText(t.events.unpaidRelease('10:15'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /pag/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /pag/i })).not.toBeInTheDocument();
+  });
+
+  it('promises no release time once the hold has run out', async () => {
+    serveRegistration(registration({ status: 'held', held_until: '2020-01-01T10:15:00-03:00' }));
+    open('?token=tok&registered=1');
+
+    expect(await screen.findByText(t.events.processingTitle)).toBeInTheDocument();
+    expect(screen.queryByText(t.events.unpaidRelease('10:15'))).not.toBeInTheDocument();
+  });
+});

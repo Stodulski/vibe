@@ -34,9 +34,7 @@ export function useBalanceDue(complexId: string | null, sessionId: string | null
       bookings: query.data?.bookings ?? [],
       isLoading: query.isLoading,
       isError: query.isError,
-      refetch: () => {
-        void query.refetch();
-      },
+      refetch: () => query.refetch(),
     },
     snapshot,
   };

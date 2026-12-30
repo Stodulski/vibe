@@ -56,3 +56,33 @@ export async function unsubscribe({
     return 'retry';
   }
 }
+
+/** The parts of the button and the status line that sending touches. */
+export interface SendingButton {
+  disabled: boolean;
+  textContent: string | null;
+}
+
+export interface StatusLine {
+  textContent: string | null;
+}
+
+export const SENDING_LABEL = 'Procesando...';
+
+/**
+ * Sends with the button saying so. The previous answer is cleared first, so a retry that
+ * fails the same way still reads (and is announced) as a new answer.
+ */
+export async function sendWithFeedback(
+  button: SendingButton,
+  status: StatusLine,
+  send: () => Promise<UnsubscribeOutcome>,
+): Promise<UnsubscribeOutcome> {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = SENDING_LABEL;
+  status.textContent = '';
+  const outcome = await send();
+  button.textContent = label;
+  return outcome;
+}

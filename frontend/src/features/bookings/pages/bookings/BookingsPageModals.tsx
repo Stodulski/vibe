@@ -25,6 +25,7 @@ type BookingsPageState = Pick<
   | 'handleConfirmPaymentOpen'
   | 'handleNoShow'
   | 'handleAttended'
+  | 'pendingAttendance'
   | 'handleManualRefundOpen'
   | 'cancelOpen'
   | 'setCancelOpen'

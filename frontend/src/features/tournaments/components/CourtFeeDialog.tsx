@@ -31,8 +31,8 @@ interface CourtFeeDialogProps {
 /**
  * Changes what each pair of the category pays per match at the complex: up when
  * the court gets dearer, down, or to zero for none. Charges already recorded keep
- * the amount they were made at. Mounted only while open, so every opening starts
- * from the current fee.
+ * the amount they were made at. The body unmounts once the dialog has closed, so
+ * every opening starts from the current fee.
  */
 export function CourtFeeDialog({ open, onClose, ...rest }: CourtFeeDialogProps) {
   return (
@@ -42,7 +42,9 @@ export function CourtFeeDialog({ open, onClose, ...rest }: CourtFeeDialogProps) 
         if (!v) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">{open && <CourtFeeBody onClose={onClose} {...rest} />}</DialogContent>
+      <DialogContent className="sm:max-w-md">
+        <CourtFeeBody key={rest.category.id} onClose={onClose} {...rest} />
+      </DialogContent>
     </Dialog>
   );
 }

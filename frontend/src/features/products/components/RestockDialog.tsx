@@ -35,7 +35,7 @@ export function RestockDialog({ open, onClose, complexId, product }: RestockDial
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && <RestockDialogBody key={product.id} onClose={onClose} complexId={complexId} product={product} />}
+        <RestockDialogBody key={product.id} onClose={onClose} complexId={complexId} product={product} />
       </DialogContent>
     </Dialog>
   );

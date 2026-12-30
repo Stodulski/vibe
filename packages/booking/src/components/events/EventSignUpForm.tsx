@@ -46,9 +46,12 @@ export function EventSignUpForm({ slug, event }: EventSignUpFormProps) {
 
   // The booking hold's bot check: one invisible challenge, one token per sign-up.
   const { challenge, generation, onTokenChange } = useHoldChallenge();
-  const submitWithChallenge = useChallengedSubmit<EventSignUpFormData>(challenge, (data, token) => {
-    signUp.mutate({ data, token }, { onSettled: challenge.reset });
-  });
+  const { submit: submitWithChallenge, waiting } = useChallengedSubmit<EventSignUpFormData>(
+    challenge,
+    (data, token) => {
+      signUp.submit({ data, token }, { onSettled: challenge.reset });
+    },
+  );
 
   function onSubmit(data: EventSignUpFormData) {
     setErrorMessage(null);
@@ -61,7 +64,7 @@ export function EventSignUpForm({ slug, event }: EventSignUpFormProps) {
         {requirement && <p className="text-text-secondary text-sm">{requirement}</p>}
         <EventSignUpFields register={register} control={control} errors={errors} event={event} />
         <TurnstileField key={generation} onTokenChange={onTokenChange} />
-        <SubmitFooter isLoading={signUp.isPending} totalOnline={event.total_price} type="submit" />
+        <SubmitFooter isLoading={signUp.pending || waiting} totalOnline={event.total_price} type="submit" />
         <PrivacyNotice text={t.events.privacyNotice} />
       </form>
 

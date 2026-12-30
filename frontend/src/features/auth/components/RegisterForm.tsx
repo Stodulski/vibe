@@ -8,6 +8,7 @@ import { useAppForm, submitHandler } from '@/shared/lib/form';
 import { useTurnstileChallenge } from '@/shared/hooks/useTurnstileChallenge';
 import type { TurnstileFieldHandle } from '@/shared/components/common/TurnstileField';
 import { RegisterFormSteps } from './register-form/RegisterFormSteps';
+import { StepPanel } from '@/shared/components/common/StepPanel';
 import { StepIndicator } from '@/shared/components/common/StepIndicator';
 import { RegisterLoginLink } from './register-form/RegisterLoginLink';
 import { useAbandonedRegistrationLead } from './register-form/useAbandonedRegistrationLead';
@@ -82,24 +83,26 @@ export function RegisterForm() {
       {/* Form */}
       <div className="px-0 pt-4 pb-6">
         <form onSubmit={submitHandler(handleSubmit, onSubmit)} className="space-y-3 sm:space-y-3.5" noValidate>
-          <RegisterFormSteps
-            step={step}
-            register={register}
-            control={control}
-            errors={errors}
-            showPassword={showPassword}
-            onToggleShowPassword={() => {
-              setShowPassword(!showPassword);
-            }}
-            onNext={(fromStep) => {
-              void goNext(fromStep);
-            }}
-            onBack={goBack}
-            isPending={registerMutation.isPending}
-            submitDisabled={turnstile.isBlocked(registerMutation.isPending)}
-            turnstileRef={turnstileRef}
-            onTurnstileTokenChange={turnstile.onTokenChange}
-          />
+          <StepPanel step={step} className="space-y-3 sm:space-y-3.5">
+            <RegisterFormSteps
+              step={step}
+              register={register}
+              control={control}
+              errors={errors}
+              showPassword={showPassword}
+              onToggleShowPassword={() => {
+                setShowPassword(!showPassword);
+              }}
+              onNext={(fromStep) => {
+                void goNext(fromStep);
+              }}
+              onBack={goBack}
+              isPending={registerMutation.isPending}
+              submitDisabled={turnstile.isBlocked(registerMutation.isPending)}
+              turnstileRef={turnstileRef}
+              onTurnstileTokenChange={turnstile.onTokenChange}
+            />
+          </StepPanel>
         </form>
 
         <RegisterLoginLink />

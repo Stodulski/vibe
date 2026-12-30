@@ -76,28 +76,10 @@
 .problems-header .section-desc, .features-header .section-desc, .how-header .section-desc { margin: 0; max-width: 560px; }
 
 /* ========== SCROLL REVEALS ========== */
-/* The original motion: a longer rise and a slower fade than the rest of the site. */
-.home .anim {
-  opacity: 0;
-  transform: translateY(36px);
-  transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
-}
-.home .anim.visible { opacity: 1; transform: translateY(0); }
-.home .anim-d1 { transition-delay: 0.08s; }
-.home .anim-d2 { transition-delay: 0.16s; }
-.home .anim-d3 { transition-delay: 0.24s; }
-.home .anim-d4 { transition-delay: 0.32s; }
-.home .anim-d5 { transition-delay: 0.4s; }
-.home .anim-d6 { transition-delay: 0.48s; }
-.home .anim-d7 { transition-delay: 0.56s; }
-.home .anim-d8 { transition-delay: 0.64s; }
-.home .anim-d9 { transition-delay: 0.72s; }
-.home .anim-d10 { transition-delay: 0.8s; }
 /* The hero is the first screen: it shows at once, so nothing shifts while it loads. */
 .home .hero .anim { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .home .anim { opacity: 1; transform: none; transition: none; }
-}
+/* Ten questions: the site's stagger would leave the last one trailing. */
+.home .faq-list .anim { transition-delay: 0.08s; }
 
 /* ========== SCREENSHOTS ========== */
 /* The frame around an owner's capture: a subtle edge and the brand glow, no fake
@@ -323,7 +305,7 @@
 
 .ft-stack {
   display: flex; flex-direction: row; align-items: flex-start; gap: 32px;
-  transition: transform 0.5s var(--ease);
+  transition: transform 0.3s var(--ease);
 }
 @media (prefers-reduced-motion: reduce) { .ft-stack { transition: none; } }
 
@@ -331,7 +313,7 @@
   display: flex; flex-direction: column; gap: 32px;
   flex: 0 0 auto; width: var(--ft-slide);
   opacity: 0.3; transform: scale(0.82);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 .ft-block.active { opacity: 1; transform: scale(1); }
 /* Set for a single frame while the loop swaps a clone for its real slide (ftSnapToReal). */
@@ -454,7 +436,7 @@
   border: 2px solid rgba(29, 185, 84, 0.3);
   opacity: 0; pointer-events: none;
 }
-.how-step.visible .how-step-pulse { animation: step-pulse 2.5s ease-out infinite; }
+.how-step.visible .how-step-pulse { animation: step-pulse 2.5s ease-out 3; }
 @keyframes step-pulse {
   0% { transform: scale(1); opacity: 0.5; }
   100% { transform: scale(2); opacity: 0; }
@@ -465,7 +447,7 @@
   background: rgba(255, 255, 255, 0.02);
   border: 1px solid var(--border); border-radius: 20px;
   overflow: hidden;
-  transition: transform 0.7s var(--ease), opacity 0.7s var(--ease);
+  transition: transform 0.35s var(--ease), opacity 0.35s var(--ease);
 }
 .how-step-card::before {
   content: ''; position: absolute; top: 0; left: 0; right: 0;
@@ -480,7 +462,6 @@
 .how-step[data-step="3"] .how-step-card {
   grid-column: 1; grid-row: 1;
   text-align: right; margin-right: 24px;
-  transform: translateX(-50px); opacity: 0;
 }
 .how-step[data-step="1"] .how-step-card .how-step-icon,
 .how-step[data-step="3"] .how-step-card .how-step-icon { margin-left: auto; }
@@ -489,9 +470,14 @@
 .how-step[data-step="4"] .how-step-card {
   grid-column: 3; grid-row: 1;
   text-align: left; margin-left: 24px;
-  transform: translateX(50px); opacity: 0;
 }
-.how-step.visible .how-step-card { transform: translateX(0); opacity: 1; }
+@media (scripting: enabled) {
+  .how-step[data-step="1"] .how-step-card,
+  .how-step[data-step="3"] .how-step-card { transform: translateX(-50px); opacity: 0; }
+  .how-step[data-step="2"] .how-step-card,
+  .how-step[data-step="4"] .how-step-card { transform: translateX(50px); opacity: 0; }
+  .how-step.visible[data-step] .how-step-card { transform: translateX(0); opacity: 1; }
+}
 
 /* Large background numeral */
 .how-step-big {
@@ -586,6 +572,8 @@
 }
 
 .sports-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+/* The reveal wrapper is the grid item; the card still fills its height. */
+.sport-slot { display: grid; }
 .sport-card {
   display: flex; flex-direction: column; gap: 10px; min-height: 44px;
   padding: 28px 24px; text-decoration: none; color: inherit;
@@ -699,14 +687,6 @@
   width: 500px; max-width: 100%; height: 300px;
   background: radial-gradient(ellipse 60% 50%, rgba(29, 185, 84, 0.08), transparent 70%);
   pointer-events: none;
-  animation: cta-glow 6s ease-in-out infinite alternate;
-}
-@keyframes cta-glow {
-  0% { opacity: 0.4; transform: translate(-50%, -50%) scale(1); }
-  100% { opacity: 0.9; transform: translate(-50%, -50%) scale(1.15); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .final-cta::before { animation: none; }
 }
 .final-cta .container { position: relative; }
 .final-cta .section-title { font-size: clamp(2.25rem, 5vw, 3.5rem); max-width: 640px; margin: 0 auto 20px; }

@@ -33,7 +33,7 @@ export function CourtCard({ court, complexId, onEdit, onPrices }: CourtCardProps
           // as an outline drawn on the page. The price chips are `bg-elevated`,
           // one step up, so they still read as sitting on the card.
           COURT_CARD_CLASS,
-          'group transition-colors',
+          'group transition-[border-color,opacity]',
           court.is_active ? 'border-border-subtle' : 'border-border-subtle/50 opacity-60',
         )}
       >

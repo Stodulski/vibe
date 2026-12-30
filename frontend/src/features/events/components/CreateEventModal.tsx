@@ -23,7 +23,7 @@ interface CreateEventModalProps {
   courts: CourtWithPrices[];
 }
 
-/** Mounted only while open, so every opening starts from a blank form. */
+/** The body unmounts once the dialog has closed, so every opening starts from a blank form. */
 export function CreateEventModal({ open, onClose, complexId, courts }: CreateEventModalProps) {
   return (
     <Dialog
@@ -33,7 +33,7 @@ export function CreateEventModal({ open, onClose, complexId, courts }: CreateEve
       }}
     >
       <DialogContent className="sm:max-w-lg">
-        {open && <CreateEventBody complexId={complexId} courts={courts} onClose={onClose} />}
+        <CreateEventBody complexId={complexId} courts={courts} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );

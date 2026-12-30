@@ -3,6 +3,9 @@ import type { Booking } from '@/shared/types/api.types';
 /** Past this many secondary actions the detail keeps its header menu instead of footer buttons. */
 const MENU_THRESHOLD = 3;
 
+/** The attendance mark being sent, if any. */
+export type PendingAttendance = 'no_show' | 'attended' | null;
+
 export interface BookingSecondaryActionFlags {
   canMarkNoShow: boolean;
   /** The hours are over and nobody marked yet whether the client came. */
@@ -20,6 +23,8 @@ export interface BookingSecondaryActionProps extends BookingSecondaryActionFlags
   onCancel: (booking: Booking) => void;
   /** The booking is one occurrence of a fixed weekly series: cancelling only covers this date. */
   isSeries?: boolean | undefined;
+  /** While set, no other action on the booking can be pressed. */
+  pendingAttendance?: PendingAttendance | undefined;
 }
 
 function countSecondaryActions({

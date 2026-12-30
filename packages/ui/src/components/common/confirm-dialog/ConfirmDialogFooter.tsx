@@ -1,5 +1,6 @@
-import { Loader2 } from 'lucide-react';
-import { AlertDialogAction, AlertDialogCancel, AlertDialogFooter } from '../../ui/alert-dialog';
+import { AlertDialog as AlertDialogPrimitive } from 'radix-ui';
+import { AlertDialogCancel, AlertDialogFooter } from '../../ui/alert-dialog';
+import { LoadingButton } from '../LoadingButton';
 
 interface ConfirmDialogFooterProps {
   isDestructive: boolean;
@@ -19,17 +20,19 @@ export function ConfirmDialogFooter({
   return (
     <AlertDialogFooter className="mt-6 gap-3 sm:flex-row">
       <AlertDialogCancel disabled={isLoading}>{cancelLabel}</AlertDialogCancel>
-      <AlertDialogAction
-        variant={isDestructive ? 'destructive' : 'default'}
-        onClick={(e) => {
-          e.preventDefault();
-          onConfirm();
-        }}
-        disabled={isLoading}
-      >
-        {isLoading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-        {confirmLabel}
-      </AlertDialogAction>
+      <AlertDialogPrimitive.Action asChild>
+        <LoadingButton
+          data-slot="alert-dialog-action"
+          variant={isDestructive ? 'destructive' : 'default'}
+          onClick={(e) => {
+            e.preventDefault();
+            onConfirm();
+          }}
+          loading={isLoading}
+        >
+          {confirmLabel}
+        </LoadingButton>
+      </AlertDialogPrimitive.Action>
     </AlertDialogFooter>
   );
 }

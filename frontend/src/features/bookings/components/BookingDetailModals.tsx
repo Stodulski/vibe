@@ -2,6 +2,7 @@ import { BookingDetail } from './BookingDetail';
 import { CancelBookingModal } from './CancelBookingModal';
 import { ConfirmPaymentModal } from './ConfirmPaymentModal';
 import { ManualRefundDialog } from './ManualRefundDialog';
+import type { PendingAttendance } from './booking-detail/secondaryActions';
 import type { Booking, Client } from '@/shared/types/api.types';
 import type { ConfirmPaymentDto } from '../schemas/booking.schema';
 
@@ -18,6 +19,7 @@ interface BookingDetailState {
   handleConfirmPaymentOpen: (booking: Booking) => void;
   handleNoShow: (booking: Booking) => void;
   handleAttended: (booking: Booking) => void;
+  pendingAttendance?: PendingAttendance | undefined;
   cancelOpen: boolean;
   setCancelOpen: (open: boolean) => void;
   handleConfirmCancel: (reason?: string) => void;
@@ -68,6 +70,7 @@ export function BookingDetailModals({ detail, complexId, hideClient, onOpenClien
         onConfirmPayment={detail.handleConfirmPaymentOpen}
         onNoShow={detail.handleNoShow}
         onAttended={detail.handleAttended}
+        pendingAttendance={detail.pendingAttendance}
         onManualRefund={detail.handleManualRefundOpen}
         hideClient={hideClient}
         onOpenClient={onOpenClient}

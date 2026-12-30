@@ -11,6 +11,7 @@ import { SportAndTypeFields } from './court-form/SportAndTypeFields';
 import { SurfaceAndLightingFields } from './court-form/SurfaceAndLightingFields';
 import { useCourtFormSubmit, courtDefaultValues } from './court-form/useCourtFormSubmit';
 import type { CourtWithPrices } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -22,8 +23,11 @@ interface CourtFormProps {
   onCreated?: ((court: CourtWithPrices) => void) | undefined;
 }
 
+/** Stands for create mode, so "no court" is a value the exit animation can keep. */
+const NEW_COURT = 'new';
+
 /**
- * Mounted only while `open`, keyed by which court it edits (or `'new'`).
+ * The body lives as long as the dialog content, keyed by which court it edits (or `'new'`).
  *
  * The form used to stay mounted across every open/close cycle, with an
  * effect calling `reset()` whenever `open`/`court` changed. Radix unmounts
@@ -34,6 +38,10 @@ interface CourtFormProps {
  * court gets the right `defaultValues` from the start, with no reset frame.
  */
 export function CourtForm({ open, onClose, complexId, court, onCreated }: CourtFormProps) {
+  // The parent clears `court` as it closes; without this the closing dialog would turn into a create form.
+  const target = useExitingValue(open ? (court ?? NEW_COURT) : null);
+  const shown = target === NEW_COURT || target === null ? undefined : target;
+
   return (
     <Dialog
       open={open}
@@ -42,15 +50,13 @@ export function CourtForm({ open, onClose, complexId, court, onCreated }: CourtF
       }}
     >
       <DialogContent>
-        {open && (
-          <CourtFormBody
-            key={court?.id ?? 'new'}
-            complexId={complexId}
-            court={court}
-            onClose={onClose}
-            onCreated={onCreated}
-          />
-        )}
+        <CourtFormBody
+          key={shown?.id ?? NEW_COURT}
+          complexId={complexId}
+          court={shown}
+          onClose={onClose}
+          onCreated={onCreated}
+        />
       </DialogContent>
     </Dialog>
   );

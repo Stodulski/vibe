@@ -8,6 +8,7 @@ import { publicComplexPath } from '../../lib/publicPaths';
 import { BOOKING_MESSAGES } from '../../messages';
 import { readStoredBookingInfo } from '../../lib/storedBookingInfo';
 import { failedSlotPath } from './failedSlotPath';
+import { usePendingUntilLeave } from '../../hooks/usePendingUntilLeave';
 
 /** The 409 kind the checkout routes answer when the booking is paid. */
 const BOOKING_PAID_KIND = 'booking-paid';
@@ -17,6 +18,12 @@ const PAYMENT_IN_PROCESS_KIND = 'payment-in-process';
 function conflictKind(error: unknown): string | undefined {
   if (!(error instanceof HTTPError) || error.response.status !== 409) return undefined;
   return getProblem(error)?.kind ?? 'conflict';
+}
+
+/** A conflict the page answers on its own, so it is not reported as a failure. */
+function handled(error: unknown): boolean {
+  const kind = conflictKind(error);
+  return kind === BOOKING_PAID_KIND || kind === PAYMENT_IN_PROCESS_KIND;
 }
 
 /**
@@ -34,12 +41,16 @@ function conflictKind(error: unknown): string | undefined {
  */
 export function useFailedCheckout(slug: string, token: string) {
   const api = usePublicBookingApi();
+  // One lock for both: paying again and giving the slot back must not cross.
+  const leave = usePendingUntilLeave<'retry' | 'release'>();
   const [gone, setGone] = useState(false);
   const [inProcess, setInProcess] = useState<string | null>(null);
   const showBooking = () => {
     navigateTo(`${publicComplexPath(slug)}/book/success?token=${encodeURIComponent(token)}`);
   };
   const handledConflict = (error: unknown): boolean => {
+    // A paid booking is leaving for its own page: it alone stays pending.
+    if (conflictKind(error) !== BOOKING_PAID_KIND) leave.stop();
     const kind = conflictKind(error);
     if (kind === BOOKING_PAID_KIND) {
       showBooking();
@@ -54,8 +65,10 @@ export function useFailedCheckout(slug: string, token: string) {
 
   const retry = useMutation({
     mutationFn: () => api.retryCheckout(token),
+    // Back here, retry asks again: the server checks with MercadoPago that it is
+    // not already paid or in process before returning the same checkout.
     onSuccess: ({ initPoint }) => {
-      navigateTo(initPoint);
+      leave.leave(initPoint);
     },
     onError: (error) => {
       if (handledConflict(error)) return;
@@ -73,10 +86,6 @@ export function useFailedCheckout(slug: string, token: string) {
     },
   });
 
-  const handled = (error: unknown) => {
-    const kind = conflictKind(error);
-    return kind === BOOKING_PAID_KIND || kind === PAYMENT_IN_PROCESS_KIND;
-  };
   const stuck = release.isError && !handled(release.error);
   const failed = (retry.isError && !gone && !handled(retry.error)) || stuck;
 
@@ -84,12 +93,16 @@ export function useFailedCheckout(slug: string, token: string) {
     gone,
     inProcess,
     failed,
-    busy: retry.isPending || release.isPending,
+    busy: leave.pending !== null || retry.isPending || release.isPending,
+    /** Which action is under way, for its own spinner. */
+    pending: leave.pending,
     retry: () => {
+      if (!leave.start('retry')) return;
       setInProcess(null);
       retry.mutate();
     },
     release: () => {
+      if (!leave.start('release')) return;
       setInProcess(null);
       release.mutate();
     },

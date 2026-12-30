@@ -52,14 +52,17 @@ async function startMap(box: HTMLElement): Promise<void> {
   try {
     pins = JSON.parse(box.dataset.pins ?? '[]') as Pin[];
   } catch {
+    box.hidden = true;
     return;
   }
-  if (pins.length === 0) return;
+  if (pins.length === 0) {
+    box.hidden = true;
+    return;
+  }
 
   const leaflet = await import('leaflet');
   const L = leaflet.default ?? leaflet;
 
-  box.hidden = false;
   const map = L.map(box, { scrollWheelZoom: false, worldCopyJump: false, zoomSnap: 0.5 });
   L.tileLayer(TILES, {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -112,7 +115,7 @@ async function startMap(box: HTMLElement): Promise<void> {
 
   showPins = fit;
   fit(new Set(rows.flatMap((row) => (row.hidden || !row.dataset.slug ? [] : [row.dataset.slug]))));
-  // The box was hidden a moment ago: let Leaflet measure it again.
+  // Measure once more after the first layout with pins.
   requestAnimationFrame(() => map.invalidateSize());
 }
 
@@ -120,7 +123,7 @@ if (mapBox) {
   const box = mapBox;
   const start = (): void => {
     void startMap(box).catch((error: unknown) => {
-      // The list already works; a map that cannot load just stays hidden.
+      // The list already works; a map that cannot load gives its space back.
       console.error('city map unavailable', error);
       box.hidden = true;
     });

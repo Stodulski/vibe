@@ -6,6 +6,7 @@ import { CourtForm } from './CourtForm';
 import { COURT_GRID_CLASS } from './courtLayout';
 import { PriceConfig } from './PriceConfig';
 import type { CourtWithPrices } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 interface CourtGridProps {
   courts: CourtWithPrices[];
@@ -25,6 +26,7 @@ export function CourtGrid({ courts, complexId }: CourtGridProps) {
 
   const editCourt = courts.find((c) => c.id === editId);
   const priceCourt = courts.find((c) => c.id === priceId);
+  const shownPriceCourt = useExitingValue(priceCourt);
 
   // A grid below `xl`, a dense table from `xl` up — not "style this
   // differently at that width" (a class) but "render a different
@@ -82,15 +84,15 @@ export function CourtGrid({ courts, complexId }: CourtGridProps) {
         court={editCourt}
       />
 
-      {priceCourt && (
+      {shownPriceCourt && (
         <PriceConfig
-          key={priceCourt.id}
+          key={shownPriceCourt.id}
           open={!!priceCourt}
           onClose={() => {
             setPriceId(null);
           }}
           complexId={complexId}
-          court={priceCourt}
+          court={shownPriceCourt}
         />
       )}
     </>

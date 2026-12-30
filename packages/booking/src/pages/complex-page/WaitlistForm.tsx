@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { HTTPError } from 'ky';
-import { Button, FormField, Input } from '@vibe/ui';
+import { FormField, Input, LoadingButton } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
 import { getSavedFormData } from '../../components/booking-form/savedFormData';
 import { useJoinWaitlist } from '../../hooks/useJoinWaitlist';
@@ -94,9 +94,9 @@ export function WaitlistForm({ slug, date }: WaitlistFormProps) {
           {failure.message}
         </p>
       )}
-      <Button type="submit" disabled={waitlist.isPending} className="self-start">
+      <LoadingButton type="submit" loading={waitlist.isPending} className="self-start">
         {t.publicBooking.waitlistSubmit}
-      </Button>
+      </LoadingButton>
     </form>
   );
 }

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { toast } from 'sonner';
 import { usePublicLink } from './usePublicLink';
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const URL = 'https://vibe.com.ar/c/los-pinos';
 const writeText = vi.fn();
@@ -63,11 +64,25 @@ describe('usePublicLink', () => {
     expect(result.current.shared).toBe(false);
   });
 
-  it('counts copying the link as shared, and remembers it per complex', () => {
+  it('does not claim a copy the browser refused', async () => {
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    const { result } = render();
+
+    await act(async () => {
+      await result.current.copy();
+    });
+
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalled();
+    expect(result.current.copied).toBe(false);
+    expect(result.current.shared).toBe(false);
+  });
+
+  it('counts copying the link as shared, and remembers it per complex', async () => {
     const first = render('c1');
 
-    act(() => {
-      first.result.current.copy();
+    await act(async () => {
+      await first.result.current.copy();
     });
 
     expect(writeText).toHaveBeenCalledWith(URL);

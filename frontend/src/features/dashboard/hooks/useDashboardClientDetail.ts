@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useClientActions, useClient } from '@/features/clients';
 import { queryKeys } from '@/shared/lib/queryKeys';
-import type { TopClient } from '@/shared/types/api.types';
+import type { Client, TopClient } from '@/shared/types/api.types';
 
 /**
  * Opens/manages a client's detail sheet (+ its block action) directly on the
@@ -24,28 +24,30 @@ export function useDashboardClientDetail(complexId: string) {
 
   // TopClient (the dashboard's own leaner projection) is missing most Client
   // fields, so it can't seed a placeholder `Client` the way a full grid row
-  // can. Track the real id instead and read the record from the same cache
-  // `ClientDetail`'s own `useClient(complexId, id)` fills.
-  const [topClientId, setTopClientId] = useState<string | null>(null);
-  const { data: topClientDetail } = useClient(complexId, topClientId);
+  // can. The drawer opens on its name, and the record is read from the same
+  // cache `ClientDetail`'s own `useClient(complexId, id)` fills.
+  const [topClient, setTopClient] = useState<TopClient | null>(null);
+  const { data: topClientDetail } = useClient(complexId, topClient?.id ?? null);
 
   const handleSelectTopClient = useCallback(
-    (topClient: TopClient) => {
-      setTopClientId(topClient.id);
+    (next: TopClient) => {
+      setTopClient(next);
       actions.setDetailOpen(true);
     },
     [actions],
   );
 
-  const setDetailOpen = useCallback(
-    (open: boolean) => {
-      if (!open) setTopClientId(null);
-      actions.setDetailOpen(open);
+  // Closing keeps the selection, so the drawer slides away with its content;
+  // the next pick replaces it.
+  const handleSelectClient = useCallback(
+    (client: Client) => {
+      setTopClient(null);
+      actions.handleSelectClient(client);
     },
     [actions],
   );
 
-  const selectedClient = topClientId ? (topClientDetail?.client ?? null) : actions.selectedClient;
+  const selectedClient = topClient ? (topClientDetail?.client ?? null) : actions.selectedClient;
 
-  return { ...actions, selectedClient, setDetailOpen, handleSelectTopClient };
+  return { ...actions, selectedClient, preview: topClient, handleSelectClient, handleSelectTopClient };
 }

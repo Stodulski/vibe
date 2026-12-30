@@ -6,6 +6,7 @@ import { formatPrice } from '@/shared/lib/utils';
 import type { CounterPaymentMethod } from '@/shared/lib/paymentMethods';
 import type { Sale, SaleBookingPayment, SaleItem, SaleStockWarning } from '@/shared/types/api.types';
 import { bookingBalanceLabel } from '../../lib/balanceCart';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -102,8 +103,9 @@ interface SaleConfirmationDialogProps {
  */
 export function SaleConfirmationDialog({ result, onClose }: SaleConfirmationDialogProps) {
   const open = !!result;
-  const productsTotal = result?.sale?.total ?? 0;
-  const balancesTotal = result?.bookingPayments.reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
+  const shown = useExitingValue(result);
+  const productsTotal = shown?.sale?.total ?? 0;
+  const balancesTotal = shown?.bookingPayments.reduce((sum, payment) => sum + payment.amount, 0) ?? 0;
 
   return (
     <Dialog
@@ -113,17 +115,17 @@ export function SaleConfirmationDialog({ result, onClose }: SaleConfirmationDial
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {result && (
+        {shown && (
           <>
             <DialogHeader>
               <DialogTitle>{t.cash.saleConfirmationTitle}</DialogTitle>
             </DialogHeader>
 
-            <SaleTotals total={productsTotal + balancesTotal} method={result.method} />
+            <SaleTotals total={productsTotal + balancesTotal} method={shown.method} />
 
-            <SaleLines items={result.sale?.items ?? []} bookingPayments={result.bookingPayments} />
+            <SaleLines items={shown.sale?.items ?? []} bookingPayments={shown.bookingPayments} />
 
-            {result.stockWarnings.length > 0 && <SaleStockWarnings warnings={result.stockWarnings} />}
+            {shown.stockWarnings.length > 0 && <SaleStockWarnings warnings={shown.stockWarnings} />}
 
             <SectionFooter onSubmit={onClose} submitLabel={t.cash.saleConfirmationDone} />
           </>

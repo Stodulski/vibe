@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { bookingsApi } from '../api/bookings.api';
 import { queryKeys } from '@/shared/lib/queryKeys';
+import { settleRefresh } from '@/shared/hooks/settleRefresh';
 import { invalidateBookingSideEffects } from '@/shared/lib/bookingInvalidation';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getHttpErrorMessage, getHttpStatus } from '@/shared/lib/utils';
@@ -19,12 +20,12 @@ export function useCreateBooking(complexId: string) {
     mutationFn: ({ attemptKey, ...data }: WithAttemptKey<CreateBookingRequest>) =>
       bookingsApi.create(complexId, data, attemptKey),
     onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.bookings.byComplex(complexId),
-      });
+      const grid = queryClient.invalidateQueries({ queryKey: queryKeys.bookings.byComplex(complexId) });
       // A counter payment can come in the same call, and the client may be new.
       void invalidateBookingSideEffects(queryClient, complexId, ['cash', 'clients']);
       toast.success(t.bookings.createSuccess);
+      // The dialog closes onto the grid, so it waits for the grid.
+      return settleRefresh(grid);
     },
     onError: (error: unknown) => {
       if (isFixedBookingConflict(error)) {

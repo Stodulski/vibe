@@ -10,6 +10,7 @@ const t = BOOKING_MESSAGES;
 interface CourtPickerProps {
   option: TimeOption;
   selectedCourtId: string | null;
+  pending?: boolean | undefined;
   onSelect: (entry: CourtAtTime) => void;
 }
 
@@ -18,13 +19,14 @@ interface CourtPickerProps {
  * from above, with its facts and its price, the one at the center large and green.
  * It opens on the first court; tapping the centered one, or "Reservar <cancha>", books it.
  */
-export function CourtPicker({ option, selectedCourtId, onSelect }: CourtPickerProps) {
+export function CourtPicker({ option, selectedCourtId, pending, onSelect }: CourtPickerProps) {
   const byId = new Map(option.courts.map((entry) => [entry.court.court_id, entry]));
   return (
     <ChoiceWheel
       question={t.publicBooking.selectCourt}
       startAt="first"
       size="large"
+      pending={pending}
       selected={selectedCourtId}
       choices={option.courts.map(({ court, slot }) => ({
         value: court.court_id,

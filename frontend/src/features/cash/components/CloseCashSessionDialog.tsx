@@ -15,6 +15,7 @@ import { ClosedSessionResult } from './ClosedSessionResult';
 import { closeCashSessionSchema, type CloseCashSessionDto } from '../schemas/cash.schema';
 import { useCloseCashSession } from '../hooks/useCloseCashSession';
 import type { CashSession } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -33,6 +34,10 @@ export function CloseCashSessionDialog({
   sessionId,
   expectedCash,
 }: CloseCashSessionDialogProps) {
+  // The parent resets both the moment it closes; keep them through the exit animation.
+  const shownSessionId = useExitingValue(open ? sessionId : null) ?? sessionId;
+  const shownExpectedCash = useExitingValue(open ? expectedCash : null) ?? expectedCash;
+
   return (
     <Dialog
       open={open}
@@ -41,14 +46,12 @@ export function CloseCashSessionDialog({
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && (
-          <CloseCashSessionDialogBody
-            onClose={onClose}
-            complexId={complexId}
-            sessionId={sessionId}
-            expectedCash={expectedCash}
-          />
-        )}
+        <CloseCashSessionDialogBody
+          onClose={onClose}
+          complexId={complexId}
+          sessionId={shownSessionId}
+          expectedCash={shownExpectedCash}
+        />
       </DialogContent>
     </Dialog>
   );

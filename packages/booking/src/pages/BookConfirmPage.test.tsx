@@ -329,3 +329,42 @@ describe('BookConfirmPage back link', () => {
     expect(lastRedirect(replace).searchParams.has('sport')).toBe(false);
   });
 });
+
+describe('BookConfirmPage booking without a payment', () => {
+  async function fillAndSubmit() {
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText(/nombre/i), 'Juan');
+    await user.type(screen.getByLabelText(/apellido/i), 'Perez');
+    await user.type(screen.getByLabelText(/tel.fono/i), '1122334455');
+    await user.type(screen.getByLabelText(/email/i), 'juan@example.com');
+    const submit = screen.getByRole('button', { name: /pagar|reservar/i });
+    await user.click(submit);
+    return { user, submit };
+  }
+
+  it('sends no second booking while the page leaves for the result', async () => {
+    const replace = spyOnReplace();
+    createBooking.mockResolvedValue({ token: 'tok' });
+    await renderPage();
+    const { user, submit } = await fillAndSubmit();
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith('/c/club-norte/book/success');
+    });
+
+    await user.click(submit);
+
+    expect(submit).toBeDisabled();
+    expect(createBooking).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the button again after a failed booking', async () => {
+    createBooking.mockRejectedValue(new Error('offline'));
+    await renderPage();
+    const { submit } = await fillAndSubmit();
+
+    await waitFor(() => {
+      expect(createBooking).toHaveBeenCalled();
+      expect(submit).toBeEnabled();
+    });
+  });
+});

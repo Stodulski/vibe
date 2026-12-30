@@ -23,6 +23,7 @@ export function BookingScheduleFields({ form }: { form: ReturnType<typeof useCre
         startTime={form.startTime}
         date={form.date}
         slotGroups={form.slotGroups}
+        slotsState={form.slotsState}
         setValue={form.setValue}
         errors={form.errors}
       />

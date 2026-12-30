@@ -21,7 +21,7 @@ const logoInline = Boolean(complex.logoUrl && !complex.coverUrl);
 {variant === 'row' ? (
   <a
     href={complex.href}
-    class="flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green sm:gap-4 [overflow-wrap:anywhere]"
+    class="flex min-h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 transition hover:border-vibe-green/40 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green sm:gap-4 [overflow-wrap:anywhere]"
   >
     <div class="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-xl bg-vibe-surface sm:w-32">
       {complex.coverUrl ? (
@@ -78,7 +78,7 @@ const logoInline = Boolean(complex.logoUrl && !complex.coverUrl);
 ) : (
 <a
   href={complex.href}
-  class="flex min-h-11 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition-colors hover:border-vibe-green/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
+  class="flex min-h-11 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] transition hover:border-vibe-green/40 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green [overflow-wrap:anywhere]"
 >
   {complex.coverUrl && (
     <div class="relative">

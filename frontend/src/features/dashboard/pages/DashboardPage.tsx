@@ -37,7 +37,9 @@ export default function DashboardPage() {
         <PublicLinkBar
           publicUrl={publicUrl}
           copied={link.copied}
-          onCopy={link.copy}
+          onCopy={() => {
+            void link.copy();
+          }}
           onShare={() => void link.share()}
         />
       )}
