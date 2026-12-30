@@ -318,6 +318,8 @@ type Querier interface {
 	// The checkout a sale was part of, when the sale collected booking balances
 	// beside its products. No row means a product-only sale.
 	GetCheckoutBySaleID(ctx context.Context, arg GetCheckoutBySaleIDParams) (Checkout, error)
+	// What an Idempotency-Key already recorded in this complex, if anything.
+	GetCheckoutRequest(ctx context.Context, arg GetCheckoutRequestParams) (CheckoutRequest, error)
 	// Tenant-scoped: see the note on GetBookingByID in bookings.sql for why the
 	// predicate is optional.
 	GetClientByID(ctx context.Context, arg GetClientByIDParams) (GetClientByIDRow, error)
@@ -495,6 +497,8 @@ type Querier interface {
 	// One checkout that collected booking balances. sale_id is NULL for a checkout
 	// with no product lines; the sale is inserted first when there is one.
 	InsertCheckout(ctx context.Context, arg InsertCheckoutParams) (Checkout, error)
+	// Written in the checkout's own transaction, so it exists only if the checkout does.
+	InsertCheckoutRequest(ctx context.Context, arg InsertCheckoutRequestParams) error
 	InsertClient(ctx context.Context, arg InsertClientParams) (Client, error)
 	InsertComplex(ctx context.Context, arg InsertComplexParams) (Complex, error)
 	// Every court query names its columns instead of using *: sqlc expands * into
@@ -702,6 +706,8 @@ type Querier interface {
 	// rows are inserted, in the same call, against this exact sale_id, and must
 	// never be read back by this query as something still needing reversal.
 	ListSaleStockMovements(ctx context.Context, arg ListSaleStockMovementsParams) ([]StockMovement, error)
+	// The tracked products of one sale whose stock is at zero or below now.
+	ListSaleStockWarnings(ctx context.Context, arg ListSaleStockWarningsParams) ([]ListSaleStockWarningsRow, error)
 	// Keyset pagination, same shape as cash_sessions' own ListCashSessionsByComplex.
 	// has_session_filter is false when the caller asked for every session's
 	// sales; the OR's left side short-circuits instead of comparing against a

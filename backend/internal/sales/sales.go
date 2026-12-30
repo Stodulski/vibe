@@ -28,7 +28,7 @@ import (
 // (internal/sales/store) implements it.
 type Store interface {
 	Create(ctx context.Context, complexID, actorID uuid.UUID, items []salestore.ItemInput, method string, note *string) (*salestore.Sale, []*salestore.SaleItem, []salestore.StockWarning, error)
-	Checkout(ctx context.Context, complexID, actorID uuid.UUID, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error)
+	CheckoutOnce(ctx context.Context, complexID, actorID uuid.UUID, key string, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error)
 	ListBookingPaymentsByEntryIDs(ctx context.Context, complexID uuid.UUID, saleIDs []uuid.UUID) (map[uuid.UUID][]*salestore.BookingPaymentLine, error)
 	ListBalancesDue(ctx context.Context, complexID uuid.UUID, day time.Time) ([]*salestore.BalanceDue, error)
 	GetByID(ctx context.Context, complexID, saleID uuid.UUID) (*salestore.Sale, error)
@@ -94,6 +94,7 @@ var refusals = httpx.Refusals{
 	salestore.ErrBookingBalanceMismatch: httpx.Conflict("a booking's balance changed since the cart was loaded, reload the balances and try again"),
 	salestore.ErrBookingAlreadyPaid:     httpx.Conflict("this booking is already fully paid"),
 	salestore.ErrBookingNotPayable:      httpx.Conflict("this booking cannot take a payment: it is cancelled, a no-show, or not confirmed yet"),
+	salestore.ErrKeyReused:              httpx.Conflict("this Idempotency-Key was already used for a different request"),
 	salestore.ErrNothingToCheckOut:      httpx.Unprocessable("add at least one product or booking payment"),
 }
 
