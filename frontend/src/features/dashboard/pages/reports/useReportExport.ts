@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { HTTPError } from 'ky';
+import { toast } from 'sonner';
 import { dashboardApi } from '@/features/dashboard';
 import { queryKeys } from '@/shared/lib/queryKeys';
 import { ES_AR } from '@/shared/i18n/es_AR';
@@ -137,6 +138,7 @@ function useExportJobPoll(complexId: string, exportId: string | null) {
     if (job?.status === 'done' && job.download_url && downloadedIdRef.current !== exportId) {
       downloadedIdRef.current = exportId;
       triggerDownload(job.download_url);
+      toast.success(t.dashboard.exportSuccess);
     }
   }, [job, exportId]);
 
@@ -163,6 +165,7 @@ export function useReportExport(complexId: string, month: number, year: number) 
     try {
       const blob = await dashboardApi.exportPaymentsExcel(complexId, month, year);
       downloadExcelBlob(blob, month, year);
+      toast.success(t.dashboard.exportSuccess);
     } catch (error) {
       reportServerFailure(error, 'report_export');
       // `.blob()` still throws a `ky` HTTPError on a non-2xx response, and

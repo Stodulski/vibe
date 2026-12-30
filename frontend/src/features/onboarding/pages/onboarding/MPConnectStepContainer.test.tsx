@@ -18,6 +18,7 @@ vi.mock('@/shared/components/ui/button', () => ({
 
 const useMPConnectMock = vi.fn();
 vi.mock('@/features/complex', () => ({
+  MPConnectCardError: () => <div role="alert" />,
   useMPConnect: (...args: unknown[]) => useMPConnectMock(...args) as unknown,
 }));
 

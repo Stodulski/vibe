@@ -192,6 +192,7 @@ export const tournaments = {
     schedule: 'Programar',
     reschedule: 'Cambiar horario',
     unschedule: 'Sacar de la cancha',
+    unscheduling: 'Sacando de la cancha',
     loadResult: 'Cargar resultado',
     correctResult: 'Corregir resultado',
     correctLocked: 'No se puede corregir: el partido siguiente ya tiene resultado.',

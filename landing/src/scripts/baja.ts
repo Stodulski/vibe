@@ -1,4 +1,4 @@
-import { tokenFromSearch, unsubscribe, type UnsubscribeOutcome } from '../lib/unsubscribe.ts';
+import { sendWithFeedback, tokenFromSearch, unsubscribe, type UnsubscribeOutcome } from '../lib/unsubscribe.ts';
 
 /** What each answer says to the person. The API's own words are never shown. */
 const MESSAGES: Record<UnsubscribeOutcome, string> = {
@@ -28,7 +28,6 @@ if (page && button && status) {
   if (token === null) show('invalid');
 
   button.addEventListener('click', () => {
-    button.disabled = true;
-    void unsubscribe({ baseUrl, token }).then(show);
+    void sendWithFeedback(button, status, () => unsubscribe({ baseUrl, token })).then(show);
   });
 }

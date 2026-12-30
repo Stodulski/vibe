@@ -1,5 +1,5 @@
 import { MoreHorizontal, UserX, UserCheck, Ban, CalendarX } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { LoadingButton } from '@/shared/components/common/LoadingButton';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,6 +11,17 @@ import type { BookingSecondaryActionProps } from './secondaryActions';
 
 const t = ES_AR;
 
+/** The menu closes on the press, so its trigger is what shows the request running. */
+function MenuTrigger({ pending }: { pending: boolean }) {
+  return (
+    <DropdownMenuTrigger asChild>
+      <LoadingButton variant="ghost" size="icon-sm" aria-label={t.common.rowActionsLabel} loading={pending}>
+        <MoreHorizontal className="size-4" />
+      </LoadingButton>
+    </DropdownMenuTrigger>
+  );
+}
+
 export function BookingDetailMenu({
   booking,
   canMarkNoShow,
@@ -21,14 +32,11 @@ export function BookingDetailMenu({
   onCancel,
   isSeries = false,
   onEndSeries,
+  pendingAttendance,
 }: BookingSecondaryActionProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={t.common.rowActionsLabel}>
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
+      <MenuTrigger pending={!!pendingAttendance} />
       <DropdownMenuContent align="end">
         {canMarkNoShow && (
           <DropdownMenuItem

@@ -12,6 +12,7 @@ import { BookingInfoSection } from './booking-detail/BookingInfoSection';
 import { ClientInfoRow } from './booking-detail/ClientInfoRow';
 import { NotesSection } from './booking-detail/NotesSection';
 import { BookingDetailFooter } from './booking-detail/BookingDetailFooter';
+import type { PendingAttendance } from './booking-detail/secondaryActions';
 import { manualRefundOwed } from '../lib/manualRefundOwed';
 import { mercadoPagoRefundInFlight } from '../lib/mercadoPagoRefundInFlight';
 import { bookingDisplayStatus } from '@/shared/types/api.types';
@@ -84,6 +85,7 @@ interface BookingDetailProps {
   onConfirmPayment: (booking: Booking) => void;
   onNoShow: (booking: Booking) => void;
   onAttended: (booking: Booking) => void;
+  pendingAttendance?: PendingAttendance | undefined;
   onManualRefund: (booking: Booking, amount: number) => void;
   /** Hides the client row — the drawer underneath is already that client. */
   hideClient?: boolean | undefined;
@@ -113,6 +115,7 @@ interface BookingDetailBodyProps {
   onNoShow: (booking: Booking) => void;
   onAttended: (booking: Booking) => void;
   onCancel: (booking: Booking) => void;
+  pendingAttendance?: PendingAttendance | undefined;
   canConfirmPayment: boolean;
   canMarkManualRefund: boolean;
   manualRefundAmount: number;

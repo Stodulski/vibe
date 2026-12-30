@@ -17,6 +17,7 @@ export function ClientInsightsDetailModals({ detail, complexId }: ClientInsights
         client={detail.selectedClient}
         complexId={complexId}
         onBlock={detail.handleBlockClient}
+        preview={detail.preview}
       />
       <BlockClientModal
         open={!!detail.blockClient}

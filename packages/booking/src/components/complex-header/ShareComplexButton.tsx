@@ -52,7 +52,7 @@ export function ShareComplexButton({ name, slug }: ShareComplexButtonProps) {
       {/* The feedback comes first: the button sits at the right edge of the header,
           so "Link copiado" appears to its left and the button does not move. */}
       <span role="status" aria-live="polite" className="text-primary-400 not-empty:mr-3">
-        {copied ? t.publicBooking.shareCopied : ''}
+        {copied ? <span className="animate-fade-in-scale inline-block">{t.publicBooking.shareCopied}</span> : null}
       </span>
       {/* Drawn as one more contact row, not a button: an icon and a word, on the
           rows' own size and colour. On a touch screen it keeps the 44px tap area

@@ -92,9 +92,9 @@ describe('useDashboardClientDetail', () => {
     expect(result.current.selectedClient).toEqual(realClient);
   });
 
-  it('clears the tracked top-client id when the detail sheet closes', () => {
+  it('keeps the client through the close, so the drawer does not slide away empty', () => {
     useClientMock.mockReturnValue({ data: { client: realClient, recent_bookings: [] } });
-    const { result, rerender } = renderHook(() => useDashboardClientDetail('c1'), {
+    const { result } = renderHook(() => useDashboardClientDetail('c1'), {
       wrapper: createQueryWrapper(),
     });
     act(() => {
@@ -103,7 +103,6 @@ describe('useDashboardClientDetail', () => {
     act(() => {
       result.current.setDetailOpen(false);
     });
-    rerender();
-    expect(useClientMock).toHaveBeenLastCalledWith('c1', null);
+    expect(result.current.selectedClient).toEqual(realClient);
   });
 });

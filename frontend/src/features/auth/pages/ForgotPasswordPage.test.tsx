@@ -107,18 +107,15 @@ describe('ForgotPasswordPage', () => {
     expect(screen.queryByText(ES_AR.auth.forgotPasswordSuccess)).not.toBeInTheDocument();
   });
 
-  // The old catch block cast the rejection to `{ response?: { status?: number } }`
-  // and read `.response?.status` straight off it — safe with optional
-  // chaining only when the rejection itself is an object. A rejection that
-  // isn't (e.g. `undefined`, which a dropped fetch can produce) made that
-  // cast throw *inside* the catch handler, before `setSent(true)` ran: the
-  // form went back to idle with no confirmation and no error, looking broken.
-  it('still confirms it was sent when the rejection carries no response shape at all', async () => {
-    vi.mocked(authApi.forgotPassword).mockRejectedValueOnce(undefined);
+  // With no HTTP answer nothing was sent. Saying so says nothing about the address.
+  it('stays on the form with a connection error when nothing answered', async () => {
+    vi.mocked(authApi.forgotPassword).mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
     await submitEmail();
 
-    expect(await screen.findByText(ES_AR.auth.forgotPasswordSuccess)).toBeInTheDocument();
-    expect(toast.error).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(ES_AR.common.networkError);
+    });
+    expect(screen.queryByText(ES_AR.auth.forgotPasswordSuccess)).not.toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { HTTPError } from 'ky';
 import { useTournament } from '../hooks/useTournament';
 import { useTournamentRegistration } from '../hooks/useTournamentRegistration';
+import { usePendingUntilLeave } from '../hooks/usePendingUntilLeave';
 import { useQueryParams } from '../lib/navigation';
 import { publicTournamentPath } from '../lib/publicPaths';
 import { PublicBookingApiContext } from '../api/context';
@@ -29,7 +30,7 @@ const NARROW_PAGE = 'mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-8 sm:py
 function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournamentId: string; token: string }) {
   const [params] = useQueryParams();
   const underReview = params.get('status') === 'pending';
-  const { data, isLoading, isError, timedOut, linkNotFound, refetch } = useTournamentRegistration(token);
+  const { data, isLoading, isError, isFetching, timedOut, linkNotFound, refetch } = useTournamentRegistration(token);
   const tournamentPath = publicTournamentPath(slug, tournamentId);
 
   if (linkNotFound) return <RegistrationNotFoundState slug={slug} eventPath={tournamentPath} />;
@@ -51,6 +52,7 @@ function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournam
       registration={data}
       underReview={underReview}
       timedOut={timedOut}
+      refreshing={isFetching}
       onRefresh={() => {
         void refetch();
       }}
@@ -61,9 +63,9 @@ function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournam
 /** The checkout failed: the held spot is released with the stored token, then the page comes back. */
 function usePaymentRetry(tournamentId: string, onDone: () => void) {
   const api = useContext(PublicBookingApiContext);
-  const [pending, setPending] = useState(false);
+  const lock = usePendingUntilLeave();
   async function retry() {
-    setPending(true);
+    if (!lock.start('send')) return;
     const token = readTournamentRegistrationToken(tournamentId);
     try {
       if (token && api) await api.cancelTournamentRegistration({ token });
@@ -71,10 +73,10 @@ function usePaymentRetry(tournamentId: string, onDone: () => void) {
       // Already released or never held: the page is offered either way.
     }
     clearTournamentRegistrationToken(tournamentId);
-    setPending(false);
+    lock.stop();
     onDone();
   }
-  return { pending, retry };
+  return { pending: lock.pending !== null, retry };
 }
 
 function TournamentDetailPage({

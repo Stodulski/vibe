@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { tournamentsApi } from '../api/tournaments.api';
 import { queryKeys } from '@/shared/lib/queryKeys';
+import { settleRefresh } from '@/shared/hooks/settleRefresh';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { getHttpErrorMessage } from '@/shared/lib/utils';
 
@@ -15,8 +16,8 @@ export function useWithdrawPair(complexId: string, tournamentId: string, categor
     mutationFn: (registrationId: string) =>
       tournamentsApi.withdrawPair(complexId, tournamentId, categoryId, registrationId),
     onSuccess: ({ refund }) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.tournaments.base(complexId) });
       toast.success(t.withdrawSuccess(refund.status === 'issued' || refund.status === 'queued'));
+      return settleRefresh(queryClient.invalidateQueries({ queryKey: queryKeys.tournaments.base(complexId) }));
     },
     onError: (error: unknown) => {
       toast.error(t.withdrawError, { description: getHttpErrorMessage(error, '') || undefined });

@@ -6,6 +6,7 @@ import { DurationDial } from '../../../components/choice-wheel/DurationDial';
 import { durationLabel } from '../../../components/choice-wheel/dialMath';
 import { SportGlyph } from '../../../components/choice-wheel/SportGlyph';
 import { StepBreadcrumbs, type Crumb } from '@vibe/ui';
+import { useHasChanged } from '../../../hooks/useHasChanged';
 import { useBookingSteps, type StepId } from './useBookingSteps';
 
 const t = BOOKING_MESSAGES;
@@ -59,6 +60,50 @@ function buildCrumbs(
   return crumbs;
 }
 
+interface StepQuestionProps {
+  step: StepId;
+  availableSports: Sport[];
+  sportFilter: Sport | null;
+  selectedDuration: DurationMinutes | null;
+  onSport: (sport: Sport) => void;
+  onDuration: (duration: DurationMinutes) => void;
+}
+
+function StepQuestion({
+  step,
+  availableSports,
+  sportFilter,
+  selectedDuration,
+  onSport,
+  onDuration,
+}: StepQuestionProps) {
+  if (step === 'sport') {
+    return (
+      <ChoiceWheel
+        question={t.publicBooking.stepSportQuestion}
+        choices={availableSports.map((sport) => ({
+          value: sport,
+          label: t.courts.sportTypes[sport],
+          art: <SportGlyph sport={sport} />,
+        }))}
+        selected={sportFilter}
+        continueLabel={(choice) => `${t.publicBooking.chooseAnswer} ${choice.label}`}
+        onChoose={onSport}
+      />
+    );
+  }
+  return (
+    <DurationDial
+      question={t.publicBooking.stepDurationQuestion}
+      options={DURATION_OPTIONS}
+      // The answered duration, not the one defaulted for the availability fetch
+      // (see `useComplexPageState`), which would paint a default as chosen.
+      selected={selectedDuration}
+      onChoose={onDuration}
+    />
+  );
+}
+
 /**
  * The questions that come before the hours, and the hours themselves.
  *
@@ -86,40 +131,36 @@ export function BookingSteps({
 }: BookingStepsProps) {
   const steps = useBookingSteps({ availableSports, duration, initiallyAnswered: answeredFromUrl });
 
+  // Only a swap after the first render fades: not the page load, not a refetch.
+  const swapped = useHasChanged(steps.activeStep);
+  const swapClass = swapped ? 'animate-fade-in-scale' : undefined;
+
   // A question owns the screen, whether asked on the way in or re-opened
   // from a breadcrumb.
-  const question =
-    steps.activeStep === 'sport' ? (
-      <ChoiceWheel
-        question={t.publicBooking.stepSportQuestion}
-        choices={availableSports.map((sport) => ({
-          value: sport,
-          label: t.courts.sportTypes[sport],
-          art: <SportGlyph sport={sport} />,
-        }))}
-        selected={sportFilter}
-        continueLabel={(choice) => `${t.publicBooking.chooseAnswer} ${choice.label}`}
-        onChoose={(value) => {
-          onSportFilterChange(value);
-          steps.answer('sport');
-        }}
-      />
-    ) : steps.activeStep === 'duration' ? (
-      <DurationDial
-        question={t.publicBooking.stepDurationQuestion}
-        options={DURATION_OPTIONS}
-        // `selectedDuration`, not `duration`: `duration` is defaulted for the
-        // availability fetch (see `useComplexPageState`) and would otherwise
-        // paint the default as chosen before the visitor has answered anything.
-        selected={selectedDuration}
-        onChoose={(value) => {
-          onDurationChange(value);
-          steps.answer('duration');
-        }}
-      />
-    ) : null;
+  const question = steps.activeStep && (
+    <StepQuestion
+      step={steps.activeStep}
+      availableSports={availableSports}
+      sportFilter={sportFilter}
+      selectedDuration={selectedDuration}
+      onSport={(value) => {
+        onSportFilterChange(value);
+        steps.answer('sport');
+      }}
+      onDuration={(value) => {
+        onDurationChange(value);
+        steps.answer('duration');
+      }}
+    />
+  );
 
-  if (question && steps.isFirstPass) return question;
+  const askedQuestion = question && (
+    <div key={steps.activeStep} className={swapClass}>
+      {question}
+    </div>
+  );
+
+  if (question && steps.isFirstPass) return askedQuestion;
 
   // A re-opened question hides the hours: they belong to the answer that is
   // about to change, and the court cards even more so. Answering it drops
@@ -135,8 +176,12 @@ export function BookingSteps({
           else steps.edit(id);
         }}
       />
-      {question}
-      {showsHours && children}
+      {askedQuestion}
+      {showsHours && (
+        <div key="hours" className={swapClass}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }

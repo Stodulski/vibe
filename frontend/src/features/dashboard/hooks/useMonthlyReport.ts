@@ -15,5 +15,7 @@ export function useMonthlyReport(complexId: string | null, month: number, year: 
     throwOnError: false,
     select: (data) => data.report,
     staleTime: 5 * 60 * 1000,
+    // The last month stays up while the next one loads, never another complex's.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === id ? previous : undefined),
   });
 }

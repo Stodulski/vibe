@@ -18,6 +18,7 @@ import {
   setUpConfirmHold,
 } from '../test/confirmHold';
 import { confirmDraftKey, readConfirmDraft, hasHoldExpiredNotice } from '../lib/handoff';
+import { switchToAppAndBack } from '../test/switchToAppAndBack';
 
 const t = BOOKING_MESSAGES;
 
@@ -274,17 +275,10 @@ describe('BookConfirmPage back from MercadoPago', () => {
   it('shows the booking outcome when the visitor returns from the MercadoPago app to this tab', async () => {
     await payOnMercadoPago();
 
-    setVisibility('hidden');
-    expect(location.replace).not.toHaveBeenCalled();
-    setVisibility('visible');
+    switchToAppAndBack();
 
     await waitFor(() => {
       expect(location.replace).toHaveBeenCalledWith('/c/club-norte/book/success?token=link-1');
     });
   });
 });
-
-function setVisibility(state: DocumentVisibilityState) {
-  Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
-  document.dispatchEvent(new Event('visibilitychange'));
-}

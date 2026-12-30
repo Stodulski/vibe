@@ -7,8 +7,10 @@ import { tournamentRefusalCopy } from '../lib/tournamentRefusals';
 import { pairDeclaresLevel, toDeclared } from '../lib/declaredPlayers';
 import { isModality } from '../lib/traitLabels';
 import { storeTournamentRegistrationToken } from '../lib/tournamentRegistrationStorage';
-import { navigateTo } from '../lib/navigation';
 import { queryKeys } from '../lib/queryKeys';
+import { navigateTo } from '../lib/navigation';
+import { publicTournamentPath } from '../lib/publicPaths';
+import { usePendingUntilLeave, useSpotStatusOnReturn } from './usePendingUntilLeave';
 import type { PairSignUpFormData } from '../schemas/pair-signup.schema';
 
 /**
@@ -26,7 +28,9 @@ export function useTournamentSignUp(
   const api = usePublicBookingApi();
   const queryClient = useQueryClient();
   const declares = isModality(category.modality) || pairDeclaresLevel(category);
-  return useMutation({
+  const leave = usePendingUntilLeave();
+  const openStatusOnReturn = useSpotStatusOnReturn(publicTournamentPath(slug, tournamentId));
+  const signUp = useMutation({
     mutationFn: ({ data, token }: { data: PairSignUpFormData; token?: string | undefined }) => {
       const payer = declares ? toDeclared(data.gender, data.level) : {};
       const partner = declares ? toDeclared(data.partner.gender, data.partner.level) : {};
@@ -47,13 +51,16 @@ export function useTournamentSignUp(
     },
     onSuccess: (result) => {
       if (!result.mp_init_point) {
+        leave.stop();
         onMessage(BOOKING_MESSAGES.publicBooking.paymentLinkError);
         return;
       }
       storeTournamentRegistrationToken(tournamentId, result.token);
+      openStatusOnReturn(result.token);
       navigateTo(result.mp_init_point);
     },
     onError: (error) => {
+      leave.stop();
       onMessage(tournamentRefusalCopy(error, category));
       // A full or closed category changes what the page offers: read it again.
       if (error instanceof HTTPError && error.response.status === 409) {
@@ -61,4 +68,14 @@ export function useTournamentSignUp(
       }
     },
   });
+
+  return {
+    /** From the tap until the checkout page takes over. */
+    pending: leave.pending !== null || signUp.isPending,
+    /** Sends once: a second submit would hold a second spot. */
+    submit: (...args: Parameters<typeof signUp.mutate>) => {
+      if (signUp.isPending || !leave.start('send')) return;
+      signUp.mutate(...args);
+    },
+  };
 }

@@ -1,7 +1,7 @@
 import { Sheet, SheetContent } from '@/shared/components/ui/sheet';
 import { DetailSheetHeader } from '@/shared/components/common/DetailSheetHeader';
 import { LockOpen } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
+import { LoadingButton } from '@/shared/components/common/LoadingButton';
 import { DetailSheetFooter } from '@/shared/components/common/DetailSheetFooter';
 import { InfoRow } from '@/shared/components/common/InfoRow';
 import { useExitingValue } from '@/shared/hooks/useExitingValue';
@@ -69,17 +69,17 @@ export function BlockedSlotDetail({ open, onClose, slot, onDelete, isDeleting }:
 
         <DetailSheetFooter
           secondary={
-            <Button
+            <LoadingButton
               type="button"
               variant="destructive-outline"
-              disabled={isDeleting ?? false}
+              loading={isDeleting ?? false}
               onClick={() => {
                 onDelete(shown.id);
               }}
             >
               <LockOpen className="size-3.5" />
               {t.courts.unblockSlot}
-            </Button>
+            </LoadingButton>
           }
         />
       </SheetContent>

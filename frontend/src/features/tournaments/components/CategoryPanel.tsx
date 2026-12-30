@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { useUnscheduleMatch } from '../hooks/useScheduleMatch';
 import { categoryView, type CategoryView } from '../lib/categoryView';
@@ -33,7 +34,7 @@ interface CategoryPanelProps {
  */
 export function CategoryPanel({ detail, category, complexId, live, section, dialogs }: CategoryPanelProps) {
   const view = categoryView(detail, category.id);
-  const unschedule = useUnscheduleMatch(complexId, detail.tournament.id);
+  const { removingIds, removeSchedule } = useRemoveSchedule(complexId, detail.tournament.id);
   const drawn = category.draw_generated;
   const open = live && category.status !== 'cancelled';
 
@@ -56,7 +57,8 @@ export function CategoryPanel({ detail, category, complexId, live, section, dial
           view={view}
           open={open}
           dialogs={dialogs}
-          onUnschedule={unschedule.mutate}
+          onUnschedule={removeSchedule}
+          removingIds={removingIds}
         />
       </div>
       <CategoryDialogsHost
@@ -70,6 +72,29 @@ export function CategoryPanel({ detail, category, complexId, live, section, dial
   );
 }
 
+/** Which matches are losing their time right now: one request per match, however often it is asked. */
+function useRemoveSchedule(complexId: string, tournamentId: string) {
+  const { mutateAsync } = useUnscheduleMatch(complexId, tournamentId);
+  const inFlight = useRef(new Set<string>());
+  const [removingIds, setRemovingIds] = useState<ReadonlySet<string>>(new Set());
+
+  const removeSchedule = (matchId: string) => {
+    if (inFlight.current.has(matchId)) return;
+    inFlight.current.add(matchId);
+    setRemovingIds(new Set(inFlight.current));
+    // `mutate`'s own callbacks only run for the last call; each promise settles on its own.
+    void mutateAsync(matchId)
+      // The hook already toasts the failure.
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight.current.delete(matchId);
+        setRemovingIds(new Set(inFlight.current));
+      });
+  };
+
+  return { removingIds, removeSchedule };
+}
+
 interface CategorySectionProps {
   section: Section;
   category: TournamentOwnerCategory;
@@ -78,9 +103,10 @@ interface CategorySectionProps {
   open: boolean;
   dialogs: CategoryDialogs;
   onUnschedule: (matchId: string) => void;
+  removingIds: ReadonlySet<string>;
 }
 
-function CategorySection({ section, category, view, open, dialogs, onUnschedule }: CategorySectionProps) {
+function CategorySection({ section, category, view, open, dialogs, onUnschedule, removingIds }: CategorySectionProps) {
   const drawn = category.draw_generated;
   if (section === 'pairs') {
     return (
@@ -108,6 +134,7 @@ function CategorySection({ section, category, view, open, dialogs, onUnschedule 
       pairs={view.pairsById}
       groupNames={view.groupNames}
       editable={open}
+      removingIds={removingIds}
       actions={{ onSchedule: dialogs.setScheduleMatchId, onUnschedule, onResult: dialogs.setResultMatchId }}
       courtFee={{
         fee: category.court_fee,

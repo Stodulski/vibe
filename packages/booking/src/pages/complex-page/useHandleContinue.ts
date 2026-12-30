@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { HTTPError } from 'ky';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,6 +12,8 @@ import { getProblem } from '../../lib/ApiError';
 import { holdRefusalCopy } from '../../lib/bookingRefusals';
 import { BOOKING_MESSAGES } from '../../messages';
 import { useTakeHold } from '../../hooks/useTakeHold';
+import { usePendingUntilLeave } from '../../hooks/usePendingUntilLeave';
+import { useParkedUntilSolved } from '../../hooks/useParkedUntilSolved';
 import { clientHoldDeadline } from '../book-confirm-page/holdTime';
 import { buildConfirmState } from './buildConfirmState';
 import type { HoldChallenge } from './useHoldChallenge';
@@ -71,50 +73,6 @@ function holdRequest(slotInfo: BookingSlotInfo, token?: string, previous?: strin
 }
 
 /**
- * A court picked before the challenge had a token, held as soon as the token
- * arrives. Returns the function that parks the selection.
- */
-function useContinueOnceSolved(token: string | undefined, takeHoldAndContinue: (selection: SelectedSlot) => void) {
-  const waiting = useRef<SelectedSlot | null>(null);
-  const latest = useRef(takeHoldAndContinue);
-  useEffect(() => {
-    latest.current = takeHoldAndContinue;
-  });
-  useEffect(() => {
-    const selection = waiting.current;
-    if (!token || !selection) return;
-    waiting.current = null;
-    latest.current(selection);
-  }, [token]);
-  return useCallback((selection: SelectedSlot) => {
-    waiting.current = selection;
-  }, []);
-}
-
-/**
- * Set while a hold is on its way. A second tap meanwhile would spend a token
- * and take a second hold. A ref, not `isPending`: two taps can land in one
- * render. It stays set after a hold is taken: the page is leaving for confirm,
- * and a tap on "Reservar" meanwhile is the same intent, not a second hold.
- * Until the browser shows the page again from its back/forward cache: the
- * visitor came back from confirm, which gave that hold back, and the next tap
- * is a new choice. Left set, every tap on the restored page did nothing.
- */
-function useInFlightHold() {
-  const inFlightRef = useRef(false);
-  useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) inFlightRef.current = false;
-    };
-    window.addEventListener('pageshow', onPageShow);
-    return () => {
-      window.removeEventListener('pageshow', onPageShow);
-    };
-  }, []);
-  return inFlightRef;
-}
-
-/**
  * Holds the slot, then off to the confirm page with it.
  *
  * The selection can be handed in directly. Choosing a court continues in the
@@ -127,7 +85,11 @@ function useInFlightHold() {
  * of the page's invisible widget (the one challenge of the flow) and the
  * previous hold of this tab, which the server releases first. A court picked
  * before the widget has a token waits for it instead of asking for another
- * tap. The selection and the hold travel as a draft in sessionStorage, keyed by
+ * tap; `pending` covers that wait, the hold and the move to the next page.
+ * A second hold would spend a token and take a second slot, so the lock stays
+ * until a failure, or until the browser shows the page again from its
+ * back/forward cache: the visitor came back from confirm, which gave that hold
+ * back. The selection and the hold travel as a draft in sessionStorage, keyed by
  * slug, because the confirm page is a separate document.
  */
 export function useHandleContinue(
@@ -140,16 +102,15 @@ export function useHandleContinue(
 ) {
   const takeHold = useTakeHold();
   const queryClient = useQueryClient();
-  const inFlightRef = useInFlightHold();
+  const inFlight = usePendingUntilLeave();
   const recentRefusal = useRecentRefusal();
 
   function takeHoldAndContinue(selection: SelectedSlot) {
-    if (!complex) return;
+    if (!complex || !inFlight.start('send')) return;
     const pageSlug = String(slug);
     const slotInfo = buildConfirmState(complex, selection, dateStr);
     const previous = readConfirmDraft(pageSlug)?.holdToken;
 
-    inFlightRef.current = true;
     takeHold.mutate(holdRequest(slotInfo, challenge.token, previous), {
       onSuccess: (hold) => {
         saveConfirmDraft(pageSlug, {
@@ -160,7 +121,7 @@ export function useHandleContinue(
         navigateTo(`${publicComplexPath(pageSlug)}/book/confirm`);
       },
       onError: (error) => {
-        inFlightRef.current = false;
+        inFlight.stop();
         const message = holdRefusalCopy(error);
         recentRefusal.remember(slotKey(slotInfo), error, message);
         toast.error(message, REFUSAL_TOAST);
@@ -176,16 +137,18 @@ export function useHandleContinue(
     });
   }
 
-  const continueOnceSolved = useContinueOnceSolved(challenge.token, takeHoldAndContinue);
+  const { park, parked } = useParkedUntilSolved<SelectedSlot>(challenge, takeHoldAndContinue);
 
-  return function handleContinue(selection: SelectedSlot | null = selectedSlot) {
-    if (!complex || !selection || !mpConnected || inFlightRef.current) return;
+  function handleContinue(selection: SelectedSlot | null = selectedSlot) {
+    if (!complex || !selection || !mpConnected || inFlight.isHeld()) return;
     if (recentRefusal.repeat(slotKey(buildConfirmState(complex, selection, dateStr)))) return;
     if (challenge.required && !challenge.token) {
-      continueOnceSolved(selection);
+      park(selection);
       toast.info(t.publicBooking.holdChallengePending, CHALLENGE_TOAST);
       return;
     }
     takeHoldAndContinue(selection);
-  };
+  }
+
+  return { handleContinue, pending: parked || inFlight.pending !== null };
 }

@@ -98,7 +98,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         <section class="owner-band mt-16" aria-labelledby="sumar-complejo">
           <h2 id="sumar-complejo" class="text-2xl font-bold tracking-tight">¿Tenés un complejo?</h2>
           <p class="mt-2 max-w-xl text-vibe-muted">Al sumarlo gratis a Vibe aparece en esta lista. Los clientes ven las canchas y los horarios libres, y reservan con seña.</p>
-          <a href="https://app.vibe.com.ar/register" rel="noopener" class="mt-5 inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green">Sumar mi complejo gratis</a>
+          <a href="https://app.vibe.com.ar/register" rel="noopener" class="mt-5 inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green transition active:scale-[0.98]">Sumar mi complejo gratis</a>
         </section>
       </>
     ) : (
@@ -107,7 +107,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
         <p class="mt-3 text-base text-vibe-muted">{unavailable.lead}</p>
         <a
           href="/"
-          class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
+          class="mt-6 inline-flex min-h-11 w-fit items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green transition active:scale-[0.98]"
         >
           Volver al inicio
         </a>
@@ -133,6 +133,7 @@ if (status === 503) Astro.response.headers.set('Retry-After', '60');
     overflow-wrap: anywhere; transition: background-color 0.2s;
   }
   .city-row:hover { background: rgb(255 255 255 / 0.04); }
+  .city-row:active { background: rgb(255 255 255 / 0.09); }
   .city-row:focus-visible { outline: 2px solid #1db954; outline-offset: -2px; }
   .owner-band {
     padding: 2rem; border-radius: 1.5rem;

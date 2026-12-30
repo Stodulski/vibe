@@ -69,6 +69,7 @@ export const bookings = {
   createError: 'Error al crear la reserva',
   slotOccupied: 'El horario ya está ocupado',
   updateSuccess: 'Reserva actualizada',
+  slotsLoadError: 'No se pudieron cargar los horarios ocupados.',
   paymentConfirmed: 'Pago confirmado',
   paymentMethod: 'Método de pago',
   paymentAmount: 'Monto',

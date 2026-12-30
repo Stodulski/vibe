@@ -4,7 +4,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { outcomeForStatus, tokenFromSearch, unsubscribe, unsubscribeUrl } from '../src/lib/unsubscribe.ts';
+import {
+  outcomeForStatus,
+  sendWithFeedback,
+  tokenFromSearch,
+  unsubscribe,
+  unsubscribeUrl,
+} from '../src/lib/unsubscribe.ts';
 
 const API = 'https://api.vibe.com.ar/api/v1';
 const ENDPOINT = 'https://api.vibe.com.ar/api/v1/public/email/unsubscribe';
@@ -62,4 +68,20 @@ test('a network failure asks the person to try again', async () => {
   }) as typeof fetch;
 
   assert.equal(await unsubscribe({ baseUrl: API, token: 'tok-1', fetchImpl }), 'retry');
+});
+
+test('while a retry is being sent the button says so, the old failure is gone and the label comes back', async () => {
+  const button = { disabled: false, textContent: 'Darme de baja' };
+  const status = { textContent: 'No se pudo completar la baja. Revisar la conexión e intentar de nuevo.' };
+  let answer: (outcome: 'done') => void = () => {};
+  const sent = sendWithFeedback(button, status, () => new Promise<'done'>((resolve) => (answer = resolve)));
+
+  assert.deepEqual(
+    { ...button, status: status.textContent },
+    { disabled: true, textContent: 'Procesando...', status: '' },
+  );
+
+  answer('done');
+  assert.equal(await sent, 'done');
+  assert.equal(button.textContent, 'Darme de baja');
 });

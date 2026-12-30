@@ -8,6 +8,12 @@ import { getDayName } from '../booking-calendar/helpers';
 import { splitByOpeningHours } from './slotGroups';
 import type { Schedule } from '@/shared/types/api.types';
 
+export interface SlotsState {
+  loading: boolean;
+  failed: boolean;
+  retry: () => void;
+}
+
 export function useBookingTimeSlots({
   open,
   complexId,
@@ -24,7 +30,22 @@ export function useBookingTimeSlots({
   schedules: Schedule[];
 }) {
   // Fetch existing bookings for the selected date to filter occupied slots.
-  const { data: existingBookings } = useBookings(open ? complexId : null, date);
+  const {
+    data: existingBookings,
+    isPending,
+    isError,
+    isFetching,
+    refetch,
+  } = useBookings(open ? complexId : null, date);
+  // Without that day's bookings every hour would read as free.
+  const unknown = !!date && existingBookings === undefined;
+  const slotsState: SlotsState = {
+    loading: unknown && (isFetching || (isPending && !isError)),
+    failed: unknown && isError && !isFetching,
+    retry: () => {
+      void refetch();
+    },
+  };
 
   const timeSlots = useMemo(() => {
     // Staff can book any hour of the day from this dashboard, not just the
@@ -81,5 +102,5 @@ export function useBookingTimeSlots({
     );
   }, [timeSlots, date, schedules]);
 
-  return { timeSlots, slotGroups };
+  return { timeSlots, slotGroups, slotsState };
 }

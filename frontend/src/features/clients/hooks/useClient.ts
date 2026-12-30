@@ -13,5 +13,7 @@ export function useClient(complexId: string | null, clientId: string | null) {
     queryFn: ({ signal }) => clientsApi.getById(id, cId, signal),
     enabled: !!complexId && !!clientId,
     staleTime: 5 * 60 * 1000,
+    // The drawer draws its own error and retry, 5xx included.
+    throwOnError: false,
   });
 }

@@ -7,6 +7,7 @@ import {
   Button,
   FormField,
   Input,
+  LoadingButton,
   useExitingValue,
 } from '@vibe/ui';
 import type { WaitlistTarget } from '../../api/types';
@@ -70,7 +71,7 @@ function WaitlistForm({ slug, request, onClose }: { slug: string; request: Waitl
   const [problem, setProblem] = useState<string | null>(null);
   const join = useJoinPlaceWaitlist(slug);
   const { challenge, generation, onTokenChange } = useHoldChallenge();
-  const send = useChallengedSubmit<{ target: WaitlistTarget; email: string }>(challenge, (data, token) => {
+  const { submit: send, waiting } = useChallengedSubmit<{ target: WaitlistTarget; email: string }>(challenge, (data, token) => {
     join.mutate({ ...data, token }, { onSettled: challenge.reset });
   });
 
@@ -119,7 +120,7 @@ function WaitlistForm({ slug, request, onClose }: { slug: string; request: Waitl
         />
       </FormField>
       <TurnstileField key={generation} onTokenChange={onTokenChange} />
-      <FormActions pending={join.isPending} submitLabel={request.submitLabel} onClose={onClose} />
+      <FormActions pending={join.isPending || waiting} submitLabel={request.submitLabel} onClose={onClose} />
     </form>
   );
 }
@@ -147,9 +148,15 @@ function FormActions({
 }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
-      <Button type="submit" size="lg" className="min-h-12 w-full sm:w-auto" disabled={pending}>
-        {pending ? t.sending : submitLabel}
-      </Button>
+      <LoadingButton
+        type="submit"
+        size="lg"
+        className="min-h-12 w-full sm:w-auto"
+        loading={pending}
+        loadingText={t.sending}
+      >
+        {submitLabel}
+      </LoadingButton>
       <Button type="button" variant="outline" size="lg" className="min-h-12 w-full sm:w-auto" onClick={onClose}>
         {t.cancel}
       </Button>

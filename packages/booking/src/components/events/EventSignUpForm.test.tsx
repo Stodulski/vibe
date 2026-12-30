@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { server } from '../../test/msw/server';
 import { renderBooking } from '../../test/booking';
 import { chooseOption } from '../../test/chooseOption';
+import { navigateTo } from '../../lib/navigation';
 import { EVENT, MEN_6_TO_8 } from '../../test/eventFixtures';
 import type { BookingConfig } from '../../config';
 import type { PublicOpenPlayEvent } from '../../api/types';
@@ -19,6 +20,7 @@ vi.mock('../../lib/navigation', () => ({ navigateTo: vi.fn() }));
 
 const turnstile = vi.hoisted(() => ({
   onSuccess: undefined as ((token: string) => void) | undefined,
+  onError: undefined as (() => void) | undefined,
   mounts: { count: 0 },
 }));
 
@@ -27,8 +29,9 @@ const turnstile = vi.hoisted(() => ({
 vi.mock('@marsidev/react-turnstile', async () => {
   const { useEffect } = await import('react');
   return {
-    Turnstile: (props: { onSuccess?: (token: string) => void }) => {
+    Turnstile: (props: { onSuccess?: (token: string) => void; onError?: () => void }) => {
       turnstile.onSuccess = props.onSuccess;
+      turnstile.onError = props.onError;
       useEffect(() => {
         turnstile.mounts.count += 1;
       }, []);
@@ -182,7 +185,6 @@ describe('EventSignUpForm declarations', () => {
     });
     expect(bodies[0]).toMatchObject({ gender: 'men', level: 7 });
   });
-
 });
 
 describe('EventSignUpForm declarations: refusals', () => {
@@ -270,6 +272,88 @@ describe('EventSignUpForm email', () => {
     await user.click(screen.getByRole('button', { name: /pagar/i }));
 
     expect(await screen.findByText(BOOKING_MESSAGES.validation.emailRequired)).toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+  });
+});
+
+/** A full 201 answer, so the form gets as far as the checkout. */
+function answerHeld(initPoint: string) {
+  const bodies: unknown[] = [];
+  server.use(
+    http.post('*/public/complexes/test-club/events/ev1/registrations', async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json(
+        {
+          registration: { status: 'held', held_until: '2030-01-01T12:00:00Z' },
+          token: 'tok',
+          event: EVENT,
+          mp_init_point: initPoint,
+          service_fee: 0,
+          total_price: 1000,
+        },
+        { status: 201 },
+      );
+    }),
+  );
+  return bodies;
+}
+
+/** The browser restoring this document from the back/forward cache. */
+function restorePage() {
+  const event = new Event('pageshow') as PageTransitionEvent;
+  Object.defineProperty(event, 'persisted', { value: true });
+  act(() => {
+    window.dispatchEvent(event);
+  });
+}
+
+const payButton = () => screen.getByRole('button', { name: /pagar/i });
+
+describe('EventSignUpForm: one sign-up per intent', () => {
+  beforeEach(resetTurnstile);
+
+  it('sends no second sign-up while the page leaves for the checkout, and opens again on back', async () => {
+    const bodies = answerHeld('https://mp.test/pay');
+    const user = userEvent.setup();
+    renderBooking(<EventSignUpForm slug="test-club" event={EVENT} />, { config: BASE_CONFIG });
+    await fillAndPay(user);
+    await waitFor(() => {
+      expect(navigateTo).toHaveBeenCalledWith('https://mp.test/pay');
+    });
+
+    await user.click(payButton());
+    expect(payButton()).toBeDisabled();
+    expect(bodies).toHaveLength(1);
+
+    restorePage();
+    expect(payButton()).toBeEnabled();
+  });
+
+  it('opens the button again when the server gives no payment link', async () => {
+    answerHeld('');
+    const user = userEvent.setup();
+    renderBooking(<EventSignUpForm slug="test-club" event={EVENT} />, { config: BASE_CONFIG });
+    await fillAndPay(user);
+
+    expect(await screen.findByText(t.paymentLinkError)).toBeInTheDocument();
+    expect(payButton()).toBeEnabled();
+  });
+
+  it('shows a sign-up waiting for the check as pending, and frees it when the check fails', async () => {
+    const bodies = captureSignUp();
+    const user = userEvent.setup();
+    renderBooking(<EventSignUpForm slug="test-club" event={EVENT} />, { config: TURNSTILE_CONFIG });
+    await fillAndPay(user);
+    expect(payButton()).toBeDisabled();
+
+    act(() => {
+      turnstile.onError?.();
+    });
+    expect(payButton()).toBeEnabled();
+    act(() => {
+      turnstile.onSuccess?.('late-token');
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
     expect(bodies).toHaveLength(0);
   });
 });

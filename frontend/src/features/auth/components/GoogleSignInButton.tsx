@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
+import { useLeavingPage } from '@/shared/hooks/useLeavingPage';
 import { env } from '@/shared/lib/env';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { readIntendedFrom } from '../hooks/authSuccess';
@@ -26,6 +28,7 @@ const t = ES_AR;
  */
 export function GoogleSignInButton() {
   const location = useLocation();
+  const { leaving, onLeaveClick } = useLeavingPage();
 
   // Where this person was heading before they were asked to sign in. Read
   // here, on the page that still knows it, because the click below leaves
@@ -43,9 +46,12 @@ export function GoogleSignInButton() {
   return (
     <a
       href={`${env.VITE_API_URL}/auth/google/start`}
+      aria-busy={leaving}
+      // Only shows that the page is leaving; the link itself does the navigating.
+      onClick={onLeaveClick}
       className="border-border-interactive bg-background text-foreground hover:border-border-interactive-hover hover:bg-accent focus-visible:ring-ring/50 flex h-11 w-full items-center justify-center gap-2 rounded-full border text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px]"
     >
-      <GoogleMark className="size-4" />
+      {leaving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <GoogleMark className="size-4" />}
       {t.auth.continueWithGoogle}
     </a>
   );

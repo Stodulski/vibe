@@ -1,3 +1,5 @@
+import { MoreHorizontal } from 'lucide-react';
+import { LoadingButton } from '@/shared/components/common/LoadingButton';
 import { keepTogether } from '@/shared/lib/keepTogether';
 import { formatEventDayShort } from '@/shared/lib/eventDates';
 import { ES_AR } from '@/shared/i18n/es_AR';
@@ -123,6 +125,7 @@ function MatchRow({
   courtFee,
   editable,
   locked,
+  removing,
 }: {
   /** The match's place in the category's playing order, counted from 1. */
   number: number;
@@ -132,6 +135,8 @@ function MatchRow({
   courtFee: { fee: number; actions: CourtFeeActions };
   editable: boolean;
   locked: boolean;
+  /** Its time is being removed. */
+  removing: boolean;
 }) {
   const score = resultText(match, lookups.pairs);
   const ready = !!match.pair1_id && !!match.pair2_id;
@@ -158,7 +163,13 @@ function MatchRow({
           )}
           <MatchCourtFee match={match} fee={courtFee.fee} pairs={lookups.pairs} groupNames={lookups.groupNames} />
         </div>
-        <OverflowMenu label={t.actionsLabel} items={items} />
+        {removing ? (
+          <LoadingButton loading variant="ghost" size="icon-sm" className="shrink-0" aria-label={t.unscheduling}>
+            <MoreHorizontal className="size-4" aria-hidden="true" />
+          </LoadingButton>
+        ) : (
+          <OverflowMenu label={t.actionsLabel} items={items} />
+        )}
       </div>
     </li>
   );
@@ -205,10 +216,19 @@ interface MatchesSectionProps extends Lookups {
   courtFee: { fee: number; actions: CourtFeeActions };
   /** False once the tournament or category is cancelled: matches are read only. */
   editable: boolean;
+  removingIds?: ReadonlySet<string> | undefined;
 }
 
 /** Every match with its court and time, and one menu per match with the actions it still offers. */
-export function MatchesSection({ matches, pairs, groupNames, actions, courtFee, editable }: MatchesSectionProps) {
+export function MatchesSection({
+  matches,
+  pairs,
+  groupNames,
+  actions,
+  courtFee,
+  editable,
+  removingIds,
+}: MatchesSectionProps) {
   const blocks = blocksOf(matches, groupNames);
   if (blocks.length === 0) return <p className="text-text-tertiary text-xs">{t.none}</p>;
   return (
@@ -226,6 +246,7 @@ export function MatchesSection({ matches, pairs, groupNames, actions, courtFee, 
                 actions={actions}
                 courtFee={courtFee}
                 editable={editable}
+                removing={!!removingIds?.has(match.id)}
                 locked={match.status === 'completed' && isCorrectionLocked(match, matches)}
               />
             ))}

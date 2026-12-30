@@ -36,10 +36,8 @@ function useClientsList(selectedComplexId: string | null) {
     };
   }, [searchInput]);
 
-  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useClients(
-    selectedComplexId,
-    debouncedSearch.trim(),
-  );
+  const { data, isLoading, isError, refetch, hasNextPage, fetchNextPage, isFetchingNextPage, isPlaceholderData } =
+    useClients(selectedComplexId, debouncedSearch.trim());
 
   const sentinelRef = useIntersectionObserver(
     useCallback(() => {
@@ -50,7 +48,11 @@ function useClientsList(selectedComplexId: string | null) {
 
   const clients = useMemo(() => data?.pages.flatMap((p) => p.clients) ?? [], [data]);
 
+  // The rows on screen answer an older search while either is true.
+  const isSearching = searchInput.trim() !== debouncedSearch.trim() || isPlaceholderData;
+
   return {
+    isSearching,
     searchInput,
     setSearchInput,
     clients,

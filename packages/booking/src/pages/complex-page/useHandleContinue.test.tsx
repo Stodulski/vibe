@@ -8,6 +8,7 @@ import type { PublicComplex } from '../../api/types';
 import type { SelectedSlot } from '../../components/CourtSelector';
 import { useHandleContinue } from './useHandleContinue';
 import { readConfirmDraft } from '../../lib/handoff';
+import { BOOKING_MESSAGES } from '../../messages';
 import type { HoldChallenge } from './useHoldChallenge';
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
@@ -73,14 +74,14 @@ describe('useHandleContinue: one intent, one hold', () => {
     const { result } = renderContinue();
 
     act(() => {
-      result.current(selection);
+      result.current.handleContinue(selection);
     });
     await waitFor(() => {
       expect(assignSpy).toHaveBeenCalledTimes(1);
     });
     // "Reservar" tapped while the confirm page is still loading.
     act(() => {
-      result.current(selection);
+      result.current.handleContinue(selection);
     });
     await new Promise((resolve) => setTimeout(resolve, 20));
 
@@ -93,7 +94,7 @@ describe('useHandleContinue: one intent, one hold', () => {
 
     for (let tap = 1; tap <= 2; tap++) {
       act(() => {
-        result.current(selection);
+        result.current.handleContinue(selection);
       });
       await waitFor(() => {
         expect(toast.error).toHaveBeenCalledTimes(tap);
@@ -110,8 +111,8 @@ describe('useHandleContinue: one intent, one hold', () => {
     const { result } = renderContinue({ required: true, token: undefined, reset: () => undefined });
 
     act(() => {
-      result.current(selection);
-      result.current(selection);
+      result.current.handleContinue(selection);
+      result.current.handleContinue(selection);
     });
 
     const ids = vi.mocked(toast.info).mock.calls.map((call) => call[1]?.id);
@@ -127,7 +128,7 @@ describe('useHandleContinue: back from confirm, on any client clock', () => {
     );
     const { result } = renderContinue();
     act(() => {
-      result.current(selection);
+      result.current.handleContinue(selection);
     });
     await waitFor(() => {
       expect(assignSpy).toHaveBeenCalledTimes(1);
@@ -140,7 +141,7 @@ describe('useHandleContinue: back from confirm, on any client clock', () => {
       window.dispatchEvent(restore);
     });
     act(() => {
-      result.current(selection);
+      result.current.handleContinue(selection);
     });
 
     await waitFor(() => {
@@ -159,7 +160,7 @@ describe('useHandleContinue: back from confirm, on any client clock', () => {
     );
     const { result } = renderContinue();
     act(() => {
-      result.current(selection);
+      result.current.handleContinue(selection);
     });
     await waitFor(() => {
       expect(assignSpy).toHaveBeenCalledTimes(1);
@@ -194,9 +195,13 @@ function renderWithToken(token: string | undefined) {
     { wrapper: createBookingWrapper(), initialProps: { current: challenge(token) } },
   );
   return {
+    pending: () => view.result.current.pending,
+    failChallenge: () => {
+      view.rerender({ current: { ...challenge(undefined), failures: 1 } });
+    },
     tap: () => {
       act(() => {
-        view.result.current(selection);
+        view.result.current.handleContinue(selection);
       });
     },
     setToken: (value: string | undefined) => {
@@ -246,5 +251,79 @@ describe('useHandleContinue: a refusal stays the answer for a quick second tap',
     } finally {
       clock.mockRestore();
     }
+  });
+});
+
+const newHold = () =>
+  HttpResponse.json({ hold: { token: 'hold-new', expires_at: '2030-01-01T12:15:00Z' } }, { status: 201 });
+
+describe('useHandleContinue: pending', () => {
+  it('stays pending while the page leaves and clears when the browser shows it again', async () => {
+    countHolds(newHold);
+    const { result } = renderContinue();
+
+    act(() => {
+      result.current.handleContinue(selection);
+    });
+    await waitFor(() => {
+      expect(assignSpy).toHaveBeenCalledTimes(1);
+    });
+    expect(result.current.pending).toBe(true);
+
+    const restore = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(restore, 'persisted', { value: true });
+    act(() => {
+      window.dispatchEvent(restore);
+    });
+    expect(result.current.pending).toBe(false);
+  });
+
+  it('is not pending after a refused hold', async () => {
+    refuseWithCooldown();
+    const page = renderWithToken('tok-1');
+
+    page.tap();
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledTimes(1);
+    });
+
+    expect(page.pending()).toBe(false);
+  });
+
+  it('drops a court waiting for the check when the check fails', async () => {
+    const count = countHolds(newHold);
+    const page = renderWithToken(undefined);
+    page.tap();
+    expect(page.pending()).toBe(true);
+
+    page.failChallenge();
+    expect(page.pending()).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(BOOKING_MESSAGES.publicBooking.turnstileChallengeError, expect.anything());
+    page.setToken('tok-late');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(count.holds).toBe(0);
+  });
+});
+
+describe('useHandleContinue: a check that never answers', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('releases the waiting court after a while, and a late token takes no hold', async () => {
+    const count = countHolds(newHold);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const page = renderWithToken(undefined);
+    page.tap();
+    act(() => {
+      vi.advanceTimersByTime(20_000);
+    });
+
+    expect(page.pending()).toBe(false);
+    expect(toast.error).toHaveBeenCalledWith(expect.any(String), expect.anything());
+    page.setToken('tok-late');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(count.holds).toBe(0);
   });
 });

@@ -115,4 +115,5 @@ export const auth = {
   inAppBrowserOpenIOSInstruction: 'Tocar el botón ··· o el ícono para compartir y elegir "Abrir en el navegador".',
   inAppBrowserCopyLink: 'Copiar enlace',
   inAppBrowserLinkCopied: 'Enlace copiado',
+  inAppBrowserCopyError: 'No se pudo copiar el enlace. Copiar la dirección desde la barra del navegador.',
 } as const;

@@ -148,7 +148,7 @@ const errorLead = status === 404 ? t.publicBooking.complexNotFoundDescription : 
           {gone.cityHref && (
             <a
               href={gone.cityHref}
-              class="inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green"
+              class="inline-flex min-h-11 items-center rounded-full bg-vibe-green px-6 font-semibold text-vibe-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vibe-green transition active:scale-[0.98]"
             >
               Ver canchas en {gone.city}
             </a>
@@ -193,7 +193,7 @@ const errorLead = status === 404 ? t.publicBooking.complexNotFoundDescription : 
         <p class="text-text-secondary text-sm">{errorLead}</p>
         <a
           href="/"
-          class="bg-primary-500 text-text-inverse inline-flex min-h-12 w-fit items-center rounded-xl px-6 font-semibold"
+          class="bg-primary-500 text-text-inverse inline-flex min-h-12 w-fit items-center rounded-xl px-6 font-semibold transition active:scale-[0.98]"
         >
           {t.layout.backHome}
         </a>

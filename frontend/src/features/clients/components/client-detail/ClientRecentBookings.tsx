@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { cn, formatDateShort } from '@/shared/lib/utils';
+import { ClientDetailLoadError, ClientDetailRowsSkeleton } from './ClientDetailPreview';
 import { BookingStatusText } from '@/shared/components/common/StatusBadges';
 import { bookingDisplayStatus, type Booking } from '@/shared/types/api.types';
 
@@ -10,15 +11,32 @@ interface ClientRecentBookingsProps {
   bookings: Booking[];
   onSelect: (booking: Booking) => void;
   className?: string;
+  /** The bookings have not arrived yet. */
+  isPending: boolean;
+  isError: boolean;
+  retrying: boolean;
+  onRetry: () => void;
 }
 
-export function ClientRecentBookings({ bookings, onSelect, className }: ClientRecentBookingsProps) {
+export function ClientRecentBookings({
+  bookings,
+  onSelect,
+  className,
+  isPending,
+  isError,
+  retrying,
+  onRetry,
+}: ClientRecentBookingsProps) {
   return (
     <div className={cn('flex flex-col space-y-3', className)}>
       <h3 className="text-micro text-text-tertiary shrink-0 font-semibold tracking-wider uppercase">
         {t.clients.recentBookings}
       </h3>
-      {bookings.length === 0 ? (
+      {isError ? (
+        <ClientDetailLoadError onRetry={onRetry} retrying={retrying} />
+      ) : isPending ? (
+        <ClientDetailRowsSkeleton />
+      ) : bookings.length === 0 ? (
         <p className="text-text-tertiary py-4 text-center text-sm">{t.common.noResults}</p>
       ) : (
         <div className="divide-border-subtle min-h-0 flex-1 divide-y overflow-y-auto pb-4">

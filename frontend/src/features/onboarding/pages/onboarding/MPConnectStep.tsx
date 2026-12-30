@@ -9,11 +9,21 @@ interface MPConnectStepProps {
   mpConnected: boolean;
   mpAuthUrl: string | null;
   onConnectClick: () => void;
+  statusFailed?: boolean | undefined;
+  onRetryStatus?: (() => void) | undefined;
   onBack: () => void;
   onFinish: () => void;
 }
 
-export function MPConnectStep({ mpConnected, mpAuthUrl, onConnectClick, onBack, onFinish }: MPConnectStepProps) {
+export function MPConnectStep({
+  mpConnected,
+  mpAuthUrl,
+  onConnectClick,
+  statusFailed,
+  onRetryStatus,
+  onBack,
+  onFinish,
+}: MPConnectStepProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -35,7 +45,13 @@ export function MPConnectStep({ mpConnected, mpAuthUrl, onConnectClick, onBack, 
             <span className="block">{t.serviceFee.ownerInfoYou}</span>
           </p>
 
-          <MPConnectStatus mpConnected={mpConnected} mpAuthUrl={mpAuthUrl} onConnectClick={onConnectClick} />
+          <MPConnectStatus
+            mpConnected={mpConnected}
+            mpAuthUrl={mpAuthUrl}
+            onConnectClick={onConnectClick}
+            statusFailed={statusFailed}
+            onRetryStatus={onRetryStatus}
+          />
 
           {/* Whether this step is required, answered where the choice is made.
               A "you can already take bookings" block used to sit here, which

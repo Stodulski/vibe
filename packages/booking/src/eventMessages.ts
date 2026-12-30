@@ -46,6 +46,8 @@ export const EVENT_MESSAGES = {
   confirmedDescription: 'Te esperamos. Conviene guardar esta página: desde aquí se puede cancelar el lugar.',
   processingTitle: 'Estamos confirmando el pago',
   processingDescription: 'Puede demorar unos minutos. Esta página se actualiza sola.',
+  unpaidRelease: (time: string) =>
+    `Si no se completó el pago, el lugar se libera a las ${time} y después se puede volver a anotar.`,
   underReviewTitle: 'Pago en revisión',
   underReviewDescription: 'Mercado Pago lo está revisando. Puede demorar. Cuando se confirme, el lugar queda reservado.',
   expiredTitle: 'Se terminó el tiempo',

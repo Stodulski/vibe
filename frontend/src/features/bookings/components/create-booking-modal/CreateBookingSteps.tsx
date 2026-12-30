@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StepPanel } from '@/shared/components/common/StepPanel';
 import { StepIndicator } from '@/shared/components/common/StepIndicator';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { submitHandler } from '@/shared/lib/form';
@@ -110,15 +111,17 @@ export function CreateBookingSteps({
           })}
           className="space-y-5"
         >
-          <CreateBookingFormBody
-            step={step}
-            form={form}
-            onClose={onClose}
-            onNext={(fromStep) => {
-              void goNext(fromStep);
-            }}
-            onBack={goBack}
-          />
+          <StepPanel step={step} className="space-y-5">
+            <CreateBookingFormBody
+              step={step}
+              form={form}
+              onClose={onClose}
+              onNext={(fromStep) => {
+                void goNext(fromStep);
+              }}
+              onBack={goBack}
+            />
+          </StepPanel>
         </form>
       )}
     </>

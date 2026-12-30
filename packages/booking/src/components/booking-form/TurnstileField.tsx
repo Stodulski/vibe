@@ -6,7 +6,7 @@ import { BOOKING_MESSAGES } from '../../messages';
 const t = BOOKING_MESSAGES;
 
 interface TurnstileFieldProps {
-  /** Called with the solved token, or `undefined` once it is gone (expired, errored). */
+  /** Called with the solved token, or `undefined` once it is gone (expired, timed out, errored). */
   onTokenChange: (token: string | undefined) => void;
 }
 
@@ -46,6 +46,10 @@ export function TurnstileField({ onTokenChange }: TurnstileFieldProps) {
             setChallengeFailed(false);
             setSolved(true);
             onTokenChange(token);
+          }}
+          onTimeout={() => {
+            setSolved(false);
+            onTokenChange(undefined);
           }}
           onExpire={() => {
             setSolved(false);
