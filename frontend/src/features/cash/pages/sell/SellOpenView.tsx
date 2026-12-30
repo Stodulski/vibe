@@ -51,7 +51,7 @@ function SellMobileCart({ itemCount, total, open, onOpenChange, cartPanel }: Sel
 
 interface SellOpenViewNoticesProps {
   isError: boolean;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
   droppedStaleNotice: boolean;
   onDismissDroppedStaleNotice: () => void;
   droppedBalancesNotice: boolean;
@@ -210,9 +210,7 @@ export function SellOpenView({ complexId, sessionId, state }: SellOpenViewProps)
     <div className="space-y-8 pb-24 lg:pb-0">
       <SellOpenViewNotices
         isError={state.productsQuery.isError && !!state.productsQuery.data}
-        onRetry={() => {
-          void state.productsQuery.refetch();
-        }}
+        onRetry={() => state.productsQuery.refetch()}
         droppedStaleNotice={state.droppedStaleNotice}
         onDismissDroppedStaleNotice={state.dismissDroppedStaleNotice}
         droppedBalancesNotice={state.droppedBalancesNotice}

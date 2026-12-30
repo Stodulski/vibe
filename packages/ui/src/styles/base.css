@@ -39,6 +39,15 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  /* Progress is information, not decoration: a frozen spinner reads as stuck,
+     and a bar that jumps to full reads as finished. */
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .animate-progress-120s {
+    animation-duration: 120s !important;
+  }
 }
 
 :focus-visible {
@@ -254,8 +263,14 @@ html body[data-scroll-locked] {
   padding-right: env(safe-area-inset-right, 0);
 }
 
+/* Longhands, and colours listed too: this rule is unlayered, so a `transition`
+   shorthand here would silently replace an element's `transition-colors`. */
 .press-scale {
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition-property:
+    color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, box-shadow, opacity,
+    transform, scale;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-out);
 }
 .press-scale:active {
   transform: scale(0.98);

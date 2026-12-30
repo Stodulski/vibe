@@ -13,6 +13,7 @@ import { categoryTitle } from '@/shared/lib/traitLabels';
 import { ScheduleFields } from './schedule-dialog/ScheduleFields';
 import { useScheduleForm } from './schedule-dialog/useScheduleForm';
 import type { CourtWithPrices, Tournament, TournamentCategory, TournamentMatch } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.schedule;
 
@@ -26,8 +27,11 @@ interface ScheduleMatchDialogProps {
   courts: CourtWithPrices[];
 }
 
-/** Gives a match a court, a day and a time. Mounted only while open, so every opening starts from the match's own hours. */
+/** Gives a match a court, a day and a time. Every opening starts from the match's own hours. */
 export function ScheduleMatchDialog({ open, onClose, match, ...rest }: ScheduleMatchDialogProps) {
+  // Cleared as the dialog closes; keep it through the exit animation.
+  const shown = useExitingValue(open ? match : null);
+
   return (
     <Dialog
       open={open}
@@ -36,7 +40,7 @@ export function ScheduleMatchDialog({ open, onClose, match, ...rest }: ScheduleM
       }}
     >
       <DialogContent className="sm:max-w-lg">
-        {open && match && <ScheduleBody match={match} onClose={onClose} {...rest} />}
+        {shown && <ScheduleBody key={shown.id} match={shown} onClose={onClose} {...rest} />}
       </DialogContent>
     </Dialog>
   );

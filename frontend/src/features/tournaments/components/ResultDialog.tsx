@@ -13,6 +13,7 @@ import { SetRows } from './result-dialog/SetRows';
 import { SidePicker } from './result-dialog/SidePicker';
 import { useResultForm, type ResultMode } from './result-dialog/useResultForm';
 import type { TournamentCategory, TournamentMatch, TournamentOwnerPair } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.result;
 
@@ -32,8 +33,11 @@ interface ResultDialogProps {
   pairs: Map<string, TournamentOwnerPair>;
 }
 
-/** Loads or corrects a match's result: only the winner, the sets (as many as the category plays) or a walkover. Mounted only while open. */
+/** Loads or corrects a match's result: only the winner, the sets (as many as the category plays) or a walkover. */
 export function ResultDialog({ open, onClose, match, pairs, ...rest }: ResultDialogProps) {
+  // Cleared as the dialog closes; keep it through the exit animation.
+  const shown = useExitingValue(open ? match : null);
+
   return (
     <Dialog
       open={open}
@@ -42,7 +46,7 @@ export function ResultDialog({ open, onClose, match, pairs, ...rest }: ResultDia
       }}
     >
       <DialogContent className="sm:max-w-md">
-        {open && match && <ResultBody match={match} pairs={pairs} onClose={onClose} {...rest} />}
+        {shown && <ResultBody key={shown.id} match={shown} pairs={pairs} onClose={onClose} {...rest} />}
       </DialogContent>
     </Dialog>
   );

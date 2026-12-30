@@ -67,6 +67,18 @@ describe('MovementFormDialog', () => {
     await expectCategoryOptions('expense', EXPENSE_CATEGORY_LABELS);
   });
 
+  it('starts from a blank form when it is reopened', async () => {
+    const user = userEvent.setup();
+    const props = { onClose: vi.fn(), complexId: 'c1', sessionId: 's1', kind: 'expense' as const };
+    const { rerender } = render(<MovementFormDialog open {...props} />);
+    await user.type(screen.getByRole('textbox', { name: /nota/i }), 'resto de ayer');
+
+    rerender(<MovementFormDialog open={false} {...props} />);
+    rerender(<MovementFormDialog open {...props} />);
+
+    expect(screen.getByRole('textbox', { name: /nota/i })).toHaveValue('');
+  });
+
   it('rejects submitting with no amount typed', async () => {
     const user = userEvent.setup();
     render(<MovementFormDialog open onClose={vi.fn()} complexId="c1" sessionId="s1" kind="expense" />);

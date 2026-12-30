@@ -16,7 +16,7 @@ interface CreateTournamentModalProps {
   complexId: string;
 }
 
-/** Mounted only while open, so every opening starts from a blank form. */
+/** The content unmounts once the dialog has closed, so every opening starts from a blank form. */
 export function CreateTournamentModal({ open, onClose, complexId }: CreateTournamentModalProps) {
   return (
     <Dialog
@@ -26,15 +26,11 @@ export function CreateTournamentModal({ open, onClose, complexId }: CreateTourna
       }}
     >
       <DialogContent className="sm:max-w-lg">
-        {open && (
-          <>
-            <DialogHeader>
-              <DialogTitle>{t.form.title}</DialogTitle>
-              <DialogDescription>{t.form.description}</DialogDescription>
-            </DialogHeader>
-            <CreateTournamentSteps complexId={complexId} onClose={onClose} />
-          </>
-        )}
+        <DialogHeader>
+          <DialogTitle>{t.form.title}</DialogTitle>
+          <DialogDescription>{t.form.description}</DialogDescription>
+        </DialogHeader>
+        <CreateTournamentSteps complexId={complexId} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );

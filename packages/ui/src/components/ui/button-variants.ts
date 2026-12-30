@@ -1,19 +1,19 @@
 import { cva } from 'class-variance-authority';
 
+// Touch feedback. Per variant rather than in the base, so `link` (running text) never scales.
+const press = 'active:scale-[0.98]';
+
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,scale] duration-(--duration-fast) ease-(--ease-out) outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive:
-          'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40',
-        outline:
-          'border border-border-interactive bg-background shadow-xs hover:border-border-interactive-hover hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50',
-        'destructive-outline':
-          'border border-error-border bg-background text-error-text shadow-xs hover:bg-error-bg/30 focus-visible:ring-error-text/20 dark:bg-input/30',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
+        default: `bg-primary text-primary-foreground hover:bg-primary/90 ${press}`,
+        destructive: `bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40 ${press}`,
+        outline: `border border-border-interactive bg-background shadow-xs hover:border-border-interactive-hover hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:hover:bg-input/50 ${press}`,
+        'destructive-outline': `border border-error-border bg-background text-error-text shadow-xs hover:bg-error-bg/30 focus-visible:ring-error-text/20 dark:bg-input/30 ${press}`,
+        secondary: `bg-secondary text-secondary-foreground hover:bg-secondary/80 ${press}`,
+        ghost: `hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 ${press}`,
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {

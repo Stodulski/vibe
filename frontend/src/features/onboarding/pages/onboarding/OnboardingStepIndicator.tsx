@@ -44,7 +44,7 @@ function OnboardingStepIndicatorItem({
         <div className="mx-1.5 h-px flex-1 sm:mx-3">
           <div
             className={cn(
-              'h-full rounded-full transition-[background-color] duration-500',
+              'h-full rounded-full transition-[background-color] duration-200',
               isCompleted ? 'bg-primary-500' : 'bg-border-subtle',
             )}
           />
@@ -53,7 +53,7 @@ function OnboardingStepIndicatorItem({
       <div className="flex flex-col items-center gap-1.5">
         <div
           className={cn(
-            'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-300 sm:size-10',
+            'flex size-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200 sm:size-10',
             isActive
               ? 'bg-primary-500 shadow-brand text-white'
               : isCompleted
@@ -69,7 +69,7 @@ function OnboardingStepIndicatorItem({
         </div>
         <span
           className={cn(
-            'text-xs font-medium transition-colors duration-300',
+            'text-xs font-medium transition-colors duration-200',
             isActive ? 'text-text-primary' : isCompleted ? 'text-primary-400' : 'text-text-tertiary',
           )}
         >

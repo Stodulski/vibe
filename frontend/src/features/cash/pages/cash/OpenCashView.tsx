@@ -63,13 +63,7 @@ export function OpenCashView({
 
   return (
     <div className={CASH_STACK_CLASS}>
-      {detailQuery.isError && (
-        <StaleDataNotice
-          onRetry={() => {
-            void detailQuery.refetch();
-          }}
-        />
-      )}
+      {detailQuery.isError && <StaleDataNotice onRetry={() => detailQuery.refetch()} />}
 
       <ExpectedCashCard session={session} summary={summary} movements={movements} />
 

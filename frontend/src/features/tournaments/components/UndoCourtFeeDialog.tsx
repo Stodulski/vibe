@@ -4,6 +4,7 @@ import { ES_AR } from '@/shared/i18n/es_AR';
 import { formatPrice } from '@/shared/lib/utils';
 import { useUndoCourtFee, type CourtFeeTarget } from '../hooks/useTournamentChanges';
 import { courtFeeErrorMessage } from '../lib/tournamentErrors';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR.tournaments.courtFee;
 
@@ -30,6 +31,9 @@ export function UndoCourtFeeDialog({
   amount,
 }: UndoCourtFeeDialogProps) {
   const undo = useUndoCourtFee(complexId, tournamentId);
+  // Both are emptied as the dialog closes; keep them through the exit animation.
+  const shownPairName = useExitingValue(open ? pairName : null) ?? pairName;
+  const shownAmount = useExitingValue(open ? amount : null) ?? amount;
   return (
     <ConfirmDialog
       open={open}
@@ -47,7 +51,7 @@ export function UndoCourtFeeDialog({
         });
       }}
       title={t.undoTitle}
-      description={t.undoDescription(pairName, formatPrice(amount))}
+      description={t.undoDescription(shownPairName, formatPrice(shownAmount))}
       confirmLabel={t.undoConfirm}
       variant="destructive"
       isLoading={undo.isPending}

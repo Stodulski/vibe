@@ -2,6 +2,7 @@ import { ConfirmDialog } from '@/shared/components/common/ConfirmDialog';
 import { ES_AR } from '@/shared/i18n/es_AR';
 import { useUpdateProduct } from '../hooks/useUpdateProduct';
 import type { Product } from '@/shared/types/api.types';
+import { useExitingValue } from '@/shared/hooks/useExitingValue';
 
 const t = ES_AR;
 
@@ -19,7 +20,9 @@ interface DeactivateProductDialogProps {
 export function DeactivateProductDialog({ product, onClose, complexId }: DeactivateProductDialogProps) {
   const updateProduct = useUpdateProduct(complexId);
   const open = !!product;
-  const willDeactivate = product?.active ?? true;
+  // Keeps the copy of the direction being confirmed while the dialog closes.
+  const shown = useExitingValue(product);
+  const willDeactivate = shown?.active ?? true;
 
   return (
     <ConfirmDialog

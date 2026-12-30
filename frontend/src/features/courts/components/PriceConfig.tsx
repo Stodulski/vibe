@@ -38,10 +38,6 @@ interface PriceConfigProps {
  * dialog wrote for every day before it read schedules at all.
  */
 export function PriceConfig({ open, onClose, complexId, court }: PriceConfigProps) {
-  const { data: complex, isLoading: complexLoading } = useComplex(complexId);
-  const { data: schedules, isLoading: schedulesLoading } = useSchedules(complexId, complex?.slug);
-  const isLoading = complexLoading || schedulesLoading;
-
   return (
     <Dialog
       open={open}
@@ -56,14 +52,20 @@ export function PriceConfig({ open, onClose, complexId, court }: PriceConfigProp
           </DialogTitle>
         </DialogHeader>
 
-        {isLoading ? (
-          <PriceFormSkeleton />
-        ) : (
-          <PriceForm complexId={complexId} court={court} schedules={schedules ?? []} onClose={onClose} />
-        )}
+        <PriceConfigBody complexId={complexId} court={court} onClose={onClose} />
       </DialogContent>
     </Dialog>
   );
+}
+
+/** Lives inside the dialog content, so a closed dialog subscribes to no query. */
+function PriceConfigBody({ complexId, court, onClose }: Omit<PriceConfigProps, 'open'>) {
+  const { data: complex, isLoading: complexLoading } = useComplex(complexId);
+  const { data: schedules, isLoading: schedulesLoading } = useSchedules(complexId, complex?.slug);
+
+  if (complexLoading || schedulesLoading) return <PriceFormSkeleton />;
+
+  return <PriceForm complexId={complexId} court={court} schedules={schedules ?? []} onClose={onClose} />;
 }
 
 function PriceForm({

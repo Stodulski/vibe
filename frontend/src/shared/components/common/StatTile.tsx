@@ -56,7 +56,7 @@ function StatTileProgressBar({ label, progressBar }: { label: string; progressBa
       aria-label={`${label}: ${String(pct)}%`}
     >
       <div
-        className="bg-primary-500 h-1 rounded-full transition-[width] duration-700 ease-out"
+        className="bg-primary-500 h-1 rounded-full transition-[width] duration-200 ease-out"
         style={{ width: `${String(pct)}%` }}
       />
     </div>
