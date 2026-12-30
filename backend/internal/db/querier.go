@@ -44,11 +44,18 @@ type Querier interface {
 	// Only a live event can be cancelled; a second cancel finds nothing.
 	CancelOpenPlayEvent(ctx context.Context, arg CancelOpenPlayEventParams) (OpenPlayEvent, error)
 	// The owner cancelling an event ends every registration of it at once. The rows
-	// come back with their previous status, so the caller knows which were paid.
+	// come back with their previous status, so the caller knows which were paid. The
+	// ones still held are marked due a payment check, as CancelOpenPlayRegistration
+	// does.
 	CancelOpenPlayEventRegistrations(ctx context.Context, eventID pgtype.UUID) ([]CancelOpenPlayEventRegistrationsRow, error)
 	// refund_owed marks, in the cancellation's own write, that the money the
 	// registration holds is owed back (migration 040): the refund sweep finishes
 	// that refund if the request that cancelled never does.
+	// check_payment marks a spot let go while it was still held due a silent payment
+	// check: nothing else would ever find a payment of its checkout whose webhook
+	// was lost. It is due once the checkout closed with the hold, plus the three
+	// minutes an expiry waits. A spot already paid has its money in the ledger, so
+	// a check its earlier expiry left open is closed.
 	CancelOpenPlayRegistration(ctx context.Context, arg CancelOpenPlayRegistrationParams) (OpenPlayRegistration, error)
 	CancelTournament(ctx context.Context, arg CancelTournamentParams) (Tournament, error)
 	// Ending a series cancels one of its occurrences, but only while it is still
@@ -618,9 +625,9 @@ type Querier interface {
 	// The pairs a draw is made of: paid sign-ups that have not withdrawn, in the
 	// owner's seed order where there is one (unseeded last), then by sign-up.
 	ListDrawablePairs(ctx context.Context, categoryID pgtype.UUID) ([]TournamentPair, error)
-	// The expired holds whose checkout MercadoPago is due to be asked about, oldest
-	// first. Only an expired row is a candidate: a late payment that confirmed it
-	// meanwhile already answered the question.
+	// The holds that ended unpaid (expired, or cancelled while still held) whose
+	// checkout MercadoPago is due to be asked about, oldest first. A confirmed row is
+	// no candidate: the late payment that confirmed it already answered the question.
 	ListDueRegistrationPaymentChecks(ctx context.Context, pageLimit int32) ([]ListDueRegistrationPaymentChecksRow, error)
 	ListFinishSignupNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFinishSignupNudgeCandidatesRow, error)
 	// A complex that can be booked (a live court with a price) and has no booking

@@ -55,7 +55,10 @@ func (q *Queries) CancelOpenPlayEvent(ctx context.Context, arg CancelOpenPlayEve
 
 const cancelOpenPlayEventRegistrations = `-- name: CancelOpenPlayEventRegistrations :many
 UPDATE open_play_registrations r
-SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = 'owner'
+SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = 'owner',
+    payment_check_due_at = CASE WHEN r.status = 'held'
+                                THEN GREATEST(NOW(), r.held_until) + INTERVAL '3 minutes' END,
+    payment_check_notify = false
 FROM open_play_registrations old
 WHERE r.event_id = $1 AND r.status IN ('held', 'confirmed') AND old.id = r.id
 RETURNING r.id, old.status AS previous_status
@@ -67,7 +70,9 @@ type CancelOpenPlayEventRegistrationsRow struct {
 }
 
 // The owner cancelling an event ends every registration of it at once. The rows
-// come back with their previous status, so the caller knows which were paid.
+// come back with their previous status, so the caller knows which were paid. The
+// ones still held are marked due a payment check, as CancelOpenPlayRegistration
+// does.
 func (q *Queries) CancelOpenPlayEventRegistrations(ctx context.Context, eventID pgtype.UUID) ([]CancelOpenPlayEventRegistrationsRow, error) {
 	rows, err := q.db.Query(ctx, cancelOpenPlayEventRegistrations, eventID)
 	if err != nil {
@@ -91,22 +96,36 @@ func (q *Queries) CancelOpenPlayEventRegistrations(ctx context.Context, eventID 
 const cancelOpenPlayRegistration = `-- name: CancelOpenPlayRegistration :one
 UPDATE open_play_registrations
 SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = $1,
-    refund_intent_at = CASE WHEN $2::bool THEN NOW() END
-WHERE id = $3 AND status IN ('held', 'confirmed')
+    refund_intent_at = CASE WHEN $2::bool THEN NOW() END,
+    payment_check_due_at = CASE WHEN status = 'held' AND $3::bool
+                                THEN GREATEST(NOW(), held_until) + INTERVAL '3 minutes' END,
+    payment_check_notify = false
+WHERE id = $4 AND status IN ('held', 'confirmed')
 RETURNING id, event_id, complex_id, first_name, last_name, phone, email, status, price, service_fee, held_until, access_token_hash, hold_ip, confirmed_at, cancelled_at, cancelled_by, created_at, updated_at, player_gender, player_level, refund_intent_at, reminder_sent_at, payment_check_due_at, payment_checks, payment_check_notify
 `
 
 type CancelOpenPlayRegistrationParams struct {
-	CancelledBy pgtype.Text `json:"cancelled_by"`
-	RefundOwed  bool        `json:"refund_owed"`
-	ID          pgtype.UUID `json:"id"`
+	CancelledBy  pgtype.Text `json:"cancelled_by"`
+	RefundOwed   bool        `json:"refund_owed"`
+	CheckPayment bool        `json:"check_payment"`
+	ID           pgtype.UUID `json:"id"`
 }
 
 // refund_owed marks, in the cancellation's own write, that the money the
 // registration holds is owed back (migration 040): the refund sweep finishes
 // that refund if the request that cancelled never does.
+// check_payment marks a spot let go while it was still held due a silent payment
+// check: nothing else would ever find a payment of its checkout whose webhook
+// was lost. It is due once the checkout closed with the hold, plus the three
+// minutes an expiry waits. A spot already paid has its money in the ledger, so
+// a check its earlier expiry left open is closed.
 func (q *Queries) CancelOpenPlayRegistration(ctx context.Context, arg CancelOpenPlayRegistrationParams) (OpenPlayRegistration, error) {
-	row := q.db.QueryRow(ctx, cancelOpenPlayRegistration, arg.CancelledBy, arg.RefundOwed, arg.ID)
+	row := q.db.QueryRow(ctx, cancelOpenPlayRegistration,
+		arg.CancelledBy,
+		arg.RefundOwed,
+		arg.CheckPayment,
+		arg.ID,
+	)
 	var i OpenPlayRegistration
 	err := row.Scan(
 		&i.ID,
@@ -613,7 +632,7 @@ func (q *Queries) InsertOpenPlayRegistration(ctx context.Context, arg InsertOpen
 const listDueRegistrationPaymentChecks = `-- name: ListDueRegistrationPaymentChecks :many
 SELECT id, complex_id, event_id, payment_checks, payment_check_notify
 FROM open_play_registrations
-WHERE status = 'expired' AND payment_check_due_at <= NOW()
+WHERE status IN ('expired', 'cancelled') AND payment_check_due_at <= NOW()
 ORDER BY payment_check_due_at
 LIMIT $1::int
 `
@@ -626,9 +645,9 @@ type ListDueRegistrationPaymentChecksRow struct {
 	PaymentCheckNotify bool        `json:"payment_check_notify"`
 }
 
-// The expired holds whose checkout MercadoPago is due to be asked about, oldest
-// first. Only an expired row is a candidate: a late payment that confirmed it
-// meanwhile already answered the question.
+// The holds that ended unpaid (expired, or cancelled while still held) whose
+// checkout MercadoPago is due to be asked about, oldest first. A confirmed row is
+// no candidate: the late payment that confirmed it already answered the question.
 func (q *Queries) ListDueRegistrationPaymentChecks(ctx context.Context, pageLimit int32) ([]ListDueRegistrationPaymentChecksRow, error) {
 	rows, err := q.db.Query(ctx, listDueRegistrationPaymentChecks, pageLimit)
 	if err != nil {

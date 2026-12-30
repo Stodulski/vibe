@@ -297,12 +297,13 @@ func (m *Store) ListRegistrations(ctx context.Context, eventID uuid.UUID, liveOn
 // CancelRegistration ends one registration: the person giving up their spot, or
 // an owner action. It answers ErrNotCancellable for one that is already over.
 // No refund is marked as owed: the caller of a cancellation that owes one uses
-// CancelByParticipant.
+// CancelByParticipant. Nor is a payment check: it gives back a spot whose checkout
+// could not be created, so there was no link to pay.
 func (m *Store) CancelRegistration(ctx context.Context, id uuid.UUID, by string) (*Registration, error) {
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
 
-	return cancelRegistration(ctx, m.Q, id, by, false)
+	return cancelRegistration(ctx, m.Q, id, by, false, false)
 }
 
 // ParticipantCancel is a spot cancelled by its person or by the owner, and
@@ -342,7 +343,8 @@ func (m *Store) CancelByOwner(ctx context.Context, id uuid.UUID) (*ParticipantCa
 
 // cancelUnderLocks ends a registration under the event's row lock and, for a
 // tournament pair, the category's after it. owed decides, from whether the
-// category had its draw, whether the refund is marked owed.
+// category had its draw, whether the refund is marked owed. A spot still held is
+// marked due a payment check (DuePaymentChecks) in the same write.
 func (m *Store) cancelUnderLocks(ctx context.Context, id uuid.UUID, by string, owed func(drawn bool) bool) (*ParticipantCancel, error) {
 	ctx, cancel := data.TxContext(ctx)
 	defer cancel()
@@ -368,7 +370,7 @@ func (m *Store) cancelUnderLocks(ctx context.Context, id uuid.UUID, by string, o
 				return fmt.Errorf("events: lock the category: %w", err)
 			}
 		}
-		cancelled, err := cancelRegistration(ctx, q, id, by, owed(drawn))
+		cancelled, err := cancelRegistration(ctx, q, id, by, owed(drawn), true)
 		if err != nil {
 			return err
 		}
@@ -381,9 +383,9 @@ func (m *Store) cancelUnderLocks(ctx context.Context, id uuid.UUID, by string, o
 	return out, nil
 }
 
-func cancelRegistration(ctx context.Context, q *db.Queries, id uuid.UUID, by string, refundOwed bool) (*Registration, error) {
+func cancelRegistration(ctx context.Context, q *db.Queries, id uuid.UUID, by string, refundOwed, checkPayment bool) (*Registration, error) {
 	row, err := q.CancelOpenPlayRegistration(ctx, db.CancelOpenPlayRegistrationParams{
-		ID: data.UUIDToPg(id), CancelledBy: data.TextToPg(&by), RefundOwed: refundOwed,
+		ID: data.UUIDToPg(id), CancelledBy: data.TextToPg(&by), RefundOwed: refundOwed, CheckPayment: checkPayment,
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -421,8 +423,8 @@ func (m *Store) ExpireHolds(ctx context.Context) ([]ExpiredHold, error) {
 	return out, nil
 }
 
-// PaymentCheck is an expired hold whose checkout MercadoPago is due to be asked
-// about, and how many times asking it already failed.
+// PaymentCheck is a hold that ended unpaid, expired or cancelled, whose checkout
+// MercadoPago is due to be asked about, and how many times asking it already failed.
 type PaymentCheck struct {
 	RegistrationID uuid.UUID
 	ComplexID      uuid.UUID
@@ -430,12 +432,11 @@ type PaymentCheck struct {
 	Failures       int
 	// Notify reports whether the person is told their spot expired when
 	// MercadoPago holds no payment for it: the sweep's expiry tells them, the
-	// one a new sign-up of the same phone made does not.
+	// one a new sign-up of the same phone made and a cancellation do not.
 	Notify bool
 }
 
-// DuePaymentChecks returns at most limit expired holds whose payment check is
-// due, oldest first. Only the sweep calls it, under the tenant bypass.
+// DuePaymentChecks returns at most limit ended holds whose payment check is due, oldest first. Only the sweep calls it, under the tenant bypass.
 func (m *Store) DuePaymentChecks(ctx context.Context, limit int) ([]PaymentCheck, error) {
 	ctx, cancel := data.QueryContext(ctx)
 	defer cancel()
