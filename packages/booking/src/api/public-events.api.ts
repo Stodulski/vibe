@@ -8,6 +8,7 @@ import {
   publicEventResponseSchema,
   publicEventSignUpSchema,
 } from '../schemas/publicEvents.schema';
+import { checkoutRetryResponseSchema } from '../schemas/publicBooking.schema';
 import { withSignal } from './client';
 
 /** The open-play event endpoints of the public flow, merged into `createPublicBookingApi`. */
@@ -43,6 +44,13 @@ export function createPublicEventsApi(client: KyInstance, report?: ErrorReporter
         .get('public/event-registrations/status', { searchParams: { token }, ...withSignal(signal) })
         .json()
         .then(parseWith(publicEventRegistrationSchema, 'publicBookingApi.getEventRegistration', report)),
+
+    /** The held spot's same checkout, while it can still be paid (409 otherwise). */
+    resumeEventCheckout: (token: string) =>
+      client
+        .post('public/event-registrations/checkout', { json: { token } })
+        .json()
+        .then(parseWith(checkoutRetryResponseSchema, 'publicBookingApi.resumeEventCheckout', report)),
 
     cancelEventRegistration: (data: PublicEventCancelRequest) =>
       client

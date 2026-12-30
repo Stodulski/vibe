@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Ban, CheckCircle2, LogOut } from 'lucide-react';
 import { Button, StatusHero, formatPrice } from '@vibe/ui';
 import { BOOKING_MESSAGES } from '../../messages';
@@ -108,6 +109,8 @@ interface TournamentRegistrationViewProps {
   /** A read of the status is under way. */
   refreshing: boolean;
   onRefresh: () => void;
+  /** The way back to the checkout of a spot still held. */
+  payment?: ReactNode;
 }
 
 /** The pair's own spot after the checkout returns: one state per registration status. */
@@ -120,6 +123,7 @@ export function TournamentRegistrationView({
   timedOut,
   refreshing,
   onRefresh,
+  payment,
 }: TournamentRegistrationViewProps) {
   const cancelled = useCancelTournamentRegistration(token);
   if (cancelled.data) {
@@ -151,6 +155,7 @@ export function TournamentRegistrationView({
           timedOut={timedOut}
           refreshing={refreshing}
           onRefresh={onRefresh}
+          payment={payment}
         />
       );
   }

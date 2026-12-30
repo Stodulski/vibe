@@ -259,6 +259,20 @@ func (s *Service) CancelRegistration(ctx context.Context, actor Actor, token str
 	return &PairCancel{View: view, Outcome: res.Outcome}, nil
 }
 
+// ResumeCheckout hands back the checkout of a pair's unpaid spot
+// (events.Service.ResumeCheckout).
+func (s *Service) ResumeCheckout(ctx context.Context, token string) (*events.ResumedCheckout, error) {
+	// Only a tournament pair's token belongs here.
+	v, err := s.events.Status(ctx, token)
+	if err != nil {
+		return nil, err
+	}
+	if v.Event.TournamentID == nil {
+		return nil, data.ErrRecordNotFound
+	}
+	return s.events.ResumeCheckout(ctx, token)
+}
+
 // PlayerName is how a pair is named on a bracket: "Ana Diaz / Beto Socio".
 func PlayerName(p tournamentstore.Player) string {
 	return strings.TrimSpace(p.FirstName + " " + p.LastName)

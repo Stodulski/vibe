@@ -4368,6 +4368,63 @@ paths:
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/ServerError"}
 
+  /api/v1/public/tournament-registrations/checkout:
+    post:
+      tags: [tournaments]
+      operationId: tournamentsPublicRegistrationCheckout
+      summary: Go back to the checkout of an unpaid spot in a tournament category
+      description: >-
+        Public, authenticated by the registration's token. Cross-tenant bypass reason `resolves`.
+        While the spot is held and unpaid, answers its own MercadoPago checkout link again (the
+        same preference: none is created and the hold is not extended) and when the hold ends.
+      security: []
+      responses:
+        "200":
+          description: The checkout to pay on, and when it closes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkout]
+                properties:
+                  checkout:
+                    type: object
+                    required: [mp_init_point, expires_at]
+                    properties:
+                      mp_init_point: {type: string}
+                      expires_at: {type: string, format: date-time}
+        "400":
+          description: Malformed body, or the complex has no MercadoPago connected.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            `conflict` when the spot can no longer be paid (its hold ended, it was cancelled, or its
+            checkout closed); `booking-paid` when it is paid; `payment-in-process` while MercadoPago
+            is still processing a payment on it, or while an approved payment is being confirmed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "422": {$ref: "#/components/responses/ValidationError"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "500": {$ref: "#/components/responses/ServerError"}
+        "503":
+          description: The checkout link, or the spot's payments, could not be read from MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+
   /api/v1/public/tournament-registrations/cancel:
     post:
       tags: [tournaments]
@@ -4407,6 +4464,18 @@ paths:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid`
+            when it was paid after all, `payment-in-process` while a payment is being processed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "503":
+          description: The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/ServerError"}
@@ -4575,6 +4644,63 @@ paths:
         "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/ServerError"}
 
+  /api/v1/public/event-registrations/checkout:
+    post:
+      tags: [events]
+      operationId: eventsPublicRegistrationCheckout
+      summary: Go back to the checkout of an unpaid spot in an open-play event
+      description: >-
+        Public, authenticated by the registration's token. Cross-tenant bypass reason `resolves`.
+        While the spot is held and unpaid, answers its own MercadoPago checkout link again (the
+        same preference: none is created and the hold is not extended) and when the hold ends.
+      security: []
+      responses:
+        "200":
+          description: The checkout to pay on, and when it closes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkout]
+                properties:
+                  checkout:
+                    type: object
+                    required: [mp_init_point, expires_at]
+                    properties:
+                      mp_init_point: {type: string}
+                      expires_at: {type: string, format: date-time}
+        "400":
+          description: Malformed body, or the complex has no MercadoPago connected.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            `conflict` when the spot can no longer be paid (its hold ended, it was cancelled, or its
+            checkout closed); `booking-paid` when it is paid; `payment-in-process` while MercadoPago
+            is still processing a payment on it, or while an approved payment is being confirmed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "422": {$ref: "#/components/responses/ValidationError"}
+        "429": {$ref: "#/components/responses/RateLimited"}
+        "500": {$ref: "#/components/responses/ServerError"}
+        "503":
+          description: The checkout link, or the spot's payments, could not be read from MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: {type: string}
+
   /api/v1/public/event-registrations/cancel:
     post:
       tags: [events]
@@ -4604,6 +4730,18 @@ paths:
             application/problem+json:
               schema: {$ref: "#/components/schemas/Problem"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "409":
+          description: >-
+            For a spot still unpaid, which is let go only after MercadoPago is asked: `booking-paid`
+            when it was paid after all, `payment-in-process` while a payment is being processed.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
+        "503":
+          description: The unpaid spot's checkout could not be closed, or its payments read, at MercadoPago.
+          content:
+            application/problem+json:
+              schema: {$ref: "#/components/schemas/Problem"}
         "422":
           description: Missing token.
           content:

@@ -1,11 +1,10 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { HTTPError } from 'ky';
 import { useTournament } from '../hooks/useTournament';
 import { useTournamentRegistration } from '../hooks/useTournamentRegistration';
-import { usePendingUntilLeave } from '../hooks/usePendingUntilLeave';
+import { HeldSpotPayment, ResumePayment, UnpaidSpotNotice } from '../components/registration/ResumePayment';
 import { useQueryParams } from '../lib/navigation';
 import { publicTournamentPath } from '../lib/publicPaths';
-import { PublicBookingApiContext } from '../api/context';
 import {
   clearTournamentRegistrationToken,
   readTournamentRegistrationToken,
@@ -52,31 +51,15 @@ function RegistrationPage({ slug, tournamentId, token }: { slug: string; tournam
       registration={data}
       underReview={underReview}
       timedOut={timedOut}
+      payment={
+        <HeldSpotPayment kind="tournament" token={token} pagePath={tournamentPath} timedOut={timedOut} heldUntil={data.held_until} />
+      }
       refreshing={isFetching}
       onRefresh={() => {
         void refetch();
       }}
     />
   );
-}
-
-/** The checkout failed: the held spot is released with the stored token, then the page comes back. */
-function usePaymentRetry(tournamentId: string, onDone: () => void) {
-  const api = useContext(PublicBookingApiContext);
-  const lock = usePendingUntilLeave();
-  async function retry() {
-    if (!lock.start('send')) return;
-    const token = readTournamentRegistrationToken(tournamentId);
-    try {
-      if (token && api) await api.cancelTournamentRegistration({ token });
-    } catch {
-      // Already released or never held: the page is offered either way.
-    }
-    clearTournamentRegistrationToken(tournamentId);
-    lock.stop();
-    onDone();
-  }
-  return { pending: lock.pending !== null, retry };
 }
 
 function TournamentDetailPage({
@@ -90,11 +73,16 @@ function TournamentDetailPage({
 }) {
   const [, setParams] = useQueryParams();
   const [showFailure, setShowFailure] = useState(paymentFailed);
+  // Read once: a spot taken from this page is on its way to its checkout.
+  const [unpaidToken, setUnpaidToken] = useState(() => readTournamentRegistrationToken(tournamentId));
+  const pagePath = publicTournamentPath(slug, tournamentId);
   const { data: detail, isLoading, error, refetch } = useTournament(slug, tournamentId);
-  const { pending, retry } = usePaymentRetry(tournamentId, () => {
+  const startOver = () => {
+    clearTournamentRegistrationToken(tournamentId);
+    setUnpaidToken(null);
     setShowFailure(false);
     setParams(new URLSearchParams());
-  });
+  };
 
   if (isLoading) return <SkeletonTournament />;
   if (error instanceof HTTPError && error.response.status === 404) return <TournamentNotFoundState slug={slug} />;
@@ -107,7 +95,10 @@ function TournamentDetailPage({
       />
     );
   }
-  if (showFailure) return <PaymentFailedState onRetry={() => void retry()} isRetrying={pending} />;
+  const spotActions = unpaidToken ? (
+    <ResumePayment kind="tournament" token={unpaidToken} pagePath={pagePath} onReleased={startOver} />
+  ) : undefined;
+  if (showFailure) return <PaymentFailedState onStartOver={startOver} spotActions={spotActions} />;
 
   const { tournament } = detail;
   return (
@@ -119,6 +110,7 @@ function TournamentDetailPage({
         <p className="text-text-secondary text-sm">{sportLabel(tournament.sport)}</p>
       </header>
       {tournament.status === 'cancelled' && <CancelledTournamentNotice />}
+      {unpaidToken && <UnpaidSpotNotice kind="tournament" token={unpaidToken} pagePath={pagePath} />}
       {detail.categories.map((category) => (
         <CategorySection key={category.id} slug={slug} detail={detail} category={category} />
       ))}

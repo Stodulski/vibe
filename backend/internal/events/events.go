@@ -75,6 +75,9 @@ type Payments interface {
 	// GetByMPPaymentID reads the ledger row a MercadoPago payment was recorded
 	// as, data.ErrRecordNotFound when the processing recorded nothing for it.
 	GetByMPPaymentID(ctx context.Context, mpPaymentID string) (*paymentstore.Payment, error)
+	// ListByRegistrationID reads every ledger row of a registration, oldest
+	// first: the row its checkout opened, and any other money that reached it.
+	ListByRegistrationID(ctx context.Context, regID uuid.UUID) ([]*paymentstore.Payment, error)
 }
 
 // Checkout is the MercadoPago side of a sign-up.
@@ -83,6 +86,10 @@ type Checkout interface {
 	// SearchPaymentsByReference lists the payments made against a checkout,
 	// which the hold sweep asks before it tells a person their spot expired.
 	SearchPaymentsByReference(ctx context.Context, reference string, caller mp.Caller) ([]mp.Payment, error)
+	// GetPreference reads back a checkout, for the link of an unpaid spot.
+	GetPreference(ctx context.Context, preferenceID string, caller mp.Caller) (*mp.Preference, error)
+	// UpdatePreferenceExpired closes a checkout, so a spot let go cannot be paid.
+	UpdatePreferenceExpired(ctx context.Context, preferenceID string, caller mp.Caller) error
 }
 
 // PaymentReconciler processes an approved payment MercadoPago holds for a

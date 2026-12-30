@@ -1,11 +1,10 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { HTTPError } from 'ky';
 import { useEvent } from '../hooks/useEvent';
 import { useEventRegistration } from '../hooks/useEventRegistration';
-import { usePendingUntilLeave } from '../hooks/usePendingUntilLeave';
+import { HeldSpotPayment, ResumePayment, UnpaidSpotNotice } from '../components/registration/ResumePayment';
 import { useQueryParams } from '../lib/navigation';
 import { publicComplexPath, publicEventPath } from '../lib/publicPaths';
-import { PublicBookingApiContext } from '../api/context';
 import {
   clearEventRegistrationToken,
   readEventRegistrationToken,
@@ -68,6 +67,9 @@ function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: str
       registration={data}
       underReview={underReview}
       timedOut={timedOut}
+      payment={
+        <HeldSpotPayment kind="event" token={token} pagePath={eventPath} timedOut={timedOut} heldUntil={data.held_until} />
+      }
       refreshing={isFetching}
       onRefresh={() => {
         void refetch();
@@ -76,33 +78,19 @@ function RegistrationPage({ slug, eventId, token }: { slug: string; eventId: str
   );
 }
 
-/** The checkout failed: the held spot is released with the stored token, then the form comes back. */
-function usePaymentRetry(eventId: string, onDone: () => void) {
-  const api = useContext(PublicBookingApiContext);
-  const lock = usePendingUntilLeave();
-  async function retry() {
-    if (!lock.start('send')) return;
-    const token = readEventRegistrationToken(eventId);
-    try {
-      if (token && api) await api.cancelEventRegistration({ token });
-    } catch {
-      // Already released or never held: the form is offered either way.
-    }
-    clearEventRegistrationToken(eventId);
-    lock.stop();
-    onDone();
-  }
-  return { pending: lock.pending !== null, retry };
-}
-
 function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; eventId: string; paymentFailed: boolean }) {
   const [, setParams] = useQueryParams();
   const [showFailure, setShowFailure] = useState(paymentFailed);
+  // Read once: a spot taken from this page is on its way to its checkout.
+  const [unpaidToken, setUnpaidToken] = useState(() => readEventRegistrationToken(eventId));
+  const pagePath = publicEventPath(slug, eventId);
   const { data: event, isLoading, error, refetch } = useEvent(slug, eventId);
-  const { pending, retry } = usePaymentRetry(eventId, () => {
+  const startOver = () => {
+    clearEventRegistrationToken(eventId);
+    setUnpaidToken(null);
     setShowFailure(false);
     setParams(new URLSearchParams());
-  });
+  };
 
   if (isLoading) return <SkeletonCheckout variant="signup" />;
   if (error instanceof HTTPError && error.response.status === 404) return framed(<EventNotFoundState slug={slug} />);
@@ -116,7 +104,10 @@ function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; event
     );
   }
 
-  if (showFailure) return framed(<PaymentFailedState onRetry={() => void retry()} isRetrying={pending} />);
+  const spotActions = unpaidToken ? (
+    <ResumePayment kind="event" token={unpaidToken} pagePath={pagePath} onReleased={startOver} />
+  ) : undefined;
+  if (showFailure) return framed(<PaymentFailedState onStartOver={startOver} spotActions={spotActions} />);
 
   const started = eventHasStarted(event);
   const cancelled = event.status === 'cancelled';
@@ -130,6 +121,7 @@ function EventSignUpPage({ slug, eventId, paymentFailed }: { slug: string; event
         back={{ label: t.events.back, href: publicComplexPath(slug) }}
         summary={<EventSignUpSummary event={event} />}
       >
+        {unpaidToken && <UnpaidSpotNotice kind="event" token={unpaidToken} pagePath={pagePath} />}
         <EventSignUpForm slug={slug} event={event} />
       </CheckoutLayout>
     );

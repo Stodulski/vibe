@@ -234,6 +234,7 @@ describe('EventPage checkout return, after the person acts', () => {
   it('on a failed payment releases the held spot with the stored token and brings the form back', async () => {
     serveEvent();
     storeEventRegistrationToken('ev1', 'tok-held');
+    serveRegistration(registration({ status: 'held', held_until: '2099-12-01T10:15:00-03:00' }));
     let cancelBody: unknown;
     server.use(
       http.post('*/public/event-registrations/cancel', async ({ request }) => {
@@ -248,7 +249,7 @@ describe('EventPage checkout return, after the person acts', () => {
     open('?error=payment_failed');
     const user = userEvent.setup();
     expect(await screen.findByText(t.publicBooking.paymentFailed)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.events.paymentFailedAction }));
+    await user.click(screen.getByRole('button', { name: t.events.paymentFailedStartOver }));
 
     expect(await screen.findByRole('button', { name: t.publicBooking.paySecurely })).toBeInTheDocument();
     expect(cancelBody).toEqual({ token: 'tok-held' });
@@ -279,17 +280,18 @@ describe('EventPage retry after a failed payment', () => {
   it('releases the spot once and shows it is working', async () => {
     serveEvent();
     storeEventRegistrationToken('ev1', 'tok-held');
+    serveRegistration(registration({ status: 'held', held_until: '2099-12-01T10:15:00-03:00' }));
     let cancels = 0;
     server.use(
       http.post('*/public/event-registrations/cancel', async () => {
         cancels += 1;
         await new Promise((resolve) => setTimeout(resolve, 50));
-        return HttpResponse.json({}, { status: 500 });
+        return HttpResponse.json({}, { status: 400 });
       }),
     );
     open('?error=payment_failed');
     const user = userEvent.setup();
-    const retry = await screen.findByRole('button', { name: t.events.paymentFailedAction });
+    const retry = await screen.findByRole('button', { name: t.events.paymentFailedStartOver });
 
     await user.dblClick(retry);
 
@@ -300,7 +302,7 @@ describe('EventPage retry after a failed payment', () => {
 });
 
 describe('EventPage status of a spot nobody has paid yet', () => {
-  it('says when an unpaid spot is released, and offers no second payment', async () => {
+  it('says when an unpaid spot is released, and offers no second payment right away', async () => {
     serveRegistration(registration({ status: 'held', held_until: '2099-12-01T10:15:00-03:00' }));
     open('?token=tok&registered=1');
 

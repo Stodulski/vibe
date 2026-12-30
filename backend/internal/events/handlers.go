@@ -32,13 +32,17 @@ type Handler struct {
 
 // refusals maps the sentinels the service raises onto HTTP.
 var refusals = httpx.Refusals{
-	ErrMercadoPagoNotConnected: httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
-	ErrCheckoutUnavailable:     httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
-	ErrClientBlocked:           httpx.Forbidden("your account is blocked, contact the complex for more information"),
-	ErrEventFull:               httpx.EventFull("the event is full"),
-	ErrEventClosed:             httpx.EventClosed("sign-up for this event is closed"),
-	ErrAlreadyRegistered:       httpx.AlreadyRegistered("this phone is already signed up for the event"),
-	ErrTooManyHolds:            httpx.TooManyRequests("too many unpaid spots held from this address, pay for one or wait for it to expire"),
+	ErrMercadoPagoNotConnected:      httpx.BadRequest("the complex does not have MercadoPago connected, contact the complex"),
+	ErrCheckoutUnavailable:          httpx.Unavailable("no se pudo crear el enlace de pago, intentar de nuevo"),
+	ErrClientBlocked:                httpx.Forbidden("your account is blocked, contact the complex for more information"),
+	ErrEventFull:                    httpx.EventFull("the event is full"),
+	ErrEventClosed:                  httpx.EventClosed("sign-up for this event is closed"),
+	ErrAlreadyRegistered:            httpx.AlreadyRegistered("this phone is already signed up for the event"),
+	ErrTooManyHolds:                 httpx.TooManyRequests("too many unpaid spots held from this address, pay for one or wait for it to expire"),
+	ErrRegistrationPaid:             httpx.BookingPaid(RegistrationPaidMessage),
+	ErrRegistrationPaymentInProcess: httpx.PaymentInProcess(RegistrationInProcessMessage),
+	ErrRegistrationNotPayable:       httpx.Conflict(RegistrationNotPayableMessage),
+	ErrRegistrationPaymentUnknown:   httpx.Unavailable(RegistrationPaymentUnknownMessage),
 }
 
 // NewHandler returns a Handler backed by the given service.
@@ -395,6 +399,30 @@ func (h *Handler) PublicRegistrationCancel(w http.ResponseWriter, r *http.Reques
 		"refunded":     result.Outcome.MoneyReturned(),
 		"refund":       bookings.RefundEnvelope(result.Outcome),
 	})
+}
+
+// PublicRegistrationCheckout handles POST /api/v1/public/event-registrations/checkout.
+func (h *Handler) PublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+	var input gen.EventsPublicRegistrationCheckoutJSONBody
+	if err := httpx.ReadJSON(w, r, &input); err != nil {
+		h.respond.BadRequest(w, r, err)
+		return
+	}
+	v := validator.New()
+	v.Check(input.Token != "", "token", "must be provided")
+	if !v.Valid() {
+		h.respond.FailedValidation(w, r, v.Errors)
+		return
+	}
+	resumed, err := h.svc.ResumeCheckout(r.Context(), input.Token)
+	if err != nil {
+		h.refuse(w, r, err)
+		return
+	}
+	h.respond.JSON(w, r, http.StatusOK, httpx.Envelope{"checkout": httpx.Envelope{
+		"mp_init_point": resumed.InitPoint,
+		"expires_at":    resumed.ExpiresAt.UTC().Format(time.RFC3339),
+	}})
 }
 
 // derefInt reads an optional integer field, zero when it was left out.

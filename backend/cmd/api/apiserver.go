@@ -345,6 +345,12 @@ func (s *apiServer) EventsPublicRegistrationCancel(w http.ResponseWriter, r *htt
 	s.app.openPlay.PublicRegistrationCancel(w, r)
 }
 
+// EventsPublicRegistrationCheckout implements gen.ServerInterface for eventsPublicRegistrationCheckout
+// (POST /api/v1/public/event-registrations/checkout). Guarded by routeGuards; see the type comment above.
+func (s *apiServer) EventsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+	s.app.openPlay.PublicRegistrationCheckout(w, r)
+}
+
 // BookingsGet implements gen.ServerInterface for bookingsGet
 // (GET /api/v1/complexes/{id}/bookings/{bookingID}). Guarded by routeGuards; see the type comment above.
 func (s *apiServer) BookingsGet(w http.ResponseWriter, r *http.Request, id gen.PathID, bookingID gen.BookingID) {
@@ -988,4 +994,10 @@ func (s *apiServer) TournamentsPublicRegistrationStatus(w http.ResponseWriter, r
 // (POST /api/v1/public/tournament-registrations/cancel). Guarded by routeGuards; see the type comment above.
 func (s *apiServer) TournamentsPublicRegistrationCancel(w http.ResponseWriter, r *http.Request) {
 	s.app.tournaments.PublicRegistrationCancel(w, r)
+}
+
+// TournamentsPublicRegistrationCheckout implements gen.ServerInterface for tournamentsPublicRegistrationCheckout
+// (POST /api/v1/public/tournament-registrations/checkout). Guarded by routeGuards; see the type comment above.
+func (s *apiServer) TournamentsPublicRegistrationCheckout(w http.ResponseWriter, r *http.Request) {
+	s.app.tournaments.PublicRegistrationCheckout(w, r)
 }
