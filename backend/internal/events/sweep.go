@@ -64,8 +64,9 @@ func (s *Service) ExpireHolds(ctx context.Context) {
 	s.checkExpiredPayments(ctx)
 }
 
-// checkExpiredPayments asks MercadoPago about every expired hold whose payment
-// check is due, the ones this run closed and the ones earlier runs deferred.
+// checkExpiredPayments asks MercadoPago about every hold that ended unpaid and
+// whose payment check is due: the ones that expired, the ones cancelled before
+// they were paid, and the ones earlier runs deferred.
 func (s *Service) checkExpiredPayments(ctx context.Context) {
 	due, err := s.store.DuePaymentChecks(ctx, paymentCheckBatch)
 	if err != nil {
@@ -77,10 +78,10 @@ func (s *Service) checkExpiredPayments(ctx context.Context) {
 	}
 }
 
-// checkPayment settles one expired hold's payment check. An approved payment of
+// checkPayment settles one ended hold's payment check. An approved payment of
 // its checkout is handed to the payment processing, which confirms the spot
-// while there is room and refunds it otherwise, and tells the person either
-// way. No approved payment closes the check and tells the person their spot
+// while there is room and refunds it otherwise (always, for a cancelled one), and
+// tells the person either way. No approved payment closes the check and tells the person their spot
 // expired, when the check owes that notice — on the second answer, since a
 // first empty one is asked again a few minutes later (search lag). A MercadoPago that cannot be asked,
 // or a payment that cannot be handed over, defers the check to a later run,
@@ -150,7 +151,7 @@ func (s *Service) approvedPayments(ctx context.Context, check eventstore.Payment
 // a no-op the second time.
 func (s *Service) handOver(ctx context.Context, check eventstore.PaymentCheck, approvedIDs []string) error {
 	for _, id := range approvedIDs {
-		s.logger.Warn("event holds: approved payment found on an expired hold, processing it",
+		s.logger.Warn("event holds: approved payment found on a hold that ended unpaid, processing it",
 			"registration_id", check.RegistrationID, "mp_payment_id", id)
 		if err := s.reconciler.ReconcileApprovedPayment(ctx, id); err != nil {
 			return fmt.Errorf("hand over payment %s: %w", id, err)
@@ -181,7 +182,7 @@ func (s *Service) alertUnlessRecorded(ctx context.Context, check eventstore.Paym
 	}
 	replay := paymentstore.ReplayCommand(mpPaymentID)
 	sentryx.Alert(ctx, s.logger,
-		"event holds: an approved payment on an expired hold was handed over and recorded by nothing; the spot is lost, manual review",
+		"event holds: an approved payment on a hold that ended unpaid was handed over and recorded by nothing; the spot is lost, manual review",
 		"PAID REGISTRATION NOT RECORDED (manual review)",
 		"registration_id", check.RegistrationID,
 		"mp_payment_id", mpPaymentID,
@@ -214,7 +215,7 @@ func (s *Service) deferPaymentCheck(ctx context.Context, check eventstore.Paymen
 		return
 	}
 	sentryx.Alert(ctx, s.logger,
-		"event holds: GAVE UP asking MercadoPago about an expired hold, manual review",
+		"event holds: GAVE UP asking MercadoPago about a hold that ended unpaid, manual review",
 		"REGISTRATION PAYMENT CHECK GAVE UP (manual review)",
 		"error", cause,
 		"registration_id", check.RegistrationID,

@@ -341,7 +341,8 @@ type CancelResult struct {
 // Cancel cancels an event: its courts go back on sale and every registration
 // ends at once, then each paid participant is refunded through MercadoPago and
 // told. Participants still paying lose their hold; a payment that lands for one
-// is refunded when it arrives (see payments.processRegistrationPayment).
+// is refunded when it arrives (see payments.processRegistrationPayment), or when
+// the hold sweep finds it if its webhook never did.
 //
 // A refund that cannot finish now stays queued for the retry job, and a refund
 // the request never got to start (a crash after the cancellation committed) is
@@ -398,7 +399,8 @@ func (s *Service) refundCancelledRegistration(ctx context.Context, complex *comp
 // Withdraw is the owner taking one participant out of an open-play event: their
 // spot ends as the owner's, whatever they paid is refunded in full regardless of
 // the cancellation window (owner rule A9), and they are told with the owner's
-// cancellation notice. The owner is not told of their own action. It is refused
+// cancellation notice. A spot not paid yet is asked about by the hold sweep
+// later, like a cancelled event's. The owner is not told of their own action. It is refused
 // once the event has started.
 func (s *Service) Withdraw(ctx context.Context, complex *complexstore.Complex, actor Actor, eventID, registrationID uuid.UUID) (*Refund, error) {
 	ev, err := s.ownedEvent(ctx, complex.ID, eventID)
