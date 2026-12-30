@@ -278,7 +278,8 @@ func (m *Store) ListEvents(ctx context.Context, complexID uuid.UUID, from, to ti
 // CancelEvent cancels an active event and every registration of it in one
 // transaction, so its courts and its spots are released together, and returns
 // the cancelled event and the ids of the registrations that had been paid (the
-// ones owed a refund). A second cancel answers ErrEventNotActive.
+// ones owed a refund). The ones still held are marked due a payment check
+// (DuePaymentChecks). A second cancel answers ErrEventNotActive.
 func (m *Store) CancelEvent(ctx context.Context, id, by uuid.UUID, reason *string) (*Event, []uuid.UUID, error) {
 	ctx, cancel := data.TxContext(ctx)
 	defer cancel()
