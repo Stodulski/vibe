@@ -24,7 +24,8 @@ interface ClientInsightsCardProps {
 function ClientInsightsCard({ data, isLoading, isError, onRetry, complexId }: ClientInsightsCardProps) {
   const detail = useDashboardClientDetail(complexId);
 
-  if (isError) {
+  // `null` is an answer (no client data yet), not a missing one.
+  if (isError && data === undefined) {
     return (
       <section className={cn(TREND_CARD_FILL_CLASS, 'items-center justify-center gap-2 text-center')}>
         <AlertTriangle className="text-error-icon size-5" aria-hidden="true" />

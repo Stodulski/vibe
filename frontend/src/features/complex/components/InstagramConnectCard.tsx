@@ -127,14 +127,14 @@ function ConnectionActions({
  */
 export function InstagramConnectCard({ complexId, slug }: { complexId: string; slug: string }) {
   const [showDisconnect, setShowDisconnect] = useState(false);
-  const { data: status, isLoading, isError, refetch } = useInstagramStatus(complexId);
+  const { data: status, isLoading, refetch } = useInstagramStatus(complexId);
   const connectMutation = useConnectInstagram(complexId);
   const disconnectMutation = useDisconnectInstagram(complexId, () => {
     setShowDisconnect(false);
   });
 
   if (isLoading) return <InstagramConnectCardSkeleton />;
-  if (isError || !status) {
+  if (!status) {
     return (
       <InstagramConnectCardError
         onRetry={() => {

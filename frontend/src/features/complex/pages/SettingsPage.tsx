@@ -2,6 +2,7 @@ import { AlertTriangle } from 'lucide-react';
 import { usePageTitle } from '@/shared/hooks/usePageTitle';
 import { PageHeader } from '@/shared/components/common/PageHeader';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 // `useSelectedComplex` doesn't surface the underlying query's error/refetch
 // (it's outside this fix's allowed paths — see the fix report). Reading
 // `useComplexes` directly here, alongside it, is the smallest way to get
@@ -21,11 +22,11 @@ const t = ES_AR;
 export default function SettingsPage() {
   usePageTitle(t.complex.settings);
   const { complex } = useSelectedComplex();
-  const { isError, refetch } = useComplexes();
+  const { data: complexes, isError, refetch } = useComplexes();
   const { tabs, activeTab, handleTabChange } = useSettingsTabs(complex);
   useInstagramCallback(complex?.id);
 
-  if (isError) {
+  if (isError && !complexes) {
     return (
       <div>
         <EmptyState
@@ -48,6 +49,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader title={t.complex.settings} />
+      {isError && <StaleDataNotice onRetry={() => refetch()} />}
 
       <div className={SECTION_LAYOUT_CLASS}>
         <SectionNav items={tabs} active={activeTab} onChange={handleTabChange} />

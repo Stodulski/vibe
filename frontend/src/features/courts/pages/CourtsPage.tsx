@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Plus, Trophy } from 'lucide-react';
 import { PageHeader } from '@/shared/components/common/PageHeader';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { CourtGrid, CourtForm, PriceConfig, useCourts } from '@/features/courts';
 import { CourtGridSkeleton } from '../components/CourtGridSkeleton';
 import { useSelectedComplex } from '@/features/complex';
@@ -17,12 +18,12 @@ interface CourtsPageListProps {
   courts: CourtWithPrices[] | undefined;
   isLoading: boolean;
   isError: boolean;
-  refetch: () => void;
+  refetch: () => unknown;
   onCreate: () => void;
 }
 
 function CourtsPageList({ complexId, courts, isLoading, isError, refetch, onCreate }: CourtsPageListProps) {
-  if (isError) {
+  if (isError && !courts) {
     return (
       <EmptyState
         icon={AlertTriangle}
@@ -80,6 +81,8 @@ function CourtsPageContent({ complexId }: { complexId: string }) {
           icon: Plus,
         }}
       />
+
+      {isError && courts && <StaleDataNotice onRetry={() => refetch()} />}
 
       <CourtsPageList
         complexId={complexId}

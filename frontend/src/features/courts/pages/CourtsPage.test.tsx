@@ -78,7 +78,9 @@ describe('CourtsPage', () => {
   });
 
   it('shows the error state with a retry action instead of the empty state when the query fails', async () => {
-    vi.mocked(useCourts).mockReturnValue(queryResult([], { isError: true, isSuccess: false, status: 'error' }));
+    vi.mocked(useCourts).mockReturnValue(
+      queryResult(undefined as unknown as [], { isError: true, isSuccess: false, status: 'error' }),
+    );
     const CourtsPage = (await import('./CourtsPage')).default;
     render(<CourtsPage />);
     const emptyState = screen.getByTestId('empty');
@@ -93,7 +95,7 @@ describe('CourtsPage', () => {
   it('calls refetch when the retry button is clicked', async () => {
     const refetch = vi.fn();
     vi.mocked(useCourts).mockReturnValue(
-      queryResult([], { isError: true, isSuccess: false, status: 'error', refetch }),
+      queryResult(undefined as unknown as [], { isError: true, isSuccess: false, status: 'error', refetch }),
     );
     const CourtsPage = (await import('./CourtsPage')).default;
     render(<CourtsPage />);

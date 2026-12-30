@@ -36,6 +36,8 @@ export const queryKeys = {
     // shares the same `['bookings', <string>]` shape — without it,
     // invalidating one prefix-matches and clears the other's cache entries too.
     detail: (id: string) => ['bookings', 'detail', id] as const,
+    // Every open detail, for a change that does not say which booking moved.
+    detailBase: ['bookings', 'detail'] as const,
     // Same reasoning as 'detail': the literal segment keeps it off `byDate`'s shape.
     series: (complexId: string, seriesId: string) => ['bookings', 'series', complexId, seriesId] as const,
     // Every `series` entry of the complex, for a write on one booking that
@@ -64,6 +66,9 @@ export const queryKeys = {
     // segment an empty search and no selected client share one cache entry.
     detail: (complexId: string, clientId: string) => ['clients', complexId, 'detail', clientId] as const,
   },
+  // A note whose save failed, kept so coming back to the client offers it again.
+  // Its own root: nothing that refreshes clients should touch it.
+  unsavedClientNote: (complexId: string, clientId: string) => ['unsavedClientNote', complexId, clientId] as const,
   mpFees: {
     // Not complex-scoped: one shared static file on the landing, matched
     // against a province client-side.

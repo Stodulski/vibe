@@ -50,10 +50,10 @@ function PaymentsNotice() {
  * Mounted only under a usable connection; every type starts off.
  */
 export function InstagramStoriesSection({ complexId, slug }: { complexId: string; slug: string }) {
-  const { data, isLoading, isError, refetch } = useInstagramStories(complexId);
+  const { data, isLoading, refetch } = useInstagramStories(complexId);
 
   if (isLoading) return <InstagramStoriesSectionSkeleton />;
-  if (isError || !data) {
+  if (!data) {
     return (
       <InstagramStoriesShell>
         <div className="flex flex-col items-start gap-3">

@@ -42,9 +42,8 @@ export default function ProductsPage() {
         <ProductsContent
           isLoading={state.isLoading}
           isError={state.isError}
-          onRetry={() => {
-            void state.refetch();
-          }}
+          isStale={state.isStale}
+          onRetry={() => state.refetch()}
           products={state.products}
           hasAnyProducts={state.hasAnyProducts}
           onCreate={() => {

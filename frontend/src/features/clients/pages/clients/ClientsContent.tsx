@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { AlertTriangle, Users, Loader2 } from 'lucide-react';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { ResultCountAnnouncer } from '@/shared/components/common/ResultCountAnnouncer';
 import { ClientGridSkeleton } from '../../components/ClientGridSkeleton';
 import { ClientGrid } from '@/features/clients';
@@ -13,7 +14,8 @@ const t = ES_AR;
 interface ClientsContentProps {
   isLoading: boolean;
   isError: boolean;
-  onRetry: () => void;
+  isStale?: boolean | undefined;
+  onRetry: () => Promise<unknown>;
   clients: Client[];
   isSearching?: boolean | undefined;
   hasNextPage: boolean | undefined;
@@ -24,7 +26,7 @@ interface ClientsContentProps {
 }
 
 export function ClientsContent(props: ClientsContentProps) {
-  const { isLoading, isError, clients } = props;
+  const { isLoading, isError, isStale, onRetry, clients } = props;
 
   return (
     <>
@@ -35,6 +37,7 @@ export function ClientsContent(props: ClientsContentProps) {
           the query is loading or failed, so the region is there from the
           first render without announcing a count nobody has yet. */}
       <ResultCountAnnouncer count={isLoading || isError ? null : clients.length} />
+      {isStale && <StaleDataNotice onRetry={() => onRetry()} />}
       <ClientsBody {...props} />
     </>
   );
@@ -61,7 +64,9 @@ function ClientsBody({
         title={t.common.loadError}
         description={t.common.loadErrorDescription}
         actionLabel={t.layout.retry}
-        onAction={onRetry}
+        onAction={() => {
+          void onRetry();
+        }}
       />
     );
   }

@@ -25,9 +25,10 @@ export const clientsApi = {
       .json()
       .then(parseWith(clientDetailResponseSchema, 'clientsApi.getById')),
 
+  /** `keepalive`: a note typed right before the tab closes is sent as it closes. */
   update: (complexId: string, clientId: string, data: UpdateClientRequest): Promise<{ client: Client }> =>
     api
-      .put(`complexes/${complexId}/clients/${clientId}`, { json: data })
+      .put(`complexes/${complexId}/clients/${clientId}`, { json: data, keepalive: true })
       .json()
       .then(parseWith(clientEnvelopeSchema, 'clientsApi.update')),
 };

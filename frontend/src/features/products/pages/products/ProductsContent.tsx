@@ -1,5 +1,6 @@
 import { AlertTriangle, Package } from 'lucide-react';
 import { EmptyState } from '@/shared/components/common/EmptyState';
+import { StaleDataNotice } from '@/shared/components/common/StaleDataNotice';
 import { ProductGridSkeleton } from '../../components/ProductGridSkeleton';
 import { ProductGrid } from '../../components/ProductGrid';
 import { ES_AR } from '@/shared/i18n/es_AR';
@@ -10,7 +11,8 @@ const t = ES_AR;
 interface ProductsContentProps {
   isLoading: boolean;
   isError: boolean;
-  onRetry: () => void;
+  isStale?: boolean | undefined;
+  onRetry: () => Promise<unknown>;
   products: Product[];
   hasAnyProducts: boolean;
   onCreate: () => void;
@@ -21,7 +23,16 @@ interface ProductsContentProps {
   onToggleActive: (product: Product) => void;
 }
 
-export function ProductsContent({
+export function ProductsContent({ isStale, ...props }: ProductsContentProps) {
+  return (
+    <>
+      {isStale && <StaleDataNotice onRetry={() => props.onRetry()} />}
+      <ProductsBody {...props} />
+    </>
+  );
+}
+
+function ProductsBody({
   isLoading,
   isError,
   onRetry,
@@ -33,7 +44,7 @@ export function ProductsContent({
   onRestock,
   onAdjust,
   onToggleActive,
-}: ProductsContentProps) {
+}: Omit<ProductsContentProps, 'isStale'>) {
   if (isLoading) return <ProductGridSkeleton />;
 
   if (isError) {
@@ -43,7 +54,9 @@ export function ProductsContent({
         title={t.products.loadError}
         description={t.common.loadErrorDescription}
         actionLabel={t.layout.retry}
-        onAction={onRetry}
+        onAction={() => {
+          void onRetry();
+        }}
       />
     );
   }

@@ -30,9 +30,8 @@ export default function ClientsPage() {
         <ClientsContent
           isLoading={state.isLoading}
           isError={state.isError}
-          onRetry={() => {
-            void state.refetch();
-          }}
+          isStale={state.isStale}
+          onRetry={() => state.refetch()}
           clients={state.clients}
           isSearching={state.isSearching}
           hasNextPage={state.hasNextPage}

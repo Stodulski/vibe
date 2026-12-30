@@ -25,7 +25,7 @@ function OccupancyHeatmap({ complexId }: OccupancyHeatmapProps) {
   const { data: occupancy, isLoading, isError, refetch } = useOccupancyData(complexId);
   const { dataMap, peakDay, peakHour, avgOccupancy } = useHeatmapData(occupancy);
 
-  if (isError) {
+  if (isError && !occupancy) {
     return (
       <OccupancyHeatmapPanel
         className="flex flex-col items-center justify-center gap-2 text-center"

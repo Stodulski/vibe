@@ -40,10 +40,10 @@ describe('queryClient', () => {
     if (typeof throwOnError !== 'function') throw new Error('expected a throwOnError predicate');
 
     for (const status of [500, 502, 503]) {
-      expect(throwOnError(makeHttpError(status), {} as never)).toBe(true);
+      expect(throwOnError(makeHttpError(status), { state: {} } as never)).toBe(true);
     }
     for (const status of [400, 401, 403, 404, 422]) {
-      expect(throwOnError(makeHttpError(status), {} as never)).toBe(false);
+      expect(throwOnError(makeHttpError(status), { state: {} } as never)).toBe(false);
     }
   });
 
@@ -54,8 +54,10 @@ describe('queryClient', () => {
     const throwOnError = queryClient.getDefaultOptions().queries?.throwOnError;
     if (typeof throwOnError !== 'function') throw new Error('expected a throwOnError predicate');
 
-    expect(throwOnError(new TimeoutError(new Request('https://api.vibe.com.ar/v1/bookings')), {} as never)).toBe(false);
-    expect(throwOnError(new Error('Invalid API response shape'), {} as never)).toBe(false);
+    expect(
+      throwOnError(new TimeoutError(new Request('https://api.vibe.com.ar/v1/bookings')), { state: {} } as never),
+    ).toBe(false);
+    expect(throwOnError(new Error('Invalid API response shape'), { state: {} } as never)).toBe(false);
   });
 
   it('has retry set to 0 for mutations', () => {
@@ -71,7 +73,7 @@ describe('queryClient error reporting', () => {
 
   it('does not report an expected 401/403/404/422 HTTPError', () => {
     for (const status of [401, 403, 404, 422]) {
-      queryClient.getQueryCache().config.onError?.(makeHttpError(status), {} as never);
+      queryClient.getQueryCache().config.onError?.(makeHttpError(status), { state: {} } as never);
     }
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
@@ -80,7 +82,7 @@ describe('queryClient error reporting', () => {
     const error = makeHttpError(500, 'https://api.vibe.com.ar/v1/bookings?date=2026-03-18', {
       'X-Request-Id': 'req-123',
     });
-    queryClient.getQueryCache().config.onError?.(error, {} as never);
+    queryClient.getQueryCache().config.onError?.(error, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error, {
       tags: { status: 500, pathname: '/v1/bookings', request_id: 'req-123' },
     });
@@ -88,7 +90,7 @@ describe('queryClient error reporting', () => {
 
   it('reports a 500 HTTPError without a request_id tag when the header is absent', () => {
     const error = makeHttpError(500);
-    queryClient.getQueryCache().config.onError?.(error, {} as never);
+    queryClient.getQueryCache().config.onError?.(error, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error, {
       tags: { status: 500, pathname: '/v1/bookings' },
     });
@@ -101,26 +103,26 @@ describe('queryClient error reporting', () => {
     const error = new ApiError(
       makeHttpError(500, 'https://api.vibe.com.ar/v1/bookings', { 'X-Request-ID': 'req-from-api-error' }),
     );
-    queryClient.getQueryCache().config.onError?.(error, {} as never);
+    queryClient.getQueryCache().config.onError?.(error, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error, {
       tags: { status: 500, pathname: '/v1/bookings', request_id: 'req-from-api-error' },
     });
   });
 
   it('still skips an expected status when it arrives as an ApiError', () => {
-    queryClient.getQueryCache().config.onError?.(new ApiError(makeHttpError(422)), {} as never);
+    queryClient.getQueryCache().config.onError?.(new ApiError(makeHttpError(422)), { state: {} } as never);
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
   it('reports a TimeoutError', () => {
     const error = new TimeoutError(new Request('https://api.vibe.com.ar/v1/bookings'));
-    queryClient.getMutationCache().config.onError?.(error, {}, {}, {} as never, {} as never);
+    queryClient.getMutationCache().config.onError?.(error, {}, {}, { state: {} } as never, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error);
   });
 
   it('reports a NetworkError', () => {
     const error = new NetworkError(new Request('https://api.vibe.com.ar/v1/bookings'));
-    queryClient.getMutationCache().config.onError?.(error, {}, {}, {} as never, {} as never);
+    queryClient.getMutationCache().config.onError?.(error, {}, {}, { state: {} } as never, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(error);
   });
 });
@@ -135,9 +137,11 @@ describe('queryClient error reporting: everything else is reported', () => {
   // it has no status and never came through ky, and it used to be dropped.
   it('reports a plain error thrown by a query or a mutation', () => {
     const queryBug = new TypeError("Cannot read properties of undefined (reading 'id')");
-    queryClient.getQueryCache().config.onError?.(queryBug, {} as never);
+    queryClient.getQueryCache().config.onError?.(queryBug, { state: {} } as never);
     const mutationBug = new Error('Failed to load MercadoPago fees');
-    queryClient.getMutationCache().config.onError?.(mutationBug, {}, {}, {} as never, {} as never);
+    queryClient
+      .getMutationCache()
+      .config.onError?.(mutationBug, {}, {}, { state: {} } as never, { state: {} } as never);
     expect(mockCaptureException).toHaveBeenCalledWith(queryBug);
     expect(mockCaptureException).toHaveBeenCalledWith(mutationBug);
   });
@@ -145,14 +149,14 @@ describe('queryClient error reporting: everything else is reported', () => {
   // `parseWith` already reported it, with its context, when it threw.
   it('does not report an ApiResponseError a second time', () => {
     const error = new ApiResponseError('test.context', new z.ZodError([]));
-    queryClient.getQueryCache().config.onError?.(error, {} as never);
+    queryClient.getQueryCache().config.onError?.(error, { state: {} } as never);
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
   it('does not report an aborted request', () => {
     queryClient
       .getQueryCache()
-      .config.onError?.(new DOMException('The user aborted a request.', 'AbortError'), {} as never);
+      .config.onError?.(new DOMException('The user aborted a request.', 'AbortError'), { state: {} } as never);
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
 
@@ -161,10 +165,10 @@ describe('queryClient error reporting: everything else is reported', () => {
   // in place and neither is the app breaking.
   it('does not report a 409 conflict or a 429 rate limit', () => {
     for (const status of [409, 429]) {
-      queryClient.getQueryCache().config.onError?.(makeHttpError(status), {} as never);
+      queryClient.getQueryCache().config.onError?.(makeHttpError(status), { state: {} } as never);
       queryClient
         .getMutationCache()
-        .config.onError?.(new ApiError(makeHttpError(status)), {}, {}, {} as never, {} as never);
+        .config.onError?.(new ApiError(makeHttpError(status)), {}, {}, { state: {} } as never, { state: {} } as never);
     }
     expect(mockCaptureException).not.toHaveBeenCalled();
   });

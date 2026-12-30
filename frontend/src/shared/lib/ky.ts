@@ -95,6 +95,15 @@ export async function refreshAccessToken({ retryOnFailure = true }: RefreshOptio
 }
 
 /**
+ * Whether a failed refresh is the server's answer that the session is over.
+ * Anything else (a 5xx, a dropped connection, a timeout) only means it could
+ * not be asked.
+ */
+export function isRefreshRefused(error: unknown): boolean {
+  return error instanceof HTTPError && (error.response.status === 401 || error.response.status === 403);
+}
+
+/**
  * Reads the current session the way a fresh document load needs it: without
  * spending the refresh token.
  *
@@ -119,11 +128,16 @@ export interface BootstrapOptions {
    * retry would only be answered the same way, later.
    */
   mayHaveSession?: boolean;
+  /**
+   * Answer `null` only when the refresh was refused (`isRefreshRefused`) and
+   * throw when it merely failed, for a caller that would rather try again.
+   */
+  throwUnlessRefused?: boolean;
 }
 
 export async function bootstrapSession(
   signal?: AbortSignal,
-  { mayHaveSession = true }: BootstrapOptions = {},
+  { mayHaveSession = true, throwUnlessRefused = false }: BootstrapOptions = {},
 ): Promise<CurrentUserResponse | null> {
   try {
     return await getCurrentUser(signal);
@@ -140,7 +154,8 @@ export async function bootstrapSession(
     // A refresh that failed for a reason other than the session ending is
     // reported inside `refreshAccessToken`.
     await refreshAccessToken({ retryOnFailure: mayHaveSession });
-  } catch {
+  } catch (error) {
+    if (throwUnlessRefused && !isRefreshRefused(error)) throw error;
     return null;
   }
 
