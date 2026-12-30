@@ -62,6 +62,19 @@ export function removeLine(lines: CartLine[], productId: string): CartLine[] {
 }
 
 /**
+ * What is left after a completed charge: `charged`'s quantities come off the
+ * current lines, so a line added or bumped while the request ran survives.
+ */
+export function removeChargedLines(lines: CartLine[], charged: CartLine[]): CartLine[] {
+  return lines
+    .map((line) => {
+      const chargedLine = charged.find((c) => c.productId === line.productId);
+      return chargedLine ? { ...line, quantity: line.quantity - chargedLine.quantity } : line;
+    })
+    .filter((line) => line.quantity > 0);
+}
+
+/**
  * The sum of every line's current price × quantity, from `products` (the
  * live catalog) — not a price snapshot taken when the line was added, so a
  * price edited mid-sale is reflected immediately. A line whose product is no

@@ -22,16 +22,18 @@ interface SellMobileCartProps {
   total: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  needsAttention: boolean;
   cartPanel: React.ReactNode;
 }
 
 /** The bottom bar + sheet pair for mobile — split out of `SellOpenView` so that function stays under this repo's `max-lines-per-function` limit. */
-function SellMobileCart({ itemCount, total, open, onOpenChange, cartPanel }: SellMobileCartProps) {
+function SellMobileCart({ itemCount, total, open, onOpenChange, needsAttention, cartPanel }: SellMobileCartProps) {
   return (
     <>
       <SellMobileCartBar
         itemCount={itemCount}
         total={total}
+        needsAttention={needsAttention}
         onOpenCart={() => {
           onOpenChange(true);
         }}
@@ -49,48 +51,35 @@ function SellMobileCart({ itemCount, total, open, onOpenChange, cartPanel }: Sel
   );
 }
 
-interface SellOpenViewNoticesProps {
-  isError: boolean;
-  onRetry: () => Promise<unknown>;
-  droppedStaleNotice: boolean;
-  onDismissDroppedStaleNotice: () => void;
-  droppedBalancesNotice: boolean;
-  onDismissDroppedBalancesNotice: () => void;
+function DismissibleNotice({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  return (
+    <div
+      role="status"
+      className="border-warning-border bg-warning-bg text-warning-text flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm"
+    >
+      <span>{text}</span>
+      <Button variant="ghost" size="icon-sm" aria-label={t.common.close} onClick={onDismiss}>
+        <XIcon className="size-4" />
+      </Button>
+    </div>
+  );
 }
 
-/** The catalog-refetch and dropped-stale-lines notices — split out of `SellOpenView` so that function stays under this repo's `max-lines-per-function` limit. */
-function SellOpenViewNotices({
-  isError,
-  onRetry,
-  droppedStaleNotice,
-  onDismissDroppedStaleNotice,
-  droppedBalancesNotice,
-  onDismissDroppedBalancesNotice,
-}: SellOpenViewNoticesProps) {
+/** The catalog-refetch, expired-sale and dropped-lines notices — split out of `SellOpenView` so that function stays under this repo's `max-lines-per-function` limit. */
+function SellOpenViewNotices({ state }: { state: ReturnType<typeof useSellPage> }) {
   return (
     <>
-      {isError && <StaleDataNotice onRetry={onRetry} />}
-      {droppedStaleNotice && (
-        <div
-          role="status"
-          className="border-warning-border bg-warning-bg text-warning-text flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm"
-        >
-          <span>{t.cash.cartDroppedStaleLines}</span>
-          <Button variant="ghost" size="icon-sm" aria-label={t.common.close} onClick={onDismissDroppedStaleNotice}>
-            <XIcon className="size-4" />
-          </Button>
-        </div>
+      {state.productsQuery.isError && !!state.productsQuery.data && (
+        <StaleDataNotice onRetry={() => state.productsQuery.refetch()} />
       )}
-      {droppedBalancesNotice && (
-        <div
-          role="status"
-          className="border-warning-border bg-warning-bg text-warning-text flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-sm"
-        >
-          <span>{t.cash.cartDroppedBalances}</span>
-          <Button variant="ghost" size="icon-sm" aria-label={t.common.close} onClick={onDismissDroppedBalancesNotice}>
-            <XIcon className="size-4" />
-          </Button>
-        </div>
+      {state.expiredSaleNotice && (
+        <DismissibleNotice text={t.cash.expiredSaleNotice} onDismiss={state.dismissExpiredSaleNotice} />
+      )}
+      {state.droppedStaleNotice && (
+        <DismissibleNotice text={t.cash.cartDroppedStaleLines} onDismiss={state.dismissDroppedStaleNotice} />
+      )}
+      {state.droppedBalancesNotice && (
+        <DismissibleNotice text={t.cash.cartDroppedBalances} onDismiss={state.dismissDroppedBalancesNotice} />
       )}
     </>
   );
@@ -200,6 +189,7 @@ export function SellOpenView({ complexId, sessionId, state }: SellOpenViewProps)
       onRemoveBalance={state.removeBalance}
       onCharge={state.charge}
       isCharging={state.isCharging}
+      unconfirmed={state.unconfirmed}
       cartLimitReached={state.cartLimitNotice}
       balanceChangedNotice={state.balanceChangedNotice}
       placement={placement}
@@ -208,14 +198,7 @@ export function SellOpenView({ complexId, sessionId, state }: SellOpenViewProps)
 
   return (
     <div className="space-y-8 pb-24 lg:pb-0">
-      <SellOpenViewNotices
-        isError={state.productsQuery.isError && !!state.productsQuery.data}
-        onRetry={() => state.productsQuery.refetch()}
-        droppedStaleNotice={state.droppedStaleNotice}
-        onDismissDroppedStaleNotice={state.dismissDroppedStaleNotice}
-        droppedBalancesNotice={state.droppedBalancesNotice}
-        onDismissDroppedBalancesNotice={state.dismissDroppedBalancesNotice}
-      />
+      <SellOpenViewNotices state={state} />
 
       {/* The sales list sits in the left column too, so that column runs the
           page's full height and the sticky cart beside it has room to stay put. */}
@@ -233,6 +216,7 @@ export function SellOpenView({ complexId, sessionId, state }: SellOpenViewProps)
           total={state.total}
           open={state.mobileCartOpen}
           onOpenChange={state.setMobileCartOpen}
+          needsAttention={!!state.unconfirmed}
           cartPanel={renderCart('sheet')}
         />
       )}

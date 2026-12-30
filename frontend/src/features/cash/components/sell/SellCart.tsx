@@ -10,6 +10,7 @@ import { SellCartLine } from './SellCartLine';
 import { SellCartFooter } from './SellCartFooter';
 import { SELL_CART_PANEL_CLASS } from './sellLayout';
 import { SellBalanceCartLine } from './SellBalanceCartLine';
+import { SellUnconfirmedNotice, type UnconfirmedSale } from './SellUnconfirmedNotice';
 import type { Product } from '@/shared/types/api.types';
 
 const t = ES_AR;
@@ -120,6 +121,8 @@ interface SellCartProps {
   cartLimitReached: boolean;
   /** The last checkout was refused because a booking changed; the day's list is being refreshed. */
   balanceChangedNotice: boolean;
+  /** A charge the server never confirmed: it blocks "Cobrar" until retried or discarded. */
+  unconfirmed?: UnconfirmedSale | null;
   /**
    * `column` (default) is the desktop panel. `sheet` is the content of the
    * mobile bottom sheet: no panel of its own, only the lines scroll, and the
@@ -147,7 +150,7 @@ function cartParts(props: Omit<SellCartProps, 'placement'>) {
         onNoteChange={props.onNoteChange}
         onCharge={props.onCharge}
         isCharging={props.isCharging}
-        chargeDisabled={isEmpty}
+        chargeDisabled={isEmpty || !!props.unconfirmed}
       />
     ),
     linesList: (
@@ -162,6 +165,7 @@ function cartParts(props: Omit<SellCartProps, 'placement'>) {
         onRemoveBalance={props.onRemoveBalance}
       />
     ),
+    unconfirmedNotice: props.unconfirmed && <SellUnconfirmedNotice sale={props.unconfirmed} catalog={props.products} />,
     notices: (
       <SellCartNotices cartLimitReached={props.cartLimitReached} balanceChangedNotice={props.balanceChangedNotice} />
     ),
@@ -169,7 +173,7 @@ function cartParts(props: Omit<SellCartProps, 'placement'>) {
 }
 
 export function SellCart({ placement = 'column', ...props }: SellCartProps) {
-  const { isEmpty, footer, linesList, notices } = cartParts(props);
+  const { isEmpty, footer, linesList, notices, unconfirmedNotice } = cartParts(props);
 
   if (placement === 'sheet') {
     return (
@@ -177,6 +181,7 @@ export function SellCart({ placement = 'column', ...props }: SellCartProps) {
         {/* The sheet's own height is capped, so this region is what shrinks and
             scrolls; the footer below never leaves the screen. */}
         <div className="flex min-h-0 flex-1 flex-col px-4">
+          {unconfirmedNotice}
           {isEmpty ? <SellCartEmpty /> : linesList}
           {!isEmpty && notices}
         </div>
@@ -193,6 +198,7 @@ export function SellCart({ placement = 'column', ...props }: SellCartProps) {
     <Panel size="md" className={cn('flex flex-col', SELL_CART_PANEL_CLASS)} data-testid="sell-cart">
       <h2 className="text-text-primary mb-2 text-lg font-semibold max-lg:sr-only">{t.cash.cartTitle}</h2>
 
+      {unconfirmedNotice}
       {isEmpty ? (
         <SellCartEmpty />
       ) : (

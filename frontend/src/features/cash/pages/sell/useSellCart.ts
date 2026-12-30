@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { loadCart, saveCart, clearCart, reconcileCartAgainstProducts } from '../../lib/cartStorage';
+import { loadCart, saveCart, reconcileCartAgainstProducts } from '../../lib/cartStorage';
 import { addToCart, decrementLine, incrementLine, removeLine, setLineQuantity, type CartLine } from '../../lib/cart';
+import { cartRevision, dismissSaleNotice, useCartRevision, useSaleNotice } from '../../lib/saleState';
 import type { Product } from '@/shared/types/api.types';
 
 /**
@@ -34,6 +35,10 @@ export function useSellCart(complexId: string | null, products: Product[], produ
   };
   const [droppedStaleNotice, setDroppedStaleNotice] = useState(false);
   const [loadedForComplex, setLoadedForComplex] = useState<string | null>(null);
+  // Of the complex whose lines are in state, not the selected one.
+  const revision = useCartRevision(loadedForComplex);
+  const [seenRevision, setSeenRevision] = useState(0);
+  const returnedOverLimit = useSaleNotice(complexId ?? '', 'cartLimit');
 
   // Always replaces `lines` for the new complex — even an empty stored cart —
   // so a line added for the previous complex never survives a switch: the
@@ -45,6 +50,19 @@ export function useSellCart(complexId: string | null, products: Product[], produ
     const { lines: kept, droppedStaleLines } = reconcileCartAgainstProducts(stored, products);
     setLines(kept);
     setDroppedStaleNotice(droppedStaleLines);
+    setSeenRevision(cartRevision(complexId));
+  } else if (loadedForComplex && revision !== seenRevision) {
+    // A sale took lines off the stored cart, or put them back.
+    setSeenRevision(revision);
+    const stored = loadCart(loadedForComplex);
+    // `products` is the selected complex's catalog, which may not be this cart's.
+    const sameCatalog = productsReady && loadedForComplex === complexId;
+    const reconciled = sameCatalog
+      ? reconcileCartAgainstProducts(stored, products)
+      : { lines: stored, droppedStaleLines: false };
+    setLines(reconciled.lines);
+    // A returned line may no longer be sold.
+    if (reconciled.droppedStaleLines) setDroppedStaleNotice(true);
   }
 
   // Persisting is a real effect: it synchronizes React's own state with an
@@ -60,8 +78,9 @@ export function useSellCart(complexId: string | null, products: Product[], produ
     dismissDroppedStaleNotice: () => {
       setDroppedStaleNotice(false);
     },
-    cartLimitNotice: cart.limitNotice,
+    cartLimitNotice: cart.limitNotice || returnedOverLimit,
     add: (productId: string) => {
+      if (complexId) dismissSaleNotice(complexId, 'cartLimit');
       // Functional updater: `addToCart` runs against the latest lines, not
       // this render's closed-over value — two taps before a re-render (a real
       // "two quick taps at the counter" case) must not both compute from the
@@ -82,29 +101,6 @@ export function useSellCart(complexId: string | null, products: Product[], produ
     },
     remove: (productId: string) => {
       setLines((prev) => removeLine(prev, productId));
-    },
-    clear: () => {
-      setLines([]);
-      if (complexId) clearCart(complexId);
-    },
-    /**
-     * Removes exactly what a completed charge sent — subtracting `charged`'s
-     * quantities per product from the *current* `lines`, dropping any line
-     * that reaches zero — instead of `clear()`'s wholesale wipe. `clear()`
-     * would also erase a line added or bumped while the request was still in
-     * flight (the charge button is disabled, but nothing stops a stepper tap
-     * that lands before the response does), a real money loss at the
-     * counter.
-     */
-    removeCharged: (charged: CartLine[]) => {
-      setLines((prev) =>
-        prev
-          .map((line) => {
-            const chargedLine = charged.find((c) => c.productId === line.productId);
-            return chargedLine ? { ...line, quantity: line.quantity - chargedLine.quantity } : line;
-          })
-          .filter((line) => line.quantity > 0),
-      );
     },
   };
 }

@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { getFieldErrors, isBookingBalanceConflict, translateServerError } from '@/shared/lib/serverErrors';
 import { blankToUndefined } from '@/shared/lib/blankToUndefined';
 import { COUNTER_PAYMENT_METHODS, type CounterPaymentMethod } from '@/shared/lib/paymentMethods';
-import { useCreateSale } from '../../hooks/useCreateSale';
+import type { SaleLines } from '../../lib/saleState';
+import { useSellMutation } from './useSellMutation';
 import type { CartLine } from '../../lib/cart';
 import type { BalanceLine } from '../../lib/balanceCart';
 import type { useSellCart } from './useSellCart';
@@ -65,6 +66,35 @@ function toSaleResult(method: CounterPaymentMethod, data: SaleCreateResponse): S
   };
 }
 
+/** The form of the sale being typed, and the dialog of a confirmed one. */
+function useChargeForm() {
+  const [method, setMethod] = useState<CounterPaymentMethod>(COUNTER_PAYMENT_METHODS[0]);
+  const [note, setNote] = useState('');
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const [saleResult, setSaleResult] = useState<SaleResult | null>(null);
+
+  return {
+    method,
+    setMethod,
+    note,
+    setNote,
+    mobileCartOpen,
+    setMobileCartOpen,
+    saleResult,
+    clearSaleResult: () => {
+      setSaleResult(null);
+    },
+    showResult: (soldWith: CounterPaymentMethod, data: SaleCreateResponse) => {
+      setSaleResult(toSaleResult(soldWith, data));
+      setMobileCartOpen(false);
+    },
+    resetForm: () => {
+      setNote('');
+      setMethod(COUNTER_PAYMENT_METHODS[0]);
+    },
+  };
+}
+
 /**
  * Method, note, the charge mutation and its result/line-error state — split
  * out of `useSellPage` so neither function grows past this repo's
@@ -80,13 +110,23 @@ export function useSellCharge(
   cart: ReturnType<typeof useSellCart>,
   balances: ReturnType<typeof useSellBalances>,
 ) {
-  const [method, setMethod] = useState<CounterPaymentMethod>(COUNTER_PAYMENT_METHODS[0]);
-  const [note, setNote] = useState('');
+  const { showResult, resetForm, ...form } = useChargeForm();
+  const { method, note } = form;
   const [lineErrors, setLineErrors] = useState<Record<string, string>>({});
   const [balanceChangedNotice, setBalanceChangedNotice] = useState(false);
-  const [mobileCartOpen, setMobileCartOpen] = useState(false);
-  const [saleResult, setSaleResult] = useState<SaleResult | null>(null);
-  const createSale = useCreateSale(complexId ?? '', sessionId);
+  // A refused charge marks its lines; a balance that changed gets its own notice,
+  // while the refetched day's list drops the line that no longer owes.
+  const showRefusal = (error: unknown, sent: SaleLines) => {
+    setLineErrors(mapLineErrors(error, sent.products, sent.balances));
+    setBalanceChangedNotice(isBookingBalanceConflict(error));
+  };
+  // A retry answers for an earlier cart: what is being typed now stays. Only the
+  // note that sale already carried goes, so the next one is not sent with it.
+  const showRetried = (sold: CreateSaleRequest, data: SaleCreateResponse) => {
+    showResult(sold.method, data);
+    form.setNote((current) => (blankToUndefined(current) === sold.note ? '' : current));
+  };
+  const createSale = useSellMutation(complexId, sessionId, { onSuccess: showRetried, onError: showRefusal });
 
   const removeCartLine = (productId: string) => {
     cart.remove(productId);
@@ -102,43 +142,33 @@ export function useSellCharge(
     if (!complexId || (cart.lines.length === 0 && balances.lines.length === 0)) return;
     setLineErrors({});
     setBalanceChangedNotice(false);
-    // Snapshot what the payload is built from: `removeCharged` must subtract
-    // only what was sent, so lines added while the request is in flight survive.
-    const [chargedLines, chargedBalances] = [cart.lines, balances.lines];
-    createSale.mutate(toCheckoutRequest(chargedLines, chargedBalances, method, note), {
-      onSuccess: (data: SaleCreateResponse) => {
-        setSaleResult(toSaleResult(method, data));
-        cart.removeCharged(chargedLines);
-        balances.removeCharged(chargedBalances.map((line) => line.bookingId));
-        setNote('');
-        setMethod(COUNTER_PAYMENT_METHODS[0]);
-        setMobileCartOpen(false);
+    // Snapshot what the payload is built from: only what was sent is taken off
+    // the cart, so lines added while the request is in flight survive.
+    const sent = { products: cart.lines, balances: balances.lines };
+    const request = toCheckoutRequest(sent.products, sent.balances, method, note);
+    createSale.mutate(
+      request,
+      {
+        onSuccess: (data: SaleCreateResponse) => {
+          showResult(method, data);
+          resetForm();
+        },
+        onError: (error: unknown) => {
+          showRefusal(error, sent);
+        },
       },
-      onError: (error: unknown) => {
-        setLineErrors(mapLineErrors(error, chargedLines, chargedBalances));
-        // A balance that changed or stopped being payable: `useCreateSale` refetches
-        // the day's list, and `useSellBalances` drops the line that no longer owes.
-        setBalanceChangedNotice(isBookingBalanceConflict(error));
-      },
-    });
+      sent,
+    );
   };
 
   return {
-    method,
-    setMethod,
-    note,
-    setNote,
+    ...form,
     lineErrors,
     removeCartLine,
     removeBalanceLine,
     balanceChangedNotice,
-    mobileCartOpen,
-    setMobileCartOpen,
-    saleResult,
-    clearSaleResult: () => {
-      setSaleResult(null);
-    },
     charge,
     isCharging: createSale.isPending,
+    unconfirmed: createSale.unconfirmed,
   };
 }

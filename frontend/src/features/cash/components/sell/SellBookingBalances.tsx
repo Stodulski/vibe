@@ -73,7 +73,7 @@ interface SellBookingBalancesProps {
   isError: boolean;
   onAdd: (booking: BalanceDue) => void;
   onRemove: (bookingId: string) => void;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
 }
 
 /**
@@ -136,7 +136,7 @@ interface BookingsListProps {
   headingId: string;
   onAdd: (booking: BalanceDue) => void;
   onRemove: (bookingId: string) => void;
-  onRetry: () => void;
+  onRetry: () => Promise<unknown>;
 }
 
 /** The search box and the slider of matching bookings. */
@@ -146,15 +146,7 @@ function BookingsList({ bookings, inCartIds, isError, headingId, onAdd, onRemove
 
   return (
     <div className="space-y-3">
-      {isError && (
-        <StaleDataNotice
-          // `onRetry` returns nothing yet, so this notice cannot show the retry as pending.
-          onRetry={() => {
-            onRetry();
-            return Promise.resolve();
-          }}
-        />
-      )}
+      {isError && <StaleDataNotice onRetry={onRetry} />}
       <IconInput
         icon={Search}
         value={search}
@@ -225,7 +217,9 @@ export function SellBookingBalances({
           title={t.cash.bookingsLoadError}
           description={t.common.loadErrorDescription}
           actionLabel={t.layout.retry}
-          onAction={onRetry}
+          onAction={() => {
+            void onRetry();
+          }}
         />
       ) : bookings.length === 0 ? (
         <p className="text-text-secondary text-sm">{t.cash.bookingsEmpty}</p>

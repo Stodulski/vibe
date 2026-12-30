@@ -8,6 +8,7 @@ import {
   removeBalanceLine,
   type BalanceLine,
 } from '../../lib/balanceCart';
+import { cartRevision, dismissSaleNotice, keptBookingIds, useCartRevision, useSaleNotice } from '../../lib/saleState';
 import type { BalanceDue } from '@/shared/types/api.types';
 
 /** Today's list as the sell page last received it. `stamp` changes on every refetch. */
@@ -33,12 +34,18 @@ export function useBalanceDue(complexId: string | null, sessionId: string | null
       bookings: query.data?.bookings ?? [],
       isLoading: query.isLoading,
       isError: query.isError,
-      refetch: () => {
-        void query.refetch();
-      },
+      refetch: () => query.refetch(),
     },
     snapshot,
   };
+}
+
+/** As `reconcileBalances`, but a booking of a kept sale leaving the list is not news. */
+function reconcileCart(complexId: string, lines: BalanceLine[], bookings: BalanceDue[]) {
+  const result = reconcileBalances(lines, bookings);
+  const kept = keptBookingIds(complexId);
+  const dropped = lines.some((line) => !result.lines.includes(line) && !kept.includes(line.bookingId));
+  return { lines: result.lines, dropped };
 }
 
 interface BalancesState {
@@ -65,12 +72,28 @@ export function useSellBalances(complexId: string | null, due: DueSnapshot | nul
     stamp: null,
   });
 
-  if (complexId && due && (synced.complexId !== complexId || synced.stamp !== due.stamp)) {
+  // Of the complex whose lines are in state, not the selected one.
+  const revision = useCartRevision(synced.complexId);
+  const [seenRevision, setSeenRevision] = useState(0);
+  const returnedDropped = useSaleNotice(complexId ?? '', 'balanceDropped');
+
+  // A sale took lines off the stored cart, or put them back. Read it before any
+  // reconcile, so the reconcile never reports a line this page sold.
+  if (synced.complexId && revision !== seenRevision) {
+    const stored = loadBalanceCart(synced.complexId);
+    const { lines, dropped } =
+      due && synced.complexId === complexId
+        ? reconcileCart(complexId, stored, due.bookings)
+        : { lines: stored, dropped: false };
+    setSeenRevision(revision);
+    setState((prev) => ({ lines, droppedNotice: prev.droppedNotice || dropped }));
+  } else if (complexId && due && (synced.complexId !== complexId || synced.stamp !== due.stamp)) {
     const sameComplex = synced.complexId === complexId;
     const base = sameComplex ? state.lines : loadBalanceCart(complexId);
-    const { lines, dropped } = reconcileBalances(base, due.bookings);
+    const { lines, dropped } = reconcileCart(complexId, base, due.bookings);
     setSynced({ complexId, stamp: due.stamp });
     setState({ lines, droppedNotice: dropped || (sameComplex && state.droppedNotice) });
+    if (!sameComplex) setSeenRevision(cartRevision(complexId));
   }
 
   // Persisting is a real effect: it mirrors the cart into sessionStorage. Only
@@ -84,23 +107,16 @@ export function useSellBalances(complexId: string | null, due: DueSnapshot | nul
   return {
     lines: state.lines,
     total: balancesTotal(state.lines),
-    droppedNotice: state.droppedNotice,
+    droppedNotice: state.droppedNotice || returnedDropped,
     dismissDroppedNotice: () => {
       setState((prev) => ({ ...prev, droppedNotice: false }));
+      if (complexId) dismissSaleNotice(complexId, 'balanceDropped');
     },
     add: (booking: BalanceDue) => {
       setState((prev) => ({ ...prev, lines: addBalanceLine(prev.lines, booking) }));
     },
     remove: (bookingId: string) => {
       setState((prev) => ({ ...prev, lines: removeBalanceLine(prev.lines, bookingId) }));
-    },
-    /**
-     * Removes exactly the bookings a completed checkout collected, the same
-     * reasoning as `useSellCart.removeCharged`: a balance tapped while the
-     * request was in flight belongs to the next checkout and must survive.
-     */
-    removeCharged: (bookingIds: string[]) => {
-      setState((prev) => ({ ...prev, lines: prev.lines.filter((line) => !bookingIds.includes(line.bookingId)) }));
     },
   };
 }
