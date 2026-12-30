@@ -249,6 +249,21 @@ func TestWithoutRedisTheRequestStillRuns(t *testing.T) {
 	}
 }
 
+// A handler may store the key itself (the counter checkout does), so an
+// unusable one is refused with or without Redis.
+func TestAnUnusableKeyIsRefusedWithoutRedis(t *testing.T) {
+	respond := httpx.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	handler, runs := countingBooking()
+	guarded := NewIdempotency(nil, "test", respond).Guard("public-book")(handler)
+
+	w := httptest.NewRecorder()
+	guarded(w, book(t, strings.Repeat("k", maxIdempotencyKeyLength+1), `{"slot":"10:00"}`))
+
+	if w.Code != http.StatusBadRequest || runs.Load() != 0 {
+		t.Errorf("status %d after %d runs, want 400 after 0", w.Code, runs.Load())
+	}
+}
+
 // The key carries the environment and the scope, so a staging deployment
 // sharing a Redis cannot replay production's answers and one endpoint's key
 // cannot collide with another's.

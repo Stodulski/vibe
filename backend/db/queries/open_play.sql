@@ -180,9 +180,17 @@ RETURNING *;
 -- refund_owed marks, in the cancellation's own write, that the money the
 -- registration holds is owed back (migration 040): the refund sweep finishes
 -- that refund if the request that cancelled never does.
+-- check_payment marks a spot let go while it was still held due a silent payment
+-- check: nothing else would ever find a payment of its checkout whose webhook
+-- was lost. It is due once the checkout closed with the hold, plus the three
+-- minutes an expiry waits. A spot already paid has its money in the ledger, so
+-- a check its earlier expiry left open is closed.
 UPDATE open_play_registrations
 SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = sqlc.arg(cancelled_by),
-    refund_intent_at = CASE WHEN sqlc.arg(refund_owed)::bool THEN NOW() END
+    refund_intent_at = CASE WHEN sqlc.arg(refund_owed)::bool THEN NOW() END,
+    payment_check_due_at = CASE WHEN status = 'held' AND sqlc.arg(check_payment)::bool
+                                THEN GREATEST(NOW(), held_until) + INTERVAL '3 minutes' END,
+    payment_check_notify = false
 WHERE id = sqlc.arg(id) AND status IN ('held', 'confirmed')
 RETURNING *;
 
@@ -196,9 +204,14 @@ FOR UPDATE;
 
 -- name: CancelOpenPlayEventRegistrations :many
 -- The owner cancelling an event ends every registration of it at once. The rows
--- come back with their previous status, so the caller knows which were paid.
+-- come back with their previous status, so the caller knows which were paid. The
+-- ones still held are marked due a payment check, as CancelOpenPlayRegistration
+-- does.
 UPDATE open_play_registrations r
-SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = 'owner'
+SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = 'owner',
+    payment_check_due_at = CASE WHEN r.status = 'held'
+                                THEN GREATEST(NOW(), r.held_until) + INTERVAL '3 minutes' END,
+    payment_check_notify = false
 FROM open_play_registrations old
 WHERE r.event_id = $1 AND r.status IN ('held', 'confirmed') AND old.id = r.id
 RETURNING r.id, old.status AS previous_status;
@@ -217,12 +230,14 @@ WHERE status = 'held' AND held_until <= NOW()
 RETURNING id, complex_id, event_id;
 
 -- name: ListDueRegistrationPaymentChecks :many
--- The expired holds whose checkout MercadoPago is due to be asked about, oldest
--- first. Only an expired row is a candidate: a late payment that confirmed it
--- meanwhile already answered the question.
+-- The holds that ended unpaid (expired, or cancelled while still held) whose
+-- checkout MercadoPago is due to be asked about, oldest first. A confirmed row is
+-- no candidate: the late payment that confirmed it already answered the question.
+-- Nor is one confirmed and then cancelled, whose money is in the ledger.
 SELECT id, complex_id, event_id, payment_checks, payment_check_notify
 FROM open_play_registrations
-WHERE status = 'expired' AND payment_check_due_at <= NOW()
+WHERE (status = 'expired' OR (status = 'cancelled' AND confirmed_at IS NULL))
+  AND payment_check_due_at <= NOW()
 ORDER BY payment_check_due_at
 LIMIT sqlc.arg(page_limit)::int;
 

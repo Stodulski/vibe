@@ -320,6 +320,7 @@ func (f *Fixture) deleteComplexData(t *testing.T) {
 		// Checkout balances point at payments and bookings, and the checkouts they
 		// hang off sit under the complex's sales: both go before the payments.
 		`DELETE FROM sale_booking_payments WHERE complex_id = $1`,
+		`DELETE FROM checkout_requests WHERE complex_id = $1`,
 		`DELETE FROM checkouts WHERE complex_id = $1`,
 		`DELETE FROM payments WHERE complex_id = $1`,
 		// A tournament's matches name pairs, pairs name registrations and groups,

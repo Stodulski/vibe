@@ -105,13 +105,17 @@ func (i *Idempotency) Guard(scope string) httpx.Guard {
 //nolint:funlen // one linear decision — no key, bad key, claimed key, replay, run — and splitting it
 func (i *Idempotency) serve(scope string, w http.ResponseWriter, r *http.Request, next http.HandlerFunc) {
 	key := r.Header.Get("Idempotency-Key")
-	if key == "" || i.rdb == nil {
+	if key == "" {
 		next(w, r)
 		return
 	}
-
+	// Also without Redis: a handler may store the key itself.
 	if err := validIdempotencyKey(key); err != nil {
 		i.respond.BadRequest(w, r, err)
+		return
+	}
+	if i.rdb == nil {
+		next(w, r)
 		return
 	}
 

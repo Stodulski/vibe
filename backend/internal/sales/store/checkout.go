@@ -87,6 +87,9 @@ type CheckoutResult struct {
 	Items        []*SaleItem
 	Warnings     []StockWarning
 	BookingLines []*BookingPaymentLine
+	// Replayed marks a retry: an earlier request under the same Idempotency-Key
+	// had already recorded this checkout, and this one recorded nothing.
+	Replayed bool
 }
 
 // BalanceDue is one booking of a day that still owes money, for the sell page.
@@ -129,9 +132,19 @@ func (m *Store) Create(ctx context.Context, complexID, actorID uuid.UUID, items 
 // The sale's cash income carries the products only: a balance is counted once,
 // through its payments row. Refusals are the sentinels above, plus
 // *ErrInvalidItems and *ErrUnknownBooking; a refused checkout records nothing.
+func (m *Store) Checkout(ctx context.Context, complexID, actorID uuid.UUID, items []ItemInput, bookings []BookingPaymentInput, method string, note *string) (*CheckoutResult, error) {
+	return m.CheckoutOnce(ctx, complexID, actorID, "", items, bookings, method, note)
+}
+
+// CheckoutOnce is Checkout for a request that carries an Idempotency-Key: the
+// first one under a key records the checkout and the key together, and a repeat
+// gets that checkout back (Replayed) without recording anything. This is what
+// holds when the Redis record behind the header is missing. A repeat is answered
+// even after the cash session closed. The same key with another cart is
+// ErrKeyReused. An empty key records unconditionally.
 //
 //nolint:funlen // one cohesive transaction: session, products, balances and the links between them.
-func (m *Store) Checkout(ctx context.Context, complexID, actorID uuid.UUID, items []ItemInput, bookings []BookingPaymentInput, method string, note *string) (*CheckoutResult, error) {
+func (m *Store) CheckoutOnce(ctx context.Context, complexID, actorID uuid.UUID, key string, items []ItemInput, bookings []BookingPaymentInput, method string, note *string) (*CheckoutResult, error) {
 	if len(items) == 0 && len(bookings) == 0 {
 		return nil, ErrNothingToCheckOut
 	}
@@ -143,17 +156,35 @@ func (m *Store) Checkout(ctx context.Context, complexID, actorID uuid.UUID, item
 		return nil, err
 	}
 
+	fingerprint, err := checkoutFingerprint(items, bookings, method, note)
+	if err != nil {
+		return nil, err
+	}
+
 	result := &CheckoutResult{}
-	err := m.DB.WithTx(ctx, func(tx pgx.Tx, qtx *db.Queries) error {
-		session, err := qtx.GetOpenCashSessionForUpdate(ctx, data.UUIDToPg(complexID))
-		if err != nil {
-			if errors.Is(err, pgx.ErrNoRows) {
-				return ErrNoOpenCashSession
+	err = m.DB.WithTx(ctx, func(tx pgx.Tx, qtx *db.Queries) error {
+		session, sessionErr := qtx.GetOpenCashSessionForUpdate(ctx, data.UUIDToPg(complexID))
+		if sessionErr != nil && !errors.Is(sessionErr, pgx.ErrNoRows) {
+			return fmt.Errorf("sale: lock open cash session: %w", sessionErr)
+		}
+		// After the lock, so an earlier attempt still running is waited for; and
+		// before refusing for a closed session, because a retry may outlive it.
+		if key != "" {
+			recorded, err := recordedCheckout(ctx, qtx, complexID, key, fingerprint)
+			if err != nil {
+				return err
 			}
-			return fmt.Errorf("sale: lock open cash session: %w", err)
+			if recorded != nil {
+				result = recorded
+				return nil
+			}
+		}
+		if sessionErr != nil {
+			return ErrNoOpenCashSession
 		}
 
 		var sale *Sale
+		var err error
 		if len(items) > 0 {
 			sale, result.Items, result.Warnings, err = writeProductSale(ctx, qtx, complexID, actorID, data.PgToUUID(session.ID), items, method, note)
 			if err != nil {
@@ -162,14 +193,19 @@ func (m *Store) Checkout(ctx context.Context, complexID, actorID uuid.UUID, item
 			result.Sale = sale
 		}
 
+		var checkoutID *uuid.UUID
 		if len(bookings) > 0 {
-			lines, err := m.collectBalances(ctx, tx, qtx, complexID, data.PgToUUID(session.ID), actorID, bookings, method, sale)
+			lines, id, err := m.collectBalances(ctx, tx, qtx, complexID, data.PgToUUID(session.ID), actorID, bookings, method, sale)
 			if err != nil {
 				return err
 			}
 			result.BookingLines = lines
+			checkoutID = &id
 		}
-		return nil
+		if key == "" {
+			return nil
+		}
+		return recordCheckoutRequest(ctx, qtx, complexID, key, fingerprint, sale, checkoutID)
 	})
 	if err != nil {
 		var invalid *ErrInvalidItems
@@ -333,12 +369,12 @@ func writeProductSale(ctx context.Context, qtx *db.Queries, complexID, actorID, 
 // sharing bookings cannot deadlock each other.
 //
 //nolint:funlen // one cohesive pass: read, lock, validate and record each balance, then link them.
-func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries, complexID, sessionID, actorID uuid.UUID, requested []BookingPaymentInput, method string, sale *Sale) ([]*BookingPaymentLine, error) {
+func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries, complexID, sessionID, actorID uuid.UUID, requested []BookingPaymentInput, method string, sale *Sale) ([]*BookingPaymentLine, uuid.UUID, error) {
 	amounts := make(map[uuid.UUID]int, len(requested))
 	ids := make([]uuid.UUID, 0, len(requested))
 	for _, r := range requested {
 		if _, dup := amounts[r.BookingID]; dup {
-			return nil, fmt.Errorf("sale: booking %s appears twice in one checkout", r.BookingID)
+			return nil, uuid.Nil, fmt.Errorf("sale: booking %s appears twice in one checkout", r.BookingID)
 		}
 		amounts[r.BookingID] = r.Amount
 		ids = append(ids, r.BookingID)
@@ -360,9 +396,9 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, &ErrUnknownBooking{BookingID: id}
+				return nil, uuid.Nil, &ErrUnknownBooking{BookingID: id}
 			}
-			return nil, fmt.Errorf("sale: read booking %s: %w", id, err)
+			return nil, uuid.Nil, fmt.Errorf("sale: read booking %s: %w", id, err)
 		}
 		day := courtDay{court: data.PgToUUID(row.CourtID), date: data.PgToDate(row.Date)}
 		if !seen[day] {
@@ -378,7 +414,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 	})
 	for _, day := range days {
 		if err := slotguard.LockCourtDay(ctx, tx, day.court, day.date); err != nil {
-			return nil, err
+			return nil, uuid.Nil, err
 		}
 	}
 
@@ -393,24 +429,24 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 		})
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return nil, &ErrUnknownBooking{BookingID: id}
+				return nil, uuid.Nil, &ErrUnknownBooking{BookingID: id}
 			}
-			return nil, fmt.Errorf("sale: lock booking %s: %w", id, err)
+			return nil, uuid.Nil, fmt.Errorf("sale: lock booking %s: %w", id, err)
 		}
 		booking := bookingstore.BookingFromDB(row)
 
 		if booking.Status != "confirmed" && booking.Status != "completed" {
-			return nil, ErrBookingNotPayable
+			return nil, uuid.Nil, ErrBookingNotPayable
 		}
 		if booking.CollectionStatus == bookingstore.CollectionStatusFullyPaid {
-			return nil, ErrBookingAlreadyPaid
+			return nil, uuid.Nil, ErrBookingAlreadyPaid
 		}
 		remaining := booking.BalanceDue()
 		if remaining <= 0 {
-			return nil, ErrBookingAlreadyPaid
+			return nil, uuid.Nil, ErrBookingAlreadyPaid
 		}
 		if amounts[id] != remaining {
-			return nil, ErrBookingBalanceMismatch
+			return nil, uuid.Nil, ErrBookingBalanceMismatch
 		}
 
 		statusBefore[id] = string(booking.CollectionStatus)
@@ -423,7 +459,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 			Status:    "fully_paid",
 		}
 		if err := m.Payments.ConfirmInTx(ctx, tx, qtx, payment, booking); err != nil {
-			return nil, err
+			return nil, uuid.Nil, err
 		}
 		paymentIDs[id] = payment.ID
 	}
@@ -437,7 +473,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 		ComplexID:  data.UUIDToPg(complexID),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("sale: read booking payment lines: %w", err)
+		return nil, uuid.Nil, fmt.Errorf("sale: read booking payment lines: %w", err)
 	}
 	byPayment := make(map[uuid.UUID]*BookingPaymentLine, len(rows))
 	for _, r := range rows {
@@ -457,7 +493,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 		CreatedBy: data.UUIDToPg(actorID),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("sale: record checkout: %w", err)
+		return nil, uuid.Nil, fmt.Errorf("sale: record checkout: %w", err)
 	}
 
 	// Lines come back in request order, not lock order.
@@ -465,7 +501,7 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 	for _, r := range requested {
 		line := byPayment[paymentIDs[r.BookingID]]
 		if line == nil {
-			return nil, fmt.Errorf("sale: booking payment line missing for booking %s", r.BookingID)
+			return nil, uuid.Nil, fmt.Errorf("sale: booking payment line missing for booking %s", r.BookingID)
 		}
 		lines = append(lines, line)
 		if _, err := qtx.InsertSaleBookingPayment(ctx, db.InsertSaleBookingPaymentParams{
@@ -477,10 +513,10 @@ func (m *Store) collectBalances(ctx context.Context, tx pgx.Tx, qtx *db.Queries,
 			Amount:           int32(line.Amount),
 			CollectionBefore: pgtype.Text{String: statusBefore[r.BookingID], Valid: true},
 		}); err != nil {
-			return nil, fmt.Errorf("sale: link booking payment: %w", err)
+			return nil, uuid.Nil, fmt.Errorf("sale: link booking payment: %w", err)
 		}
 	}
-	return lines, nil
+	return lines, data.PgToUUID(checkout.ID), nil
 }
 
 // ListBookingPaymentsByEntryIDs returns, per sales-list entry, the booking

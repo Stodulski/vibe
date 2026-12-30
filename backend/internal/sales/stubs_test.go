@@ -56,6 +56,7 @@ type stubStore struct {
 	// create* fields. The checkout* fields record what the service passed.
 	checkoutRes      *salestore.CheckoutResult
 	checkoutCalls    int
+	checkoutKey      string
 	checkoutItems    []salestore.ItemInput
 	checkoutBookings []salestore.BookingPaymentInput
 	bookingLines     map[uuid.UUID][]*salestore.BookingPaymentLine
@@ -92,9 +93,10 @@ func (s *stubStore) Create(_ context.Context, complexID, actorID uuid.UUID, item
 	return sale, s.createItems, s.createWarnings, nil
 }
 
-func (s *stubStore) Checkout(_ context.Context, complexID, actorID uuid.UUID, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error) {
+func (s *stubStore) CheckoutOnce(_ context.Context, complexID, actorID uuid.UUID, key string, items []salestore.ItemInput, bookings []salestore.BookingPaymentInput, method string, note *string) (*salestore.CheckoutResult, error) {
 	s.checkoutCalls++
 	s.createCalls++
+	s.checkoutKey = key
 	s.checkoutItems = items
 	s.checkoutBookings = bookings
 	if s.createErr != nil {

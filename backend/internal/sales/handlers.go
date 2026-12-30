@@ -142,6 +142,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		BookingPayments: balances,
 		Method:          string(body.Method),
 		Note:            body.Note,
+		IdempotencyKey:  r.Header.Get("Idempotency-Key"),
 	})
 	if err != nil {
 		var invalid *salestore.ErrInvalidItems
@@ -182,6 +183,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		genWarnings[i] = toGenStockWarning(warning)
 	}
 
+	if res.Replayed {
+		w.Header().Set("Idempotent-Replay", "true")
+	}
 	h.respond.JSON(w, r, http.StatusCreated, httpx.Envelope{
 		"sale":             genSale,
 		"stock_warnings":   genWarnings,
