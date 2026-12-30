@@ -125,3 +125,28 @@ func TestASpotGivenBackWithoutACheckoutIsNotCheckedForPayments(t *testing.T) {
 		t.Errorf("check due %v; want none", *secs)
 	}
 }
+
+// A spot a late payment confirmed and that was cancelled before cancelling closed
+// its check still carries it open; its money is in the ledger, so it is not asked
+// about.
+func TestAPaidSpotCancelledWithAnOpenCheckIsNotDue(t *testing.T) {
+	f := datatest.Isolated(t)
+	ev := eventWithCapacity(t, f, 4)
+	reg, err := signUp(f, ev, "+5491100000054")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := pay(f, reg, "mp-paid-then-cancelled"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.Stores.Events.CancelByOwner(f.Scoped(context.Background()), reg.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.DB.Exec(context.Background(), `
+		UPDATE open_play_registrations SET payment_check_due_at = NOW() - interval '1 minute' WHERE id = $1`, reg.ID); err != nil {
+		t.Fatal(err)
+	}
+	if due := dueChecks(t, f); len(due) != 0 {
+		t.Errorf("due = %+v; want none for a spot that was paid", due)
+	}
+}

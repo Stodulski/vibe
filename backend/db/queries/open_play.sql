@@ -233,9 +233,11 @@ RETURNING id, complex_id, event_id;
 -- The holds that ended unpaid (expired, or cancelled while still held) whose
 -- checkout MercadoPago is due to be asked about, oldest first. A confirmed row is
 -- no candidate: the late payment that confirmed it already answered the question.
+-- Nor is one confirmed and then cancelled, whose money is in the ledger.
 SELECT id, complex_id, event_id, payment_checks, payment_check_notify
 FROM open_play_registrations
-WHERE status IN ('expired', 'cancelled') AND payment_check_due_at <= NOW()
+WHERE (status = 'expired' OR (status = 'cancelled' AND confirmed_at IS NULL))
+  AND payment_check_due_at <= NOW()
 ORDER BY payment_check_due_at
 LIMIT sqlc.arg(page_limit)::int;
 

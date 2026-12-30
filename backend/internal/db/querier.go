@@ -628,6 +628,7 @@ type Querier interface {
 	// The holds that ended unpaid (expired, or cancelled while still held) whose
 	// checkout MercadoPago is due to be asked about, oldest first. A confirmed row is
 	// no candidate: the late payment that confirmed it already answered the question.
+	// Nor is one confirmed and then cancelled, whose money is in the ledger.
 	ListDueRegistrationPaymentChecks(ctx context.Context, pageLimit int32) ([]ListDueRegistrationPaymentChecksRow, error)
 	ListFinishSignupNudgeCandidates(ctx context.Context, maxRows int32) ([]ListFinishSignupNudgeCandidatesRow, error)
 	// A complex that can be booked (a live court with a price) and has no booking
