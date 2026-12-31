@@ -62,7 +62,19 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
           {/* La respuesta va antes que cualquier otra cosa, a propósito. */}
           <p class="guia-respuesta">{guia.respuesta}</p>
           <p class="guia-meta">
+            {guia.autor && (
+              <>
+                <span>Por {guia.autor.nombre}</span>
+                <span aria-hidden="true">-</span>
+              </>
+            )}
             <span>Actualizado el {fechaEnTexto(guia.dateModified)}</span>
+            {guia.preciosVerificados && (
+              <>
+                <span aria-hidden="true">-</span>
+                <span>Precios verificados el {fechaEnTexto(guia.preciosVerificados)}</span>
+              </>
+            )}
             {guia.fuente && (
               <>
                 <span aria-hidden="true">-</span>
@@ -94,7 +106,7 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
                 {/* La tabla es el dato citable de la página, así que scrollea
                     sola en lugar de romper el ancho del documento. */}
                 <div class="guia-tabla-scroll">
-                  <table class="guia-tabla">
+                  <table class:list={['guia-tabla', bloque.fuentes && 'guia-tabla--fija']}>
                     <thead>
                       <tr>{bloque.columnas.map(c => <th scope="col">{c}</th>)}</tr>
                     </thead>
@@ -110,6 +122,16 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
                   </table>
                 </div>
                 {bloque.nota && <p class="guia-nota">{bloque.nota}</p>}
+                {bloque.fuentes && (
+                  <ul class="guia-lista guia-nota">
+                    {bloque.fuentes.map(f => (
+                      <li>
+                        Fuente de {f.producto}: <a href={f.url} rel="nofollow noopener" target="_blank">{new URL(f.url).hostname}</a>,
+                        leído el {fechaEnTexto(f.leido)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             )}
           </section>
@@ -181,3 +203,20 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
   </main>
   <Footer linkPrefix="/" logoHref="/" />
 </BaseLayout>
+
+<style>
+  /* The price table keeps each plan's name in view while it scrolls sideways. Scoped
+     here and not in global.css, so only the guide pages change. */
+  .guia-tabla--fija { border-collapse: separate; border-spacing: 0; }
+  .guia-tabla--fija th:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  @media (max-width: 600px) {
+    .guia-tabla--fija { min-width: 400px; font-size: 0.75rem; }
+    .guia-tabla--fija th, .guia-tabla--fija td { padding: 10px 6px; }
+    .guia-tabla--fija thead th { white-space: normal; }
+    .guia-tabla--fija th:first-child { width: 92px; min-width: 92px; white-space: normal; }
+    .guia-tabla--fija tbody td { white-space: normal; }
+  }
+</style>

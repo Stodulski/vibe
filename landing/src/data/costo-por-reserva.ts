@@ -14,7 +14,7 @@
  * fuente y fecha). Ninguno se escribe acá.
  */
 import { ATC_PLANES } from './competencia.ts';
-import { dolares } from './precio.ts';
+import { pesos } from './precio.ts';
 
 /** Los volúmenes de la tabla. Un complejo chico y uno grande, y el medio. */
 export const VOLUMENES = [50, 100, 200, 400, 800];
@@ -25,12 +25,12 @@ export const porReservaConAbono = (mensual: number, n: number) => mensual / n;
 /** La tabla: una fila por volumen, una columna por plan. */
 export const filasDeCostoPorReserva = VOLUMENES.map(n => [
   `${n} reservas`,
-  ...ATC_PLANES.map(p => dolares(porReservaConAbono(p.mensual, n))),
+  ...ATC_PLANES.map(p => pesos(porReservaConAbono(p.mensual, n))),
 ]);
 
 export const columnasDeCostoPorReserva = [
   'Reservas por mes',
-  ...ATC_PLANES.map(p => `Plan ${p.nombre}`),
+  ...ATC_PLANES.map(p => `${p.canchas} canchas`),
 ];
 
 /* Los dos extremos, para poder decirlos en el texto sin tipearlos. */

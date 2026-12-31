@@ -148,3 +148,11 @@ test('the home datePublished is the day the home page first existed, not the 202
   assert.equal(home.datePublished, PUBLISHED);
   assert.notEqual(PUBLISHED, '2026-01-01');
 });
+
+test('a guia with an author credits a Person, without one the organization', () => {
+  const sinAutor = articuloDe(guiaJsonLd(guias[0]!))!;
+  assert.deepEqual(sinAutor.author, { '@id': ORGANIZATION });
+  const conAutor = articuloDe(guiaJsonLd({ ...guias[0]!, autor: { nombre: 'Nombre de prueba' } }))!;
+  assert.deepEqual(conAutor.author, { '@type': 'Person', name: 'Nombre de prueba' });
+  assert.deepEqual(conAutor.publisher, { '@id': ORGANIZATION });
+});
