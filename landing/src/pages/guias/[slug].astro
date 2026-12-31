@@ -69,6 +69,12 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
               </>
             )}
             <span>Actualizado el {fechaEnTexto(guia.dateModified)}</span>
+            {guia.preciosVerificados && (
+              <>
+                <span aria-hidden="true">-</span>
+                <span>Precios verificados el {fechaEnTexto(guia.preciosVerificados)}</span>
+              </>
+            )}
             {guia.fuente && (
               <>
                 <span aria-hidden="true">-</span>
@@ -116,6 +122,16 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
                   </table>
                 </div>
                 {bloque.nota && <p class="guia-nota">{bloque.nota}</p>}
+                {bloque.fuentes && (
+                  <ul class="guia-lista guia-nota">
+                    {bloque.fuentes.map(f => (
+                      <li>
+                        Fuente de {f.producto}: <a href={f.url} rel="nofollow noopener" target="_blank">{new URL(f.url).hostname}</a>,
+                        leído el {fechaEnTexto(f.leido)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             )}
           </section>
