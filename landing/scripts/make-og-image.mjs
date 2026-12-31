@@ -22,15 +22,13 @@ const LOGO = readFileSync(join(RAIZ, 'public', 'logo.svg'), 'utf8');
 const SALIDA = join(RAIZ, 'public', 'og-image.png');
 
 /*
- * El mismo eyebrow y el mismo h1 del home (landing-integral-positioning,
- * deck v2 §2.3), con el mismo quiebre de línea: la categoría arriba
- * ("sistema de gestión", no "reservas online"), después la promesa central
- * de la reescritura (orden + 100% gratis), en vez del viejo "Digitalización
- * de complejos deportivos" que todavía encuadraba el producto como reservas.
+ * El titular es el h1 del home, con "gratis" resaltado igual que en el hero.
+ * El eyebrow dice la categoría del producto.
  */
 const EYEBROW = 'Sistema de gestión para complejos deportivos';
-const TITULAR = 'La gestión de tu complejo,';
-const RESALTADO = 'gratis.';
+const ANTES = 'El software';
+const RESALTADO = 'gratis';
+const DESPUES = 'para manejar tu complejo de canchas';
 
 /**
  * Los mismos iconos que orbitan en el hero, quietos y del lado que el texto
@@ -83,14 +81,16 @@ const html = `<!doctype html>
         background:radial-gradient(circle,rgba(29,185,84,.22) 0%,rgba(29,185,84,0) 62%)}
   .glow.b{left:auto;right:-300px;top:auto;bottom:-460px;width:820px;height:820px;
           background:radial-gradient(circle,rgba(29,185,84,.14) 0%,rgba(29,185,84,0) 62%)}
-  .caja{position:relative;height:100%;padding:80px;display:flex;flex-direction:column;
-        justify-content:center;gap:34px}
+  .caja{position:relative;height:100%;padding:80px 80px 120px;display:flex;flex-direction:column;
+        justify-content:center;gap:28px}
   .logo svg{width:92px;height:92px;display:block}
   .eyebrow{font-size:24px;font-weight:600;letter-spacing:.01em;color:rgba(255,255,255,.78);
            text-transform:uppercase}
-  h1{font-size:72px;line-height:1.08;font-weight:700;letter-spacing:-.02em;max-width:930px}
-  h1 em{font-style:italic;color:#1DB954;display:block}
-  .pie{position:absolute;left:80px;bottom:76px;display:flex;align-items:center;gap:14px;
+  /* La columna termina antes de los iconos, que empiezan en x:726. */
+  h1{font-size:62px;line-height:1.08;font-weight:800;letter-spacing:-.03em;max-width:640px;text-wrap:balance}
+  h1 em{font-style:normal;background:linear-gradient(135deg,#1DB954 20%,#4ade80 80%);
+        -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .pie{position:absolute;left:80px;bottom:80px;display:flex;align-items:center;gap:14px;
        font-size:26px;color:rgba(255,255,255,.62)}
   .punto{width:9px;height:9px;border-radius:50%;background:#1DB954}
   /* El mismo halo verde que .sport-emoji en el sitio. */
@@ -105,7 +105,7 @@ const html = `<!doctype html>
   <div class="caja">
     <div class="logo">${LOGO}</div>
     <p class="eyebrow">${EYEBROW}</p>
-    <h1>${TITULAR}<em>${RESALTADO}</em></h1>
+    <h1>${ANTES} <em>${RESALTADO}</em> ${DESPUES}</h1>
   </div>
   <div class="pie"><span class="punto"></span>vibe.com.ar</div>
 </body></html>`;

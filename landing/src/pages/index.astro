@@ -11,6 +11,7 @@ import HowItWorks from '../components/HowItWorks.astro';
 import ReservationPage from '../components/ReservationPage.astro';
 import Sports from '../components/Sports.astro';
 import GuidesTeaser from '../components/GuidesTeaser.astro';
+import Testimonials from '../components/Testimonials.astro';
 import Pricing from '../components/Pricing.astro';
 import Faq from '../components/Faq.astro';
 import FinalCta from '../components/FinalCta.astro';
@@ -23,7 +24,7 @@ import { homeJsonLd } from '../data/jsonld';
   canonical="https://vibe.com.ar/"
   date={LAST_MODIFIED}
   appleTouchIcon="/apple-touch-icon.png"
-  ogTitle="Vibe - La gestión de tu complejo, gratis"
+  ogTitle="Vibe - El software gratis para manejar tu complejo de canchas"
   ogDescription="Reservas con seña, turnos fijos, canchas abiertas, torneos, caja con arqueo, bar con stock y reportes. Gratis para tu complejo."
   ogUrl="https://vibe.com.ar/"
   ogImage="https://vibe.com.ar/og-image.png"
@@ -54,6 +55,7 @@ import { homeJsonLd } from '../data/jsonld';
   <ReservationPage />
   <div aria-hidden="true" class="section-divider"></div>
   <Sports />
+  <Testimonials />
   <div aria-hidden="true" class="section-divider"></div>
   <Pricing />
   <div aria-hidden="true" class="section-divider"></div>

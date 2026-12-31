@@ -5,7 +5,7 @@
  * Pure: no Astro and no network, so it runs under node:test. The endpoint in
  * src/pages wires it to the API and to the flag.
  */
-import { STOREFRONT_ORIGIN } from './storefront.ts';
+import { isUnlistedComplexPath, STOREFRONT_ORIGIN } from './storefront.ts';
 
 /** The only address prefixes the storefront answers for: complex pages and city hubs. */
 const STOREFRONT_PREFIXES = [`${STOREFRONT_ORIGIN}/c/`, `${STOREFRONT_ORIGIN}/canchas/`];
@@ -46,7 +46,8 @@ const LOC = /<loc>\s*([^<]*?)\s*<\/loc>/;
 
 /**
  * Keeps the storefront <url> entries of the backend's sitemap, each with its lastmod,
- * changefreq and priority, and drops every other entry. Throws InvalidSitemap when the
+ * changefreq and priority, and drops every other entry. An unlisted complex is left out
+ * too, but is not reported in `dropped`: leaving it out is intended. Throws InvalidSitemap when the
  * document is not a complete urlset, so a bad answer is never passed on.
  */
 export function filterStorefrontSitemap(xml: string): FilteredSitemap {
@@ -61,6 +62,7 @@ export function filterStorefrontSitemap(xml: string): FilteredSitemap {
   for (const block of xml.match(URL_BLOCK) ?? []) {
     const loc = block.match(LOC)?.[1] ?? '';
     if (isStorefrontLoc(loc)) {
+      if (isUnlistedComplexPath(loc.slice(STOREFRONT_ORIGIN.length))) continue;
       entries.push(`  ${block}`);
       kept.push(loc);
     } else {

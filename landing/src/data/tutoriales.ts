@@ -198,6 +198,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           + 'sin tocar nada.',
       },
     ],
+    guia: {
+      slug: 'software-para-canchas-de-futbol-5',
+      texto: 'Software de turnos para canchas de fútbol 5',
+    },
     relacionados: ['precios-por-horario', 'asistencia-de-cada-turno', 'base-de-clientes', 'turnos-fijos'],
   },
   {
@@ -2639,6 +2643,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           'El evento figura como Completo en la página y nadie más se puede anotar.',
       },
     ],
+    guia: {
+      slug: 'software-para-canchas-de-padel',
+      texto: 'Software para canchas de pádel',
+    },
     relacionados: ['torneos', 'turnos-fijos', 'grilla-de-reservas'],
   },
   {
@@ -2860,6 +2868,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           + 'cargado.',
       },
     ],
+    guia: {
+      slug: 'software-para-canchas-de-padel',
+      texto: 'Qué pide un club de pádel a su software',
+    },
     relacionados: ['canchas-abiertas', 'grilla-de-reservas', 'turnos-fijos'],
   },
   {
@@ -3027,6 +3039,10 @@ const contenido: Omit<Tutorial, 'dateModified'>[] = [
           + 'semi cubierta, al elegir la cancha.',
       },
     ],
+    guia: {
+      slug: 'software-para-canchas-de-futbol-5',
+      texto: 'Qué pide un complejo de fútbol 5 a su software',
+    },
     relacionados: ['precios-por-horario', 'grilla-de-reservas', 'configuracion-del-complejo'],
   },
   {
