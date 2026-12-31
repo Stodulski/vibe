@@ -32,8 +32,10 @@ export interface Props {
       that follows the pointer. */
   blobs?: number;
   skipLink?: boolean;
-  /** GA4/Contentsquare lazy loader + WhatsApp FAB. Homepage only. */
+  /** WhatsApp FAB plus GA4. Homepage only. */
   tracking?: boolean;
+  /** GA4 alone, loaded on the first interaction: guides and tutorials. */
+  analytics?: boolean;
   robots?: string;
 }
 
@@ -60,6 +62,7 @@ const {
   blobs = 2,
   skipLink = false,
   tracking = false,
+  analytics = false,
 } = Astro.props;
 
 const blobList = Array.from({ length: blobs });
@@ -129,6 +132,6 @@ const markdownHref = canonical ? gemeloMarkdown(canonical) : undefined;
   <script>
    import '../scripts/main.js';
   </script>
-  {tracking && <AnalyticsLoader />}
+  {(tracking || analytics) && <AnalyticsLoader />}
  </body>
 </html>

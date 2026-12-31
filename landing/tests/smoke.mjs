@@ -516,6 +516,23 @@ async function testRegistro() {
   await p.context().close();
 }
 
+/* ----------------------------------------------------------------- analitica */
+async function testAnalitica() {
+  console.log('\nANALITICA');
+  const p = await newPage();
+  const html = async path => (await p.request.get(BASE + path, { failOnStatusCode: false })).text();
+  for (const path of ['/', '/guias', `/guias/${guias[0].slug}`, '/tutoriales', '/tutoriales/grilla-de-reservas']) {
+    const h = await html(path);
+    check(`${path} carga GA4`, h.includes('G-ED09J4C2NY'));
+    /* El boton flotante sigue siendo solo de la home. */
+    check(`${path} boton de whatsapp`, h.includes('class="whatsapp-fab"') === (path === '/'));
+  }
+  for (const path of ['/privacidad', '/terminos', '/baja', '/canchas']) {
+    check(`${path} no carga GA4`, !(await html(path)).includes('G-ED09J4C2NY'));
+  }
+  await p.context().close();
+}
+
 /* ------------------------------------------------------------------ guias */
 
 /**
@@ -1030,6 +1047,13 @@ async function testAnchoEnSerp() {
 
 /* --------------------------------------------------------------------- run */
 browser = await chromium.launch();
+/* A smoke run is not a visit: nothing it does may reach the analytics property. */
+const nuevoContexto = browser.newContext.bind(browser);
+browser.newContext = async (options) => {
+  const ctx = await nuevoContexto(options);
+  await ctx.route(/googletagmanager|google-analytics/, route => route.abort());
+  return ctx;
+};
 try {
   await testPages();
   await testLinks();
@@ -1043,6 +1067,7 @@ try {
   await testContacto();
   await testRegistro();
   await testGuias();
+  await testAnalitica();
   await testCanchas();
   await testStorefront();
   await testStorefrontPlaceholders();
