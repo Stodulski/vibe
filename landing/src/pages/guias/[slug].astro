@@ -62,6 +62,12 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
           {/* La respuesta va antes que cualquier otra cosa, a propósito. */}
           <p class="guia-respuesta">{guia.respuesta}</p>
           <p class="guia-meta">
+            {guia.autor && (
+              <>
+                <span>Por {guia.autor.nombre}</span>
+                <span aria-hidden="true">-</span>
+              </>
+            )}
             <span>Actualizado el {fechaEnTexto(guia.dateModified)}</span>
             {guia.fuente && (
               <>

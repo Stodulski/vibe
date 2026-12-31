@@ -121,7 +121,7 @@ export function guiaJsonLd(guia: Guia): string[] {
     inLanguage: 'es-AR',
     datePublished: guia.datePublished,
     dateModified: guia.dateModified,
-    author: ORGANIZATION_REF,
+    author: guia.autor ? { '@type': 'Person', name: guia.autor.nombre } : ORGANIZATION_REF,
     publisher: ORGANIZATION_REF,
     isPartOf: WEBSITE_REF,
   };

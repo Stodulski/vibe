@@ -24,6 +24,7 @@ import {
   RANGO_NACIONAL,
 } from './mercadopago-costos.ts';
 import { ejemplo, pesos, dolares } from './precio.ts';
+import type { Autor } from './autores.ts';
 import { fechaDeContenido, guardarFechas } from './fecha-de-contenido.ts';
 import {
   PLAYTOMIC_PLANES, PLAYTOMIC_PRECIOS_FUENTE,
@@ -103,6 +104,8 @@ export type Guia = {
      Estaba tipeada, y era el mismo bug que perseguimos en todo lo demas con el
      agravante de que ademas viaja en el JSON-LD, donde la frescura se mira. */
   dateModified: string;
+  /** Quién la firma; sin autor queda a nombre de Vibe. */
+  autor?: Autor;
   /** De dónde salen los datos, si la guía afirma números que no son propios. */
   fuente?: { nombre: string; url: string; nofollow?: boolean };
   /**
