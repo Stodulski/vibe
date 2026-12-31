@@ -1,3 +1,50 @@
+---
+/**
+ * GA4 of the home, the guides and the tutorials. gtag.js is only downloaded on the first
+ * scroll, click, touch or key, or when the pointer or the focus reaches a sign-up link. The
+ * command queue exists from the start, so what happens before it arrives is sent when it does.
+ *
+ * A click on a link to the app's sign-up records `sign_up_click` with the page path and the
+ * button's place (`data-signup`; the nav and its mobile menu are told apart by where the link
+ * is, so the shared Nav stays the same on pages without analytics). Navigation is never held:
+ * a page left before gtag.js arrives loses that event.
+ *
+ * Inline so that it listens before anything can be clicked. tests/analytics-events.test.ts
+ * runs this script as written.
+ */
+---
 <script is:inline>
- !function(){var l=false;function g(){if(l)return;l=true;var s=document.createElement('script');s.src='https://www.googletagmanager.com/gtag/js?id=G-ED09J4C2NY';s.async=true;document.head.appendChild(s);s.onload=function(){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-ED09J4C2NY')}}['scroll','click','touchstart','keydown'].forEach(function(e){document.addEventListener(e,g,{once:true,passive:true})})}()
+ !function(){
+  var d=document,loaded=false;
+  window.dataLayer=window.dataLayer||[];
+  function gtag(){window.dataLayer.push(arguments)}
+  gtag('js',new Date());
+  gtag('config','G-ED09J4C2NY');
+  function load(){
+   if(loaded)return;
+   loaded=true;
+   var s=d.createElement('script');
+   s.src='https://www.googletagmanager.com/gtag/js?id=G-ED09J4C2NY';
+   s.async=true;
+   d.head.appendChild(s);
+  }
+  ['scroll','click','touchstart','keydown'].forEach(function(e){d.addEventListener(e,load,{once:true,passive:true})});
+  function signUp(e){
+   var a=e.target&&e.target.closest&&e.target.closest('a[href]');
+   return a&&a.href.indexOf('https://app.vibe.com.ar/register')===0?a:null;
+  }
+  function warm(e){if(signUp(e))load()}
+  function record(e){
+   var a=signUp(e);
+   if(!a)return;
+   load();
+   var place=a.dataset.signup||(a.closest('.mobile-menu')?'menu':a.closest('.nav')?'nav':'other');
+   gtag('event','sign_up_click',{page_path:location.pathname,button_place:place});
+  }
+  d.addEventListener('pointerover',warm,{capture:true,passive:true});
+  d.addEventListener('focusin',warm,true);
+  d.addEventListener('click',record,true);
+  /* A middle click opens the link in a new tab and fires no click. */
+  d.addEventListener('auxclick',function(e){if(e.button===1)record(e)},true);
+ }()
 </script>
