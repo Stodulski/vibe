@@ -160,3 +160,17 @@ test('complex photos listed by the backend are kept, with their namespace declar
   assert.ok(xml.includes('<image:image><image:loc>https://img.example/cover.webp</image:loc></image:image>'));
   assert.ok(xml.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
 });
+
+test('the owner test complexes are left out without a report, and their neighbours keep lastmod and images', () => {
+  const block = (slug: string) =>
+    `<url>\n    <loc>https://vibe.com.ar/c/${slug}</loc>\n    <lastmod>2026-10-01</lastmod>\n    <image:image><image:loc>https://img.example/${slug}.webp</image:loc></image:image>\n  </url>`;
+  const listed = ['meta', 'meta-review-2', 'pelotal-libre'];
+  const source = `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['meta', 'maximo-stodulsky', 'meta-review-2', 'meta-review', 'pelotal-libre']
+    .map(block)
+    .join('\n')}\n</urlset>`;
+  const { xml, kept, dropped } = filterStorefrontSitemap(source);
+  assert.deepEqual(kept, ['https://vibe.com.ar/canchas', ...listed.map((slug) => `https://vibe.com.ar/c/${slug}`)]);
+  assert.deepEqual(dropped, []);
+  for (const slug of listed) assert.ok(xml.includes(block(slug)), slug);
+  for (const slug of ['maximo-stodulsky', 'meta-review']) assert.ok(!xml.includes(block(slug)), slug);
+});

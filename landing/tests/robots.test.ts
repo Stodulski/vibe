@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { robotsTxt } from '../src/lib/robots.ts';
-import { STOREFRONT_INDEXABLE } from '../src/lib/storefront.ts';
+import { STOREFRONT_INDEXABLE, UNLISTED_COMPLEX_SLUGS } from '../src/lib/storefront.ts';
 
 const base = readFileSync(new URL('../src/lib/robots-base.txt', import.meta.url), 'utf8');
 const storefrontLine = 'Sitemap: https://vibe.com.ar/sitemap-storefront.xml\n';
@@ -27,4 +27,8 @@ test('with the switch on the storefront sitemap follows the main one and nothing
 
 test('the build output matches the switch', () => {
   assert.equal(robotsTxt(base, STOREFRONT_INDEXABLE), STOREFRONT_INDEXABLE ? base + storefrontLine : base);
+});
+
+test('the unlisted complexes stay crawlable, so their noindex can be read', () => {
+  for (const slug of UNLISTED_COMPLEX_SLUGS) assert.ok(!robotsTxt(base, true).includes(slug), slug);
 });
