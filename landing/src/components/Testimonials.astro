@@ -1,0 +1,30 @@
+---
+/* Sin testimonios publicables no sale nada: ni el título, ni la sección, ni el
+   separador. Los datos y la regla viven en src/data/testimonios.ts. */
+import { testimonios, publicables } from '../data/testimonios';
+const items = publicables(testimonios);
+---
+{items.length > 0 && (
+ <Fragment>
+  <div aria-hidden="true" class="section-divider"></div>
+  <section class="testimonials" id="testimonios" aria-labelledby="testimonios-titulo">
+   <div class="container">
+    <div class="testimonials-header">
+     <div class="section-label anim">Testimonios</div>
+     <h2 class="section-title anim anim-d1" id="testimonios-titulo">Lo que dicen los complejos</h2>
+    </div>
+    <ul class="testimonials-list anim anim-d2">
+     {items.map(t => (
+      <li class="testimonial">
+       <blockquote><p>{t.frase}</p></blockquote>
+       <div class="testimonial-author">
+        <img src={t.foto} alt={t.nombre} width="48" height="48" loading="lazy" decoding="async">
+        <span><strong>{t.nombre}</strong><span>{t.complejo}</span></span>
+       </div>
+      </li>
+     ))}
+    </ul>
+   </div>
+  </section>
+ </Fragment>
+)}

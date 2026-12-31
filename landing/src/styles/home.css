@@ -144,7 +144,7 @@
   font-weight: 800;
   font-size: clamp(2.5rem, 5.5vw, 3.75rem);
   line-height: 1.08; letter-spacing: -0.03em;
-  margin-bottom: 24px;
+  margin-bottom: 24px; text-wrap: balance;
 }
 .hero-subtitle {
   font-size: 1.125rem; color: var(--muted); line-height: 1.7;
@@ -650,10 +650,34 @@
 .pricing-body { max-width: 480px; margin: 0 auto; }
 .pricing-top .btn-primary { width: 100%; justify-content: center; font-size: 1.0625rem; padding: 14px 40px; margin-top: 24px; }
 
+.pricing-terms { font-size: 1.0625rem; line-height: 1.6; color: var(--text); text-align: center; text-wrap: pretty; }
+.pricing-note { margin-top: 8px; font-size: 0.8125rem; line-height: 1.6; color: var(--muted); }
+.pricing-terms + .pricing-note { text-align: center; }
+.pricing-example { margin-top: 24px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.pricing-example h3 { font-size: 0.875rem; font-weight: 700; margin-bottom: 12px; text-wrap: balance; }
+.pricing-example dl { font-size: 0.875rem; }
+.pricing-example dl > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); }
+.pricing-example dt { color: var(--muted); }
+.pricing-example dd { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pricing-example-total dt, .pricing-example-total dd { color: var(--text); font-weight: 700; }
+.pricing-example .pricing-note { margin-top: 4px; }
+
 .pricing-trust { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
 .trust-badge { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 500; color: var(--muted); }
 .trust-badge svg { width: 16px; height: 16px; stroke: var(--green); fill: none; flex-shrink: 0; }
 .pricing-processor { margin-top: 24px; }
+
+/* ========== TESTIMONIALS ========== */
+.testimonials { padding: 120px 24px; position: relative; }
+.testimonials-header { margin-bottom: 40px; }
+.testimonials-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.testimonial { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.testimonial-author { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; }
+.testimonial-author img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.testimonial-author span span { display: block; color: var(--muted); }
+@media (max-width: 768px) {
+  .testimonials { padding: 60px 0; }
+}
 
 /* ========== COMPARISON ========== */
 /* Laid out as a grid rather than by the table algorithm, so the three option columns
