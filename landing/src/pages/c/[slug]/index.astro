@@ -5,7 +5,8 @@
  * starts from the complex it was given, so the markup names the club before any script
  * runs. 200 when the complex exists, 404 when the API has no such slug, 410 when the API says
  * the complex was deleted (the page names the other courts of its city), 503 with Retry-After
- * when the read fails. Indexing follows STOREFRONT_INDEXABLE.
+ * when the read fails. Indexing follows STOREFRONT_INDEXABLE; an unlisted complex
+ * (UNLISTED_COMPLEX_SLUGS) is noindex. A noindex page declares no canonical.
  */
 import { PUBLIC_API_URL } from 'astro:env/server';
 import { PUBLIC_SENTRY_DSN, PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
@@ -30,6 +31,7 @@ import { API_TIMEOUT_MS, ApiError, createPublicApi } from '../../../lib/api.ts';
 import { GONE_CACHE_CONTROL, loadGoneView, type GoneView } from '../../../lib/complex-gone.ts';
 import { complexHead, jsonLdScript } from '../../../lib/complex-meta.ts';
 import { activeSportLabels } from '../../../lib/complex-share.ts';
+import { pageCanonical } from '../../../lib/hub.ts';
 import { storefrontBookingConfig, storefrontRobots } from '../../../lib/storefront.ts';
 import { isReportableComplexFailure, reportServerError } from '../../../lib/error-reporting/server.ts';
 
@@ -162,7 +164,7 @@ const errorLead = status === 404 ? t.publicBooking.complexNotFoundDescription : 
     <StorefrontLayout
       title={head.title}
       description={head.description}
-      canonical={head.canonical}
+      canonical={pageCanonical({ canonical: head.canonical, robots })}
       robots={robots}
       ogTitle={head.title}
       ogDescription={head.description}

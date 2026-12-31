@@ -22,6 +22,30 @@ export function robotsDirective(status = 200): string {
 }
 
 /**
+ * Complexes that answer like any other but stay out of search: the owner's test
+ * accounts. Their page is noindex and the storefront sitemap leaves them out; both read
+ * this list, so they cannot disagree. They are not blocked in robots.txt, because a
+ * crawler has to fetch a page to see its noindex.
+ */
+export const UNLISTED_COMPLEX_SLUGS: readonly string[] = ['maximo-stodulsky', 'meta-review'];
+
+const COMPLEX_PATH = /^\/c\/([^/]+)\/?$/;
+
+/**
+ * Whether this path is the page of an unlisted complex. The slug is compared exactly, as
+ * the API reads it: percent-encoding names the same page, another case does not.
+ */
+export function isUnlistedComplexPath(pathname: string): boolean {
+  const segment = COMPLEX_PATH.exec(pathname)?.[1];
+  if (segment === undefined) return false;
+  try {
+    return UNLISTED_COMPLEX_SLUGS.includes(decodeURIComponent(segment));
+  } catch {
+    return false; // a malformed escape names no complex
+  }
+}
+
+/**
  * A booking step: /c/<slug>/book and everything under it, the sign-up page of an
  * open-play event (/c/<slug>/events/<id>) and the page of a tournament
  * (/c/<slug>/tournaments/<id>), which the checkout returns to with one person's
@@ -35,11 +59,11 @@ export function isBookPath(pathname: string): boolean {
 
 /**
  * The robots directive for a response on this path. Booking steps are private to one
- * visitor and never indexable, whatever the switch says. Everything else follows the
- * switch and the status.
+ * visitor and never indexable, whatever the switch says; neither is the page of an
+ * unlisted complex. Everything else follows the switch and the status.
  */
 export function storefrontRobots(pathname: string, status = 200): string {
-  return isBookPath(pathname) ? 'noindex' : robotsDirective(status);
+  return isBookPath(pathname) || isUnlistedComplexPath(pathname) ? 'noindex' : robotsDirective(status);
 }
 
 /** The description the app ships in index.html, for pages with no complex of their own. */

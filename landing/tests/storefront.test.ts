@@ -10,13 +10,16 @@ import { pathToFileURL } from 'node:url';
 import {
   ASTRO_INLINE_SCRIPT_HASHES,
   isBookPath,
+  isUnlistedComplexPath,
   robotsDirective,
   STOREFRONT_INDEXABLE,
   storefrontBookingConfig,
   storefrontRobots,
   STOREFRONT_CSP_REPORT_ONLY,
   STOREFRONT_REPORTING_ENDPOINTS,
+  UNLISTED_COMPLEX_SLUGS,
 } from '../src/lib/storefront.ts';
+import { pageCanonical } from '../src/lib/hub.ts';
 
 test('a successful answer follows the indexable switch', () => {
   assert.equal(robotsDirective(200), STOREFRONT_INDEXABLE ? 'index, follow' : 'noindex');
@@ -144,4 +147,35 @@ test('the storefront CSP allows the inline scripts Astro writes for its islands'
     assert.ok(scriptSrc?.split(' ').includes(sha256(script)), `script-src is missing ${sha256(script)}`);
   }
   assert.ok(!scriptSrc?.includes("'unsafe-inline'"));
+});
+
+test('the owner test complexes are noindex and declare no canonical', () => {
+  assert.deepEqual(UNLISTED_COMPLEX_SLUGS, ['maximo-stodulsky', 'meta-review']);
+  for (const slug of UNLISTED_COMPLEX_SLUGS) {
+    // A trailing slash and a percent-encoded spelling reach the same page.
+    for (const path of [`/c/${slug}`, `/c/${slug}/`, `/c/${slug.replace('-', '%2D')}`]) {
+      for (const status of [200, 404, 410, 503]) {
+        assert.equal(storefrontRobots(path, status), 'noindex', `${path} ${status}`);
+      }
+    }
+    const canonical = `https://vibe.com.ar/c/${slug}`;
+    assert.equal(pageCanonical({ canonical, robots: storefrontRobots(`/c/${slug}`) }), undefined);
+  }
+});
+
+test('only the exact slug of a test complex is unlisted', () => {
+  // Slugs are case sensitive: another case is another address, which the API answers with 404.
+  for (const path of [
+    '/c/meta',
+    '/c/meta-review-2',
+    '/c/the-meta-review',
+    '/c/Meta-Review',
+    '/c/maximo',
+    '/c/afa',
+    '/canchas/meta-review',
+    '/c/meta-review%',
+  ]) {
+    assert.equal(isUnlistedComplexPath(path), false, path);
+    assert.equal(storefrontRobots(path, 200), robotsDirective(200), path);
+  }
 });
