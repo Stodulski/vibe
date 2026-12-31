@@ -451,8 +451,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'costo del complejo, es lo que pagan los clientes en total. Con un abono es al revés: la cuota '
             + 'la paga el complejo y es fija. ATC publica que sus precios son «fijos y sin comisiones».',
           'Así que la pregunta no es cuál sale más barato, sino quién conviene que cargue con el costo. '
-            + 'Cuando lo importante es que el costo no se apoye en un cargo a quien reserva, ese es un motivo '
-            + 'real para elegir un abono, y pesa más cuanto más volumen hay.',
+            + 'Cuando lo importante es no sumarle un cargo a quien reserva, un abono puede convenir, siempre '
+            + 'que la plataforma no cobre uno aparte. Eso pesa más cuanto más volumen hay.',
         ],
       },
       {
