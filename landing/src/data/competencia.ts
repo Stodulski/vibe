@@ -33,13 +33,13 @@ export const CF_FUENTE = 'https://canchafija.com.ar/precios';
 export const CF_FUENTE_TERMINOS = 'https://canchafija.com.ar/terminos';
 export const CF_VERIFICADO = '2026-12-31';
 
-/** Planes publicados, en pesos por mes. */
+/** Planes publicados, en pesos por mes. `anualTotal` es lo que se paga junto por un año. */
 export const CF_PLANES = [
-  { nombre: 'Lite', canchas: 1, mensual: 10000 },
-  { nombre: 'Inicial', canchas: 3, mensual: 18000 },
-  { nombre: 'Pro', canchas: 6, mensual: 25000 },
-  { nombre: 'Club', canchas: 10, mensual: 50000 },
-  { nombre: 'Premium', canchas: 15, mensual: 60000 },
+  { nombre: 'Lite', canchas: 1, mensual: 10000, anualTotal: 120000 },
+  { nombre: 'Inicial', canchas: 3, mensual: 18000, anualTotal: 172800 },
+  { nombre: 'Pro', canchas: 6, mensual: 25000, anualTotal: 240000 },
+  { nombre: 'Club', canchas: 10, mensual: 50000, anualTotal: 480000 },
+  { nombre: 'Premium', canchas: 15, mensual: 60000, anualTotal: 576000 },
 ];
 
 /**
@@ -163,9 +163,9 @@ export const RC_CANCHAS_DEL_PLAN_FREE = 10;
 export const CO_FUENTE = 'https://complejo.ar/precios';
 export const CO_VERIFICADO = '2026-12-31';
 export const CO_PLANES = [
-  { nombre: 'Cancha', canchas: '1 a 3', mensual: 59000 },
-  { nombre: 'Club', canchas: '4 a 6', mensual: 99000 },
-  { nombre: 'Arena', canchas: '7 o más', mensual: 119000 },
+  { nombre: 'Cancha', canchas: '1 a 3', mensual: 59000, anualTotal: 566400 },
+  { nombre: 'Club', canchas: '4 a 6', mensual: 99000, anualTotal: 950000 },
+  { nombre: 'Arena', canchas: '7 o más', mensual: 119000, anualTotal: 1142400 },
 ];
 
 /** Chronos: sin abono; la comisión se calcula sobre la seña cobrada online. */

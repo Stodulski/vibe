@@ -106,7 +106,7 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
                 {/* La tabla es el dato citable de la página, así que scrollea
                     sola en lugar de romper el ancho del documento. */}
                 <div class="guia-tabla-scroll">
-                  <table class="guia-tabla">
+                  <table class:list={['guia-tabla', bloque.fuentes && 'guia-tabla--fija']}>
                     <thead>
                       <tr>{bloque.columnas.map(c => <th scope="col">{c}</th>)}</tr>
                     </thead>
@@ -203,3 +203,20 @@ const ids = anclas(guia.bloques.map(b => b.heading), ['preguntas']);
   </main>
   <Footer linkPrefix="/" logoHref="/" />
 </BaseLayout>
+
+<style>
+  /* The price table keeps each plan's name in view while it scrolls sideways. Scoped
+     here and not in global.css, so only the guide pages change. */
+  .guia-tabla--fija { border-collapse: separate; border-spacing: 0; }
+  .guia-tabla--fija th:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--bg);
+    border-right: 1px solid var(--border);
+  }
+  @media (max-width: 600px) {
+    .guia-tabla--fija { min-width: 400px; font-size: 0.75rem; }
+    .guia-tabla--fija th, .guia-tabla--fija td { padding: 10px 6px; }
+    .guia-tabla--fija thead th { white-space: normal; }
+    .guia-tabla--fija th:first-child { width: 92px; min-width: 92px; white-space: normal; }
+    .guia-tabla--fija tbody td { white-space: normal; }
+  }
+</style>

@@ -57,24 +57,29 @@ const CF_RENOVACION =
 /* Cuántos cargos de servicio por mes igualan el abono más chico de ATC. */
 const CARGOS_QUE_IGUALAN_EL_ABONO = ATC_PLANES[0].mensual / CARGO_SERVICIO;
 
+const conAnual = (mensual: number, porMesAlAnio: number) =>
+  `${pesos(mensual)} (anual ${pesos(porMesAlAnio)})`;
+/* La fecha de la tabla es la de la lectura más vieja: ninguna fila puede decirse más nueva. */
+const PRECIOS_VERIFICADOS = [ATC_VERIFICADO, CF_VERIFICADO, TU_VERIFICADO, RC_VERIFICADO, CO_VERIFICADO,
+  CH_VERIFICADO, HP_VERIFICADO].sort()[0];
 const canchas = (n: number) => `${n} ${n === 1 ? 'cancha' : 'canchas'}`;
 
 /* Una fila por plan. La primera celda empieza con el nombre que usa su fuente, y las demás
    van cortas: la tabla no parte las celdas en varias líneas. */
 const filasDePrecios: string[][] = [
-  ...ATC_PLANES.map(p => ['ATC Manager', `${pesos(p.mensual)} (anual ${pesos(p.anual)})`,
+  ...ATC_PLANES.map(p => ['ATC Manager', conAnual(p.mensual, p.anual),
     `${p.canchas} canchas`, 'Sin comisiones']),
-  ...ATC_PLANES.map(p => ['ATC con WhatsApp PRO', `${pesos(p.whatsapp)} (anual ${pesos(p.whatsappAnual)})`,
+  ...ATC_PLANES.map(p => ['ATC con WhatsApp PRO', conAnual(p.whatsapp, p.whatsappAnual),
     `${p.canchas} canchas`, 'Sin comisiones']),
-  ...CF_PLANES.map(p => [`CanchaFija ${p.nombre}`, pesos(p.mensual), canchas(p.canchas), 'Fee en el precio']),
+  ...CF_PLANES.map(p => [`CanchaFija ${p.nombre}`, conAnual(p.mensual, p.anualTotal / 12), canchas(p.canchas), 'Fee en el precio']),
   ...TU_PLANES.map((p, i) => [`Turnito ${p.nombre}`, pesos(p.mensual),
     Number.isFinite(TU_AGENDAS_POR_PLAN[i])
       ? `${p.reservas.replace(' por mes', '')} al mes, ${TU_AGENDAS_POR_PLAN[i]} agendas`
       : 'Sin límite',
     `${p.comision.toLocaleString('es-AR')}%`]),
   ...RC_PLANES.map(p => [`ReservoCancha ${p.nombre}`, pesos(p.mensual),
-    p.mensual === 0 ? `Hasta ${canchas(RC_CANCHAS_DEL_PLAN_FREE)}` : 'Suma caja y stock', '0%']),
-  ...CO_PLANES.map(p => [`Complejo ${p.nombre}`, pesos(p.mensual), `${p.canchas} canchas`, 'Sin cargo']),
+    p.mensual === 0 ? `Hasta ${canchas(RC_CANCHAS_DEL_PLAN_FREE)}` : 'No informado', '0%']),
+  ...CO_PLANES.map(p => [`Complejo ${p.nombre}`, conAnual(p.mensual, p.anualTotal / 12), `${p.canchas} canchas`, 'Sin cargo']),
   ['Chronos', 'Sin abono', 'No informado', `${CH_COMISION_SOBRE_LA_SENA}% de la seña online`],
   ['HayPartido', 'Gratis', 'No informado', 'No cobra online'],
 ];
@@ -443,11 +448,11 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'MercadoPago por una seña</a>).',
           'Ninguno de los dos modelos es mejor en abstracto. Con Vibe, el complejo le paga cero a la '
             + 'plataforma, tenga cinco reservas en el mes o quinientas: lo que crece con el volumen no es el '
-            + 'costo del complejo, es lo que pagan los clientes en total. Con un abono es al revés: el costo '
-            + 'es del complejo y es fijo, y los clientes no pagan nada extra sobre la cancha.',
+            + 'costo del complejo, es lo que pagan los clientes en total. Con un abono es al revés: la cuota '
+            + 'la paga el complejo y es fija. ATC publica que sus precios son «fijos y sin comisiones».',
           'Así que la pregunta no es cuál sale más barato, sino quién conviene que cargue con el costo. '
-            + 'Cuando lo importante es que el cliente vea exactamente el precio de la cancha y nada más, ese '
-            + 'es un motivo real para elegir un abono, y pesa más cuanto más volumen hay.',
+            + 'Cuando lo importante es que el costo no se apoye en un cargo a quien reserva, ese es un motivo '
+            + 'real para elegir un abono, y pesa más cuanto más volumen hay.',
         ],
       },
       {
@@ -563,6 +568,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + `${porcentaje(BA_INMEDIATA)}: ${pesos(e.inmediata.descuento)}, y quedan `
             + `${pesos(e.inmediata.neto)}. A 35 días descuenta ${porcentaje(BA_LENTA)}: `
             + `${pesos(e.masLenta.descuento)}, y quedan ${pesos(e.masLenta.neto)}.`,
+          'El ejemplo calcula la comisión solo sobre la seña y no incluye el cargo de servicio. Al cobrar '
+            + 'con Vibe, MercadoPago la calcula sobre el pago completo, cargo incluido.',
           `Arriba de eso va el IVA sobre la comisión, del ${IVA}%. Para un responsable inscripto es `
             + 'crédito fiscal y se recupera. Para un monotributista no: es costo real, y la comisión termina '
             + 'saliendo alrededor de un quinto más de lo que dice la tabla.',
@@ -648,8 +655,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
       + `reserva con ${VOLUMENES[0]} al mes y ${pesos(POR_RESERVA_MUCHAS)} con ${VOLUMENES.at(-1)}. En Vibe el `
       + `complejo no paga abono, y quien reserva online paga ${pesos(CARGO_SERVICIO)} de cargo de servicio.`,
     datePublished: '2026-08-24',
-    preciosVerificados: [ATC_VERIFICADO, CF_VERIFICADO, TU_VERIFICADO, RC_VERIFICADO, CO_VERIFICADO,
-      CH_VERIFICADO, HP_VERIFICADO].sort()[0],
+    preciosVerificados: PRECIOS_VERIFICADOS,
     fuente: { nombre: 'ATC Sports, precios de la cuenta por reserva', url: ATC_FUENTE, nofollow: true },
     bloques: [
       {
@@ -662,11 +668,12 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         columnas: ['Plan', 'Precio por mes', 'Canchas o tope', 'Cobro por reserva'],
         filas: filasDePrecios,
         nota:
-          `Precios verificados el ${fechaEnTexto(TU_VERIFICADO)}. ATC, CanchaFija y ReservoCancha no informan `
+          `Precios verificados el ${fechaEnTexto(PRECIOS_VERIFICADOS)}. ATC, CanchaFija y ReservoCancha no informan `
           + 'si incluyen IVA. Complejo los publica con IVA y los ajusta en enero y en julio. Turnito se muestra '
           + `con IVA; sin IVA son ${TU_PLANES.slice(1).map(p => pesos(p.sinIva)).join(' / ')}. En CanchaFija, el `
           + `fee de la plataforma va incluido en el precio que se muestra, y ${CF_RENOVACION}. La comisión de `
-          + 'Chronos la absorbe el complejo o se traslada al jugador. En HayPartido los turnos fijos tienen '
+          + 'Chronos la absorbe el complejo o se traslada al jugador. ReservoCancha suma caja y stock desde el '
+          + 'plan Pro. En HayPartido los turnos fijos tienen '
           + 'costo, sin precio publicado.',
         fuentes: [
           { producto: 'ATC', url: ATC_FUENTE, leido: ATC_VERIFICADO },
@@ -728,9 +735,9 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'Vibe, el pago online incluye el cargo de servicio, así que esa comisión se calcula sobre un '
             + 'poco más. Lo que queda de diferencia es el abono: con ATC, una cuota fija haya '
             + 'reservas o no; con Vibe, cero.',
-          'Del lado del cliente es al revés: con un abono como el de ATC paga la cancha y nada más; con un cargo por '
-            + `reserva paga la cancha más ${pesos(CARGO_SERVICIO)}. Ahí el abono le sale más barato `
-            + 'a él.',
+          'Del lado del cliente: en un modelo de abono la cuota la paga el complejo, y si además se le cobra '
+            + 'algo a quien reserva depende de cada plataforma. Con Vibe, quien reserva paga la cancha más '
+            + `${pesos(CARGO_SERVICIO)}.`,
           'La salvedad que conviene tener presente: una cuota fija repartida entre las reservas se abarata '
             + 'con el volumen. Un cargo por reserva no baja nunca. Con la cuota de '
             + `${pesos(ATC_PLANES[0].mensual)}, desde ${CARGOS_QUE_IGUALAN_EL_ABONO + 1} reservas al mes la parte `
@@ -996,8 +1003,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         heading: 'Reservas con seña, desde el celular',
         parrafos: [
           'Tu club tiene una página propia con sus canchas y sus horarios libres. El jugador elige '
-            + 'cancha y hora, paga la seña o el total con Mercado Pago y la reserva queda confirmada. No '
-            + 'necesita bajarse una app ni crearse una cuenta.',
+            + 'cancha y hora, paga con Mercado Pago la seña que fija el club, o el total si no hay seña, y la '
+            + 'reserva queda confirmada. No necesita bajarse una app ni crearse una cuenta.',
           'La plata de la seña cae directo en tu cuenta de Mercado Pago. Si el jugador cancela dentro '
             + 'del plazo fijado, la seña le vuelve sola. Si cancela tarde, la seña queda en el club.',
           'Los precios pueden cambiar según el día y el horario. La cancha con luz de la noche puede '
@@ -1195,7 +1202,7 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
             + 'plata.',
           'Lo que funciona es que reservar y pagar sean el mismo paso. El cliente elige cancha y '
             + 'horario, paga con Mercado Pago y recién ahí el turno queda confirmado. En Vibe el porcentaje '
-            + 'de seña se define en la configuración del complejo, y el cliente puede pagar la seña o el '
+            + 'de seña se define en la configuración del complejo. Si no hay seña configurada, se cobra el '
             + 'total.',
           'La plata va directo a tu cuenta de Mercado Pago. Vibe no la toca. Lo que cobra Mercado Pago '
             + 'por cada pago está en <a href="/guias/cuanto-cobra-mercadopago-por-una-sena">cuánto cobra '
@@ -1243,8 +1250,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
       {
         question: '¿Puedo pedir el pago completo en vez de la seña?',
         answer:
-          'El cliente elige al reservar si paga la seña o el total. Lo que quede pendiente se cobra en '
-          + 'el mostrador.',
+          'Sí, con la seña configurada en 100 por ciento. El porcentaje lo define el complejo, no quien '
+          + 'reserva, y sin seña configurada también se cobra el total.',
       },
       {
         question: '¿Y si llueve o tengo que cerrar una cancha?',
@@ -1389,8 +1396,8 @@ const contenido: Omit<Guia, 'dateModified'>[] = [
         heading: 'Turnos online con seña',
         parrafos: [
           'Tu club tiene una página propia con las canchas y los horarios libres. El jugador elige cancha '
-            + 'y hora y paga la seña o el total con Mercado Pago. No necesita bajarse una app ni crearse '
-            + 'una cuenta.',
+            + 'y hora y paga con Mercado Pago la seña que fija el club, o el total si no hay seña. No necesita '
+            + 'bajarse una app ni crearse una cuenta.',
           'Dos jugadores no pueden quedarse con la misma hora: apenas entra una reserva, el turno deja '
             + 'de ofrecerse. Con una cancelación a tiempo, la devolución de la seña es automática.',
         ],

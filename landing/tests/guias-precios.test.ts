@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guias, getGuia } from '../src/data/guias.ts';
+import { fechaEnTexto } from '../src/data/mercadopago-costos.ts';
 import { tutoriales } from '../src/data/tutoriales.ts';
 
 const texto = (v: unknown) => JSON.stringify(v);
@@ -79,4 +80,35 @@ test('the futbol 5 H1 names turnos', () => {
 
 test('no excerpt quotes an amount: the home shows them outside its price example', () => {
   for (const g of guias) assert.doesNotMatch(g.excerpt, /\$\s?\d/, g.slug);
+});
+
+const tablaDePrecios = () => {
+  const t = guia(COSTOS).bloques.find(b => b.tipo === 'tabla' && b.fuentes);
+  assert.ok(t && t.tipo === 'tabla');
+  return t;
+};
+
+test('the price table note carries the same date as the guide header', () => {
+  const fecha = fechaEnTexto(guia(COSTOS).preciosVerificados!);
+  assert.ok(tablaDePrecios().nota!.startsWith(`Precios verificados el ${fecha}.`));
+});
+
+test('every published yearly price shows next to the monthly one, per month', () => {
+  const precios = Object.fromEntries(tablaDePrecios().filas.map(f => [`${f[0]} ${f[2]}`, f[1]]));
+  assert.equal(precios['Complejo Cancha 1 a 3 canchas'], '$59.000 (anual $47.200)');
+  assert.equal(precios['Complejo Club 4 a 6 canchas'], '$99.000 (anual $79.167)');
+  assert.equal(precios['Complejo Arena 7 o más canchas'], '$119.000 (anual $95.200)');
+  const canchaFija = tablaDePrecios().filas.filter(f => f[0].startsWith('CanchaFija')).map(f => f[1]);
+  assert.deepEqual(canchaFija, ['$10.000 (anual $10.000)', '$18.000 (anual $14.400)',
+    '$25.000 (anual $20.000)', '$50.000 (anual $40.000)', '$60.000 (anual $48.000)']);
+});
+
+test('the capacity column only holds capacity', () => {
+  for (const f of tablaDePrecios().filas) assert.doesNotMatch(f[2], /caja|stock/, f[0]);
+});
+
+test('no guide claims a subscription costs the booker nothing, or that the booker picks the deposit', () => {
+  const todo = texto([guias, tutoriales]);
+  assert.doesNotMatch(todo, /no pagan nada extra|paga la cancha y nada más|el abono le sale más barato/i);
+  assert.doesNotMatch(todo, /elige al reservar si paga|puede pagar la seña o el total|paga la seña o el total/i);
 });
