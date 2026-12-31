@@ -655,6 +655,18 @@
 .trust-badge svg { width: 16px; height: 16px; stroke: var(--green); fill: none; flex-shrink: 0; }
 .pricing-processor { margin-top: 24px; }
 
+/* ========== TESTIMONIALS ========== */
+.testimonials { padding: 120px 24px; position: relative; }
+.testimonials-header { margin-bottom: 40px; }
+.testimonials-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.testimonial { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; }
+.testimonial-author { display: flex; align-items: center; gap: 12px; font-size: 0.875rem; }
+.testimonial-author img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.testimonial-author span span { display: block; color: var(--muted); }
+@media (max-width: 768px) {
+  .testimonials { padding: 60px 0; }
+}
+
 /* ========== COMPARISON ========== */
 /* Laid out as a grid rather than by the table algorithm, so the three option columns
    stay equal; the markup stays a real table, so the row and column relationships

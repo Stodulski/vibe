@@ -14,6 +14,8 @@
  * necesita, la toma de precio.ts.
  */
 
+import { CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR, pesos } from './precio.ts';
+
 export type FaqItem = {
   question: string;
   answer: string;
@@ -25,8 +27,9 @@ export const faq: FaqItem[] = [
   {
     anim: 'anim-d1',
     question: '¿Vibe es gratis de verdad?',
-    answer: 'Vibe no le cobra al complejo. Quien reserva online paga un cargo de servicio y lo ve antes de '
-      + 'pagar, junto al precio de la cancha. La comisión de Mercado Pago es aparte.',
+    answer: `Vibe no le cobra al complejo. Quien reserva online paga ${pesos(CARGO_SERVICIO)} de cargo de servicio `
+      + `y lo ve antes de pagar, junto al precio de la cancha. ${CARGO_PUEDE_CAMBIAR} `
+      + 'El complejo solo paga la comisión de Mercado Pago.',
   },
   {
     anim: 'anim-d2',
