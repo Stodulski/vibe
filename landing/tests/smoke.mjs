@@ -29,7 +29,8 @@ import {
   COSTOS, PLAZOS, porcentaje, IVA, RECARGO_TARJETA_EXTRANJERA,
   BRECHA_INMEDIATA, VIGENTE_DESDE, FUENTE,
 } from '../src/data/mercadopago-costos.ts';
-import { ejemplo, pesos, CARGO_SERVICIO } from '../src/data/precio.ts';
+import { ejemplo, pesos, CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR } from '../src/data/precio.ts';
+import { testimonios, publicables } from '../src/data/testimonios.ts';
 import { faq } from '../src/data/faq.ts';
 import { placeholderProblemsInHtml } from '../scripts/seo-checks.mjs';
 
@@ -731,15 +732,12 @@ async function testCostosMercadoPago() {
       (tabla[i] || []).join(' '));
   });
 
-  /* El detalle por plazo y provincia vive en la guia, no en la home: el pitch
-     de la home (2026-09-25) ya no explica quien paga ni enlaza esta guia desde
-     Precio, asi que aca solo queda confirmar que no repite la tabla ni el
-     ejemplo con montos. */
+  /* El detalle por plazo y provincia vive en la guia: la home dice cuánto es el
+     cargo y muestra una reserva de ejemplo (testPrecioHome), pero no repite la
+     tabla de tasas de Mercado Pago. */
   await p.goto(BASE + '/#precio', { waitUntil: 'load' });
   check('la home ya no repite la tabla de tarifas por plazo',
     await p.locator('.mp-fees-list').count() === 0);
-  check('la home ya no repite el ejemplo con montos',
-    await p.locator('.mp-fees-example').count() === 0);
 
   await p.context().close();
 }
@@ -828,6 +826,8 @@ async function testNingunNumeroSuelto() {
   ]);
   const pesosValidos = new Set([
     e.sena, e.cargo, e.totalCliente,
+    /* La cancha de la reserva de ejemplo de la home: la seña es la mitad. */
+    e.sena * 2,
     e.inmediata.descuento, e.inmediata.neto,
     e.masLenta.descuento, e.masLenta.neto,
     CARGO_SERVICIO, 0,
@@ -887,6 +887,56 @@ async function testNingunNumeroSuelto() {
   const desalineadas = visibles.filter((v, i) => v.q !== schema[i]?.q || v.a !== schema[i]?.a);
   check('cada respuesta del schema es textual la que se ve', desalineadas.length === 0,
     desalineadas.map(d => d.q).join(' | '));
+
+  await p.context().close();
+}
+
+/**
+ * Lo que un dueño tiene que entender de un vistazo: cuánto le cuesta Vibe y
+ * cuánto paga quien reserva. La cuenta del ejemplo tiene que cerrar.
+ */
+async function testPrecioHome() {
+  console.log('\nPRECIO EN LA HOME');
+  const p = await newPage();
+  await p.goto(BASE + '/', { waitUntil: 'load' });
+
+  const h1 = 'El software gratis para manejar tu complejo de canchas';
+  const d = await p.evaluate(() => ({
+    h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
+    og: document.querySelector('meta[property="og:title"]').content,
+    precio: document.querySelector('#precio').textContent.replace(/\s+/g, ' '),
+    montos: Object.fromEntries([...document.querySelectorAll('#precio [data-monto]')]
+      .map(n => [n.dataset.monto, Number(n.textContent.replace(/\D/g, ''))])),
+    guias: [...document.querySelectorAll('#guias a')].map(a => a.getAttribute('href')),
+    testimonios: document.querySelectorAll('.testimonial').length,
+    seccionTestimonios: !!document.querySelector('#testimonios'),
+  }));
+
+  check('el h1 de la home es el aprobado', d.h1 === h1, d.h1);
+  check('el og:title acompaña al h1', d.og.includes(h1), d.og);
+  check('Precio dice quién paga qué, con el monto de precio.ts', d.precio.includes(
+    `El complejo no paga abono. Quien reserva online paga ${pesos(CARGO_SERVICIO)} de cargo de servicio. ` +
+    'El complejo solo paga la comisión de Mercado Pago.'));
+  check('Precio avisa que el cargo puede cambiar', d.precio.includes(CARGO_PUEDE_CAMBIAR));
+  check('Precio marca la reserva como ejemplo', /Ejemplo/.test(d.precio));
+  check('Precio dice sobre qué calcula Mercado Pago su comisión',
+    d.precio.includes('sobre el pago online completo, con el cargo incluido'));
+
+  const m = d.montos;
+  check('el ejemplo usa la seña y el cargo de precio.ts',
+    m.sena === ejemplo().sena && m.cargo === CARGO_SERVICIO, JSON.stringify(m));
+  check('total online = seña + cargo', m.total === m.sena + m.cargo, JSON.stringify(m));
+  check('el complejo recibe la seña, sin el cargo', m.recibe === m.sena, JSON.stringify(m));
+  check('seña + resto = precio de la cancha', m.sena + m.resto === m.cancha, JSON.stringify(m));
+
+  for (const slug of ['software-para-canchas-de-padel', 'software-para-canchas-de-futbol-5']) {
+    check(`las guías de la home enlazan ${slug}`, d.guias.includes(`/guias/${slug}`));
+  }
+
+  const publicados = publicables(testimonios).length;
+  check('se publican solo los testimonios con permiso', d.testimonios === publicados,
+    `${d.testimonios} vs ${publicados}`);
+  check('sin testimonios no hay sección', d.seccionTestimonios === publicados > 0);
 
   await p.context().close();
 }
@@ -998,6 +1048,7 @@ try {
   await testStorefrontPlaceholders();
   await testCostosMercadoPago();
   await testDatosMercadoPagoJson();
+  await testPrecioHome();
   await testNingunNumeroSuelto();
   await testEnlacesPegados();
   await testAnchoEnSerp();
