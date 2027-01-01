@@ -843,8 +843,6 @@ async function testNingunNumeroSuelto() {
   ]);
   const pesosValidos = new Set([
     e.sena, e.cargo, e.totalCliente,
-    /* La cancha de la reserva de ejemplo de la home: la seña es la mitad. */
-    e.sena * 2,
     e.inmediata.descuento, e.inmediata.neto,
     e.masLenta.descuento, e.masLenta.neto,
     CARGO_SERVICIO, 0,
@@ -910,7 +908,7 @@ async function testNingunNumeroSuelto() {
 
 /**
  * Lo que un dueño tiene que entender de un vistazo: cuánto le cuesta Vibe y
- * cuánto paga quien reserva. La cuenta del ejemplo tiene que cerrar.
+ * cuánto paga quien reserva.
  */
 async function testPrecioHome() {
   console.log('\nPRECIO EN LA HOME');
@@ -922,8 +920,7 @@ async function testPrecioHome() {
     h1: document.querySelector('h1').textContent.replace(/\s+/g, ' ').trim(),
     og: document.querySelector('meta[property="og:title"]').content,
     precio: document.querySelector('#precio').textContent.replace(/\s+/g, ' '),
-    montos: Object.fromEntries([...document.querySelectorAll('#precio [data-monto]')]
-      .map(n => [n.dataset.monto, Number(n.textContent.replace(/\D/g, ''))])),
+    ejemplo: !!document.querySelector('#precio dl'),
     guias: [...document.querySelectorAll('#guias a')].map(a => a.getAttribute('href')),
     testimonios: document.querySelectorAll('.testimonial').length,
     seccionTestimonios: !!document.querySelector('#testimonios'),
@@ -935,16 +932,7 @@ async function testPrecioHome() {
     `El complejo no paga abono. Quien reserva online paga ${pesos(CARGO_SERVICIO)} de cargo de servicio. ` +
     'El complejo solo paga la comisión de Mercado Pago.'));
   check('Precio avisa que el cargo puede cambiar', d.precio.includes(CARGO_PUEDE_CAMBIAR));
-  check('Precio marca la reserva como ejemplo', /Ejemplo/.test(d.precio));
-  check('Precio dice sobre qué calcula Mercado Pago su comisión',
-    d.precio.includes('sobre el pago online completo, con el cargo incluido'));
-
-  const m = d.montos;
-  check('el ejemplo usa la seña y el cargo de precio.ts',
-    m.sena === ejemplo().sena && m.cargo === CARGO_SERVICIO, JSON.stringify(m));
-  check('total online = seña + cargo', m.total === m.sena + m.cargo, JSON.stringify(m));
-  check('el complejo recibe la seña, sin el cargo', m.recibe === m.sena, JSON.stringify(m));
-  check('seña + resto = precio de la cancha', m.sena + m.resto === m.cancha, JSON.stringify(m));
+  check('Precio no muestra una reserva de ejemplo', !d.ejemplo);
 
   for (const slug of ['software-para-canchas-de-padel', 'software-para-canchas-de-futbol-5']) {
     check(`las guías de la home enlazan ${slug}`, d.guias.includes(`/guias/${slug}`));
