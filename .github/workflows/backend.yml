@@ -138,7 +138,7 @@ jobs:
 
       # The action installs golangci-lint and runs it, reporting findings as
       # inline annotations on the pull request. Config lives in .golangci.yml.
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.14
           working-directory: backend
