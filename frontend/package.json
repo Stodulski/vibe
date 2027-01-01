@@ -36,7 +36,7 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.2",
+    "@hookform/resolvers": "^7.1.0",
     "@marsidev/react-turnstile": "1.7.0",
     "@sentry/react": "^11.29.0",
     "@tailwindcss/vite": "^4.3.5",
