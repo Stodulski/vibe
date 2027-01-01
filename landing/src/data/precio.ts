@@ -3,7 +3,7 @@
  *
  * Los costos de MercadoPago viven aparte (mercadopago-costos.ts) porque son de
  * un tercero y los vigila un cron. Esto es lo nuestro: el cargo de servicio y
- * las cuentas que la página muestra como ejemplo.
+ * las cuentas que las guías muestran como ejemplo.
  *
  * Existe por lo mismo que el otro archivo. El monto del cargo estaba escrito a
  * mano en la sección de precio, en la FAQ visible, en el FAQPage del schema y en
@@ -34,7 +34,7 @@ export const CARGO_SERVICIO = 1000;
 export const CARGO_PUEDE_CAMBIAR =
   'El monto puede cambiar en cualquier momento, y el vigente se muestra siempre antes de pagar.';
 
-/** La seña con la que la página hace la cuenta. Un número redondo miente menos. */
+/** La seña con la que las guías hacen la cuenta. Un número redondo miente menos. */
 export const SENA_DE_EJEMPLO = 17400;
 
 /** 1218 -> "$1.218". */

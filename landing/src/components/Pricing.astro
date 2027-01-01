@@ -1,11 +1,5 @@
 ---
-import { ejemplo, pesos, CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR } from '../data/precio';
-
-/* La reserva de ejemplo: una seña de la mitad de la cancha. Todo se deriva de
-   precio.ts, así las filas cierran solas. */
-const { sena, cargo, totalCliente } = ejemplo();
-const cancha = sena * 2;
-const resto = cancha - sena;
+import { pesos, CARGO_SERVICIO, CARGO_PUEDE_CAMBIAR } from '../data/precio';
 ---
 <section class="pricing" id="precio">
  <div class="container">
@@ -20,16 +14,6 @@ const resto = cancha - sena;
     <div class="pricing-body">
      <p class="pricing-terms">El complejo no paga abono. Quien reserva online paga {pesos(CARGO_SERVICIO)} de cargo de servicio. El complejo solo paga la comisión de Mercado Pago.</p>
      <p class="pricing-note">{CARGO_PUEDE_CAMBIAR}</p>
-     <div class="pricing-example">
-      <h3>Ejemplo: cancha de <span data-monto="cancha">{pesos(cancha)}</span> con seña del 50%</h3>
-      <dl>
-       <div><dt>Seña</dt><dd data-monto="sena">{pesos(sena)}</dd></div>
-       <div><dt>Cargo de servicio</dt><dd data-monto="cargo">{pesos(cargo)}</dd></div>
-       <div class="pricing-example-total"><dt>Paga online quien reserva</dt><dd data-monto="total">{pesos(totalCliente)}</dd></div>
-       <div><dt>Recibe el complejo, antes de la comisión de Mercado Pago</dt><dd data-monto="recibe">{pesos(sena)}</dd></div>
-      </dl>
-      <p class="pricing-note">Mercado Pago calcula su comisión sobre el pago online completo, con el cargo incluido. El resto de la cancha, <span data-monto="resto">{pesos(resto)}</span>, se paga en el complejo.</p>
-     </div>
      <div class="pricing-trust">
       <div class="trust-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg><span>La seña cae directo en tu Mercado Pago</span></div>
       <div class="trust-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Sin tarjeta para crear la cuenta</span></div>
